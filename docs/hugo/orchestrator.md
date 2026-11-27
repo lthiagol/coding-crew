@@ -37,8 +37,8 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
   `TALITA_HARNESS` among them, so the agent's talita events carry its model.
 - **A fresh session per act**, so the session gates hold by construction: a build
   job, a fix job, a review, and in the one-agent crew each act of the orchestrator.
-- Actor ids: the herdr agent's name (`cc-b-tsk04-0`, `cc-reviewer`). A builder
-  job is a new actor, because `crew join` refuses an id it already holds.
+- Actor ids: the herdr agent's name, by the rule in § Names (`k3f9ds-b-tsk04-0`,
+  `k3f9ds-r`). A builder job is a new actor, because `crew join` refuses an id it already holds.
 
 | agent | mints | lives |
 |---|---|---|
@@ -46,6 +46,25 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 | builder, fix job | `session new --as <b> --role runner` | one job; differs from the claim's session by construction |
 | reviewer | `session new --as <r> --role reviewer` | the run; one session files every round and gives every verdict, as `review.round_owner` needs |
 | orchestrator, reviewing (2- and 1-agent crews) | `session new --as orchestrator --role reviewer` | the run; its review verbs carry `--role reviewer --session <s>` by flag, as the review verbs need the reviewer role |
+
+### Names
+
+Herdr agent names share one namespace across projects and runs (`herdr agent get`
+and `start` take no workspace), and task ids restart per project. So the
+orchestrator names each agent by a rule, which its skill holds:
+
+- One name per agent, used everywhere for it: the herdr label and agent name,
+  `TALITA_ACTOR`, `talita session new --as`, and the `crew` verbs.
+- Run tag: the last 6 characters of the orchestrator's `TALITA_SESSION`, taken once
+  at run start. Builder `<tag>-b-<tsk>-<k>`; reviewer `<tag>-r`.
+- Free before use: `herdr agent list` before `talita session new --as`. A name is
+  taken if herdr lists it, the crew holds it (its rows in `talita run show`), or this
+  run has used it; the agent takes the next suffix (`-2`, `-3`, …). A replacement
+  reviewer takes the next suffix too.
+- The 1-agent crew starts no herdr agent: the same pattern, and no herdr check. The
+  crew check and the suffix rule still apply.
+
+The examples use the tag `k3f9ds`.
 
 ## The crew
 
@@ -59,10 +78,10 @@ A role the crew leaves out is `none`, and the orchestrator does that part itself
 
 In the 1-agent crew no herdr agent is started for either role. The orchestrator
 acts under each role's identity by flag, one fresh session per act:
-- Build job: `talita session new --as b-tsk04-0 --role runner`; `talita crew join
-  b-tsk04-0 --role builder --model <m>`; the builder's calls with
-  `TALITA_ACTOR=b-tsk04-0 TALITA_ROLE=runner TALITA_SESSION=<s>`; `crew leave` at S5.
-  A fix job is `b-tsk04-1`, and so on: `crew join` refuses an id it already holds.
+- Build job: `talita session new --as k3f9ds-b-tsk04-0 --role runner`; `talita crew join
+  k3f9ds-b-tsk04-0 --role builder --model <m>`; the builder's calls with
+  `TALITA_ACTOR=k3f9ds-b-tsk04-0 TALITA_ROLE=runner TALITA_SESSION=<s>`; `crew leave` at S5.
+  A fix job is `k3f9ds-b-tsk04-1`, and so on: `crew join` refuses an id it already holds.
 - Review: the orchestrator's row, `crew assign <orchestrator> TSK04 --review` (Q5, built in O2a).
   Its review verbs carry `--role reviewer --session <s>`, with `<s>` from
   `talita session new --as orchestrator --role reviewer`, once per run. The pane
@@ -132,8 +151,9 @@ rounds filed so far.
 ### S4 Build — builder
 
 Orchestrator:
-- `talita session new --as cc-b-tsk04-0 --role runner`, then
-  `talita crew join cc-b-tsk04-0 --role builder --model <m>`.
+- First `herdr agent list`: the name must not be listed, and the crew must not hold it (§ Names).
+- `talita session new --as k3f9ds-b-tsk04-0 --role runner`, then
+  `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>`.
 - Start the agent with its env (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
   `herdr agent prompt <name> "Run hugo --skill builder and follow it. Brief: <path>."`
 
@@ -155,14 +175,15 @@ After finish: builder idle, still holding.
 ### S5 Review — reviewer
 
 Orchestrator:
-- Once per run: `talita session new --as cc-reviewer --role reviewer`, then
-  `talita crew join cc-reviewer --role reviewer --model <m>`; start the reviewer agent
+- Once per run, after `herdr agent list` shows `k3f9ds-r` free and the crew holds no
+  such row: `talita session new --as k3f9ds-r --role reviewer`, then
+  `talita crew join k3f9ds-r --role reviewer --model <m>`; start the reviewer agent
   and prompt it with `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <path>.`
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
   under the reviewer role by flag, with its own review session (see Identity).
-- Each round: `talita crew assign cc-reviewer TSK04` (in the 2- and 1-agent crews,
-  `talita crew assign orchestrator TSK04 --review`), then `talita crew leave cc-b-tsk04-0`
+- Each round: `talita crew assign k3f9ds-r TSK04` (in the 2- and 1-agent crews,
+  `talita crew assign orchestrator TSK04 --review`), then `talita crew leave k3f9ds-b-tsk04-0`
   (the build row is no longer needed; the review row now holds the task).
 
 Reviewer:
@@ -186,9 +207,9 @@ round reads `self` until the next assignment, while the budget still counts it.
 
 ### S6 Fix — fresh builder
 
-Orchestrator: `talita session new --as cc-b-tsk04-1 --role runner`,
-`talita crew join cc-b-tsk04-1 --role builder --model <m>`,
-`talita crew assign cc-b-tsk04-1 TSK04`, the tab with env, and the prompt
+Orchestrator: `talita session new --as k3f9ds-b-tsk04-1 --role runner`,
+`talita crew join k3f9ds-b-tsk04-1 --role builder --model <m>`,
+`talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env, and the prompt
 `Run hugo --skill builder and follow it. Brief: <path>.` with `brief<n>.md`. The findings are on the task: `talita task show TSK04`.
 Builder:
 - per finding: `talita finding resolve TSK04 FIND-01 --resolution "…"`, or
@@ -197,7 +218,7 @@ Builder:
 - `talita task re-review TSK04` (refused if the session is the claim's)
 - REPORT, one reply line.
 
-Orchestrator: wait for REPORT and status `code-review`; close the tab; `talita crew leave cc-b-tsk04-1`;
+Orchestrator: wait for REPORT and status `code-review`; close the tab; `talita crew leave k3f9ds-b-tsk04-1`;
 back to S5 with round `n+1` (the review row is assigned there).
 
 Pane: `remediating` shows the external stage, numbered for the next round; the
@@ -239,7 +260,7 @@ Pane: the done count rises.
 | builder blocks (a dialog, a permission prompt) | `await.sh` exit 2 | `talita crew stall <b>`; `talita run stop --why "<b> blocked"`; ask the human. Never answer the prompt | claim live; no takeover until the lease passes |
 | builder dies, lease live | exit 3, or exit 5 with no REPORT | wait for `talita claim show TSK04` to pass `lease_expires_at`; then the next row | executing, claim held |
 | builder dies, lease passed | `claim show` not live | `talita crew leave <dead>`; S4 with a new session: `talita claim take TSK04 --lease 2h`. Skip `task start`: it is executing. Continue at the first step not done | executing; takeover moves the execution session |
-| reviewer blocked or gone before `round file` | exit 2 or 3 | re-prompt if its pane lives; else a new reviewer session, `crew join` under a new id, and S5 | no round filed; re-filing is allowed |
+| reviewer blocked or gone before `round file` | exit 2 or 3 | re-prompt if its pane lives; else a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
 | reviewer gone after `round file`, before its verdict | exit 3 | stop; Q9 | code-review; the round is filed |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita task block TSK04 --reason "…"` so it is not picked again; continue | blocked overlay |
@@ -292,6 +313,8 @@ is, replaced by a talita call or a hugo action, or dropped.
 - The builder runs the gate as evidence; the reviewer runs it once (`delta-rules`).
 
 ## Open questions
+
+**Ruled 2026-11-27 by the human: agent names follow a rule, unique in herdr and tied to the run (§ Names).**
 
 **Ruled 2026-11-24 by the human: every recommended option.** Q1 A · Q2 C · Q3 A ·
 Q4 A · Q5 C (built in O2a), and ADR 0005's line amended to the

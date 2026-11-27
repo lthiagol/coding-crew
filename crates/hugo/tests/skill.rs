@@ -164,6 +164,46 @@ fn a_machine_with_no_home_prints_the_defaults_and_says_so() {
 }
 
 #[test]
+fn the_orchestrator_names_its_agents_by_a_rule_not_fixed_ids() {
+    // Herdr's agent names share one namespace across projects and runs: the
+    // skill names each agent from the run's tag, and checks herdr for a free name.
+    let home = fresh_home("names");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    assert!(text.contains("herdr agent list"), "{text}");
+    assert!(text.contains("TALITA_SESSION"), "{text}");
+    // A name the crew holds is taken too: a replacement must not reuse a row.
+    let names = text
+        .split("## Names")
+        .nth(1)
+        .and_then(|rest| rest.split("## Open the run").next())
+        .expect("a Names section");
+    assert!(names.contains("talita run show"), "{names}");
+    for fixed in ["cc-reviewer", "cc-b-", "`b-tsk"] {
+        assert!(!text.contains(fixed), "{fixed} is a fixed id:\n{text}");
+    }
+}
+
+#[test]
+fn the_orchestrator_checks_herdr_before_it_creates_a_session() {
+    // The name is chosen and checked before `talita session new --as` runs:
+    // the herdr check is the first line of the Build and Review blocks.
+    let home = fresh_home("check-first");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    for section in ["### Build", "### Review"] {
+        let block = text
+            .split(section)
+            .nth(1)
+            .unwrap_or_else(|| panic!("no {section}:\n{text}"));
+        let check = block.find("herdr agent list").expect("the herdr check");
+        let session = block.find("talita session new").expect("a session new");
+        assert!(
+            check < session,
+            "{section}: the check follows the session:\n{block}"
+        );
+    }
+}
+
+#[test]
 fn the_crew_is_read_from_hugo_crew_and_hugo_session_is_ignored() {
     // The orchestrator's tab carries the session's crew in HUGO_CREW (ADR
     // 0015). The old name is not read: a tab that still sets it gets the

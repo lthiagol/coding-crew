@@ -21,6 +21,26 @@ verbs are yours alone.
 5. Keep a round folder outside the repository: `<round>/<TSK>/`. Every brief,
    report and review is a file there.
 
+## Names
+
+Herdr agent names share one namespace across projects and runs, and task ids
+restart per project, so names follow a rule. One name per agent, used
+everywhere for it: the herdr label and agent name, `TALITA_ACTOR`,
+`talita session new --as`, and `talita crew join|assign|leave`.
+
+- Run tag: the last 6 characters of `TALITA_SESSION`, taken once at run start
+  and kept for the run.
+- Builder: `<tag>-b-<tsk>-<k>`. `k` starts at 0 for each task; each fix job takes the next.
+- Reviewer, 3-agent crew: `<tag>-r`.
+- Before `talita session new --as`, run `herdr agent list`. A name is taken if
+  herdr lists it, if the crew holds it (its rows in `talita run show`), or if
+  this run has used it. A taken name takes the next suffix, `-2`, `-3`, … until
+  it is free, and that name is the agent's everywhere. A replacement reviewer
+  takes the next suffix too.
+- The 1-agent crew starts no herdr agent, so the herdr check does not apply; the crew check and the suffix rule do.
+
+The examples use the tag `k3f9ds`. Your run's tag is its own: never copy the example's.
+
 ## Open the run
 
 ```sh
@@ -71,19 +91,20 @@ each later round the first unused of `edge-cases`, `security`, `empirical`,
 
 ### Build
 
-Builder ids: `cc-b-<tsk>-<k>` in herdr (`cc-b-tsk04-0`), `b-<tsk>-<k>` in a
-1-agent crew. `k` starts at 0 for each task; each fix job takes the next.
+Builder names: `<tag>-b-<tsk>-<k>` (§ Names), `k3f9ds-b-tsk04-0` in the example.
+`k` starts at 0 for each task; each fix job takes the next.
 
-With a builder in the crew:
+With a builder in the crew, choose the name first (§ Names):
 
 ```sh
-talita session new --as cc-b-tsk04-0 --role runner      # prints the session; writes nothing
-talita crew join cc-b-tsk04-0 --role builder --model <m>
-R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label cc-b-tsk04-0 --no-focus \
-  --env TALITA_ACTOR=cc-b-tsk04-0 --env TALITA_ROLE=runner --env TALITA_SESSION=<s> --env <each start env word>)
+herdr agent list                                            # the name must not be listed
+talita session new --as k3f9ds-b-tsk04-0 --role runner      # prints the session; writes nothing
+talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>
+R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label k3f9ds-b-tsk04-0 --no-focus \
+  --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=runner --env TALITA_SESSION=<s> --env <each start env word>)
 # .result.root_pane.pane_id and .result.tab.tab_id from R
-herdr agent start cc-b-tsk04-0 --kind <start kind> --pane <pane> -- <start args>
-herdr agent prompt cc-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>."
+herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane <pane> -- <start args>
+herdr agent prompt k3f9ds-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>."
 ```
 
 Start env and start args are shell words, already quoted: paste them as printed.
@@ -102,9 +123,9 @@ With no builder in the crew, you build under `hugo --skill builder`'s rules, wit
 the builder's identity by flag, one fresh session per job:
 
 ```sh
-talita session new --as b-tsk04-0 --role runner
-talita crew join b-tsk04-0 --role builder --model <m>
-# each builder call: --as b-tsk04-0 --role runner --session <s>
+talita session new --as k3f9ds-b-tsk04-0 --role runner
+talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>
+# each builder call: --as k3f9ds-b-tsk04-0 --role runner --session <s>
 ```
 
 ### Review
@@ -112,9 +133,10 @@ talita crew join b-tsk04-0 --role builder --model <m>
 Two kinds of reviewer. Each keeps one session for the run; each round's writes
 come from that one session.
 
-- **Reviewer in the crew** (3-agent): once per run, `talita session new --as cc-reviewer --role reviewer`,
-  `talita crew join cc-reviewer --role reviewer --model <m>`, then a tab with
-  `--env TALITA_ACTOR=cc-reviewer --env TALITA_ROLE=reviewer --env TALITA_SESSION=<s>` and each
+- **Reviewer in the crew** (3-agent): once per run, after `herdr agent list` shows the name free (§ Names),
+  `talita session new --as k3f9ds-r --role reviewer`,
+  `talita crew join k3f9ds-r --role reviewer --model <m>`, then a tab with
+  `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION=<s>` and each
   start env line as `--env`, `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`
   Before each later task's first review, send it `/clear`; its session stays.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run,
@@ -126,7 +148,7 @@ come from that one session.
 Each round:
 
 ```sh
-talita crew assign <reviewer> <TSK>                  # 3-agent: cc-reviewer
+talita crew assign <reviewer> <TSK>                  # 3-agent: <tag>-r, e.g. k3f9ds-r
 talita crew assign "$TALITA_ACTOR" <TSK> --review    # 2- and 1-agent: your row reviews
 talita crew leave <builder>                          # the build row is done; the review row holds the task
 ```
@@ -141,7 +163,7 @@ Wait for OUTFILE and for the status to move to `done`, `remediating` or
 
 ### Fix
 
-Fresh builder, `cc-b-<tsk>-<k+1>` (or `b-<tsk>-<k+1>` in a 1-agent crew): the
+Fresh builder, `<tag>-b-<tsk>-<k+1>` (the same pattern in a 1-agent crew): the
 `session new`, `crew join`, tab and prompt of Build, with `brief<n>.md` naming the
 REPORT. The findings are on the task (`talita task show <TSK>`).
 
@@ -210,7 +232,7 @@ Skip the commit when git reports nothing to commit.
   session; `talita claim take <TSK> --lease 2h`; skip `task start`; continue at the
   first step not done.
 - **Reviewer blocked or gone before `round file`**: re-prompt it if its pane lives;
-  else a new reviewer session under a new id, `crew join`, and Review.
+  else a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and Review.
 - **Reviewer gone after `round file`, before its verdict**: re-prompt the same
   reviewer if its pane lives; else stop for the human. A replacement cannot give
   the verdict.
