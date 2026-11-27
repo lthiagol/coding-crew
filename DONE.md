@@ -2131,6 +2131,22 @@ open: the skill's agent ids are fixed `cc-…`, which collided with this
 repository's own herdr-crew reviewer (the orchestrator renamed its reviewer
 `cc-reviewer-l5b`).
 
+### 2026-11-27 · A and B, the handoffs traced and the agents named
+
+The human ruled that a handoff is a journaled task transition between
+agents (builder → reviewer → orchestrator), never a mid-session resume, so
+it needs no verb of its own: only which agent made it. Unit A: every journal
+event carries the acting agent's `session` (a human's carries none); ADR 0018
+supersedes in part the 2026-11-23 ruling that left the actor unrecorded.
+One clean round; commit `7c1b4dc`. Unit B: the orchestrator names its agents
+by a rule, not the fixed `cc-…` ids that collided in L5 — a run tag from its
+own session, `<tag>-b-<tsk>-<k>` and `<tag>-r`, a name checked free in herdr
+and the crew before its talita session is made, a `-2` suffix when taken.
+Two rounds (the check came after the session; a dead reviewer's name was
+reused); commit `cbcf348`. Claude subagent crew (claude-crew): Haiku
+builders, Opus reviewer. The subagents' Write tool refused report files in
+the round folder; the orchestrator saved their hand-backs.
+
 ---
 
 ## Lessons

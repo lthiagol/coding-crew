@@ -1,6 +1,6 @@
 # coding-crew — orchestration state
 
-Updated 2026-11-24, evening.
+Updated 2026-11-27.
 Branch `main`, remote `https://github.com/lthiagol/coding-crew.git`.
 The gate is `make check` (`make ci` is an alias): `cargo fmt --all -- --check`,
 `cargo clippy --all-targets -- -D warnings`, `cargo test --workspace`,
@@ -63,8 +63,11 @@ defects the review found are in the known-issues block of
 - O2 is built and ran live (L5, then L5a's fixes and a clean re-run); see `DONE.md`.
 - hugo's config holds the opencode trio for L5; the human's own is
   `~/.config/coding-crew/config.toml.bak-2026-11-24`.
-- Waiting on the human: DF, this repository on its own `coding-crew/`; the
-  agent-id follow-up below; unit 101 waits for the `v0.1.0` tag. Ask; don't pick.
+- Waiting on the human: DF, this repository on its own `coding-crew/`; unit
+  101 waits for the `v0.1.0` tag. Ask; don't pick.
+- 2026-11-27: units A (journal `session`) and B (agent names by a rule)
+  closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
+  is closed by B.
 - Lesson: a Haiku builder hit a permission prompt on a Python heredoc editing
   the Makefile (the classifier misread `$$` as `rm`); auto mode allowed it in
   time. When `unit.sh` stops on a blocked builder that then finishes, resume
@@ -101,6 +104,12 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## DECISIONS OF RECORD
 
+- **Handoffs are traced by session; agents are named by a rule**
+  (2026-11-27, the human). A handoff is a journaled task transition between
+  agents, not a mid-session resume. Every journal event carries the acting
+  agent's `session` (ADR 0018, superseding in part the 2026-11-23 actor
+  ruling). The orchestrator picks its agents' names by the rule in its skill:
+  tied to the run, unique in herdr and the crew. Units A and B, `DONE.md`.
 - **The orchestrator's job is accepted** (2026-11-24, the human). Every
   recommendation of `docs/hugo/orchestrator.md` § Open questions, Q1–Q14:
   the orchestrator commits one task at `done`; a job is done when its file is
@@ -278,12 +287,10 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## THE FOLLOW-UPS
 
-- 2026-11-24 · hugo's orchestrator skill names its agents `cc-reviewer` and
-  `cc-b-<tsk>-<k>`, fixed. On L5's re-run they collided with this
-  repository's herdr-crew reviewer (slug `cc`); the orchestrator improvised
-  `cc-reviewer-l5b`. Give the ids a prefix unique to the run or the project
-  (e.g. from `TALITA_SESSION` or the project folder), in the skill and
-  `docs/hugo/orchestrator.md`.
+- 2026-11-27 · talita's `claim_show_reads_the_claim_and_its_liveness`
+  (`crates/talita/tests/claim.rs:508`) flaked once under the gate: a 1-second
+  lease checked right after `claim take`. Give it a longer lease or a clock
+  it controls.
 - 2026-11-23 · the fixtures hold no code-review task before its first
   external round (unit 92's follow-up, placed in T10). T10 covers that state
   in talita's own tests; the mock still holds no such task, because it
