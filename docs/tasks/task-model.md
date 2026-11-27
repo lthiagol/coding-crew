@@ -618,6 +618,7 @@ The file is one object with an `events` array, oldest first.
 | `by` | who did it: the actor's role or kind — `creator`, `runner`, `reviewer`, `human`, `orchestrator` |
 | `model` | optional; the model that ran it, when the call named one |
 | `harness` | optional; the harness that ran it, when the call named one |
+| `session` | optional; the acting agent's session, when the actor is an agent. A human's event carries none (ADR 0015) |
 | `note` | optional, one line of free text |
 
 The kinds are settled by [ADR 0018](../decisions/0018-runtime-and-journal-writers.md).
@@ -1002,4 +1003,4 @@ journal and the runtime record are talita's to write (ADR 0018).
 | the journal and runtime writers | `crates/core/src/store.rs` — `ProjectLock::write_activity`, `write_runtime`; atomic, under the lock |
 | the work folder path | the store reads `coding-crew/work/`, as [ADR 0002](../decisions/0002-work-folder.md) decides; [ADR 0010](../decisions/0010-project-boundary.md) stops discovery at the nearest project's `coding-crew/` folder |
 | smaller tasks (`ITM*`) | `crates/core/src/item.rs` — shaping, dismissal, promotion; `Store::promote_item` writes the item first |
-| the schema additions: `revision`, `review.re_reviews[]`, `Round.session`, `Evidence.manual`, `Question.instructed_by`, crew `actor`, the record's `updated_at`, the journal kinds and its `model` and `harness` | `crates/core/src/task.rs`, `runtime.rs`, `activity.rs`. Optional on read; each is written by the verb that owns it: `revision` by every task write, `review.re_reviews[]` by `task re-review`, `Round.session` by `round file`, `Evidence.manual` by `evidence override`, `Question.instructed_by` by `question answer --instructed-by`, the crew's `actor` by `crew join`, the record's `updated_at` by every runtime write, and the journal's kinds, `model` and `harness` by the task verb that appends them |
+| the schema additions: `revision`, `review.re_reviews[]`, `Round.session`, `Evidence.manual`, `Question.instructed_by`, crew `actor`, the record's `updated_at`, the journal kinds and its `model` and `harness` | `crates/core/src/task.rs`, `runtime.rs`, `activity.rs`. Optional on read; each is written by the verb that owns it: `revision` by every task write, `review.re_reviews[]` by `task re-review`, `Round.session` by `round file`, `Evidence.manual` by `evidence override`, `Question.instructed_by` by `question answer --instructed-by`, the crew's `actor` by `crew join`, the record's `updated_at` by every runtime write, and the journal's kinds, `model`, `harness` and `session` by the task verb that appends them |

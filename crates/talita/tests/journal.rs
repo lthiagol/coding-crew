@@ -1146,6 +1146,7 @@ fn event(at: &str, kind: EventKind, task: &str, by: &str, note: Option<&str>) ->
         by: by.to_string(),
         model: None,
         harness: None,
+        session: None,
         note: note.map(str::to_string),
     }
 }
@@ -1281,6 +1282,63 @@ fn a_journal_event_carries_the_model_and_the_harness_the_call_named() {
         last.get("model").is_none() && last.get("harness").is_none(),
         "{last}"
     );
+}
+
+/// Every event carries the session of the agent that acted, so a handoff
+/// names the agent that made it; a human's event carries none (ADR 0018,
+/// ADR 0015).
+#[test]
+fn a_journal_event_carries_the_acting_agents_session() {
+    let dir = project("session");
+    let id = to_review(&dir);
+    for event in journal(&dir).events {
+        let expected = match event.by.as_str() {
+            "creator" => "ses-creator",
+            "runner" => "ses-runner",
+            other => panic!("{:?} by {other} has no agent session here", event.kind),
+        };
+        assert_eq!(event.session.as_deref(), Some(expected), "{:?}", event.kind);
+    }
+
+    // The reviewer's round and its request carry the reviewer's session.
+    input_round(
+        &dir,
+        &id,
+        "security",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+    );
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    let events = journal(&dir).events;
+    let last = events.last().expect("an event");
+    assert_eq!(last.kind, EventKind::ChangesRequested);
+    assert_eq!(last.by, "reviewer");
+    assert_eq!(last.session.as_deref(), Some("ses-reviewer"));
+
+    // A human's overlay journals its event with no session.
+    applied(
+        talita(&dir, &HUMAN, &["task", "block", &id, "--reason", "wait"]),
+        "task block",
+    );
+    let events = journal(&dir).events;
+    assert_eq!(events.last().expect("an event").kind, EventKind::Blocked);
+    assert!(events.last().unwrap().session.is_none(), "{events:?}");
+    let raw: Value =
+        serde_json::from_str(&fs::read_to_string(journal_path(&dir)).expect("the journal"))
+            .expect("the journal");
+    let last = raw["events"].as_array().unwrap().last().unwrap();
+    assert!(last.get("session").is_none(), "{last}");
+
+    // `journal show` reads the field back.
+    let shown = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
+    assert_eq!(
+        shown["data"]["events"][0]["session"], "ses-creator",
+        "{shown}"
+    );
+    assert!(shown["data"]["events"].as_array().unwrap().last().unwrap()["session"].is_null());
 }
 
 /// The two dogfood projects' journals predate this unit: their history still

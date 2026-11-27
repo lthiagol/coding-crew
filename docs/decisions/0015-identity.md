@@ -78,6 +78,7 @@ A fresh builder job is a fresh session. That is what makes
 | `claim.session` | `claim take` ([ADR 0020](0020-claims-and-leases.md)) |
 | `Round.session` | `round file` ([ADR 0017](0017-review-record.md)) |
 | evidence `session` | `evidence run`, `evidence override` |
+| journal event `session` | every task verb's events, when the actor is an agent ([ADR 0018](0018-runtime-and-journal-writers.md)) |
 
 ### Trust
 

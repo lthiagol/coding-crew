@@ -386,6 +386,7 @@ fn two_writers_appending_to_the_journal_lose_no_event() {
                         by: format!("writer-{writer}"),
                         model: None,
                         harness: None,
+                        session: None,
                         note: Some(n.to_string()),
                     });
                     lock.write_activity(&journal).expect("the journal");

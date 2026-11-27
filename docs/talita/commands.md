@@ -402,6 +402,7 @@ Read only. Written as a side effect of task verbs (ADR 0018).
 
 An event carries `at`, `kind`, `task`, `by` (the role word) and, when the
 call named them, `model` and `harness`; plus its `note` when the act has one.
+`session` is the acting agent's session, and absent for a human (ADR 0018).
 
 | Verb | Synopsis | Output |
 |---|---|---|

@@ -1470,6 +1470,7 @@ mod tests {
             by: "human".to_string(),
             model: None,
             harness: None,
+            session: None,
             note: Some(format!("note {n}")),
         }
     }
@@ -2330,6 +2331,7 @@ mod tests {
             by: "human".to_string(),
             model: None,
             harness: None,
+            session: None,
             note: Some(format!("note {n}")),
         };
         let work = with_activity(vec![

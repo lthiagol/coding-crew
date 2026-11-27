@@ -11,7 +11,7 @@ raul reads the journal (`activity.json`); hugo reads only the runtime record
 `TODO.md:204-217`). Both shapes are provisional and "the writer settles
 them".
 
-The journal: `{events: [{at, kind, task, by, model?, harness?, note?}]}`,
+The journal: `{events: [{at, kind, task, by, model?, harness?, session?, note?}]}`,
 `task` required, nine kinds (`created … commented`,
 `crates/core/src/activity.rs:12-22`). No kind exists for groom, start, a
 filed round, finding resolution, resume, reopen or the overlays
@@ -65,11 +65,15 @@ Every event carries `at`, `kind`, `task` and `by`; a call that names
 `--model` or `--harness` records them on each of its events, and a note when
 the act has one. The model and the harness are optional: an event a call
 appends without them carries neither, and an older journal reads unchanged.
+An agent's event carries its session (`session`, the acting session of the
+call), so a handoff names the agent that made it. A human's event carries no
+session (ADR 0015).
 
 Not journaled: content edits (intent, scope, criteria, steps, meta), questions,
 evidence, item moves, run/crew/queue verbs. The task file is their record; the
 journal is the feed of moves. `by` stays the role word (`runner`, `reviewer`,
-`creator`, `orchestrator`, `human`); the actor id is in the task file.
+`creator`, `orchestrator`, `human`); the actor id is in the task file, and
+the session is on the event.
 
 talita writes no "Approved by" notes. The generator's convention should move
 to journal events.
@@ -156,7 +160,8 @@ as the remedy. Liveness in hugo is later.
   not recorded. The role and the model are what matter, and the harness is an
   extra: an event carries the model and the harness when the call named them
   (the human's ruling, replacing the line of 2026-11-22 that deferred the
-  actor and the session).
+  actor and the session). *Superseded in part 2026-11-27: the session is
+  recorded, below.*
 - Settled 2026-11-22: Items are not journaled; later.
 - Settled 2026-11-22: Dead runs: `run show` reports `stale`, `run start` refuses an active record; a heartbeat is later.
 - Settled 2026-11-23: Staleness is measured from the record's `updated_at`
@@ -170,6 +175,12 @@ as the remedy. Liveness in hugo is later.
   The row's state is `reviewing` only by that flag; a builder's row refuses it.
 - Settled 2026-11-24: `task resume` and `task reopen` release the task's claim
   and the rows holding it, journaled as `released` (O1 Q8; ADR 0020 amended).
+- Settled 2026-11-27: Each event carries the acting agent's session as
+  `session`, optional, serialized only when present, like `model` and
+  `harness`. A handoff between agents (builder, reviewer, orchestrator) is then
+  traced by the agent that made it. `by` stays the role word; no new kind. A
+  human's session is not recorded (ADR 0015). Replaces the 2026-11-23 line's
+  "the actor is not recorded" for the session.
 
 ## Consequences
 

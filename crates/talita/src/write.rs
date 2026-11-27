@@ -154,7 +154,7 @@ pub fn read_journal(lock: &ProjectLock<'_>) -> Result<Activity, Failure> {
 
 /// Append a call's events to the journal and write it, atomically. Returns
 /// the kinds appended, oldest first. Every event carries the call's model and
-/// harness when it named them (ADR 0018).
+/// harness when it named them, and the acting agent's session (ADR 0018).
 pub fn append_journal(
     lock: &ProjectLock<'_>,
     journal: &mut Activity,
@@ -178,6 +178,7 @@ pub fn append_journal(
             by: by.clone(),
             model: ran.model.clone(),
             harness: ran.harness.clone(),
+            session: actor.session.clone(),
             note: event.note,
         });
     }
