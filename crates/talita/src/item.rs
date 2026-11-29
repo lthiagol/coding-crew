@@ -137,6 +137,7 @@ pub fn create(
     let scope = texts("--scope", scope)?;
     let tags = texts("--tag", tags)?;
     let lock = call.project.store.lock()?;
+    let record = runtime::before_write(&lock)?;
     let mut item = Item::new(lock.next_item_id()?, title);
     item.kind = kind;
     item.body = body.unwrap_or_default();
@@ -144,7 +145,7 @@ pub fn create(
     item.tags = tags;
     lock.save_item(&item)?;
     let mut wrote = vec![item_file(call, &item)];
-    if runtime::refreshed(&lock)? {
+    if runtime::refreshed(&lock, record)? {
         wrote.push(RUNTIME_FILE.to_string());
     }
     Ok(Done {
@@ -208,6 +209,7 @@ pub fn shape(call: &Call, id: &str, kind: &str, scope: &[String]) -> Result<Done
     }
     let scope = texts("--scope", scope)?;
     let lock = call.project.store.lock()?;
+    let record = runtime::before_write(&lock)?;
     let mut item = load(&lock, id)?;
     if item.status != ItemStatus::Open {
         return Err(not_open(&item));
@@ -227,7 +229,7 @@ pub fn shape(call: &Call, id: &str, kind: &str, scope: &[String]) -> Result<Done
         .map_err(|error| item_failure(id, error))?;
     lock.save_item(&item)?;
     let mut wrote = vec![item_file(call, &item)];
-    if runtime::refreshed(&lock)? {
+    if runtime::refreshed(&lock, record)? {
         wrote.push(RUNTIME_FILE.to_string());
     }
     Ok(Done {
@@ -246,6 +248,7 @@ pub fn dismiss(call: &Call, id: &str, reason: &str) -> Result<Done, Failure> {
     creator(&call.actor, "item dismiss")?;
     let reason = required_text("--reason", reason)?;
     let lock = call.project.store.lock()?;
+    let record = runtime::before_write(&lock)?;
     let mut item = load(&lock, id)?;
     if item.status != ItemStatus::Open {
         return Err(not_open(&item));
@@ -254,7 +257,7 @@ pub fn dismiss(call: &Call, id: &str, reason: &str) -> Result<Done, Failure> {
         .map_err(|error| item_failure(id, error))?;
     lock.save_item(&item)?;
     let mut wrote = vec![item_file(call, &item)];
-    if runtime::refreshed(&lock)? {
+    if runtime::refreshed(&lock, record)? {
         wrote.push(RUNTIME_FILE.to_string());
     }
     Ok(Done {
@@ -275,6 +278,7 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
     creator(&call.actor, "item promote")?;
     let lock = call.project.store.lock()?;
     let mut journal = read_journal(&lock)?;
+    let record = runtime::before_write(&lock)?;
     let mut item = load(&lock, id)?;
     if item.status != ItemStatus::Open {
         return Err(not_open(&item));
@@ -339,7 +343,7 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
     if !kinds.is_empty() {
         wrote.push(ACTIVITY_FILE.to_string());
     }
-    if runtime::refreshed(&lock)? {
+    if runtime::refreshed(&lock, record)? {
         wrote.push(RUNTIME_FILE.to_string());
     }
     Ok(Done {

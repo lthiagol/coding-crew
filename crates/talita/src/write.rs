@@ -88,6 +88,7 @@ impl Call<'_> {
     ) -> Result<Done, Failure> {
         let lock = self.project.store.lock()?;
         let mut journal = read_journal(&lock)?;
+        let record = runtime::before_write(&lock)?;
         let mut task = lock.load(id)?;
         if let Some(expected) = self.expect_revision
             && expected != task.revision
@@ -119,7 +120,7 @@ impl Call<'_> {
         if !kinds.is_empty() {
             wrote.push(ACTIVITY_FILE.to_string());
         }
-        if runtime::after_task_write(&lock, effect, &self.actor, &task.id, &now)? {
+        if runtime::after_task_write(&lock, record, effect, &self.actor, &task.id, &now)? {
             wrote.push(RUNTIME_FILE.to_string());
         }
         if let Value::Object(map) = &mut data {

@@ -110,6 +110,7 @@ pub fn create(
     let kind = kind.map(parse_kind).transpose()?.unwrap_or_default();
     let lock = call.project.store.lock()?;
     let mut journal = read_journal(&lock)?;
+    let record = runtime::before_write(&lock)?;
     let mut wrote = Vec::new();
     let mut parent_task = match parent {
         Some(id) => {
@@ -149,7 +150,7 @@ pub fn create(
     if !journal_kinds.is_empty() {
         wrote.push(ACTIVITY_FILE.to_string());
     }
-    if runtime::refreshed(&lock)? {
+    if runtime::refreshed(&lock, record)? {
         wrote.push(RUNTIME_FILE.to_string());
     }
     Ok(Done {

@@ -357,10 +357,11 @@ else stop and report. Never edit the task file.
 | `task finish` with a step unsettled | `gate.refused` (4), `steps.settled` (every failing gate listed) | settle each gate, then `finish` again |
 | a content write after approval | `section.frozen` (4) | a child task: `task create --parent TSK04` |
 
-Ruled 2026-11-29, not yet built (audit A1, A2, schema):
+A refused write writes nothing: `runtime.json` is validated before the task
+and the journal are touched.
 
-- A refused write writes nothing: `runtime.json` is validated before the task
-  and the journal are touched.
+Ruled 2026-11-29, not yet built (audit A2, schema):
+
 - A corrupt `runtime.json`: the refusal names `talita run refresh --rebuild`,
   which rebuilds it from the task files. A bad journal line: the refusal names
   `talita journal repair`, which moves bad lines to a `.bad` file.

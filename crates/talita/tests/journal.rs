@@ -1157,6 +1157,7 @@ fn an_unreadable_journal_refuses_every_write() {
     let id = create(&dir, "Untouched");
     let task_path = store(&dir).task_path(&read(&dir, &id));
     let task_before = fs::read(&task_path).expect("the task file");
+    let revision_before = read(&dir, &id).revision;
 
     // A journal that holds an event this reader cannot read.
     let text = r#"{
@@ -1193,6 +1194,19 @@ fn an_unreadable_journal_refuses_every_write() {
         text,
         "the refused write changed the journal"
     );
+
+    // Once the journal is repaired, the retry lands once.
+    fs::remove_file(journal_path(&dir)).expect("the repaired journal");
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "retitle", &id, "--title", "Landed"],
+        ),
+        "task retitle",
+    );
+    assert_eq!(read(&dir, &id).title, "Landed");
+    assert_eq!(read(&dir, &id).revision, revision_before + 1);
 
     // A journal that does not parse refuses the create door too, and no task
     // file appears.

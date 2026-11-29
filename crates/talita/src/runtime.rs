@@ -40,17 +40,25 @@ pub enum SideEffect {
     ReleaseIdle,
 }
 
-/// Recompute the record after a task write and write it, in the same locked
-/// call. `Ok(false)` when the project has no record: nothing is written. A
-/// record talita cannot read refuses the write (ADR 0018).
+/// The record a write will recompute, read before the write touches any
+/// file: a record talita cannot read refuses the write with nothing written
+/// (ADR 0018). `None` when the project has no record.
+pub fn before_write(lock: &ProjectLock<'_>) -> Result<Option<Runtime>, Failure> {
+    read(lock)
+}
+
+/// Recompute the record `before_write` read after a task write and write it,
+/// in the same locked call. `Ok(false)` when the project has no record:
+/// nothing is written.
 pub fn after_task_write(
     lock: &ProjectLock<'_>,
+    record: Option<Runtime>,
     effect: SideEffect,
     actor: &Actor,
     task: &str,
     now: &str,
 ) -> Result<bool, Failure> {
-    let Some(mut record) = read(lock)? else {
+    let Some(mut record) = record else {
         return Ok(false);
     };
     apply(&mut record, effect, actor, task, now);
@@ -58,10 +66,10 @@ pub fn after_task_write(
     Ok(true)
 }
 
-/// Recompute the record and write it, with no crew-row side effect. The item
-/// verbs' write path.
-pub fn refreshed(lock: &ProjectLock<'_>) -> Result<bool, Failure> {
-    let Some(record) = read(lock)? else {
+/// Recompute the record `before_write` read and write it, with no crew-row
+/// side effect. The item verbs' write path.
+pub fn refreshed(lock: &ProjectLock<'_>, record: Option<Runtime>) -> Result<bool, Failure> {
+    let Some(record) = record else {
         return Ok(false);
     };
     write(lock, record, &coding_crew_core::now_rfc3339())?;

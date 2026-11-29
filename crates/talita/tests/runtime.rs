@@ -118,6 +118,34 @@ fn task_file(dir: &Path, id: &str) -> Task {
     store(dir).load(id).expect("the task")
 }
 
+/// Every file of the work folder, by name and text.
+fn work_files(dir: &Path) -> Vec<(String, String)> {
+    let mut files: Vec<(String, String)> = fs::read_dir(dir.join("coding-crew").join("work"))
+        .expect("the work folder")
+        .flatten()
+        .map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            (name, fs::read_to_string(entry.path()).expect("a work file"))
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+fn idea(dir: &Path, title: &str) -> String {
+    applied(
+        talita(
+            dir,
+            &CREATOR,
+            &["item", "create", "--kind", "idea", "--title", title],
+        ),
+        "item create",
+    )["data"]["id"]
+        .as_str()
+        .expect("an item id")
+        .to_string()
+}
+
 /// A write of what talita has no verb for: a core operation or a core record,
 /// saved under the project lock.
 fn edit(dir: &Path, id: &str, change: impl FnOnce(&mut Task)) {
@@ -1610,27 +1638,139 @@ fn run_refresh_rebuilds_the_derived_fields_and_keeps_the_written_ones() {
 fn an_unreadable_record_refuses_the_write() {
     let dir = project("unreadable");
     let id = create(&dir, "Untouched");
+    groom(&dir, &id);
+    approve(&dir, &id);
+    take(&dir, &id);
+    applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
+    let promote_id = idea(&dir, "Promote");
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["item", "shape", &promote_id, "--kind", "feature"],
+        ),
+        "item shape",
+    );
+    let shape_id = idea(&dir, "Shape");
+    let dismiss_id = idea(&dir, "Dismiss");
     let path = store(&dir).runtime_path();
+    let good = fs::read(&path).expect("the record");
+    let task_path = store(&dir).task_path(&task_file(&dir, &id));
+    let journal_path = store(&dir).activity_path();
+    let task_before = fs::read(&task_path).expect("the task file");
+    let journal_before = fs::read(&journal_path).expect("the journal");
+    let work_before = work_files(&dir);
     fs::write(&path, "{ not json").expect("a broken record");
 
-    // The write refuses after the task is on disk, the window ADR 0018
-    // accepts for the journal.
+    // The record is read before any file is written: the refusal writes
+    // nothing (ADR 0018).
+    for (args, command) in [
+        (
+            vec!["task", "retitle", &id, "--title", "Changed"],
+            "task retitle",
+        ),
+        (vec!["note", "add", &id, "--body", "once"], "note add"),
+        (vec!["task", "finish", &id], "task finish"),
+    ] {
+        refused(talita(&dir, &RUNNER, &args), command, "store.unreadable", 7);
+    }
+    refused(
+        talita(&dir, &CREATOR, &["task", "create", "--title", "Ghost"]),
+        "task create",
+        "store.unreadable",
+        7,
+    );
     refused(
         talita(
             &dir,
             &CREATOR,
-            &["task", "retitle", &id, "--title", "Changed"],
+            &["item", "create", "--kind", "idea", "--title", "Ghost"],
         ),
-        "task retitle",
+        "item create",
         "store.unreadable",
         7,
     );
-    assert_eq!(task_file(&dir, &id).title, "Changed");
-    assert_eq!(
-        fs::read_to_string(&path).expect("the record"),
-        "{ not json",
-        "the refused write overwrote the record"
+    refused(
+        talita(&dir, &CREATOR, &["item", "promote", &promote_id]),
+        "item promote",
+        "store.unreadable",
+        7,
     );
+    refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["item", "shape", &shape_id, "--kind", "feature"],
+        ),
+        "item shape",
+        "store.unreadable",
+        7,
+    );
+    refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["item", "dismiss", &dismiss_id, "--reason", "not now"],
+        ),
+        "item dismiss",
+        "store.unreadable",
+        7,
+    );
+    assert_eq!(
+        fs::read(&task_path).expect("the task file"),
+        task_before,
+        "the refused write changed the task"
+    );
+    assert_eq!(
+        fs::read(&journal_path).expect("the journal"),
+        journal_before,
+        "the refused write changed the journal"
+    );
+    assert_eq!(
+        work_files(&dir),
+        work_before,
+        "a refused write changed the work folder"
+    );
+    assert_eq!(store(&dir).list().expect("the tasks").len(), 1);
+    assert_eq!(
+        store(&dir).list_items().expect("the items").len(),
+        3,
+        "a refused item write wrote an item"
+    );
+
+    // Once the record is repaired, each retry lands once.
+    fs::write(&path, &good).expect("the repaired record");
+    let done = applied(
+        talita(&dir, &RUNNER, &["note", "add", &id, "--body", "once"]),
+        "note add",
+    );
+    assert_eq!(done["journal"], json!(["commented"]), "{done}");
+    assert_eq!(task_file(&dir, &id).notes.len(), 1);
+    let promoted = applied(
+        talita(&dir, &CREATOR, &["item", "promote", &promote_id]),
+        "item promote",
+    );
+    assert_eq!(promoted["data"]["task"]["id"], "TSK02", "{promoted}");
+    assert_eq!(store(&dir).list().expect("the tasks").len(), 2);
+    let shaped = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["item", "shape", &shape_id, "--kind", "feature"],
+        ),
+        "item shape",
+    );
+    assert_eq!(shaped["data"]["kind"], "feature", "{shaped}");
+    let dismissed = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["item", "dismiss", &dismiss_id, "--reason", "not now"],
+        ),
+        "item dismiss",
+    );
+    assert_eq!(dismissed["data"]["status"], "dismissed", "{dismissed}");
+    fs::write(&path, "{ not json").expect("a broken record");
 
     for (args, command) in [
         (vec!["run", "refresh"], "run refresh"),
