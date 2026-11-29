@@ -95,13 +95,54 @@ glm-5.3 reviewer, slug `mm` — and the review was clean in one round. T10 is cl
 | 3 · talita | ~~T5–T14~~ | closed |
 | 3 · the orchestrator | ~~O1 its job, designed~~ · ~~O2 its job, built~~ · ~~L5 live~~ | nothing |
 | 3 · hardening | ~~TH1–TH6 talita before dogfooding~~ | closed |
-| 3 · dogfooding | DF this repository on its own `coding-crew/` | TH1–TH6 |
+| 3 · review fixes | 24 findings CR-R, CR-T, CR-C, CR-H (§ Code review findings) | CR-T4 needs a ruling |
+| 3 · dogfooding | DF this repository on its own `coding-crew/` | TH1–TH6, CR high/med |
 | 4 · live checks | L1–L4 in `docs/plan.md` § Live checks | a human, a machine or a font |
 
 Units in one phase that touch different crates can run in parallel worktrees:
 96 (docs, theme comments, generator note) and 97 (core, raul, engine) do not
 overlap; 98 and 99 both touch raul and run after them. Deferred: the light
 themes and a theme file on disk (`docs/plan.md` § Deferred).
+
+---
+
+## CODE REVIEW FINDINGS (2026-11-29, before DF)
+
+Whole-crate review, Opus high, one reviewer per crate; `crates/engine`
+(vendored) skipped, `crates/theme` clean. Each finding was reproduced or
+checked in the code. Fix high and medium before DF; low as possible.
+
+### raul
+- **CR-R1 [high]** `crates/raul/src/path.rs:1516` — `wrap` slices `rest` by a `head` that dropped control chars → panic off a char boundary. A title of BEL + 100 `é` crashes the Path tab. Fix: walk `rest`'s own offsets or strip control chars; add a test.
+- **CR-R2 [med]** `path.rs:1042,1143-1149` — layout measures with `text_width` (ignores ESC/BEL), the check with `Line::width()` → a title with an OSC sequence hides BLOCKED and every later branch. Fix: one measure, or strip control chars once.
+- **CR-R3 [med]** `data.rs:91-121`, `app.rs:622-635` — duplicate ids are all kept; the model says keep the higher revision (as `Store::list`). Two rows, cursor stuck, stale copy feeds dependencies. Fix: core's rule; the test `duplicate_ids_keep_the_file_name_order` asserts the bug.
+- **CR-R4 [med]** ids sorted as text (TSK100 before TSK11): `tasks.rs:145,159`, `sort.rs:41,49`, `data.rs:236`, `path.rs:347`. Fix: `store::by_number`.
+- **CR-R5 [med]** `backlog.rs:670-688,739-745` — one long title drops id/kind/state from its whole group. Fix: keep the id, cut the title.
+- **CR-R6 [low]** `app.rs:1284-1305,1319` — filter line counts chars, not columns (CJK overflows); private copy of theme's `tail_to`. Fix: use `tail_to`/`text_width`.
+- **CR-R7 [low]** `data.rs:79-82` — an unreadable work folder reads as "no work folder". Fix: report the error.
+
+### talita
+- **CR-T1 [med]** `crates/talita/src/lifecycle.rs:487,509` — `task resume`/`reopen` store the raw `--reason` (`@file`, `@-`) instead of the text read. Fix: pass `required_text(...)`'s result; test `@`.
+- **CR-T2 [med]** `parts.rs:181-190` — `criterion defer --follow-up` accepts the task itself → every criterion deferred onto itself, `finish` with no evidence. Fix: refuse `follow_up == task.id`, `input.invalid`.
+- **CR-T3 [med]** `evidence.rs:47-77`, core `bounded.rs:84,117` — a command that exits but leaves a background child holding stdout is reported `evidence.timeout` after the full bound. Fix: keep the exit code once the child exits; stop reading after a short grace.
+- **CR-T4 [med, ruling]** `task.rs:236-262` vs core `lifecycle.rs:332-352` — `task show` says start is refused on a blocked/deferred task (`overlay.clear`), `task start` accepts it. Recommended: add the overlay check to core's start gates.
+- **CR-T5 [low]** core `bounded.rs:70-72` — on timeout only `sh` dies; `cargo` and its children keep running. Fix: own process group, kill the group.
+- **CR-T6 [low]** `lifecycle.rs:46` — every move reads dependency files; a damaged dependency refuses `block`/`cancel` with `store.unreadable`. Fix: read them for `Start` only.
+- **CR-T7 [low]** `review.rs:283-299` — `finding open` skips `check_round_current`; after `re-review` a finding can land on the old round. Fix: run the check.
+- **CR-T8 [low]** `item.rs:191` — `item list` returns a bare array (ADR 0014) and silently skips unreadable items. Fix: `{items, unreadable}`, document in commands.md.
+
+### core
+- **CR-C1 [med]** `crates/core/src/store.rs:572-581` — `promote_item` saves the item `promoted_to = TSKnn` before the task; a failed task write strands the item and `next_id` reuses TSKnn. Fix: restore the item on failure (or reserve promoted ids in `next_id`).
+- **CR-C2 [low]** `store.rs:266-281,335-349` — `load` ignores a damaged copy when another copy of the id parses; `save` then deletes it via `remove_other_copies`. Breaks TH5a. Fix: refuse `TaskUnreadable`, or skip cleanup while any copy is unreadable.
+- **CR-C3 [low]** `config.rs:235-239` — absent-check before the lock, defaults written without re-check → a second raul can overwrite the first's saved settings. Fix: re-check under the lock or `create_new`.
+
+### hugo
+- **CR-H1 [med]** `crates/hugo/src/app.rs:2292-2295` — round timeline counts review only on a `reviewer` row; in 1–2-agent crews the orchestrator reviews → `○ review` beside `⠋ reviewing`. Fix: any role in `Reviewing`; test.
+- **CR-H2 [med]** `app.rs:1595-1599` — the orchestrator's tab env lacks `TALITA_MODEL`/`TALITA_HARNESS` (skill.rs:162-165 and orchestrator.md:20-21 require them) → its journal events have no model/harness. Fix: push both in `launch_request`; test.
+- **CR-H3 [low]** `pick.rs:29-41` — `gaps` misses an effort the model does not take (`max` on haiku). Fix: gap when levels are known and the effort is absent.
+- **CR-H4 [low]** `app.rs:1521-1527` — `can_start` treats an unreadable config as no gaps → footer shows `s start` that fails. Fix: require a session.
+- **CR-H5 [low]** `launch.rs:196-211` — pane id read with `?` before `after` exists; the error does not name the open tab. Fix: build `after` right after `tab_id`.
+- **CR-H6 [low]** `launch.rs:179-251` — no test runs the real `Herdr` launcher (resend-once, `after_tab`, `agent_not_found`). Fix: scripted fake `herdr` on PATH, as `catalog::scratch_tool`.
 
 ---
 
