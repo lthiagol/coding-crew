@@ -660,6 +660,8 @@ struct Metrics {
     kind: usize,
     state: usize,
     columns: Columns,
+    /// Whether a title may be cut before a fixed column gives way.
+    cut: bool,
 }
 
 /// The metrics of a group of a pane `width` wide.
@@ -668,14 +670,19 @@ struct Metrics {
 /// first candidate that every one of its rows fits, so its icons, ids, kinds
 /// and states share their columns. The group headers separate the groups, so
 /// a group that gives its columns up does not take them from the others.
+///
+/// A title that no candidate can draw whole is cut anyway. The group then
+/// keeps its ids and cuts the titles, rather than give the ids up for them.
 fn group_metrics(groups: &[Group], group: &Group, width: usize) -> Metrics {
+    let width = width.saturating_sub(view::BAR);
+    let titles_whole = group.rows.iter().all(|row| text_width(&row.title) <= width);
     let metrics = Metrics {
         id: id_width(groups),
         kind: kind_width(groups),
         state: state_width(groups),
         columns: CANDIDATES[0],
+        cut: !titles_whole,
     };
-    let width = width.saturating_sub(view::BAR);
     let columns = CANDIDATES
         .into_iter()
         .find(|candidate| {
@@ -739,8 +746,9 @@ fn fit(row: &Row, width: usize, metrics: Metrics, candidate: Columns) -> Option<
     let available = width - fixed - gaps;
     // A fixed column is kept only when the title and the scope still fit
     // whole: otherwise it gives way, so they are not cut to make room for it.
+    // A group that cuts its titles keeps the fixed columns instead.
     let has_fixed = columns.id || columns.kind || columns.state;
-    if has_fixed && title + scope > available {
+    if has_fixed && !metrics.cut && title + scope > available {
         return None;
     }
     let (title_width, scope_width) = flex_widths(title, scope, available, columns.scope);
@@ -1178,6 +1186,7 @@ mod tests {
             kind: kind_width(groups),
             state: state_width(groups),
             columns: CANDIDATES[0],
+            cut: false,
         }
     }
 
@@ -1543,6 +1552,7 @@ mod tests {
             kind: kind_width(&groups),
             state: state_width(&groups),
             columns: CANDIDATES[0],
+            cut: false,
         };
         let line = row_line(
             &groups[0].rows[0],
@@ -2170,6 +2180,7 @@ mod tests {
             kind: kind_width(&groups),
             state: state_width(&groups),
             columns: CANDIDATES[0],
+            cut: false,
         };
         let open = &groups[0].rows[0];
         let settled = &groups[1].rows[2];
@@ -2326,6 +2337,35 @@ mod tests {
             .find(|span| span.content.trim() == text)
             .unwrap_or_else(|| panic!("no span {text:?} in {line:?}"))
             .style
+    }
+
+    #[test]
+    fn a_title_too_wide_for_the_pane_keeps_the_ids_of_its_group() {
+        // Two short drafts and one title that cannot fit whole at 120 columns:
+        // the title is cut, and every row of the group keeps its id.
+        let mut tasks = Vec::new();
+        for (id, title) in [
+            ("TSK01", "short".to_string()),
+            ("TSK02", "short".to_string()),
+            ("TSK03", "d".repeat(120)),
+        ] {
+            let mut task = Task::new(id, title);
+            task.status = Status::Draft;
+            tasks.push(task);
+        }
+        let work = work_of(tasks, Vec::new());
+        let groups = groups(&work);
+        let theme = theme();
+        let metrics = group_metrics(&groups, &groups[2], 120);
+        for row in &groups[2].rows {
+            let line = row_line(row, 120, metrics, IconSet::Unicode, &theme, None);
+            let text: String = line
+                .spans
+                .iter()
+                .map(|span| span.content.as_ref())
+                .collect();
+            assert!(text.contains(&row.id), "{} lost its id: {text:?}", row.id);
+        }
     }
 
     #[test]

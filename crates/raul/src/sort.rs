@@ -5,6 +5,8 @@
 
 use std::cmp::Ordering;
 
+use coding_crew_core::store::by_number;
+
 use crate::path::Branch;
 use crate::tabs::Tab;
 
@@ -37,7 +39,7 @@ impl Sort {
             Sort::LongestWait,
             "compare_waits is not the longest-wait order"
         );
-        other.0.cmp(&one.0).then_with(|| one.1.cmp(other.1))
+        other.0.cmp(&one.0).then_with(|| by_number(one.1, other.1))
     }
 
     /// The comparator of the id order.
@@ -46,7 +48,7 @@ impl Sort {
     /// another `Sort` stops here instead of sorting another way.
     pub fn compare_ids(self, one: &str, other: &str) -> Ordering {
         assert_eq!(self, Sort::Id, "compare_ids is not the id order");
-        one.cmp(other)
+        by_number(one, other)
     }
 
     /// The branches of a tree tab, in the order the tab draws them.
@@ -113,6 +115,14 @@ mod tests {
         let mut ids = ["ITM02", "ITM01", "TSK27"];
         ids.sort_by(|one, other| sort.compare_ids(one, other));
         assert_eq!(ids, ["ITM01", "ITM02", "TSK27"]);
+    }
+
+    #[test]
+    fn the_id_comparator_counts_numbers_by_value() {
+        let sort = Tab::Backlog.sort();
+        let mut ids = vec!["TSK100", "TSK11", "TSK10", "TSK09"];
+        ids.sort_by(|one, other| sort.compare_ids(one, other));
+        assert_eq!(ids, ["TSK09", "TSK10", "TSK11", "TSK100"]);
     }
 
     #[test]

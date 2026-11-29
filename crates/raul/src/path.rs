@@ -14,9 +14,10 @@ use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
+use coding_crew_core::store::by_number;
 use coding_crew_core::{Status, Task};
 
-use crate::data::{Work, has_overlay, live_claim};
+use crate::data::{Work, has_overlay, live_claim, printable};
 use crate::review_state::{self, Part};
 use crate::tabs::Tab;
 use crate::view::{self, Lines, View};
@@ -345,8 +346,12 @@ fn blocked(work: &Work, now: &str) -> BranchView {
             }),
         }
     }
-    // The groups in the order of the dependencies they wait on.
-    groups.sort_by_key(|group| group.blocker.clone());
+    // The groups in the order of the dependencies they wait on; a group
+    // without one comes first.
+    groups.sort_by(|one, other| match (&one.blocker, &other.blocker) {
+        (Some(one), Some(other)) => by_number(one, other),
+        (one, other) => one.is_some().cmp(&other.is_some()),
+    });
     let count = groups.iter().map(|group| group.rows.len()).sum();
     BranchView {
         branch: Branch::Blocked,
@@ -1039,7 +1044,7 @@ fn pieces(
                 tasks: 1,
             }
         })
-        .filter(|chunk| chunk.lines.iter().all(|line| line.width() <= width))
+        .filter(|chunk| chunk.lines.iter().all(|line| columns_of(line) <= width))
         .collect();
     pieces.push(Piece::Head(HeadPiece {
         heading: heading(width, theme),
@@ -1142,7 +1147,7 @@ fn pieces(
         // is named in the announcement.
         let fits = blocks
             .iter()
-            .all(|block| block.lines.iter().all(|line| line.width() <= width));
+            .all(|block| block.lines.iter().all(|line| columns_of(line) <= width));
         let header = if fits {
             branch_header(view, is_last, width, icons, theme)
         } else {
@@ -1460,7 +1465,7 @@ fn row(
     // it takes only the room the last line leaves, so no row grows a line
     // and the tree's row arithmetic does not move.
     if let Some(parts) = entry.review.as_deref()
-        && let Some(used) = lines.last().map(|line| line.width())
+        && let Some(used) = lines.last().map(columns_of)
     {
         let room = width.saturating_sub(used).saturating_sub(2);
         if let Some(state) = review_state::fit(parts, room)
@@ -1474,6 +1479,17 @@ fn row(
         .into_iter()
         .map(|line| view::selected_row(line, width, selected, theme))
         .collect()
+}
+
+/// The columns a line takes, measured the way the rows are laid out.
+///
+/// The layout and its checks share this measure: a line that fills the pane
+/// by one count and overflows by the other would drop its whole branch.
+fn columns_of(line: &Line) -> usize {
+    line.spans
+        .iter()
+        .map(|span| text_width(&span.content))
+        .sum()
 }
 
 /// Whether the row is the one the cursor is on.
@@ -1499,7 +1515,10 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut current = String::new();
     for word in text.split_whitespace() {
-        let mut rest = word.to_string();
+        // The cut takes bytes from `rest`, so it must hold only what the
+        // terminal draws: a control character is drawn as nothing, and a
+        // head that skipped one would be shorter than the bytes it took.
+        let mut rest = printable(word);
         while text_width(&rest) > width {
             if !current.is_empty() {
                 lines.push(std::mem::take(&mut current));
@@ -2646,6 +2665,18 @@ mod tests {
                 "e\u{301}".repeat(2),
             ]
         );
+    }
+
+    #[test]
+    fn a_control_character_does_not_shorten_a_cut() {
+        // A dependency id is not cleaned on load, so a control character can
+        // reach the wrap. The cut must still take exactly the bytes it draws.
+        let word = format!("\u{7}{}", "é".repeat(100));
+        let rows = wrap(&word, 60);
+        assert_eq!(rows.concat(), "é".repeat(100));
+        for row in &rows {
+            assert!(text_width(row) <= 60, "{row:?} is wider than the row");
+        }
     }
 
     /// Whether `head` is a run of whole graphemes of `text`.

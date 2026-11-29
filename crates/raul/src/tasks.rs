@@ -16,6 +16,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
+use coding_crew_core::store::by_number;
 use coding_crew_core::task::{Effort, Priority};
 use coding_crew_core::{Status, Task};
 
@@ -142,7 +143,7 @@ impl Order {
     /// stable.
     pub fn compare(self, one: &Task, other: &Task) -> Ordering {
         let by_key = match self.key {
-            Key::Id => one.id.cmp(&other.id),
+            Key::Id => by_number(&one.id, &other.id),
             Key::Created => one.created.cmp(&other.created),
             Key::Updated => one.updated.cmp(&other.updated),
             Key::Status => rank(&STATUSES, one.status).cmp(&rank(&STATUSES, other.status)),
@@ -156,7 +157,7 @@ impl Order {
         } else {
             by_key
         };
-        by_key.then_with(|| one.id.cmp(&other.id))
+        by_key.then_with(|| by_number(&one.id, &other.id))
     }
 
     /// The value of a task on the key: the right column of its row, and the
@@ -785,6 +786,25 @@ mod tests {
         assert_eq!(shown.len(), 8, "{shown:?}");
         assert_eq!(shown.first().map(String::as_str), Some("TSK01"));
         assert!(shown.contains(&"TSK08".to_string()));
+    }
+
+    #[test]
+    fn the_id_order_counts_numbers_by_value() {
+        // TSK10 comes before TSK100, in the id order and in the tie-break of
+        // every other key.
+        let mut work = every_status();
+        work.tasks = ["TSK100", "TSK11", "TSK10", "TSK09"]
+            .into_iter()
+            .map(|id| task(id, Status::Approved, Priority::Normal, Effort::Medium))
+            .collect();
+        assert_eq!(
+            ids(&work, by(Key::Id)),
+            ["TSK09", "TSK10", "TSK11", "TSK100"]
+        );
+        assert_eq!(
+            ids(&work, by(Key::Status)),
+            ["TSK09", "TSK10", "TSK11", "TSK100"]
+        );
     }
 
     #[test]

@@ -37,6 +37,30 @@ fn duplicate_id_project(tag: &str, order: &[usize]) -> PathBuf {
     project
 }
 
+/// A project folder whose `work` folder holds the tasks given, each as
+/// (id, title, status, dependencies).
+fn task_project(tag: &str, tasks: &[(&str, &str, &str, &[&str])]) -> PathBuf {
+    let project = std::env::temp_dir().join(format!("raul-{tag}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&project);
+    let dir = project.join("work");
+    fs::create_dir_all(&dir).expect("a work folder");
+    for (id, title, status, depends_on) in tasks {
+        let task = serde_json::json!({
+            "schema_version": 1,
+            "id": id,
+            "title": title,
+            "slug": id.to_lowercase(),
+            "created": "2026-11-02T09:00Z",
+            "updated": "2026-11-02T09:00Z",
+            "status": status,
+            "status_since": "2026-11-02T09:00Z",
+            "depends_on": depends_on,
+        });
+        fs::write(dir.join(format!("{id}-task.json")), task.to_string()).expect("a task");
+    }
+    project
+}
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -1572,9 +1596,8 @@ fn unreadable_files_are_rendered_in_name_order() {
 #[test]
 fn duplicate_ids_render_the_same_in_every_creation_order() {
     // Two folders with the same files, created in different orders, must
-    // render the same bytes. Each file name is unique, so it breaks the id
-    // tie the same way in every order; nothing here assumes the order the
-    // filesystem hands back.
+    // render the same bytes. The copy with the higher revision wins, so the
+    // order the filesystem hands back does not reach the render.
     let orders = permutations(support::DUPLICATE_ID_FILES.len());
     let mut first: Option<Vec<u8>> = None;
     for (index, order) in orders.iter().enumerate() {
@@ -1590,17 +1613,16 @@ fn duplicate_ids_render_the_same_in_every_creation_order() {
             "raul failed for creation order {order:?}: {output:?}"
         );
         let text = String::from_utf8(output.stdout.clone()).expect("the plain render is UTF-8");
-        // The Overview names only the first claimable task, so the duplicate
-        // that wins the tie is the one on screen. Asserting the winner is
-        // Alpha catches a load that hands Beta back first; a check for either
-        // title would not.
+        // The Overview names only the first claimable task, so the copy that
+        // wins is the one on screen. Asserting the winner is Beta catches a
+        // load that keeps the lower revision or the first file name.
         assert!(
-            text.contains("Alpha task"),
-            "Alpha task is not the rendered duplicate for creation order {order:?}: {text}"
+            text.contains("Beta task"),
+            "Beta task is not the rendered duplicate for creation order {order:?}: {text}"
         );
         assert!(
-            !text.contains("Beta task"),
-            "Beta task renders before its file name for creation order {order:?}: {text}"
+            !text.contains("Alpha task"),
+            "Alpha task renders beside its newer copy for creation order {order:?}: {text}"
         );
         match &first {
             None => first = Some(output.stdout),
@@ -1612,6 +1634,59 @@ fn duplicate_ids_render_the_same_in_every_creation_order() {
         let _ = fs::remove_dir_all(&project);
     }
     assert!(first.is_some(), "there is no creation order to check");
+}
+
+#[test]
+fn a_title_with_a_control_character_renders_on_the_path_tab() {
+    // A bell before a run of two-byte characters: the wrap once cut the title
+    // at a byte the drawn head did not reach, and the Path tab panicked.
+    let title = format!("\u{7}{}", "é".repeat(100));
+    let project = task_project("render-bell-title", &[("TSK01", &title, "approved", &[])]);
+    let output = run_in(
+        &project,
+        &[
+            "--render", "--plain", "--tab", "path", "--width", "60", "--height", "40", "work",
+        ],
+    );
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout.clone()).expect("the plain render is UTF-8");
+    assert!(text.contains("TSK01"), "the row is not drawn: {text}");
+    assert!(text.contains("é"), "the title is not drawn: {text}");
+    let _ = fs::remove_dir_all(&project);
+}
+
+#[test]
+fn an_escape_sequence_in_a_title_keeps_every_path_branch() {
+    // An OSC title inside a row that fills the pane: the check measured it
+    // wider than the layout did, and the blocked branch and every branch
+    // after it were dropped.
+    let title = format!("{}\u{1b}]0;pwn\u{7}", "e".repeat(50));
+    let project = task_project(
+        "render-osc-title",
+        &[
+            ("TSK02", &title, "approved", &["TSK09"]),
+            ("TSK03", "running work", "executing", &[]),
+            ("TSK09", "dependency", "executing", &[]),
+        ],
+    );
+    let output = run_in(
+        &project,
+        &[
+            "--render", "--plain", "--tab", "path", "--width", "80", "--height", "24", "work",
+        ],
+    );
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout.clone()).expect("the plain render is UTF-8");
+    assert!(!text.contains("not shown"), "a branch is dropped: {text}");
+    assert!(
+        text.contains("BLOCKED"),
+        "the blocked branch is dropped: {text}"
+    );
+    assert!(
+        text.contains("RUNNING"),
+        "the running branch is dropped: {text}"
+    );
+    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]

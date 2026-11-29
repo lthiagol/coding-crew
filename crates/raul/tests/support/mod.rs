@@ -21,15 +21,16 @@ pub const NAME_ORDER: [&str; 4] = [
 ];
 
 /// Two tasks carrying `TSK01` and two items carrying `ITM01`, each pair
-/// named alpha and beta; the titles follow the names.
+/// named alpha and beta; the titles follow the names. The beta task has the
+/// higher revision, so it is the copy a reader keeps.
 pub const DUPLICATE_ID_FILES: [(&str, &str); 4] = [
     (
         "TSK01-alpha.json",
-        r#"{"schema_version":1,"id":"TSK01","title":"Alpha task","slug":"alpha-task","created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"approved","status_since":"2026-11-02T09:00Z"}"#,
+        r#"{"schema_version":1,"id":"TSK01","title":"Alpha task","slug":"alpha-task","revision":1,"created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"approved","status_since":"2026-11-02T09:00Z"}"#,
     ),
     (
         "TSK01-beta.json",
-        r#"{"schema_version":1,"id":"TSK01","title":"Beta task","slug":"beta-task","created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"approved","status_since":"2026-11-02T09:00Z"}"#,
+        r#"{"schema_version":1,"id":"TSK01","title":"Beta task","slug":"beta-task","revision":2,"created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"approved","status_since":"2026-11-02T09:00Z"}"#,
     ),
     (
         "ITM01-alpha.json",

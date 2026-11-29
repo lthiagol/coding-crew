@@ -23,7 +23,7 @@ use crate::tasks::{self, Order};
 use crate::view::View;
 use coding_crew_theme::chrome;
 use coding_crew_theme::picker::Picked;
-use coding_crew_theme::text::text_width;
+use coding_crew_theme::text::{tail_to, text_width};
 use coding_crew_theme::{Icon, IconSet, Theme, block_title_style};
 
 /// The rows one notch of the wheel moves.
@@ -1237,7 +1237,7 @@ impl App {
         let text_room = room.saturating_sub(fixed + columns(&count));
         let mut line = vec![
             Span::styled("/ ", theme.text.dim),
-            Span::styled(tail(&self.filter, text_room), theme.text.strong),
+            Span::styled(tail_to(&self.filter, text_room), theme.text.strong),
         ];
         if open {
             line.push(Span::styled(
@@ -1279,30 +1279,6 @@ fn erase_grapheme(text: &mut String) {
     }
 }
 
-/// The text cut from the left to `room` columns, with a `…` before the part
-/// kept. The cut falls on a grapheme boundary: no character is split.
-fn tail(text: &str, room: usize) -> String {
-    if text.chars().count() <= room {
-        return text.to_string();
-    }
-    let graphemes: Vec<String> = Span::raw(text.to_string())
-        .styled_graphemes(Style::default())
-        .map(|grapheme| grapheme.symbol.to_string())
-        .collect();
-    // The ellipsis takes a column.
-    let mut used = 1;
-    let mut kept = Vec::new();
-    for grapheme in graphemes.iter().rev() {
-        let width = grapheme.chars().count();
-        if used + width > room {
-            break;
-        }
-        used += width;
-        kept.push(grapheme.as_str());
-    }
-    format!("…{}", kept.into_iter().rev().collect::<String>())
-}
-
 /// The chips a footer draws: each its spans.
 type Chips = Vec<Vec<Span<'static>>>;
 
@@ -1317,7 +1293,7 @@ fn hidden_chip(hidden: usize, theme: &Theme) -> Vec<Span<'static>> {
 
 /// The columns the spans take in the footer.
 fn columns(spans: &[Span]) -> usize {
-    spans.iter().map(|span| span.content.chars().count()).sum()
+    spans.iter().map(|span| text_width(&span.content)).sum()
 }
 
 /// The rows a tab holds, when it holds rows the cursor moves through.
@@ -4307,11 +4283,22 @@ mod tests {
 
     #[test]
     fn the_tail_cuts_on_a_grapheme_boundary() {
-        assert_eq!(tail("abc", 3), "abc");
-        assert_eq!(tail("abcdef", 4), "…def");
+        assert_eq!(tail_to("abc", 3), "abc");
+        assert_eq!(tail_to("abcdef", 4), "…def");
         // The e with its accent is one grapheme: it is kept whole or not at all.
-        assert_eq!(tail("abe\u{301}f", 4), "…e\u{301}f");
-        assert_eq!(tail("abe\u{301}f", 3), "…f");
+        assert_eq!(tail_to("abe\u{301}f", 4), "abe\u{301}f");
+        assert_eq!(tail_to("abe\u{301}f", 3), "…e\u{301}f");
+        assert_eq!(tail_to("abe\u{301}f", 2), "…f");
+    }
+
+    #[test]
+    fn a_filter_wide_text_is_cut_by_its_columns() {
+        // Ten wide characters take twenty columns: a tail of ten columns keeps
+        // five of them, not ten.
+        let text = "界".repeat(10);
+        let cut = tail_to(&text, 10);
+        assert!(text_width(&cut) <= 10, "{cut:?}");
+        assert_eq!(cut, format!("…{}", "界".repeat(4)));
     }
 
     #[test]

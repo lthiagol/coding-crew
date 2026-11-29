@@ -684,7 +684,7 @@ fn write_atomic(path: &Path, text: &str) -> Result<(), StoreError> {
 /// Whether `a` is the newer record of one id: the higher revision, then the
 /// later `updated`, then the slug. The order is total, so the pick never
 /// depends on directory order.
-fn is_newer(a: &Task, b: &Task) -> bool {
+pub fn is_newer(a: &Task, b: &Task) -> bool {
     (a.revision, &a.updated, &a.slug) > (b.revision, &b.updated, &b.slug)
 }
 

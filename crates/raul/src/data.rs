@@ -3,12 +3,12 @@
 //! Every view is derived from the files on disk, so the folder is read again
 //! on every redraw.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use coding_crew_core::lifecycle;
-use coding_crew_core::store::{ACTIVITY_FILE, activity_path, by_number};
+use coding_crew_core::store::{ACTIVITY_FILE, activity_path, by_number, is_newer};
 use coding_crew_core::{Activity, ActivityError, Item, ItemKind, Status, Task};
 
 // The human lane's vocabulary is the model's, beside the statuses it names.
@@ -74,9 +74,20 @@ impl Work {
             work.missing = Some(reason);
             return work;
         }
-        let Ok(entries) = fs::read_dir(root) else {
-            work.missing = Some(reason);
-            return work;
+        let entries = match fs::read_dir(root) {
+            Ok(entries) => entries,
+            // The folder is there but cannot be listed: that is a read error,
+            // not a missing folder.
+            Err(error) => {
+                work.errors.push(ReadError {
+                    file: root.file_name().map_or_else(
+                        || root.display().to_string(),
+                        |name| name.to_string_lossy().into_owned(),
+                    ),
+                    error: error.to_string(),
+                });
+                return work;
+            }
         };
         // read_dir order is the filesystem's, not the folder's: the same work
         // folder must render the same bytes wherever it is copied. The file
@@ -104,7 +115,10 @@ impl Work {
             };
             if name.starts_with("TSK") {
                 match serde_json::from_str::<Task>(&contents) {
-                    Ok(task) => work.tasks.push(task),
+                    Ok(mut task) => {
+                        task.title = printable(&task.title);
+                        work.tasks.push(task);
+                    }
                     Err(error) => work.errors.push(ReadError {
                         file: name.to_string(),
                         error: error.to_string(),
@@ -112,7 +126,10 @@ impl Work {
                 }
             } else if name.starts_with("ITM") {
                 match serde_json::from_str::<Item>(&contents) {
-                    Ok(item) => work.items.push(item),
+                    Ok(mut item) => {
+                        item.title = printable(&item.title);
+                        work.items.push(item);
+                    }
                     Err(error) => work.errors.push(ReadError {
                         file: name.to_string(),
                         error: error.to_string(),
@@ -120,6 +137,7 @@ impl Work {
                 }
             }
         }
+        work.tasks = newest_per_id(std::mem::take(&mut work.tasks));
         work.tasks.sort_by(|a, b| by_number(&a.id, &b.id));
         work.items.sort_by(|a, b| by_number(&a.id, &b.id));
         // The journal is optional: a project without one has no activity,
@@ -236,7 +254,11 @@ impl Work {
             .collect();
         // Dependency order first: the shortest dependency chain comes first.
         let mut depths: HashMap<String, u32> = HashMap::new();
-        claimable.sort_by_key(|task| (self.depth(task, &mut depths), task.id.clone()));
+        claimable.sort_by(|one, other| {
+            self.depth(one, &mut depths)
+                .cmp(&self.depth(other, &mut depths))
+                .then_with(|| by_number(&one.id, &other.id))
+        });
         claimable
     }
 
@@ -286,6 +308,37 @@ impl Work {
         depths.insert(task.id.clone(), depth);
         depth
     }
+}
+
+/// The text a title shows: a tab or a line break is one space, and the other
+/// control characters are dropped.
+///
+/// ratatui draws no control character, so a measure that counts one and a
+/// cut that lands beside it disagree about the row. The titles are cleaned
+/// once, here, and every screen measures and cuts the same text.
+pub(crate) fn printable(text: &str) -> String {
+    text.chars()
+        .filter_map(|c| match c {
+            '\t' | '\n' | '\r' => Some(' '),
+            c if c.is_control() => None,
+            c => Some(c),
+        })
+        .collect()
+}
+
+/// One record per task id: the newer copy, by core's rule. A crash between a
+/// rename's write and its cleanup leaves two files for one id.
+fn newest_per_id(tasks: Vec<Task>) -> Vec<Task> {
+    let mut newest: BTreeMap<String, Task> = BTreeMap::new();
+    for task in tasks {
+        if newest
+            .get(&task.id)
+            .is_none_or(|held| is_newer(&task, held))
+        {
+            newest.insert(task.id.clone(), task);
+        }
+    }
+    newest.into_values().collect()
 }
 
 /// The statuses of the lifecycle, in order.
@@ -643,10 +696,9 @@ mod tests {
     }
 
     #[test]
-    fn duplicate_ids_keep_the_file_name_order() {
-        // The files are created in name order, and both ext4 and tmpfs hand
-        // the same four names back in a different order. Only the loader's
-        // pre-parse name sort can give the order asserted here.
+    fn duplicate_ids_keep_the_higher_revision() {
+        // The fixture's Beta copy has the higher revision and the later file
+        // name. The stale-copy test covers the other order.
         let dir = std::env::temp_dir().join(format!("raul-duplicate-load-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("a work folder");
@@ -664,9 +716,96 @@ mod tests {
             .iter()
             .map(|item| (item.id.as_str(), item.title.as_str()))
             .collect();
-        assert_eq!(tasks, vec![("TSK01", "Alpha task"), ("TSK01", "Beta task")]);
+        assert_eq!(tasks, vec![("TSK01", "Beta task")]);
         assert_eq!(items, vec![("ITM01", "Alpha item"), ("ITM01", "Beta item")]);
         assert!(work.errors.is_empty(), "{:?}", work.errors);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_stale_copy_is_not_the_task_the_dependencies_read() {
+        // The stale copy is done; the newer one is still executing. The newer
+        // copy has the earlier file name, so a loader that keeps the last name
+        // in order would pick the stale one. TSK06 waits on TSK05, so the
+        // newer copy decides whether it is blocked.
+        let dir = std::env::temp_dir().join(format!("raul-stale-copy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("a work folder");
+        let copy = |revision: u32, status: &str| {
+            format!(
+                r#"{{"schema_version":1,"id":"TSK05","title":"t","slug":"t","revision":{revision},"created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"{status}","status_since":"2026-11-02T09:00Z"}}"#
+            )
+        };
+        fs::write(dir.join("TSK05-z-old.json"), copy(2, "done")).expect("a stale copy");
+        fs::write(dir.join("TSK05-a-new.json"), copy(3, "executing")).expect("a newer copy");
+        let work = Work::load(&dir);
+        assert_eq!(
+            work.task("TSK05").map(|task| task.status),
+            Some(Status::Executing)
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_title_keeps_no_control_character() {
+        assert_eq!(printable("\u{7}e\u{301}\u{1b}]0;x\u{7}"), "e\u{301}]0;x");
+        assert_eq!(printable("plain title"), "plain title");
+        assert_eq!(printable("a\nb\tc\r\nd"), "a b c  d");
+    }
+
+    #[test]
+    fn a_control_character_in_a_title_is_dropped_on_load() {
+        let dir = std::env::temp_dir().join(format!("raul-control-title-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("a work folder");
+        let contents = r#"{"schema_version":1,"id":"TSK01","title":"\u0007a\u001b]0;b\u0007","slug":"t","status":"approved"}"#;
+        fs::write(dir.join("TSK01-t.json"), contents).expect("a task");
+        let work = Work::load(&dir);
+        assert_eq!(
+            work.task("TSK01").map(|task| task.title.as_str()),
+            Some("a]0;b")
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn claimable_tasks_are_ordered_by_number_within_a_depth() {
+        let work = work_of(vec![
+            approved("TSK100", &[]),
+            approved("TSK11", &[]),
+            approved("TSK09", &[]),
+            approved("TSK10", &[]),
+        ]);
+        let claimable: Vec<&str> = work
+            .claimable_at(NOW)
+            .iter()
+            .map(|task| task.id.as_str())
+            .collect();
+        assert_eq!(claimable, ["TSK09", "TSK10", "TSK11", "TSK100"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_cannot_be_listed_is_a_read_error_not_a_missing_folder() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("raul-unlistable-{}", std::process::id()));
+        let work_dir = dir.join("work");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&work_dir).expect("a work folder");
+        let locked = fs::Permissions::from_mode(0o000);
+        fs::set_permissions(&work_dir, locked).expect("locking the folder");
+        // A process that reads a locked folder anyway (root) has no error to
+        // report, so there is nothing to check.
+        if fs::read_dir(&work_dir).is_ok() {
+            let _ = fs::set_permissions(&work_dir, fs::Permissions::from_mode(0o755));
+            let _ = fs::remove_dir_all(&dir);
+            return;
+        }
+        let work = Work::load(&work_dir);
+        let _ = fs::set_permissions(&work_dir, fs::Permissions::from_mode(0o755));
+        assert_eq!(work.missing, None);
+        assert_eq!(work.errors.len(), 1, "{:?}", work.errors);
+        assert_eq!(work.errors[0].file, "work");
         let _ = fs::remove_dir_all(&dir);
     }
 
