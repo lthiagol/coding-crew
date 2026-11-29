@@ -12,6 +12,7 @@ mod on_path;
 mod pick;
 mod sidebar;
 mod skill;
+mod tasks;
 
 use std::io::{Stdout, Write};
 use std::path::{Path, PathBuf};
@@ -52,6 +53,10 @@ const TICK: Duration = Duration::from_secs(1);
 
 /// The spinner's pace while an agent works: a frame every 120 milliseconds.
 const WORKING_TICK: Duration = Duration::from_millis(120);
+
+/// How long talita's last answer stands before the window asks again: the
+/// spinner's pace would otherwise run talita several times a second.
+const TALITA_EVERY: Duration = Duration::from_secs(2);
 
 /// How long the loop waits for an event before it redraws: a short look while
 /// a catalogue is being read, the spinner's pace while an agent works, and
@@ -250,8 +255,9 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
     app.root = located.root();
     // The frame counter drives the spinner: every redraw is the next frame.
     let mut tick: usize = 0;
+    let mut talita = Talita::new(tasks::TALITA);
     loop {
-        let runtime = read_runtime(&located);
+        let runtime = read_flow(&located, &mut talita);
         // One clock read per frame, as in raul: the crews' holds and every
         // key that answers the draw see the instant the screen was measured
         // at. No other module under `src/` reads a clock.
@@ -321,7 +327,7 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
 fn render_plain(options: Options, mut app: App) -> Result<()> {
     let located = locate_runtime();
     app.project = located.label(std::env::current_dir().ok().as_deref());
-    let runtime = read_runtime(&located);
+    let runtime = read_flow(&located, &mut Talita::new(tasks::TALITA));
     let mut terminal = Terminal::new(TestBackend::new(options.width, options.height))?;
     // A render is the first frame of the spinner, so a pinned screen is the
     // same bytes on every run.
@@ -427,6 +433,93 @@ fn read_runtime(located: &Located) -> RuntimeRead {
             file,
             error: error.to_string(),
         }),
+    }
+}
+
+/// talita, as the window asks it, with its last answers and when they came.
+struct Talita {
+    program: String,
+    queue: Option<(Instant, Result<Vec<coding_crew_core::QueueItem>, String>)>,
+    stale: Option<(Instant, Option<bool>)>,
+}
+
+impl Talita {
+    fn new(program: &str) -> Self {
+        Self {
+            program: program.to_string(),
+            queue: None,
+            stale: None,
+        }
+    }
+
+    /// The approved, claimable tasks, asked again once the last answer is old.
+    fn queue(&mut self, root: &Path) -> Result<Vec<coding_crew_core::QueueItem>, String> {
+        if self
+            .queue
+            .as_ref()
+            .is_none_or(|(at, _)| at.elapsed() >= TALITA_EVERY)
+        {
+            self.queue = Some((Instant::now(), tasks::approved(&self.program, root)));
+        }
+        self.queue
+            .as_ref()
+            .map(|(_, answer)| answer.clone())
+            .unwrap_or(Ok(Vec::new()))
+    }
+
+    /// Whether talita calls the record stale, asked again once the last
+    /// answer is old.
+    fn stale(&mut self, root: &Path) -> bool {
+        if self
+            .stale
+            .as_ref()
+            .is_none_or(|(at, _)| at.elapsed() >= TALITA_EVERY)
+        {
+            self.stale = Some((Instant::now(), tasks::stale(&self.program, root)));
+        }
+        self.stale.and_then(|(_, stale)| stale).unwrap_or(false)
+    }
+}
+
+/// What the main pane draws. A live run is its record: the stamp runs and
+/// talita does not call the record stale. With no live run the queue is
+/// talita's: the approved, claimable tasks. A stopped or stale record keeps
+/// its crew and stamp under that queue; no record and no task to queue is the
+/// empty state. A talita that cannot answer is named, and nothing is queued.
+fn read_flow(located: &Located, talita: &mut Talita) -> RuntimeRead {
+    let read = read_runtime(located);
+    let Some(root) = located.root() else {
+        return read;
+    };
+    let failed = |error| {
+        RuntimeRead::Talita(ReadError {
+            file: tasks::LIST_CALL.to_string(),
+            error,
+        })
+    };
+    match read {
+        RuntimeRead::Record(record) if record.stamp.runs && !talita.stale(&root) => {
+            RuntimeRead::Record(record)
+        }
+        RuntimeRead::Record(mut record) => match talita.queue(&root) {
+            Ok(queue) => {
+                record.queue = queue;
+                if record.stamp.runs {
+                    record.stamp = coding_crew_core::Stamp {
+                        runs: false,
+                        why: Some(tasks::STALE.to_string()),
+                    };
+                }
+                RuntimeRead::Record(record)
+            }
+            Err(error) => failed(error),
+        },
+        RuntimeRead::Absent => match talita.queue(&root) {
+            Ok(queue) if queue.is_empty() => RuntimeRead::Absent,
+            Ok(queue) => RuntimeRead::Record(tasks::queue_record(queue)),
+            Err(error) => failed(error),
+        },
+        unreadable => unreadable,
     }
 }
 

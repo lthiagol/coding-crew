@@ -6,6 +6,9 @@
 //! fails here. The render runs in the mock project, whose runtime record is
 //! the one hugo's fixtures read.
 
+#[path = "support/fake_talita.rs"]
+mod fake_talita;
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -46,6 +49,10 @@ fn render_home() -> PathBuf {
 fn render(width: u16, height: u16, icons: &str) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(repo_root().join("mock-data"))
+        .env(
+            "PATH",
+            fake_talita::path(&fake_talita::quiet("render_sweep")),
+        )
         .env_remove(ICONS_ENV)
         .env("HOME", render_home())
         .args([

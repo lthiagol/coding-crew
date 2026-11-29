@@ -4,6 +4,9 @@
 //! so every screen can be pinned byte for byte. The screens are rendered in
 //! the mock project, so the runtime record is the one the fixtures hold.
 
+#[path = "support/fake_talita.rs"]
+mod fake_talita;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -43,6 +46,10 @@ fn run(args: &[&str]) -> Output {
 fn run_in(dir: &Path, home: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(dir)
+        .env(
+            "PATH",
+            fake_talita::path(&fake_talita::quiet("render_plain")),
+        )
         .env("HOME", home)
         // A developer's icon set must not change these renders.
         .env_remove("CODING_CREW_ICONS")
@@ -437,6 +444,7 @@ fn the_shell_runs_without_a_home_folder() {
     // no configuration.
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(outside_any_project("no-home"))
+        .env("PATH", fake_talita::path(&fake_talita::quiet("no-home")))
         .env_remove("HOME")
         .args(["--render", "--plain", "--width", "100", "--height", "20"])
         .output()
@@ -588,4 +596,153 @@ fn screen_in(dir: &Path, home: &Path) -> String {
     );
     assert!(output.status.success(), "hugo failed: {output:?}");
     String::from_utf8(output.stdout).expect("the plain render is UTF-8")
+}
+
+/// A project with a work folder and, when given, a runtime record.
+fn project_with(name: &str, record: Option<&str>) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("hugo-hq-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("coding-crew/work")).expect("a project");
+    if let Some(record) = record {
+        fs::write(dir.join("coding-crew/runtime.json"), record).expect("a record");
+    }
+    dir
+}
+
+/// A plain render in `dir`, with `fake` as the talita on PATH.
+fn render_with_talita(dir: &Path, fake: &Path) -> String {
+    let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
+        .current_dir(dir)
+        .env("HOME", home())
+        .env("PATH", fake_talita::path(fake))
+        .env_remove("CODING_CREW_ICONS")
+        .args(["--render", "--plain", "--width", "100", "--height", "40"])
+        .output()
+        .expect("running hugo");
+    assert!(output.status.success(), "hugo failed: {output:?}");
+    String::from_utf8(output.stdout).expect("the plain render is UTF-8")
+}
+
+/// talita's `task list`: an approved claimable task, a draft, an approved
+/// task that is not claimable, and another approved claimable one.
+const LISTED: &str = r#"{"ok":true,"command":"task list","data":{"tasks":[
+  {"id":"TSK01","status":"approved","claimable":true,"title":"First","kind":"task","overlays":{}},
+  {"id":"TSK02","status":"draft","claimable":false,"title":"Draft","kind":"task","overlays":{}},
+  {"id":"TSK03","status":"approved","claimable":false,"title":"Waits","kind":"task","overlays":{}},
+  {"id":"TSK10","status":"approved","claimable":true,"title":"Tenth","kind":"task","overlays":{}}
+],"unreadable":[]}}"#;
+
+#[test]
+fn with_no_record_the_queue_is_talitas_approved_claimable_tasks() {
+    let dir = project_with("fresh", None);
+    let fake = fake_talita::folder("fresh");
+    fake_talita::answer(&fake, "task-list", LISTED);
+    let text = render_with_talita(&dir, &fake);
+    assert!(!text.contains("nothing is running"), "{text}");
+    let first = text.find("TSK01").expect("TSK01 is queued");
+    let tenth = text.find("TSK10").expect("TSK10 is queued");
+    assert!(first < tenth, "the queue is in id order: {text}");
+    assert!(!text.contains("TSK02"), "a draft is not queued: {text}");
+    assert!(
+        !text.contains("TSK03"),
+        "a task no one can claim is not queued: {text}"
+    );
+    assert!(text.contains("no run is open"), "{text}");
+    assert!(
+        text.lines().last().expect("a footer").contains("tab queue"),
+        "{text}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn with_no_record_and_no_task_to_queue_nothing_is_running() {
+    let dir = project_with("none-approved", None);
+    let fake = fake_talita::quiet("none-approved");
+    let text = render_with_talita(&dir, &fake);
+    assert!(text.contains("nothing is running"), "{text}");
+    assert!(
+        !text.lines().last().expect("a footer").contains("tab queue"),
+        "{text}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_talita_that_fails_is_named_and_nothing_is_queued() {
+    // The fake answers no verb: every call is refused.
+    let dir = project_with("talita-fails", None);
+    let fake = fake_talita::folder("talita-fails");
+    let text = render_with_talita(&dir, &fake);
+    assert!(text.contains("talita cannot list the tasks"), "{text}");
+    assert!(
+        text.contains("talita task list: the fake has no task list"),
+        "{text}"
+    );
+    assert!(
+        !text.lines().last().expect("a footer").contains("tab queue"),
+        "{text}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_talita_not_on_path_is_named() {
+    let dir = project_with("no-talita", None);
+    let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
+        .current_dir(&dir)
+        .env("HOME", home())
+        .env("PATH", "/nonexistent")
+        .args(["--render", "--plain", "--width", "100", "--height", "20"])
+        .output()
+        .expect("running hugo");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(text.contains("talita is not on PATH"), "{text}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_stopped_or_stale_run_queues_talitas_tasks() {
+    let stopped = r#"{"started_at":"2026-11-19T09:00:00Z","crew":[],
+        "queue":[{"id":"TSK99","status":"approved","claimable":true}],
+        "stamp":{"runs":false,"why":"the queue is done"}}"#;
+    let running = r#"{"started_at":"2026-11-19T09:00:00Z","crew":[],
+        "queue":[{"id":"TSK99","status":"approved","claimable":true}],
+        "stamp":{"runs":true}}"#;
+    for (name, record, stale, why) in [
+        ("stopped", stopped, false, "the queue is done"),
+        ("stale", running, true, "the run's record is stale"),
+    ] {
+        let dir = project_with(name, Some(record));
+        let fake = fake_talita::folder(name);
+        fake_talita::answer(&fake, "task-list", LISTED);
+        fake_talita::answer(
+            &fake,
+            "run-show",
+            &format!(r#"{{"ok":true,"data":{{"stale":{stale}}}}}"#),
+        );
+        let text = render_with_talita(&dir, &fake);
+        assert!(text.contains("TSK01"), "{name}: {text}");
+        assert!(
+            !text.contains("TSK99"),
+            "{name}: the record's queue is not offered: {text}"
+        );
+        assert!(text.contains(why), "{name}: {text}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn a_live_run_keeps_its_record_as_the_queue() {
+    let running = r#"{"started_at":"2026-11-19T09:00:00Z","crew":[],
+        "queue":[{"id":"TSK99","status":"approved","claimable":true}],
+        "stamp":{"runs":true}}"#;
+    let dir = project_with("live", Some(running));
+    let fake = fake_talita::folder("live");
+    fake_talita::answer(&fake, "task-list", LISTED);
+    fake_talita::answer(&fake, "run-show", r#"{"ok":true,"data":{"stale":false}}"#);
+    let text = render_with_talita(&dir, &fake);
+    assert!(text.contains("TSK99"), "{text}");
+    assert!(!text.contains("TSK01"), "{text}");
+    let _ = fs::remove_dir_all(&dir);
 }

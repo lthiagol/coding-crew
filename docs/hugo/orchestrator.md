@@ -112,6 +112,8 @@ Each step names who acts, the talita calls, what the pane shows from
 ### S1 Open the run — orchestrator
 
 - `talita run start --task TSK04 --task TSK07` — the tasks hugo handed over, in order.
+  Before a run, hugo's queue is `talita task list`'s approved, claimable tasks
+  (screens.md § Before a run), so a fresh project can be started.
   It starts with an empty crew: a dead run's rows and holds go; its claims stay in the task files.
 - `talita crew join orchestrator --role orchestrator --model <m>` (the actor is hugo's `TALITA_ACTOR`).
 - Pane: queue waiting, orchestrator idle, stamp running.

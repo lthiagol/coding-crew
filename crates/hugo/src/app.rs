@@ -123,6 +123,8 @@ pub const FLOW_TITLE: &str = "flow";
 pub const FLOW_EMPTY: &str = "nothing is running";
 /// The main pane's state when the record is there but cannot be read.
 pub const FLOW_UNREADABLE: &str = "the runtime record cannot be read";
+/// The main pane's state when no run is live and talita cannot list the tasks.
+pub const FLOW_NO_QUEUE: &str = "talita cannot list the tasks to queue";
 /// The key that moves the keys between the configuration and the queue.
 pub const FOCUS_KEY: &str = "tab";
 /// The key that marks the queue's task under the cursor.
@@ -149,6 +151,9 @@ pub enum RuntimeRead {
     Record(Runtime),
     /// The record is there but cannot be read.
     Unreadable(ReadError),
+    /// No run is live, and talita could not list the tasks to queue: the
+    /// call and its error. Nothing is queued, so `s` stays off.
+    Talita(ReadError),
 }
 
 /// A file that could not be read: the file and the error, as raul names a
@@ -832,7 +837,12 @@ impl App {
         match runtime {
             RuntimeRead::Record(runtime) => self.flow(frame, screen.flow, runtime, now, tick),
             RuntimeRead::Absent => self.empty_pane(frame, screen.flow, FLOW_TITLE, FLOW_EMPTY),
-            RuntimeRead::Unreadable(error) => self.unreadable_pane(frame, screen.flow, error),
+            RuntimeRead::Unreadable(error) => {
+                self.unreadable_pane(frame, screen.flow, FLOW_UNREADABLE, error)
+            }
+            RuntimeRead::Talita(error) => {
+                self.unreadable_pane(frame, screen.flow, FLOW_NO_QUEUE, error)
+            }
         }
         if let Some(area) = screen.note {
             frame.render_widget(self.note_line(area.width), area);
@@ -1729,7 +1739,7 @@ impl App {
             RuntimeRead::Record(runtime) if runtime.stamp.runs => {
                 (Icon::Running, "running", self.theme.semantic.ok)
             }
-            RuntimeRead::Record(_) | RuntimeRead::Absent => {
+            RuntimeRead::Record(_) | RuntimeRead::Absent | RuntimeRead::Talita(_) => {
                 (Icon::Stopped, "not running", self.theme.semantic.warn)
             }
             RuntimeRead::Unreadable(_) => return None,
@@ -1794,7 +1804,13 @@ impl App {
     ///
     /// This is not the empty state: a record that cannot be read is not a run
     /// that says nothing.
-    fn unreadable_pane(&self, frame: &mut Frame, area: Rect, error: &ReadError) {
+    fn unreadable_pane(
+        &self,
+        frame: &mut Frame,
+        area: Rect,
+        headline: &'static str,
+        error: &ReadError,
+    ) {
         if area.height == 0 || area.width == 0 {
             return;
         }
@@ -1810,7 +1826,7 @@ impl App {
         let detail = format!("{}: {}", error.file, error.error);
         let lines = vec![
             Line::from(Span::styled(
-                cut_to(FLOW_UNREADABLE, usize::from(inner.width)),
+                cut_to(headline, usize::from(inner.width)),
                 self.theme.text.normal,
             )),
             Line::from(Span::styled(
@@ -6143,6 +6159,50 @@ mod tests {
         );
         assert_eq!(requests[0].project, PathBuf::from("/work/project"));
         assert_eq!(requests[0].tasks, ["TSK29"]);
+    }
+
+    #[test]
+    fn before_a_run_talitas_queue_is_picked_and_started_as_a_record_is() {
+        // No run is open: the queue is talita's approved, claimable tasks,
+        // marked and started with the same keys.
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = in_herdr(&fake);
+        let queue = ["TSK01", "TSK04", "TSK10"]
+            .iter()
+            .map(|id| queue_item(id, Status::Approved))
+            .collect();
+        let runtime = RuntimeRead::Record(crate::tasks::queue_record(queue));
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let footer = rows.last().expect("a footer");
+        assert!(footer.contains("tab queue"), "{footer}");
+        assert!(footer.contains("s start"), "{footer}");
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char(' ')));
+        window.on_key(press(KeyCode::Char('s')));
+        wait_for_start(&mut window);
+        let requests = fake.requests.lock().expect("the requests");
+        assert_eq!(requests[0].tasks, ["TSK04"]);
+    }
+
+    #[test]
+    fn a_talita_that_cannot_list_leaves_s_off() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = in_herdr(&fake);
+        let runtime = RuntimeRead::Talita(ReadError {
+            file: crate::tasks::LIST_CALL.to_string(),
+            error: "talita is not on PATH".to_string(),
+        });
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let text = text_of(&rows);
+        assert!(text.contains(FLOW_NO_QUEUE), "{text}");
+        assert!(
+            text.contains("talita task list: talita is not on PATH"),
+            "{text}"
+        );
+        assert!(!rows.last().expect("a footer").contains("start"), "{text}");
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(!window.start_pending());
     }
 
     #[test]

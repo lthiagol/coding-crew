@@ -4,6 +4,9 @@
 //! library, so the record is the one talita writes, not the mock's. Then
 //! `hugo --render --plain` reads that record and draws the pane.
 
+#[path = "support/fake_talita.rs"]
+mod fake_talita;
+
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -252,6 +255,7 @@ fn reviewed(project: &Path, id: &str, verdict: &str, findings: serde_json::Value
 fn render(project: &Path, home: &Path) -> String {
     let output: Output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(project)
+        .env("PATH", fake_talita::path(&fake_talita::quiet("talita_run")))
         .env("HOME", home)
         .env_remove("CODING_CREW_ICONS")
         .args(["--render", "--plain", "--width", "120", "--height", "60"])

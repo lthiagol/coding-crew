@@ -69,8 +69,8 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 | tab bar | none: the flow has one screen, not a set of tabs |
 
 The two empty states are painted on `text.dim`, as raul's empty states are.
-The main pane says `nothing is running` when there is no runtime record to
-read; the sidebar says `no configuration yet` when there is no home to hold
+The main pane says `nothing is running` when no run is live and talita lists
+no task to queue ([the runtime record](#the-runtime-record)); the sidebar says `no configuration yet` when there is no home to hold
 one.
 
 ## The main pane
@@ -324,6 +324,8 @@ over one a human has edited.
 
 ## Picking the queue
 
+Before a run is open the queue is talita's approved, claimable tasks
+([the runtime record](#the-runtime-record)); it is picked the same way.
 The claimable tasks are pickable. `tab` moves the keys from the configuration to
 the queue, and back: it moves only when the queue has a claimable task. A waiting
 task that is not claimable is drawn and not picked: the cursor passes over it,
@@ -360,6 +362,20 @@ that cannot be read is not that state: the pane says
 `the runtime record cannot be read`, names the file and the error, and paints
 the error on the failure slot, as raul names a file it cannot read.
 
+### Before a run
+
+A run is live when the record's stamp runs and `talita run show` does not call
+it stale. With no live run — no record, a stopped one or a stale one — the
+queue is talita's: hugo runs `talita --project <root> task list` through the
+bounded runner and queues the approved tasks it calls claimable, in id order.
+hugo still reads no task file. A stopped record keeps its crew and stamp under
+that queue; a stale one is stamped `not running: the run's record is stale`;
+with no record the stamp says `no run is open`. No record and no task to queue
+is `nothing is running`. A talita that is not on PATH or fails is named:
+`talita cannot list the tasks to queue`, then `talita task list:` and the
+error, and nothing is queued, so `tab` and `s` stay off. talita is asked at
+most every two seconds. Once a live run exists, its record is the queue again.
+
 ## Starting the orchestrator
 
 `s` starts the orchestrator. hugo opens a herdr tab in the current workspace,
@@ -377,7 +393,8 @@ configuration holds it. Text that is not a configuration is no
 crew, and the skill reads the file instead. The variable is named for what it
 holds: the crew, not an actor's session (ADR 0015).
 
-The queue `s` starts is the claimable waiting work, in queue order.
+The queue `s` starts is the claimable waiting work, in queue order — before a
+run, talita's approved tasks; the orchestrator opens the run with them (S1).
 When some of it is marked, `s` hands over the marked tasks alone, still in queue
 order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`

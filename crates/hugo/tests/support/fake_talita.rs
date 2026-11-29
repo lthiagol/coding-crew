@@ -1,0 +1,60 @@
+#![allow(dead_code)]
+//! A scripted talita for the renders: hugo asks talita for the queue when no
+//! run is live, so a render must not depend on the talita a machine has.
+//!
+//! The script answers `task list` with `task-list.json` and `run show` with
+//! `run-show.json` from its own folder; a verb with no file is refused.
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+const SCRIPT: &str = r#"#!/bin/sh
+# talita --project <root> <noun> <verb>
+here=$(dirname "$0")
+file="$here/$3-$4.json"
+if [ -f "$file" ]; then cat "$file"; exit 0; fi
+echo "{\"ok\":false,\"error\":{\"message\":\"the fake has no $3 $4\"}}"
+exit 3
+"#;
+
+/// A folder holding the fake talita, with no answers yet.
+/// Each folder is the caller's own: tests run in parallel.
+pub fn folder(name: &str) -> PathBuf {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!(
+        "hugo-fake-talita-{name}-{}-{n}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("a folder for the fake");
+    let script = dir.join("talita");
+    fs::write(&script, SCRIPT).expect("the fake talita");
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("executable");
+    dir
+}
+
+/// A fake whose `task list` lists no task and whose `run show` calls the
+/// record live: a render then draws the record as it reads.
+pub fn quiet(name: &str) -> PathBuf {
+    let dir = folder(name);
+    answer(&dir, "task-list", r#"{"ok":true,"data":{"tasks":[]}}"#);
+    answer(&dir, "run-show", r#"{"ok":true,"data":{"stale":false}}"#);
+    dir
+}
+
+/// Give the fake its answer to a verb.
+pub fn answer(dir: &Path, verb: &str, reply: &str) {
+    fs::write(dir.join(format!("{verb}.json")), reply).expect("the fake's answer");
+}
+
+/// PATH with the fake's folder first.
+pub fn path(dir: &Path) -> std::ffi::OsString {
+    let mut paths = vec![dir.to_path_buf()];
+    if let Some(rest) = std::env::var_os("PATH") {
+        paths.extend(std::env::split_paths(&rest));
+    }
+    std::env::join_paths(paths).expect("a PATH")
+}
