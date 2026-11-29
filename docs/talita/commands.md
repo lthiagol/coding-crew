@@ -112,7 +112,7 @@ through a save unchanged.
 
 | Verb | Synopsis | Who | Does |
 |---|---|---|---|
-| `init` | `project init [--path <dir>]` | any | creates `<dir>/coding-crew/work/` with no identity. Refuses `project.exists` if a `coding-crew/` is already there. Writes no task, no journal |
+| `init` | `project init [--path <dir>]` | any | creates `<dir>/coding-crew/work/` and `coding-crew/.gitignore` listing `.talita.lock` (never overwrites one) with no identity. Refuses `project.exists` if a `coding-crew/` is already there. Writes no task, no journal |
 | `show` | `project show` | read | paths, counts by status and kind, whether journal and runtime exist, schema version. With `--project` naming a folder that holds no `coding-crew/`, `project.not_found` (3) has the remedy `talita --project <root> project show`, `<root>` the enclosing project's; `project init` is named only when no project encloses it |
 | `check` | `project check` | read | parses every file; reports unreadable files, duplicate ids, `parent`/`children[]` mismatches, dangling `depends_on`, stored criterion status ≠ derived. Each unreadable file carries its `remedy`: a task or item file `git checkout -- <path>`, the journal `talita journal repair`, the record `talita run refresh --rebuild`. Writes nothing |
 

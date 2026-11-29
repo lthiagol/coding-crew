@@ -1,10 +1,11 @@
 //! `project init|show|check`, and how a call finds its project.
 
 use std::collections::BTreeMap;
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-use coding_crew_core::store::{DATA_DIR, WORK_DIR};
+use coding_crew_core::store::{DATA_DIR, LOCK_FILE, WORK_DIR};
 use coding_crew_core::task::SCHEMA_VERSION;
 use coding_crew_core::{Activity, Item, Runtime, Store, Task};
 use serde_json::{Value, json};
@@ -74,9 +75,13 @@ fn enclosing(root: &Path) -> Option<PathBuf> {
     store.root().parent()?.parent().map(Path::to_path_buf)
 }
 
-/// `project init`: creates `<dir>/coding-crew/work/`. The directory is
-/// `--path`, else `--project`/`TALITA_PROJECT`, else the current directory.
-/// It writes no task and no journal, so it needs no identity (ADR 0015).
+/// The file `init` writes in `coding-crew/` to keep the lock out of git.
+const GITIGNORE: &str = ".gitignore";
+
+/// `project init`: creates `<dir>/coding-crew/work/` and `coding-crew/.gitignore`
+/// listing the lock file. The directory is `--path`, else
+/// `--project`/`TALITA_PROJECT`, else the current directory. It writes no task
+/// and no journal, so it needs no identity (ADR 0015).
 pub fn init(path: Option<&Path>, project_flag: Option<&Path>) -> Result<Done, Failure> {
     let root = match path
         .map(Path::to_path_buf)
@@ -95,12 +100,34 @@ pub fn init(path: Option<&Path>, project_flag: Option<&Path>) -> Result<Done, Fa
     let work = data.join(WORK_DIR);
     fs::create_dir_all(&work)
         .map_err(|e| Failure::internal(format!("creating {}: {e}", work.display())))?;
+    let mut wrote = vec![format!("{WORK_DIR}/")];
+    if ignore_lock(&data)? {
+        wrote.push(GITIGNORE.to_string());
+    }
     let root = fs::canonicalize(&root).unwrap_or(root);
     Ok(Done {
         data: json!({ "project": root, "data": root.join(DATA_DIR) }),
-        wrote: vec![format!("{WORK_DIR}/")],
+        wrote,
         journal: Vec::new(),
     })
+}
+
+/// Writes `<data>/.gitignore` listing the lock file. An existing file is never
+/// overwritten. Returns whether this call wrote it.
+fn ignore_lock(data: &Path) -> Result<bool, Failure> {
+    let path = data.join(GITIGNORE);
+    match OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(mut file) => {
+            file.write_all(format!("{LOCK_FILE}\n").as_bytes())
+                .map_err(|e| Failure::internal(format!("writing {}: {e}", path.display())))?;
+            Ok(true)
+        }
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => Ok(false),
+        Err(e) => Err(Failure::internal(format!(
+            "creating {}: {e}",
+            path.display()
+        ))),
+    }
 }
 
 /// `project show`: paths, counts, journal and runtime presence, schema.

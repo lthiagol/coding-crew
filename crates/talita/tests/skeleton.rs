@@ -329,7 +329,10 @@ fn project_init_creates_the_work_folder_with_no_identity() {
     // No --as, --role or --session: init writes no task and no journal, so
     // there is nothing to attribute (ADR 0015).
     let envelope = applied(talita(&dir, &[], &["project", "init"]), "project init");
-    assert_eq!(envelope["wrote"], serde_json::json!(["work/"]));
+    assert_eq!(
+        envelope["wrote"],
+        serde_json::json!(["work/", ".gitignore"])
+    );
     assert!(
         envelope["journal"].as_array().unwrap().is_empty(),
         "{envelope}"
@@ -359,6 +362,35 @@ fn project_init_creates_the_work_folder_with_no_identity() {
     assert_eq!(envelope["data"]["project"], target.to_str().unwrap());
     assert!(target.join("coding-crew/work").is_dir());
     assert!(!other.join("coding-crew").exists());
+}
+
+#[test]
+fn project_init_keeps_the_lock_file_out_of_git() {
+    let dir = scratch("init-gitignore");
+    applied(talita(&dir, &[], &["project", "init"]), "project init");
+    assert_eq!(
+        fs::read_to_string(dir.join("coding-crew/.gitignore")).unwrap(),
+        ".talita.lock\n"
+    );
+    assert!(
+        !dir.join(".gitignore").exists(),
+        "the root is never touched"
+    );
+
+    // An existing coding-crew/ refuses, and its own .gitignore stays as it was.
+    let kept = scratch("init-gitignore-kept");
+    fs::create_dir_all(kept.join("coding-crew")).unwrap();
+    fs::write(kept.join("coding-crew/.gitignore"), "custom\n").unwrap();
+    refused(
+        talita(&kept, &[], &["project", "init"]),
+        "project init",
+        "project.exists",
+        4,
+    );
+    assert_eq!(
+        fs::read(kept.join("coding-crew/.gitignore")).unwrap(),
+        b"custom\n"
+    );
 }
 
 #[test]
