@@ -770,26 +770,45 @@ fn escalating_resuming_and_reopening_carry_their_note() {
         ),
         "task resume",
     );
-    // The round's claim is released with the resume (ADR 0020), after the
-    // `resumed` event; the release carries the move's reason.
+    // The finding is open, so the task resumes into remediating and keeps its
+    // claim (ruling A7): no `released` follows.
+    assert_eq!(resumed["journal"], json!(["resumed"]), "{resumed}");
+    assert_eq!(resumed["data"]["status"], "remediating", "{resumed}");
+    let last = journal(&dir).events.last().cloned().expect("an event");
+    assert_eq!(last.kind, EventKind::Resumed);
+    assert_eq!(last.by, "creator");
     assert_eq!(
-        resumed["journal"],
-        json!(["resumed", "released"]),
-        "{resumed}"
-    );
-    let events = journal(&dir).events;
-    let resumed_event = &events[events.len() - 2];
-    assert_eq!(resumed_event.kind, EventKind::Resumed);
-    assert_eq!(resumed_event.by, "creator");
-    assert_eq!(
-        resumed_event.note.as_deref(),
+        last.note.as_deref(),
         Some("instructed by luiz: the budget is raised")
     );
-    let last = events.last().expect("an event");
-    assert_eq!(last.kind, EventKind::Released);
-    assert_eq!(last.note.as_deref(), Some("the budget is raised"));
 
-    edit(&dir, &id, |task| task.status = Status::Done);
+    // The fix session resolves the finding, re-reviews, and an ok round passes
+    // the task to done, with the claim the resume kept still held.
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-01",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+    input_round(&dir, &id, "edge-cases", "ok", json!([]));
+    let passed = applied(
+        talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
+        "task pass-review",
+    );
+    assert_eq!(passed["data"]["status"], "done", "{passed}");
     let reopened = applied(
         talita(
             &dir,
@@ -806,14 +825,24 @@ fn escalating_resuming_and_reopening_carry_their_note() {
         ),
         "task reopen",
     );
-    assert_eq!(reopened["journal"], json!(["reopened"]), "{reopened}");
-    let last = journal(&dir).events.last().cloned().expect("an event");
-    assert_eq!(last.kind, EventKind::Reopened);
-    assert_eq!(last.by, "creator");
+    // The claim the remediation kept is released with the reopen (ADR 0020),
+    // after the `reopened` event; the release carries the move's reason.
     assert_eq!(
-        last.note.as_deref(),
+        reopened["journal"],
+        json!(["reopened", "released"]),
+        "{reopened}"
+    );
+    let events = journal(&dir).events;
+    let reopened_event = &events[events.len() - 2];
+    assert_eq!(reopened_event.kind, EventKind::Reopened);
+    assert_eq!(reopened_event.by, "creator");
+    assert_eq!(
+        reopened_event.note.as_deref(),
         Some("instructed by luiz: the count is wrong")
     );
+    let last = events.last().expect("an event");
+    assert_eq!(last.kind, EventKind::Released);
+    assert_eq!(last.note.as_deref(), Some("the count is wrong"));
 }
 
 #[test]

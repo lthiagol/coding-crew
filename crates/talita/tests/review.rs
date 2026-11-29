@@ -648,20 +648,32 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
     assert_eq!(gates(&refusal), vec!["review.independent"]);
 
     // Five external rounds filed: the budget is spent.
-    edit(&dir, &id, |task| {
-        for n in 1..=5 {
-            task.review.rounds.push(Round {
-                n,
-                kind: RoundKind::External,
-                focus: Focus::Security,
-                reviewer: "reviewer-1".to_string(),
-                session: Some("ses-reviewer".to_string()),
-                verdict: Verdict::Ok,
-                at: task.status_since.clone(),
-                ..Round::default()
-            });
-        }
-    });
+    for focus in [
+        "security",
+        "design",
+        "edge-cases",
+        "empirical",
+        "spec-compliance",
+    ] {
+        applied(
+            talita(
+                &dir,
+                &REVIEWER,
+                &[
+                    "round",
+                    "file",
+                    &id,
+                    "--kind",
+                    "external",
+                    "--focus",
+                    focus,
+                    "--verdict",
+                    "ok",
+                ],
+            ),
+            "round file",
+        );
+    }
     refused(
         talita(
             &dir,

@@ -246,8 +246,10 @@ Pane: the done count rises.
 - Back to S2 for the next claimable task (Q10).
 - The human resumes or reopens from a creator session, not from the orchestrator:
   `talita task resume TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`
-  or `talita task reopen TSK04 --instructed-by <human> --reason "…"`. Q8 covers
-  what happens next.
+  or `talita task reopen TSK04 --instructed-by <human> --reason "…"`. A resume
+  with an open finding lands in `remediating`: § Resume's `remediating` bullet
+  is what follows. Otherwise it lands in `executing`, and Q8 covers what happens
+  next.
 
 ### S9 Stop — orchestrator
 

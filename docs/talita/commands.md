@@ -141,7 +141,7 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 | `request-changes` | `task request-changes <TSK>` | code-review → remediating | reviewer | `review.verdict_changes_needed` · `review.findings_exist` · `review.budget_left` · `review.independent` · `review.round_current` · `review.round_owner` | — | `changes_requested` |
 | `re-review` | `task re-review <TSK>` | remediating → code-review | runner | `review.findings_closed` · `remediation.session_distinct` | appends `review.re_reviews[] {at, after_round, by, session}`; crew: builder idle | `remediated` |
 | `escalate` | `task escalate <TSK>` | code-review → needs-human | reviewer | `review.verdict_changes_needed` · `review.budget_exhausted` · `review.independent` · `review.round_current` · `review.round_owner` | crew: holds cleared | `escalated` |
-| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing | creator | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); removes any claim; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
+| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing; → remediating when a finding is open (A7) | creator | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); to executing, removes any claim; to remediating, keeps it; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
 | `reopen` | `task reopen <TSK> --instructed-by <human> --reason <t>` | done → executing | creator | `human.instructed` | removes any claim; crew rows holding the task released | `reopened`, then `released` if a claim was removed |
 
 `review.round_current` and `review.round_owner` are defined in
@@ -150,7 +150,8 @@ filed at or after the task's last entry into `code-review`, and by the acting
 session.
 `task.claimed` on `finish` is defined in
 [ADR 0020](../decisions/0020-claims-and-leases.md); `resume` and `reopen` release
-the claim whatever its lease (ADR 0020, amended 2026-11-24). `human.instructed` is in
+the claim whatever its lease (ADR 0020, amended 2026-11-24), except a `resume`
+into `remediating`, which keeps it (A7). `human.instructed` is in
 TM § 3.2 but not in LC; talita checks it as "the flag names a human".
 
 Errors: `status.wrong` (4), `gate.refused` (4, `gates[]` lists each failing

@@ -2,19 +2,16 @@
 //! the temp dir: every transition, the overlays, `planned_by`, `--instructed-by`
 //! and `--grant-rounds`.
 //!
-//! core's own claim, step, evidence and round writes stand in where talita has
-//! no verb yet (claim is T8; the others are T9 and T10).
+//! The claim, the work and the review go through talita's verbs; `edit` is
+//! left only for records no verb writes (a criterion's verification after
+//! approval).
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use coding_crew_core::claim::{self, DEFAULT_LEASE};
-use coding_crew_core::{
-    Actor, CriterionStatus, Evidence, Finding, FindingStatus, Focus, Role, Round, RoundKind,
-    Severity, Status, StepStatus, Store, Task, Verdict,
-};
+use coding_crew_core::{CriterionStatus, FindingStatus, Status, StepStatus, Store, Task, Verdict};
 use serde_json::Value;
 
 const ENVS: [&str; 4] = [
@@ -127,8 +124,7 @@ fn file_of(dir: &Path, id: &str) -> PathBuf {
     found.pop().unwrap()
 }
 
-/// A write of what talita has no verb for yet: a core operation or a core
-/// record, saved under the project lock.
+/// A write of what no talita verb writes, saved under the project lock.
 fn edit(dir: &Path, id: &str, change: impl FnOnce(&mut Task)) {
     let store = store(dir);
     let lock = store.lock().expect("the lock");
@@ -137,22 +133,9 @@ fn edit(dir: &Path, id: &str, change: impl FnOnce(&mut Task)) {
     lock.save(&mut task).expect("the write");
 }
 
-fn runner_actor() -> Actor {
-    Actor::agent("runner-1", Role::Runner).in_session("ses-runner")
-}
-
-/// `claim take` is T8: the claim reaches the task through core's operation.
+/// `runner-1` takes the claim.
 fn claim(dir: &Path, id: &str) {
-    edit(dir, id, |task| {
-        claim::take(
-            task,
-            &runner_actor(),
-            DEFAULT_LEASE,
-            None,
-            &coding_crew_core::now_rfc3339(),
-        )
-        .expect("the claim");
-    });
+    applied(talita(dir, &RUNNER, &["claim", "take", id]), "claim take");
 }
 
 fn create(dir: &Path, title: &str) -> String {
@@ -194,7 +177,7 @@ fn groom(dir: &Path, id: &str) {
                 "--description",
                 "it works",
                 "--verification",
-                "true",
+                "echo it works",
             ],
         ),
         "criterion add",
@@ -243,32 +226,37 @@ fn start(dir: &Path, id: &str) {
     assert_eq!(done["data"]["status"], "executing", "{done}");
 }
 
-/// The work `executing` → `code-review` needs, through core where talita has no
-/// verb yet: a settled step, the evidence and the self round.
+/// The work `executing` → `code-review` needs: a settled step, the evidence
+/// and the self round.
 fn settle(dir: &Path, id: &str) {
-    let now = coding_crew_core::now_rfc3339();
-    edit(dir, id, |task| {
-        task.steps[0].status = StepStatus::Done;
-        task.acceptance_criteria[0].push_evidence(Evidence {
-            command: "true".to_string(),
-            exit_code: Some(0),
-            summary: "it works".to_string(),
-            at: now.clone(),
-            by: "runner-1".to_string(),
-            session: Some("ses-runner".to_string()),
-            manual: false,
-        });
-        task.review.rounds.push(Round {
-            n: 0,
-            kind: RoundKind::SelfReview,
-            focus: Focus::SpecCompliance,
-            reviewer: "runner-1".to_string(),
-            session: Some("ses-runner".to_string()),
-            verdict: Verdict::Ok,
-            at: now,
-            ..Round::default()
-        });
-    });
+    if read(dir, id).steps[0].status != StepStatus::Done {
+        applied(
+            talita(dir, &RUNNER, &["step", "done", id, "STP-01"]),
+            "step done",
+        );
+    }
+    applied(
+        talita(dir, &RUNNER, &["evidence", "run", id, "ACCEPT-01"]),
+        "evidence run",
+    );
+    applied(
+        talita(
+            dir,
+            &RUNNER,
+            &[
+                "round",
+                "file",
+                id,
+                "--kind",
+                "self",
+                "--focus",
+                "spec-compliance",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+    );
 }
 
 /// `executing` → `code-review`.
@@ -278,49 +266,58 @@ fn finish(dir: &Path, id: &str) {
     assert_eq!(done["data"]["status"], "code-review", "{done}");
 }
 
-/// File an external round through core (round file is T10). The round is
-/// stamped where the task entered review, so it is the current one.
+/// `reviewer-1` files external round `n`, with `finding` opened by it.
 fn file_round(dir: &Path, id: &str, n: u32, verdict: Verdict, finding: Option<&str>) {
-    let at = read(dir, id).status_since;
-    edit(dir, id, |task| {
-        let mut findings = Vec::new();
-        if let Some(finding) = finding {
-            task.review.findings.push(Finding {
-                id: finding.to_string(),
-                severity: Severity::High,
-                status: FindingStatus::Open,
-                description: "a defect".to_string(),
-                created: at.clone(),
-                ..Finding::default()
-            });
-            findings.push(finding.to_string());
-        }
-        task.review.rounds.push(Round {
-            n,
-            kind: RoundKind::External,
-            focus: Focus::EdgeCases,
-            reviewer: "reviewer-1".to_string(),
-            session: Some("ses-reviewer".to_string()),
-            verdict,
-            at: at.clone(),
-            findings,
-            ..Round::default()
-        });
-        task.review.verdict = Some(verdict);
+    let verdict = match verdict {
+        Verdict::Ok => "ok",
+        Verdict::ChangesNeeded => "changes-needed",
+    };
+    let findings: Vec<Value> = finding
+        .map(|_| serde_json::json!({"ref": "D", "severity": "high", "description": "a defect"}))
+        .into_iter()
+        .collect();
+    let round = serde_json::json!({
+        "kind": "external",
+        "focus": "edge-cases",
+        "verdict": verdict,
+        "findings": findings,
     });
+    // The round's input file, not a task file.
+    let input = dir.join("round.json");
+    fs::write(&input, serde_json::to_vec(&round).expect("json")).expect("the round file");
+    let filed = applied(
+        talita(
+            dir,
+            &REVIEWER,
+            &["round", "file", id, "--input", input.to_str().unwrap()],
+        ),
+        "round file",
+    );
+    assert_eq!(filed["data"]["round"]["n"], n, "{filed}");
+    if let Some(finding) = finding {
+        assert_eq!(filed["data"]["refs"]["D"], finding, "{filed}");
+    }
 }
 
+/// `runner-2`, a session apart from the executor's, fixes every open finding.
 fn close_findings(dir: &Path, id: &str) {
-    let now = coding_crew_core::now_rfc3339();
-    edit(dir, id, |task| {
-        for finding in &mut task.review.findings {
-            if finding.status == FindingStatus::Open {
-                finding.status = FindingStatus::Fixed;
-                finding.resolved = now.clone();
-                finding.resolution = "fixed".to_string();
-            }
-        }
-    });
+    let open: Vec<String> = read(dir, id)
+        .review
+        .findings
+        .iter()
+        .filter(|finding| finding.status == FindingStatus::Open)
+        .map(|finding| finding.id.clone())
+        .collect();
+    for finding in open {
+        applied(
+            talita(
+                dir,
+                &RUNNER2,
+                &["finding", "resolve", id, &finding, "--resolution", "fixed"],
+            ),
+            "finding resolve",
+        );
+    }
 }
 
 #[test]
@@ -515,17 +512,19 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
         ),
         "task resume",
     );
-    assert_eq!(resumed["data"]["status"], "executing");
+    // The findings are open: the task resumes into remediating (ruling A7).
+    assert_eq!(resumed["data"]["status"], "remediating");
     assert_eq!(resumed["data"]["max_rounds"], 7);
     assert_eq!(read(&dir, &id).review.max_rounds, 7);
-    assert!(read(&dir, &id).claim.is_none(), "resume releases the claim");
-    reached.insert("executing".to_string());
+    assert_eq!(resumed["data"]["released"], false, "{resumed}");
 
-    // done: the runner takes the resumed task again, the findings closed, the
-    // work finished again, a sixth round ok.
-    applied(talita(&dir, &RUNNER, &["claim", "take", &id]), "claim take");
+    // done: the findings closed in a session apart from the executor, the
+    // task handed back, a sixth round ok.
     close_findings(&dir, &id);
-    finish(&dir, &id);
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
     file_round(&dir, &id, 6, Verdict::Ok, None);
     let passed = applied(
         talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
@@ -662,7 +661,10 @@ fn every_refusal_names_its_gates() {
     // finish: no evidence and no self round (the step is settled).
     claim(&dir, &id);
     applied(talita(&dir, &RUNNER, &["task", "start", &id]), "task start");
-    edit(&dir, &id, |task| task.steps[0].status = StepStatus::Done);
+    applied(
+        talita(&dir, &RUNNER, &["step", "done", &id, "STP-01"]),
+        "step done",
+    );
     let refusal = refused(
         talita(&dir, &RUNNER, &["task", "finish", &id]),
         "task finish",
@@ -674,7 +676,8 @@ fn every_refusal_names_its_gates() {
         vec!["evidence.attached", "self_round.filed"]
     );
 
-    // code-review with nothing filed: the review gates.
+    // code-review with no external round filed: the review gates. The self
+    // round's ok verdict stands, so `review.verdict_ok` passes.
     settle(&dir, &id);
     applied(
         talita(&dir, &RUNNER, &["task", "finish", &id]),
@@ -688,11 +691,7 @@ fn every_refusal_names_its_gates() {
     );
     assert_eq!(
         gates(&refusal),
-        vec![
-            "review.verdict_ok",
-            "review.round_current",
-            "review.round_owner"
-        ]
+        vec!["review.round_current", "review.round_owner"]
     );
 
     let refusal = refused(
@@ -726,6 +725,17 @@ fn every_refusal_names_its_gates() {
 
     // re-review from the execution session, with the finding still open.
     file_round(&dir, &id, 2, Verdict::ChangesNeeded, Some("FIND-01"));
+    // pass-review on a changes-needed verdict with a finding open: both fail.
+    let refusal = refused(
+        talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
+        "task pass-review",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec!["review.verdict_ok", "review.no_open_findings"]
+    );
     applied(
         talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
         "task request-changes",
@@ -926,7 +936,10 @@ fn at_work_with_a_round(dir: &Path, title: &str) -> String {
     groom(dir, &id);
     approve(dir, &id);
     start(dir, &id);
-    edit(dir, &id, |task| task.steps[0].status = StepStatus::Done);
+    applied(
+        talita(dir, &RUNNER, &["step", "done", &id, "STP-01"]),
+        "step done",
+    );
     applied(
         talita(
             dir,

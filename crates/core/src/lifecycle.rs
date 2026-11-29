@@ -136,7 +136,7 @@ pub enum Event {
     ReReview,
     /// code-review → needs-human
     Escalate,
-    /// needs-human → executing
+    /// needs-human → executing, or → remediating when findings are open
     ResumeWork,
     /// done → executing
     Reopen,
@@ -265,6 +265,13 @@ pub fn transition(
         }),
         _ => {}
     }
+    // An escalation that left findings open resumes into remediating: the
+    // findings are closed there and the review flow goes on (ruling A7).
+    let to = if event == Event::ResumeWork && task.open_findings() > 0 {
+        Status::Remediating
+    } else {
+        to
+    };
     task.status = to;
     task.status_since = now.to_string();
     task.updated = now.to_string();
@@ -998,6 +1005,27 @@ mod tests {
         stale.review.rounds.push(round(RoundKind::External, BEFORE));
         stale.review.findings.push(finding(FindingStatus::Open));
         assert_eq!(review_state(&stale), Some(ReviewState::OpenFindings));
+    }
+
+    #[test]
+    fn resume_with_open_findings_goes_to_remediating() {
+        let creator = Actor::agent("creator", Role::Creator);
+        let ctx = TransitionContext::default();
+        let mut open = task(Status::NeedsHuman);
+        open.review.findings.push(finding(FindingStatus::Open));
+        transition(&mut open, Event::ResumeWork, &creator, &ctx, AFTER).unwrap();
+        assert_eq!(open.status, Status::Remediating);
+        assert_eq!(open.status_since, AFTER);
+    }
+
+    #[test]
+    fn resume_with_no_open_finding_goes_to_executing() {
+        let creator = Actor::agent("creator", Role::Creator);
+        let ctx = TransitionContext::default();
+        let mut closed = task(Status::NeedsHuman);
+        closed.review.findings.push(finding(FindingStatus::Fixed));
+        transition(&mut closed, Event::ResumeWork, &creator, &ctx, AFTER).unwrap();
+        assert_eq!(closed.status, Status::Executing);
     }
 
     #[test]

@@ -126,7 +126,7 @@ pub fn claimable(task: &Task, dependency_done: Option<&dyn Fn(&str) -> bool>, no
 ///
 /// In `approved` the task must be claimable; an expired claim is replaced. In
 /// `executing` only an expired claim or none at all is taken over (ADR 0020:
-/// `resume` and `reopen` release the claim), and never a blocked task's: the
+/// `resume` into `executing` and `reopen` release the claim), and never a blocked task's: the
 /// new holder and session become the execution session, so the holder cannot
 /// remediate later.
 pub fn take(
@@ -497,7 +497,8 @@ mod tests {
 
     #[test]
     fn take_in_executing_takes_a_task_whose_claim_was_released() {
-        // `resume` and `reopen` release the claim; the next runner takes over.
+        // `resume` into `executing` and `reopen` release the claim; the next
+        // runner takes over.
         let mut task = approved();
         task.status = Status::Executing;
         assert!(task.claim.is_none());

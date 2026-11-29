@@ -67,6 +67,10 @@ it, whatever its lease ([amended 2026-11-24](#amendment-2026-11-24-resume-and-re
 A runner takes the task over (`executing` with no claim). The new session is
 the execution session from then on.
 
+The exception is a `resume` after an escalation that left findings open: the
+task goes to `remediating` with its claim kept (A7, 2026-11-29), so the
+execution session is still the one the fix builder must differ from.
+
 ### Alternatives considered
 
 | Option | Lost because |
@@ -98,6 +102,9 @@ lapsed, so a resume within two hours of the take could not be taken.
 - The queue's `claimable` is unchanged: it stays `approved`-only. An
   `executing` task is taken through the orchestrator's resume path, not the
   queue.
+- A `resume` into `remediating` (ruling A7, 2026-11-29) keeps the claim:
+  `remediation.session_distinct` reads its session, and no runner takes a
+  `remediating` task. `reopen` releases it later.
 
 ## Consequences
 

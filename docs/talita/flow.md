@@ -265,14 +265,17 @@ and the status.
 
 - **Who**: the human decides; a creator, in a new interactive session `S_c2`.
 - **Calls**: `talita task resume TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`.
-- **Status**: `needs-human` → `executing`. **Journal**: `resumed` (note:
-  instructed by, reason), then `released` if a claim was removed.
+- **Status**: `needs-human` → `executing`, or → `remediating` when a finding
+  is open. **Journal**: `resumed` (note: instructed by, reason), then
+  `released` if a claim was removed.
 - **Runtime**: rows holding `TSK04` released. **Files**: the task: claim
-  removed; `review.max_rounds` raised by `n` when given.
-- **Open findings** (ruled 2026-11-29, A7, not yet built): when the
-  escalation left findings open, `resume` returns the task to `remediating`
-  instead; the next job is a fix job (W14), not a takeover.
-- **Hands to**: an orchestrator, through a run's queue (W21).
+  removed (kept into `remediating`); `review.max_rounds` raised by `n` when
+  given.
+- **Open findings** (ruled 2026-11-29, A7): when the escalation left findings
+  open, `resume` returns the task to `remediating` instead and keeps the
+  claim; the next job is a fix job (W14), not a takeover.
+- **Hands to**: an orchestrator, through a run's queue: a fix job (W14) when
+  `remediating`, a takeover (W21) when `executing`.
 
 ### W20 Reopen — human, written by a creator
 
@@ -414,7 +417,7 @@ stateDiagram-v2
     remediating --> code_review : W14 task re-review (fix builder → orchestrator → reviewer)
     code_review --> needs_human : W18 task escalate (reviewer → orchestrator → human)
     needs_human --> executing : W19 task resume (human → creator → orchestrator)
-    needs_human --> remediating : W19 task resume, findings open (A7, not yet built)
+    needs_human --> remediating : W19 task resume, findings open (A7)
     done --> executing : W20 task reopen (human → creator → orchestrator)
     done --> [*] : W16 commit (orchestrator)
 ```

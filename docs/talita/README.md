@@ -163,6 +163,7 @@ stateDiagram-v2
     remediating --> code_review : task re-review (runner, new session)
     code_review --> needs_human : task escalate (reviewer)
     needs_human --> executing : task resume (creator, human-instructed)
+    needs_human --> remediating : task resume, a finding open (A7)
     done --> executing : task reopen (creator, human-instructed)
 
     note right of approved

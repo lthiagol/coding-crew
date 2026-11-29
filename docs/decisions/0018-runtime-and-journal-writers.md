@@ -46,8 +46,8 @@ Kinds, one per act (bold = new; core's enum and raul's reader gain them):
 | `created` | `task create`, `item promote` (note: `from ITM<nn>`) |
 | **`groomed`** | `task groom` |
 | `approved` | `task approve` (note: `instructed by <human>`, when the flag is given) |
-| `claimed` | `claim take` (note on takeover: `took over from <actor>`, only when a holder existed; after `task resume` or `task reopen` the claim is released, so the next claim is plain, 2026-11-29) |
-| **`released`** | `claim release`, `task cancel` with a live claim, `task resume` and `task reopen` with a claim (after their own event, 2026-11-24) |
+| `claimed` | `claim take` (note on takeover: `took over from <actor>`, only when a holder existed; after `task resume` into `executing` or `task reopen` the claim is released, so the next claim is plain, 2026-11-29) |
+| **`released`** | `claim release`, `task cancel` with a live claim, `task resume` into `executing` and `task reopen` with a claim (after their own event, 2026-11-24; not a `resume` into `remediating`, A7) |
 | **`started`** | `task start` |
 | **`round_filed`** | `round file` (note: `self` or `external n`, focus, verdict) |
 | `finding_raised` | `round file` (one per finding), `finding open` |
@@ -175,6 +175,7 @@ as the remedy. Liveness in hugo is later.
   The row's state is `reviewing` only by that flag; a builder's row refuses it.
 - Settled 2026-11-24: `task resume` and `task reopen` release the task's claim
   and the rows holding it, journaled as `released` (O1 Q8; ADR 0020 amended).
+  Settled 2026-11-29 (A7): a `task resume` into `remediating` keeps the claim.
 - Settled 2026-11-27: Each event carries the acting agent's session as
   `session`, optional, serialized only when present, like `model` and
   `harness`. A handoff between agents (builder, reviewer, orchestrator) is then

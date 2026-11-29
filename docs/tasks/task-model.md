@@ -208,7 +208,8 @@ stateDiagram-v2
     code-review --> remediating : request_changes<br/>review.verdict_changes_needed · review.findings_exist · review.budget_left · review.independent · review.round_current · review.round_owner
     remediating --> code-review : re_review<br/>review.findings_closed · remediation.session_distinct
     code-review --> needs-human : escalate<br/>review.verdict_changes_needed · review.budget_exhausted · review.independent · review.round_current · review.round_owner
-    needs-human --> executing : resume_work<br/>human.instructed
+    needs-human --> executing : resume_work<br/>human.instructed · no finding open
+    needs-human --> remediating : resume_work<br/>human.instructed · findings open
     done --> executing : reopen
 
     note right of remediating
@@ -238,7 +239,8 @@ defined once, in [§ 3.3](#33-gates).
 | `code-review` → `remediating` | `request_changes` | reviewer | verdict `changes-needed`, ≥1 finding opened, budget not exhausted, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
 | `remediating` → `code-review` | `re_review` | runner | all open findings fixed, and the remediation session differs from the execution session |
 | `code-review` → `needs-human` | `escalate` | reviewer | 5 external rounds exhausted and still `changes-needed`, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
-| `needs-human` → `executing` | `resume_work` | creator | a human instructed it |
+| `needs-human` → `executing` | `resume_work` | creator | a human instructed it; no finding is open |
+| `needs-human` → `remediating` | `resume_work` | creator | a human instructed it; a finding is open (ruling A7, 2026-11-29) |
 | `done` → `executing` | `reopen` | creator | a human instructed it |
 
 **A task never completes itself out of repeated review.** After five autonomous
@@ -355,10 +357,13 @@ in a session; its lease is an RFC 3339 instant.
   not with the gates.
 - A claim stays through `code-review`, `remediating` and `done`, and is not
   renewed there.
-- `resume` and `reopen` remove the claim, whatever its lease, and the rows
-  holding the task are released. The task is then taken over, as an
-  `executing` task with no claim ([ADR 0020](../decisions/0020-claims-and-leases.md),
+- `resume` into `executing` and `reopen` remove the claim, whatever its lease,
+  and the rows holding the task are released. The task is then taken over, as
+  an `executing` task with no claim ([ADR 0020](../decisions/0020-claims-and-leases.md),
   amended 2026-11-24).
+- A `resume` into `remediating` (a finding is open, A7) keeps the claim: it
+  names the executing session the remediation must differ from. No runner
+  takes a `remediating` task.
 
 ## 4. Review
 

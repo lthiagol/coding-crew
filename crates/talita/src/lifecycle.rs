@@ -86,9 +86,13 @@ fn apply(
         // Cancel releases a live claim (ADR 0020); an expired one holds
         // nothing and stays as the record it is. Resume and reopen release
         // the claim whatever its lease, so the next runner takes the task
-        // fresh (ADR 0020).
+        // fresh (ADR 0020). A resume into remediating keeps it: the claim
+        // names the executing session the fix builder must differ from, as
+        // after `request-changes` (ruling A7).
         let mut released = None;
-        if matches!(event, Event::Cancel) {
+        if event == Event::ResumeWork && task.status == Status::Remediating {
+            released = Some(false);
+        } else if matches!(event, Event::Cancel) {
             let live = task
                 .claim
                 .as_ref()
