@@ -2158,6 +2158,32 @@ modes) and settled its six open questions across the docs and the
 orchestrator skill. Two rounds (a mid-run cancel's cleanup reached the shared
 reviewer; a README example named the orchestrator `orch-1`); commit `9f2d84c`.
 
+### 2026-11-29 · TH1–TH6, talita hardened before dogfooding
+
+The audit's gaps, closed by the claude-crew subagents (Haiku and Opus
+builders, Opus reviewers; Opus high for the data-loss units).
+- TH1 `d85e616`: a test-only `TALITA_NOW`; the lease tests set the time,
+  no sleeps; 200 runs under load. One round.
+- TH2 `f7386ab`: a refused write writes nothing — `runtime.json` is read
+  before the first save (A1). Two rounds.
+- TH3 `8a074dc`: `resume` after escalate with a finding open goes to
+  `remediating` and keeps the claim (A7; the human amended the 2026-11-24
+  claim ruling for that path). `tests/flow.rs` drives flow.md through the
+  binary; older tests lost their hand edits. Two rounds.
+- TH4 `878f928`: a test-only `TALITA_LOCK_WAIT`; `conflict.lock` and
+  parallel processes tested; with the lock disabled the tests fail. Two
+  rounds.
+- TH5a `038efaf`: `run refresh --rebuild`, `journal repair` (bad lines and
+  the original text kept aside), corrupt or non-UTF-8 task and item files
+  refused by name with a quoted git remedy, `task list` returns
+  `{tasks, unreadable}` (A2). Two rounds.
+- TH5b `0e0df2d`: unknown fields survive a save; a newer or unjudgeable
+  `schema_version` is refused with `upgrade talita`; null reads as
+  current. Three rounds.
+- TH6 (this commit's parent): `--expect-revision` refused where no revision
+  is checked, zero durations refused, commands.md, help texts and ADR 0016
+  agree. Two rounds.
+
 ---
 
 ## Lessons

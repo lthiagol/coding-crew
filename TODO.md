@@ -65,7 +65,9 @@ defects the review found are in the known-issues block of
   `~/.config/coding-crew/config.toml.bak-2026-11-24`.
 - Waiting on the human: DF, this repository on its own `coding-crew/`; unit
   101 waits for the `v0.1.0` tag. Ask; don't pick.
-- 2026-11-29: unit F (`docs/talita/flow.md`) closed; next TH1–TH6, then DF.
+- 2026-11-29: unit F (`docs/talita/flow.md`) and TH1–TH6 closed; see `DONE.md`.
+  Next: DF, on an installed release. The commits since `aa6b644` are not
+  pushed: this machine's GitHub credentials got 403 on push.
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.
@@ -93,7 +95,7 @@ glm-5.3 reviewer, slug `mm` — and the review was clean in one round. T10 is cl
 | 2 · distribution | ~~100 version and releases~~ · 101 Homebrew formulae | 101 needs a first tag. The taps exist: `lthiagol/homebrew-tap`, `lthiagol/homebrew-dev`; the `homebrew` project skill publishes to them |
 | 3 · talita | ~~T5–T14~~ | closed |
 | 3 · the orchestrator | ~~O1 its job, designed~~ · ~~O2 its job, built~~ · ~~L5 live~~ | nothing |
-| 3 · hardening | TH1–TH6 talita before dogfooding | nothing; ready |
+| 3 · hardening | ~~TH1–TH6 talita before dogfooding~~ | closed |
 | 3 · dogfooding | DF this repository on its own `coding-crew/` | TH1–TH6 |
 | 4 · live checks | L1–L4 in `docs/plan.md` § Live checks | a human, a machine or a font |
 
@@ -127,7 +129,8 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
   brief path; the orchestrator stops writing `TODO.md`; the orchestrator's row
   takes the review state (`crew assign --review`) and ADR 0005 follows the crew
   rule; the task's `max_rounds` binds; hugo mints the orchestrator's session;
-  `task resume` and `task reopen` release the claim; a lost reviewer is
+  `task resume` and `task reopen` release the claim (a resume into
+  `remediating` keeps it, 2026-11-29); a lost reviewer is
   re-prompted, else the run stops; after `needs-human` the run continues;
   the pane stays up after a run; `make install` ships talita; the gate runs
   three times; the next orchestrator stops a dead run.
@@ -297,10 +300,12 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## THE FOLLOW-UPS
 
-- 2026-11-27 · talita's `claim_show_reads_the_claim_and_its_liveness`
-  (`crates/talita/tests/claim.rs:508`) flaked once under the gate: a 1-second
-  lease checked right after `claim take`. Give it a longer lease or a clock
-  it controls.
+- 2026-11-29 · unknown fields nested inside a task (criteria, steps, …) are
+  still dropped on save; only top-level fields and journal/runtime rows keep
+  theirs (TH5b). A newer schema bumps `schema_version`, which is refused.
+- 2026-11-29 · the subagents' Write tool refuses report files in the round
+  folder ("subagents return findings as text"); some fall back to a Bash
+  heredoc, some do not. Fix in the claude-crew skill or its agent definitions.
 - 2026-11-23 · the fixtures hold no code-review task before its first
   external round (unit 92's follow-up, placed in T10). T10 covers that state
   in talita's own tests; the mock still holds no such task, because it

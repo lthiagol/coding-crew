@@ -146,14 +146,14 @@ unknown fields survive a save.
 
 | # | unit | size | done when |
 |---|---|---|---|
-| TH1 | **Injectable clock** | S | lease tests in `crates/talita/tests/claim.rs` use no `thread::sleep` (a test-only `TALITA_NOW` or explicit instants) and pass 200× under `-j` load; fixes the flaky `claim_show_reads_the_claim_and_its_liveness` |
-| TH2 | **Refuse before writing** (A1) | M | a broken `runtime.json` leaves the task file and journal byte-identical, asserted; `tests/runtime.rs:1615` pins the new rule |
-| TH3 | **The lifecycle through the binary** (A7) | M | `resume` after escalate with open findings goes to `remediating`; one test drives flow.md's main path and branches (five rounds, escalate, resume, reopen, block, defer, cancel with a live `runtime.json`) with no hand edits of task files |
-| TH4 | **Two processes** | M | `TALITA_LOCK_WAIT` overrides the 10 s wait; `conflict.lock` is tested; 20 parallel `task create` give TSK01–TSK20 and 20 `created` events |
-| TH5 | **Damage and old formats** (A2, schema) | M | the repair verbs exist; every `store.unreadable` refusal names a remedy the test runs, and the next write succeeds; a corrupt dependency is refused, not read as not done; newer `schema_version` refused; unknown fields round-trip |
-| TH6 | **Doc drift** | S | `commands.md` matches the CLI: `--expect-revision` refused where ignored, the `s` unit and the 10 m `evidence run` default documented, `--lease 0s` refused, the stale create fallback (`commands.md:93-94`) gone |
+| TH1 | **Injectable clock** ✓ | S | lease tests in `crates/talita/tests/claim.rs` use no `thread::sleep` (a test-only `TALITA_NOW` or explicit instants) and pass 200× under `-j` load; fixes the flaky `claim_show_reads_the_claim_and_its_liveness` |
+| TH2 | **Refuse before writing** ✓ (A1) | M | a broken `runtime.json` leaves the task file and journal byte-identical, asserted; `tests/runtime.rs:1615` pins the new rule |
+| TH3 | **The lifecycle through the binary** ✓ (A7) | M | `resume` after escalate with open findings goes to `remediating`; one test drives flow.md's main path and branches (five rounds, escalate, resume, reopen, block, defer, cancel with a live `runtime.json`) with no hand edits of task files |
+| TH4 | **Two processes** ✓ | M | `TALITA_LOCK_WAIT` overrides the 10 s wait; `conflict.lock` is tested; 20 parallel `task create` give TSK01–TSK20 and 20 `created` events |
+| TH5 | **Damage and old formats** ✓ (A2, schema) | M | the repair verbs exist; every `store.unreadable` refusal names a remedy the test runs, and the next write succeeds; a corrupt dependency is refused, not read as not done; newer `schema_version` refused; unknown fields round-trip |
+| TH6 | **Doc drift** ✓ | S | `commands.md` matches the CLI: `--expect-revision` refused where ignored, the `s` unit and the 10 m `evidence run` default documented, `--lease 0s` refused, the stale create fallback (`commands.md:93-94`) gone |
 
-Order: TH1, TH2, TH3, TH4, TH5, TH6; then DF on an installed release.
+Order: TH1, TH2, TH3, TH4, TH5, TH6; then DF on an installed release. All closed 2026-11-29 (TH5 as TH5a and TH5b); record in `DONE.md`.
 
 ## Live checks
 
