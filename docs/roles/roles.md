@@ -68,7 +68,7 @@ sequenceDiagram
 
 | role | owns | autonomy | never |
 |---|---|---|---|
-| `creator` | creates and edits tasks: intent, scope, acceptance criteria, steps, questions, meta; approves `groomed → approved` | human-dependent — its content comes from an interactive session with a human | executes or reviews code |
+| `creator` | creates and edits tasks: intent, scope, acceptance criteria, steps, questions, meta; approves `groomed → approved` | human-dependent — its content comes from an interactive session with a human | executes or reviews code in its creator session; in interactive mode the same agent reviews in a separate reviewer session |
 | `runner` | claims approved tasks, writes steps, executes, attaches evidence, applies fixes | autonomous | treats its own self-review as the verdict; approves a task |
 | `reviewer` | reviews code, opens findings, gives verdicts | autonomous | writes code |
 | `orchestrator` | autopilot flows | autonomous | — |

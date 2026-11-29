@@ -53,8 +53,9 @@ Herdr agent names share one namespace across projects and runs (`herdr agent get
 and `start` take no workspace), and task ids restart per project. So the
 orchestrator names each agent by a rule, which its skill holds:
 
-- One name per agent, used everywhere for it: the herdr label and agent name,
-  `TALITA_ACTOR`, `talita session new --as`, and the `crew` verbs.
+- One name per agent it starts, used everywhere for it: the herdr label and agent name,
+  `TALITA_ACTOR`, `talita session new --as`, and the `crew` verbs. The orchestrator's
+  own actor id stays `orchestrator` (hugo mints its session); the rule does not rename it.
 - Run tag: the last 6 characters of the orchestrator's `TALITA_SESSION`, taken once
   at run start. Builder `<tag>-b-<tsk>-<k>`; reviewer `<tag>-r`.
 - Free before use: `herdr agent list` before `talita session new --as`. A name is
@@ -265,6 +266,7 @@ Pane: the done count rises.
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita task block TSK04 --reason "…"` so it is not picked again; continue | blocked overlay |
 | orchestrator died: `runs: true`, `stale: false`, no other orchestrator in herdr | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
+| task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |
 
 ## Stopping

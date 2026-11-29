@@ -7,6 +7,7 @@ task files, the smaller tasks, the journal and the runtime record.
 Status: **built**; the roadmap is done. The full reference is
 [commands.md](commands.md); the decisions are ADRs 0012–0020; the human's rulings
 are in [decisions.md](decisions.md); the build order is [roadmap.md](roadmap.md).
+The day-to-day flow, step by step, is [flow.md](flow.md).
 
 ## Principles
 
@@ -220,10 +221,9 @@ sequenceDiagram
     participant V as reviewer
     participant T as talita
 
-    Note over O,T: run setup
-    O->>T: talita session new --as orch-1 --role orchestrator
+    Note over O,T: run setup. hugo mints the orchestrator's session and sets TALITA_ACTOR=orchestrator
     O->>T: talita run start --task TSK04
-    O->>T: talita crew join orch-1 --role orchestrator --model M0
+    O->>T: talita crew join orchestrator --role orchestrator --model M0
     O->>T: talita crew join builder-1 --role builder --model M1
     O->>T: talita crew join reviewer-1 --role reviewer --model M2
     O->>T: talita session new --as builder-1 --role runner
@@ -253,9 +253,11 @@ sequenceDiagram
     V->>T: talita task request-changes TSK04
     Note right of T: journal changes_requested, budget 1 of 5
 
-    Note over O,B: remediation, new builder session
-    O->>T: talita session new --as builder-1 --role runner
-    O->>T: talita crew assign builder-1 TSK04
+    Note over O,B: remediation, a fresh builder actor and session
+    O->>T: talita crew leave builder-1
+    O->>T: talita session new --as builder-2 --role runner
+    O->>T: talita crew join builder-2 --role builder --model M1
+    O->>T: talita crew assign builder-2 TSK04
     B->>T: talita finding resolve TSK04 FIND-01 --resolution "..."
     B->>T: talita finding dismiss TSK04 FIND-02 --reason "..."
     B->>T: talita evidence run TSK04 ACCEPT-01

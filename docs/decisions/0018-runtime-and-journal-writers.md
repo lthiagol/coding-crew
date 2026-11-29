@@ -46,7 +46,7 @@ Kinds, one per act (bold = new; core's enum and raul's reader gain them):
 | `created` | `task create`, `item promote` (note: `from ITM<nn>`) |
 | **`groomed`** | `task groom` |
 | `approved` | `task approve` (note: `instructed by <human>`, when the flag is given) |
-| `claimed` | `claim take` (note on takeover: `took over from <actor>`) |
+| `claimed` | `claim take` (note on takeover: `took over from <actor>`, only when a holder existed; after `task resume` or `task reopen` the claim is released, so the next claim is plain, 2026-11-29) |
 | **`released`** | `claim release`, `task cancel` with a live claim, `task resume` and `task reopen` with a claim (after their own event, 2026-11-24) |
 | **`started`** | `task start` |
 | **`round_filed`** | `round file` (note: `self` or `external n`, focus, verdict) |

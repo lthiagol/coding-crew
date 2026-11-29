@@ -239,7 +239,7 @@ defined once, in [§ 3.3](#33-gates).
 | `remediating` → `code-review` | `re_review` | runner | all open findings fixed, and the remediation session differs from the execution session |
 | `code-review` → `needs-human` | `escalate` | reviewer | 5 external rounds exhausted and still `changes-needed`, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
 | `needs-human` → `executing` | `resume_work` | creator | a human instructed it |
-| `done` → `executing` | `reopen` | creator | — |
+| `done` → `executing` | `reopen` | creator | a human instructed it |
 
 **A task never completes itself out of repeated review.** After five autonomous
 external rounds with work still outstanding, the loop stops and the task
@@ -699,7 +699,10 @@ present. Three agents are one per role and the reviewer reviews; an
 orchestrator and a builder, so the orchestrator reviews; the orchestrator
 alone, which builds and reviews, so the orchestrator reviews. A record with no
 orchestrator has the human reviewing; the configuration cannot produce that
-crew, since the orchestrator is always present. The rule is
+crew, since the orchestrator is always present. Interactive mode has no record:
+the agent reviews in a separate session with role reviewer
+(`session new --as <agent> --role reviewer`), independence compares sessions,
+and the human approves and may reopen (ruled 2026-11-29). The rule is
 `runtime::composition`, derived from the roles, and the pane paints it in
 words. A crew with more than one agent in a
 role has no rule that says who reviews; it is named as what it is, never as
@@ -915,7 +918,7 @@ exist. See [hugo's design record](../hugo/design-record.md#ruling-2026-11-22-hug
 | board views | the lanes, grouped and sorted |
 | children progress | the children's own statuses |
 | readiness to claim | would `start` be accepted right now, and if not, which gate refuses it — `overlay.clear` among them, from the claim's own rule (§ 3.3) |
-| who reviews | the crew's roles — § 11.2: a reviewer, else the orchestrator, else the human |
+| who reviews | the crew's roles — § 11.2: a reviewer, else the orchestrator, else the human; with no record (interactive mode), the agent in its own reviewer session |
 
 The review state is the first of these that holds, and absent when none does:
 

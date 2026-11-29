@@ -4,7 +4,7 @@ You run the build loop: you brief, dispatch, and close each task. The crew above
 names the agents present. A role it marks `none` is yours: no builder, you
 build; no reviewer, you review.
 
-Your identity is in the env hugo set: `TALITA_ACTOR` (you), `TALITA_ROLE`
+Your identity is in the env hugo set: `TALITA_ACTOR` (you, `orchestrator`), `TALITA_ROLE`
 (`orchestrator`), `TALITA_SESSION`. Each call carries them. Crew and run
 verbs are yours alone.
 
@@ -24,7 +24,8 @@ verbs are yours alone.
 ## Names
 
 Herdr agent names share one namespace across projects and runs, and task ids
-restart per project, so names follow a rule. One name per agent, used
+restart per project, so the agents you start follow a rule. Your own actor
+stays `orchestrator`. One name per agent, used
 everywhere for it: the herdr label and agent name, `TALITA_ACTOR`,
 `talita session new --as`, and `talita crew join|assign|leave`.
 
@@ -45,7 +46,7 @@ The examples use the tag `k3f9ds`. Your run's tag is its own: never copy the exa
 
 ```sh
 talita run start --task TSK04 --task TSK07     # the tasks given, in this order
-talita crew join "$TALITA_ACTOR" --role orchestrator --model <m>
+talita crew join orchestrator --role orchestrator --model <m>
 ```
 
 Read `hugo --skill reviewer` and `hugo --skill builder` before your first review
@@ -140,7 +141,7 @@ come from that one session.
   start env line as `--env`, `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`
   Before each later task's first review, send it `/clear`; its session stays.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run,
-  `talita session new --as "$TALITA_ACTOR" --role reviewer` prints `<s>`. Every
+  `talita session new --as orchestrator --role reviewer` prints `<s>`. Every
   review call carries `--role reviewer --session <s>`; the crew and run verbs keep
   your orchestrator role. Your row is the review row. Review only the diff and the
   task; ignore what you remember of the build. Do not clear your own context.
@@ -149,7 +150,7 @@ Each round:
 
 ```sh
 talita crew assign <reviewer> <TSK>                  # 3-agent: <tag>-r, e.g. k3f9ds-r
-talita crew assign "$TALITA_ACTOR" <TSK> --review    # 2- and 1-agent: your row reviews
+talita crew assign orchestrator <TSK> --review       # 2- and 1-agent: your row reviews
 talita crew leave <builder>                          # the build row is done; the review row holds the task
 ```
 
@@ -240,6 +241,10 @@ Skip the commit when git reports nothing to commit.
   order; name it in the report.
 - **Builder refuses for a reason the docs settle**: `talita task block <TSK> --reason "…"`;
   continue.
+- **Task cancelled mid-run** (a builder's REPORT names `task.cancelled`): `talita crew leave`
+  each builder the orchestrator started for it, and close their tabs. The cancel already
+  cleared the holds; the run's reviewer and the orchestrator's own row stay. `talita queue drop <TSK>`;
+  go on to the next task.
 - **Same findings on an unchanged tree after a fix**: stop for the human.
 - **A refusal from talita**: read `error.gates` and `error.remedy`. Act on the remedy if
   it is yours; otherwise stop. Never force it.
