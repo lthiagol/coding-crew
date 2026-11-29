@@ -22,7 +22,7 @@ use toml_edit::{DocumentMut, Item, RawString, Table, TableLike, TomlError};
 use crate::actor::FlowRole;
 use crate::harness;
 use crate::lifecycle::Status;
-use crate::store::{self, LOCK_WAIT, StoreError};
+use crate::store::{self, StoreError, lock_wait};
 
 /// The configuration's file name under the tool's home.
 pub const CONFIG_FILE: &str = "config.toml";
@@ -97,7 +97,7 @@ impl Config {
     /// The temporary name is unique to the write: two hugo instances on one
     /// home must not rename each other's file.
     pub fn write_text(path: &Path, text: &str) -> Result<(), ConfigError> {
-        Self::write_text_waiting(path, text, LOCK_WAIT)
+        Self::write_text_waiting(path, text, lock_wait())
     }
 
     fn write_text_waiting(path: &Path, text: &str, wait: Duration) -> Result<(), ConfigError> {
@@ -292,7 +292,7 @@ impl ConfigFile {
     /// on disk since it was read is not written: the save is refused, and the
     /// file stays as it is on disk.
     pub fn save(&mut self, config: &Config) -> Result<(), ConfigError> {
-        self.save_waiting(config, LOCK_WAIT)
+        self.save_waiting(config, lock_wait())
     }
 
     fn save_waiting(&mut self, config: &Config, wait: Duration) -> Result<(), ConfigError> {

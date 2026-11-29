@@ -35,6 +35,31 @@ pub const LOCK_FILE: &str = ".talita.lock";
 /// How long a writer waits for the project lock before it gives up.
 pub const LOCK_WAIT: Duration = Duration::from_secs(10);
 
+/// How long a writer waits for the project lock: [`LOCK_WAIT`].
+///
+/// Test-only: `TALITA_LOCK_WAIT`, a whole number of `ms` or `s` (`200ms`,
+/// `1s`), shortens the wait so a test of a held lock does not take 10 s. It is
+/// not a user feature and is not in commands.md. Unset, malformed or too long
+/// to make a deadline, the wait is [`LOCK_WAIT`].
+pub fn lock_wait() -> Duration {
+    lock_wait_override(std::env::var("TALITA_LOCK_WAIT").ok().as_deref()).unwrap_or(LOCK_WAIT)
+}
+
+/// The wait the test override names, when it names one.
+fn lock_wait_override(text: Option<&str>) -> Option<Duration> {
+    let text = text?;
+    let (digits, unit): (&str, fn(u64) -> Duration) = match text.strip_suffix("ms") {
+        Some(n) => (n, Duration::from_millis),
+        None => (text.strip_suffix('s')?, Duration::from_secs),
+    };
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let wait = unit(digits.parse().ok()?);
+    // A wait no `Instant` can reach would panic the deadline sum in `acquire`.
+    Instant::now().checked_add(wait).map(|_| wait)
+}
+
 /// How often a waiting writer retries the lock.
 const LOCK_POLL: Duration = Duration::from_millis(10);
 
@@ -253,13 +278,13 @@ impl Store {
         Ok(ids)
     }
 
-    /// Take the project's write lock, waiting up to [`LOCK_WAIT`].
+    /// Take the project's write lock, waiting up to [`lock_wait`].
     ///
     /// Every write takes it for its whole read–check–write (ADR 0016). Reads
     /// take none. The lock is released when the guard drops.
     pub fn lock(&self) -> Result<ProjectLock<'_>, StoreError> {
         fs::create_dir_all(&self.root)?;
-        let file = acquire(&self.lock_path(), LOCK_WAIT)?;
+        let file = acquire(&self.lock_path(), lock_wait())?;
         Ok(ProjectLock {
             store: self,
             _file: file,
@@ -768,6 +793,21 @@ mod tests {
         drop(held);
         acquire(&path, Duration::ZERO).expect("the lock is free again");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_lock_wait_override_takes_ms_or_s_and_ignores_anything_else() {
+        assert_eq!(
+            lock_wait_override(Some("200ms")),
+            Some(Duration::from_millis(200))
+        );
+        assert_eq!(lock_wait_override(Some("1s")), Some(Duration::from_secs(1)));
+        assert_eq!(lock_wait_override(Some("0ms")), Some(Duration::ZERO));
+        for bad in ["", "ms", "s", "10", "1m", "-1s", "1.5s", " 1s", "abc"] {
+            assert_eq!(lock_wait_override(Some(bad)), None, "{bad:?}");
+        }
+        assert_eq!(lock_wait_override(None), None);
+        assert_eq!(lock_wait_override(Some("18446744073709551615s")), None);
     }
 
     /// A work folder inside a scratch project, so the lock sits beside it.
