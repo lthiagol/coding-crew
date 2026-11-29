@@ -1516,12 +1516,14 @@ impl App {
             .unwrap_or_default()
     }
 
-    /// Whether `s` can act: herdr hosts hugo, the queue has work, every agent
-    /// has its harness, model and effort, and no start is in flight.
+    /// Whether `s` can act: herdr hosts hugo, the queue has work, the
+    /// configuration can be read, every agent has its harness, model and
+    /// effort, and no start is in flight.
     fn can_start(&self) -> bool {
         self.launch.is_some()
             && !self.queued.is_empty()
             && self.starting.is_none()
+            && self.session().is_some()
             && self.gaps().is_empty()
             && (self.hugo_on_path)().is_ok()
     }
@@ -1594,6 +1596,10 @@ impl App {
         // so the session's picks reach the agents it starts.
         let mut env = start.env;
         env.push((config::CREW_ENV.to_string(), config::encode_crew(config)));
+        // The model and harness its talita events name, as its skill's start
+        // env carries them.
+        env.push(("TALITA_MODEL".to_string(), agent.model.clone()));
+        env.push(("TALITA_HARNESS".to_string(), agent.harness.clone()));
         // The orchestrator's talita identity: a session minted now, for this
         // start (ADR 0015, Q7).
         env.extend(launch::orchestrator_identity());
@@ -2289,10 +2295,12 @@ impl App {
                 width,
             )];
         };
+        // Whoever reviews carries the review: the reviewer, or the
+        // orchestrator in a crew without one.
         let reviewing = runtime
             .crew
             .iter()
-            .any(|member| member.role == FlowRole::Reviewer && member.state.is_working());
+            .any(|member| member.state == AgentState::Reviewing);
         let head = vec![
             (round.task.clone(), self.theme.text.normal),
             (
@@ -2335,7 +2343,7 @@ impl App {
     }
 
     /// The round in flight: its build is done, and its review is under way
-    /// when the reviewer works, else it waits.
+    /// when the crew's reviewer reviews, else it waits.
     fn current_round(&self, number: u32, reviewing: bool, tick: usize) -> Vec<(String, Style)> {
         let (review, review_style, word_style) = if reviewing {
             (
@@ -5708,6 +5716,36 @@ mod tests {
     }
 
     #[test]
+    fn the_orchestrators_tab_names_the_model_and_harness_its_talita_events_carry() {
+        // The orchestrator's own talita calls name the model and harness it
+        // runs on, as the start env its skill prints does for the agents it
+        // starts.
+        let home = scratch("talita-model");
+        let mut window = on_orchestrator(Some(home.clone()));
+        window.queued = vec!["TSK29".to_string()];
+        window.root = Some(home.clone());
+        let request = window.launch_request().expect("a request");
+        let orchestrator = window
+            .session()
+            .expect("a session")
+            .agents
+            .iter()
+            .find(|agent| agent.role == FlowRole::Orchestrator)
+            .expect("an orchestrator")
+            .clone();
+        let value = |key: &str| {
+            request
+                .env
+                .iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, value)| value.clone())
+        };
+        assert_eq!(value("TALITA_MODEL"), Some(orchestrator.model.clone()));
+        assert_eq!(value("TALITA_HARNESS"), Some(orchestrator.harness.clone()));
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
     fn each_crew_size_sets_the_roles_the_sidebar_draws_and_the_roles_s_starts() {
         // Sizes 1, 2 and 3 take the session's crew to their roles. The sidebar
         // draws those roles' heads and no others, and `s` hands the
@@ -6108,6 +6146,36 @@ mod tests {
     }
 
     #[test]
+    fn the_footer_names_start_only_when_the_configuration_can_be_read() {
+        // A task waits and herdr hosts hugo, but the configuration cannot be
+        // read: `s` would fail, so the footer names no start.
+        let fake = Arc::new(FakeLauncher::default());
+        let runtime = RuntimeRead::Record(runtime());
+        let mut readable = in_herdr(&fake);
+        readable.queued = vec!["TSK29".to_string()];
+        let (rows, _) = render_app(&mut readable, 100, 40, &runtime);
+        assert!(rows.last().expect("a footer row").contains("start"));
+        let error = ReadError {
+            file: CONFIG_FILE.to_string(),
+            error: Config::from_toml("round_limit = \n")
+                .expect_err("a broken configuration")
+                .to_string(),
+        };
+        let mut unreadable = App::new(
+            theme(),
+            IconSet::Nerd,
+            ConfigRead::of(ConfigState::Unreadable(error)),
+            None,
+        )
+        .with_launcher(Some(fake.clone()));
+        unreadable.root = Some(PathBuf::from("/work/project"));
+        unreadable.hugo_on_path = || Ok(());
+        unreadable.queued = vec!["TSK29".to_string()];
+        let (rows, _) = render_app(&mut unreadable, 100, 40, &runtime);
+        assert!(!rows.last().expect("a footer row").contains("start"));
+    }
+
+    #[test]
     fn a_start_that_fails_is_named_on_the_failure_slot() {
         let fake = Arc::new(FakeLauncher {
             error: Some("herdr agent start: no pane".to_string()),
@@ -6212,6 +6280,32 @@ mod tests {
         let head = row_of(&rows, "TSK13 · external");
         assert!(rows[head + 1].contains("round 1"), "{}", rows[head + 1]);
         assert!(rows[head + 2].contains("› round 2"), "{}", rows[head + 2]);
+    }
+
+    #[test]
+    fn the_orchestrator_that_reviews_carries_the_review_spinner() {
+        // In a crew with no reviewer row the orchestrator reviews: its
+        // review is the round's review, so the spinner turns.
+        let mut runtime = runtime();
+        runtime.crew = vec![
+            member(
+                FlowRole::Orchestrator,
+                "m",
+                None,
+                None,
+                AgentState::Reviewing,
+            ),
+            member(FlowRole::Builder, "m", None, None, AgentState::Idle),
+        ];
+        let done = Icon::StatusDone.glyph(IconSet::Nerd);
+        let spinner = coding_crew_theme::chrome::spinner_frame(0);
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let first = row_of(&rows, "TSK13 · external");
+        assert!(
+            rows[first + 1].contains(&format!("› round 2 {done} build · {spinner} review")),
+            "{}",
+            rows[first + 1]
+        );
     }
 
     #[test]

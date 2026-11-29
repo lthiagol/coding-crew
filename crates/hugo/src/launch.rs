@@ -3,8 +3,8 @@
 //! the queue. The loop is the orchestrator's; hugo only starts it.
 //!
 //! herdr is a command, so it is run from a thread the window does not wait
-//! on. The launch is a trait: the tests stand a fake in for herdr, and no test
-//! runs it.
+//! on. The launch is a trait: the tests stand a fake in for herdr, and one
+//! set of tests runs the real launcher against a scripted herdr.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -164,6 +164,9 @@ pub fn start(launcher: &dyn Launcher, req: &LaunchRequest) -> Result<Start> {
 pub struct Herdr {
     /// The workspace the tab opens in: `HERDR_WORKSPACE_ID`.
     workspace: String,
+    /// The command herdr is run as: `herdr`, found on PATH. A test stands a
+    /// scripted tool in for it.
+    program: String,
 }
 
 impl Herdr {
@@ -172,6 +175,7 @@ impl Herdr {
         let inside = std::env::var("HERDR_ENV").is_ok_and(|value| value == "1");
         inside.then(|| Self {
             workspace: std::env::var("HERDR_WORKSPACE_ID").unwrap_or_default(),
+            program: "herdr".to_string(),
         })
     }
 }
@@ -179,7 +183,7 @@ impl Herdr {
 impl Launcher for Herdr {
     fn orchestrator_named(&self) -> Result<bool> {
         let args = words(&["agent", "get", ORCHESTRATOR]);
-        let answer = herdr_answer(&args)?;
+        let answer = herdr_answer(&self.program, &args)?;
         if answer.status.success() {
             return Ok(true);
         }
@@ -193,9 +197,8 @@ impl Launcher for Herdr {
         if self.workspace.is_empty() {
             bail!("HERDR_WORKSPACE_ID is not set");
         }
-        let tab = herdr_json(&tab_create_args(&self.workspace, req))?;
+        let tab = herdr_json(&self.program, &tab_create_args(&self.workspace, req))?;
         let tab_id = text_at(&tab, &["result", "tab", "tab_id"])?;
-        let pane = text_at(&tab, &["result", "root_pane", "pane_id"])?;
         // The tab is open from here on: a failure after it names the tab, so
         // the human can see what was left behind. An agent that started but
         // was not prompted is named in herdr, so `s` will not prompt it: the
@@ -208,7 +211,13 @@ impl Launcher for Herdr {
                 error,
             )
         };
-        herdr_within(&agent_start_args(req, &pane), AGENT_START_BOUND).map_err(after)?;
+        let pane = text_at(&tab, &["result", "root_pane", "pane_id"]).map_err(after)?;
+        herdr_within(
+            &self.program,
+            &agent_start_args(req, &pane),
+            AGENT_START_BOUND,
+        )
+        .map_err(after)?;
         self.prompt_orchestrator(req).map_err(after)?;
         Ok(Launched { tab: tab_id })
     }
@@ -223,7 +232,7 @@ impl Herdr {
         let args = agent_prompt_args(req);
         let mut resent = false;
         loop {
-            let answer = herdr_answer_within(&args, PROMPT_BOUND);
+            let answer = herdr_answer_within(&self.program, &args, PROMPT_BOUND);
             let accepted = matches!(&answer, Ok(answer) if answer.status.success());
             let code = match &answer {
                 Ok(answer) if !accepted => error_code(&answer.stdout, &answer.stderr),
@@ -245,7 +254,7 @@ impl Herdr {
 
     /// The orchestrator's state in herdr, when herdr says it.
     fn agent_state(&self) -> Option<String> {
-        let answer = herdr_json(&words(&["agent", "get", ORCHESTRATOR])).ok()?;
+        let answer = herdr_json(&self.program, &words(&["agent", "get", ORCHESTRATOR])).ok()?;
         state_of(&answer)
     }
 }
@@ -334,24 +343,24 @@ fn agent_prompt_args(req: &LaunchRequest) -> Vec<String> {
 
 /// Run herdr with `args`, bounded, and return what it answered. A call that
 /// cannot run, or runs past the bound, is an error that names the command.
-fn herdr_answer(args: &[String]) -> Result<Answer> {
-    herdr_answer_within(args, HERDR_BOUND)
+fn herdr_answer(program: &str, args: &[String]) -> Result<Answer> {
+    herdr_answer_within(program, args, HERDR_BOUND)
 }
 
 /// Run herdr with `args`, held to `bound`, and return what it answered.
-fn herdr_answer_within(args: &[String], bound: Duration) -> Result<Answer> {
-    bounded::run("herdr", args, bound).with_context(|| format!("herdr {}", command(args)))
+fn herdr_answer_within(program: &str, args: &[String], bound: Duration) -> Result<Answer> {
+    bounded::run(program, args, bound).with_context(|| format!("herdr {}", command(args)))
 }
 
 /// Run herdr with `args`, and return its stdout. A refusal names the command
 /// and herdr's own words for why.
-fn herdr(args: &[String]) -> Result<Vec<u8>> {
-    herdr_within(args, HERDR_BOUND)
+fn herdr(program: &str, args: &[String]) -> Result<Vec<u8>> {
+    herdr_within(program, args, HERDR_BOUND)
 }
 
 /// Run herdr with `args`, held to `bound`, and return its stdout.
-fn herdr_within(args: &[String], bound: Duration) -> Result<Vec<u8>> {
-    let answer = herdr_answer_within(args, bound)?;
+fn herdr_within(program: &str, args: &[String], bound: Duration) -> Result<Vec<u8>> {
+    let answer = herdr_answer_within(program, args, bound)?;
     if answer.status.success() {
         return Ok(answer.stdout);
     }
@@ -359,8 +368,8 @@ fn herdr_within(args: &[String], bound: Duration) -> Result<Vec<u8>> {
 }
 
 /// Run herdr and read its answer as JSON.
-fn herdr_json(args: &[String]) -> Result<Value> {
-    let stdout = herdr(args)?;
+fn herdr_json(program: &str, args: &[String]) -> Result<Value> {
+    let stdout = herdr(program, args)?;
     serde_json::from_slice(&stdout)
         .with_context(|| format!("herdr {}: the answer is not JSON", command(args)))
 }
@@ -826,10 +835,301 @@ mod tests {
         // no tab to open, and herdr is not run.
         let herdr = Herdr {
             workspace: String::new(),
+            program: "herdr".to_string(),
         };
         let error = herdr
             .start_orchestrator(&request())
             .expect_err("no workspace");
         assert!(error.to_string().contains("HERDR_WORKSPACE_ID"), "{error}");
+    }
+
+    /// A herdr stand-in's answer to one call: its exit code, stdout and stderr.
+    struct Reply {
+        code: i32,
+        stdout: &'static str,
+        stderr: &'static str,
+    }
+
+    fn answered(stdout: &'static str) -> Reply {
+        Reply {
+            code: 0,
+            stdout,
+            stderr: "",
+        }
+    }
+
+    fn refusing(stdout: &'static str, stderr: &'static str) -> Reply {
+        Reply {
+            code: 1,
+            stdout,
+            stderr,
+        }
+    }
+
+    /// The script a scripted herdr runs: each call takes the next reply in its
+    /// folder and logs its arguments there.
+    const SCRIPT: &str = r#"#!/bin/sh
+dir=$(dirname "$0")
+n=$(cat "$dir/count" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$dir/count"
+echo "$*" >> "$dir/calls"
+cat "$dir/reply-$n.out"
+cat "$dir/reply-$n.err" >&2
+exit "$(cat "$dir/reply-$n.code")"
+"#;
+
+    /// A herdr stand-in that answers the calls in order with `replies`. The
+    /// launcher runs it as herdr, so the real sequence, bounds and reading of
+    /// the answers are what the tests drive.
+    struct Scripted {
+        dir: PathBuf,
+        program: String,
+    }
+
+    impl Scripted {
+        fn new(name: &str, replies: &[Reply]) -> Self {
+            let tool = crate::catalog::scratch_tool_under(
+                &std::env::temp_dir(),
+                &format!("herdr-{name}"),
+                SCRIPT,
+            );
+            let dir = tool.parent().expect("the tool's folder").to_path_buf();
+            for (index, reply) in replies.iter().enumerate() {
+                let n = index + 1;
+                let write = |ext: &str, text: &str| {
+                    std::fs::write(dir.join(format!("reply-{n}.{ext}")), text).expect("a reply")
+                };
+                write("out", reply.stdout);
+                write("err", reply.stderr);
+                write("code", &reply.code.to_string());
+            }
+            Self {
+                dir,
+                program: tool.to_string_lossy().into_owned(),
+            }
+        }
+
+        fn herdr(&self) -> Herdr {
+            Herdr {
+                workspace: "w1".to_string(),
+                program: self.program.clone(),
+            }
+        }
+
+        /// The calls made, each as its arguments.
+        fn calls(&self) -> Vec<String> {
+            std::fs::read_to_string(self.dir.join("calls"))
+                .unwrap_or_default()
+                .lines()
+                .map(str::to_string)
+                .collect()
+        }
+    }
+
+    impl Drop for Scripted {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    const NOT_FOUND: &str = r#"{"error":{"code":"agent_not_found","message":"agent target orchestrator not found"},"id":"cli:agent:get"}"#;
+    const TAB: &str = r#"{"result":{"tab":{"tab_id":"w1:t3"},"root_pane":{"pane_id":"w1:p9"}}}"#;
+    const STALLED: &str = r#"{"error":{"code":"agent_prompt_stalled","message":"no activity"},"id":"cli:agent:prompt"}"#;
+    const BLOCKED: &str =
+        r#"{"error":{"code":"agent_blocked","message":"busy"},"id":"cli:agent:prompt"}"#;
+    const NAMED_IDLE: &str =
+        r#"{"result":{"agent":{"name":"orchestrator","agent_status":"idle"}}}"#;
+    const NAMED_BLOCKED: &str =
+        r#"{"result":{"agent":{"name":"orchestrator","agent_status":"blocked"}}}"#;
+
+    #[test]
+    fn a_start_opens_the_tab_starts_the_agent_and_prompts_it_once() {
+        let herdr = Scripted::new(
+            "accepted",
+            &[
+                refusing("", NOT_FOUND),
+                answered(TAB),
+                answered(""),
+                answered(""),
+            ],
+        );
+        let started = start(&herdr.herdr(), &request()).expect("the start");
+        assert_eq!(
+            started,
+            Start::Started(Launched {
+                tab: "w1:t3".to_string()
+            })
+        );
+        let calls = herdr.calls();
+        assert_eq!(calls.len(), 4, "{calls:?}");
+        assert_eq!(calls[0], "agent get orchestrator");
+        assert!(
+            calls[1].starts_with("tab create --workspace w1"),
+            "{calls:?}"
+        );
+        assert!(
+            calls[2].starts_with("agent start orchestrator"),
+            "{calls:?}"
+        );
+        assert!(
+            calls[3].starts_with("agent prompt orchestrator"),
+            "{calls:?}"
+        );
+    }
+
+    #[test]
+    fn agent_not_found_on_stdout_is_not_named_either() {
+        // herdr's version that writes the error on stdout, not stderr.
+        let herdr = Scripted::new(
+            "not-found-stdout",
+            &[
+                refusing(NOT_FOUND, ""),
+                answered(TAB),
+                answered(""),
+                answered(""),
+            ],
+        );
+        assert!(start(&herdr.herdr(), &request()).is_ok());
+        assert_eq!(herdr.calls().len(), 4, "{:?}", herdr.calls());
+    }
+
+    #[test]
+    fn a_prompt_left_idle_is_sent_once_more() {
+        let herdr = Scripted::new(
+            "resend",
+            &[
+                refusing("", NOT_FOUND),
+                answered(TAB),
+                answered(""),
+                refusing("", STALLED),
+                answered(NAMED_IDLE),
+                answered(""),
+            ],
+        );
+        assert!(start(&herdr.herdr(), &request()).is_ok());
+        let calls = herdr.calls();
+        assert_eq!(calls.len(), 6, "{calls:?}");
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|c| c.starts_with("agent prompt"))
+                .count(),
+            2,
+            "{calls:?}"
+        );
+    }
+
+    #[test]
+    fn a_prompt_still_idle_after_the_resend_is_refused_and_names_the_tab() {
+        let herdr = Scripted::new(
+            "refused",
+            &[
+                refusing("", NOT_FOUND),
+                answered(TAB),
+                answered(""),
+                refusing("", STALLED),
+                answered(NAMED_IDLE),
+                refusing("", STALLED),
+                answered(NAMED_IDLE),
+                // The failure's own check: the orchestrator is named now.
+                answered(NAMED_IDLE),
+            ],
+        );
+        let error = start(&herdr.herdr(), &request()).expect_err("the prompt is refused");
+        let text = format!("{error:#}");
+        assert!(text.starts_with("tab w1:t3 is open; "), "{text}");
+        assert!(text.contains("agent_prompt_stalled"), "{text}");
+        assert!(text.contains("herdr agent prompt orchestrator"), "{text}");
+        assert_eq!(herdr.calls().len(), 8, "{:?}", herdr.calls());
+    }
+
+    #[test]
+    fn a_prompt_refused_as_blocked_before_input_is_not_taken() {
+        let herdr = Scripted::new(
+            "blocked-before-input",
+            &[
+                refusing("", NOT_FOUND),
+                answered(TAB),
+                answered(""),
+                refusing("", BLOCKED),
+                answered(NAMED_BLOCKED),
+                answered(NAMED_BLOCKED),
+            ],
+        );
+        let error = start(&herdr.herdr(), &request()).expect_err("the prompt is refused");
+        assert!(format!("{error:#}").contains("agent_blocked"), "{error:#}");
+        let calls = herdr.calls();
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|c| c.starts_with("agent prompt"))
+                .count(),
+            1,
+            "a refused prompt is not sent again: {calls:?}"
+        );
+    }
+
+    #[test]
+    fn a_prompt_that_timed_out_is_taken_when_the_orchestrator_is_blocked() {
+        let herdr = Scripted::new(
+            "blocked-after-prompt",
+            &[
+                refusing("", NOT_FOUND),
+                answered(TAB),
+                answered(""),
+                refusing("", STALLED),
+                answered(NAMED_BLOCKED),
+            ],
+        );
+        assert!(start(&herdr.herdr(), &request()).is_ok());
+        assert_eq!(herdr.calls().len(), 5, "{:?}", herdr.calls());
+    }
+
+    #[test]
+    fn a_failed_agent_start_names_the_open_tab_and_no_prompt() {
+        let herdr = Scripted::new(
+            "start-failed",
+            &[
+                refusing("", NOT_FOUND),
+                answered(TAB),
+                refusing("", r#"{"error":{"code":"no_pane","message":"no pane"}}"#),
+                refusing("", NOT_FOUND),
+            ],
+        );
+        let error = start(&herdr.herdr(), &request()).expect_err("the start fails");
+        let text = format!("{error:#}");
+        assert!(
+            text.starts_with("tab w1:t3 is open: herdr agent start"),
+            "{text}"
+        );
+        assert!(text.contains("no_pane"), "{text}");
+        assert!(
+            herdr.calls().iter().all(|c| !c.starts_with("agent prompt")),
+            "{:?}",
+            herdr.calls()
+        );
+    }
+
+    #[test]
+    fn a_tab_without_a_pane_names_the_tab_left_open() {
+        let herdr = Scripted::new(
+            "no-pane",
+            &[
+                refusing("", NOT_FOUND),
+                answered(r#"{"result":{"tab":{"tab_id":"w1:t3"}}}"#),
+                refusing("", NOT_FOUND),
+            ],
+        );
+        let error = start(&herdr.herdr(), &request()).expect_err("no pane");
+        assert_eq!(
+            format!("{error:#}"),
+            "tab w1:t3 is open: herdr answered without result.root_pane.pane_id"
+        );
+        assert!(
+            herdr.calls().iter().all(|c| !c.starts_with("agent start")),
+            "{:?}",
+            herdr.calls()
+        );
     }
 }

@@ -5,7 +5,7 @@
 //! The window reads the catalogue and asks these what a pick changes. Nothing
 //! here reads a tool or a file, so each rule is tested on its own.
 
-use coding_crew_core::config::Config;
+use coding_crew_core::config::{Agent, Config};
 use coding_crew_core::harness;
 
 use crate::catalog;
@@ -25,7 +25,7 @@ pub fn is_typed_id(text: &str) -> bool {
 /// What the configuration lacks before the flow can start, one phrase per gap,
 /// named by the agent it is missing from. Empty when every agent has a harness
 /// the table holds, a model, and an effort its model takes — or a model that
-/// takes none.
+/// takes none. An effort is checked only where its model's levels are known.
 pub fn gaps(config: &Config, levels: &Levels) -> Vec<String> {
     let mut gaps = Vec::new();
     for agent in &config.agents {
@@ -38,8 +38,31 @@ pub fn gaps(config: &Config, levels: &Levels) -> Vec<String> {
         if agent.effort.is_none() && !levels.takes_none(agent) {
             gaps.push(format!("{} has no effort", agent.role.as_str()));
         }
+        if effort_not_taken(agent, levels) {
+            gaps.push(format!(
+                "{} has an effort its model does not take",
+                agent.role.as_str()
+            ));
+        }
     }
     gaps
+}
+
+/// Whether an agent's effort is one its model does not take. A model whose
+/// levels are not known is not checked. An empty effort is no flag, so it is
+/// taken only by a model that runs with no level.
+pub fn effort_not_taken(agent: &Agent, levels: &Levels) -> bool {
+    let Some(effort) = agent.effort.as_deref() else {
+        return false;
+    };
+    let Some(takes) = levels.of(agent) else {
+        return false;
+    };
+    if effort.is_empty() {
+        !levels.takes_none(agent)
+    } else {
+        !takes.iter().any(|level| level == effort)
+    }
 }
 
 #[cfg(test)]
@@ -204,6 +227,64 @@ mod tests {
         let mut config = Config::default();
         config.agents[1].harness = "aider".to_string();
         assert_eq!(gaps(&config, &Levels::new()), ["builder has no harness"]);
+    }
+
+    #[test]
+    fn an_effort_the_model_does_not_take_is_a_gap() {
+        // Haiku takes low, medium and high: max is not one of its levels.
+        let mut config = Config::default();
+        config.agents[1].effort = Some("max".to_string());
+        assert_eq!(
+            gaps(&config, &Levels::new()),
+            ["builder has an effort its model does not take"]
+        );
+        config.agents[1].effort = Some("high".to_string());
+        assert!(gaps(&config, &Levels::new()).is_empty());
+    }
+
+    #[test]
+    fn an_effort_is_checked_only_where_its_models_levels_are_known() {
+        // An unlisted model's levels are not known, so any effort passes,
+        // empty or not. A listed model that takes levels is a gap with an
+        // empty effort: it runs with no flag, which it does not take.
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/new-model".to_string();
+        config.agents[1].effort = Some("max".to_string());
+        assert!(gaps(&config, &Levels::default()).is_empty());
+        config.agents[1].effort = Some(String::new());
+        assert!(gaps(&config, &Levels::default()).is_empty());
+        config.agents[1].harness = "claude".to_string();
+        config.agents[1].model = "claude-haiku-5-5".to_string();
+        config.agents[1].effort = Some(String::new());
+        assert_eq!(
+            gaps(&config, &Levels::new()),
+            ["builder has an effort its model does not take"]
+        );
+    }
+
+    #[test]
+    fn an_empty_effort_passes_only_on_a_model_that_runs_bare() {
+        // cursor-agent names gpt-5.3-codex bare as well as at its levels, so
+        // it takes no effort flag; an empty effort is taken. Its levels are
+        // known, so a non-empty effort it does not list is still a gap.
+        let mut levels = Levels::default();
+        levels.insert(
+            "cursor-agent",
+            coding_crew_core::harness::Listing::Cursor
+                .parse("gpt-5.3-codex-low\ngpt-5.3-codex\n")
+                .expect("a list"),
+        );
+        let mut config = Config::default();
+        config.agents[1].harness = "cursor-agent".to_string();
+        config.agents[1].model = "gpt-5.3-codex".to_string();
+        config.agents[1].effort = Some(String::new());
+        assert!(gaps(&config, &levels).is_empty());
+        config.agents[1].effort = Some("max".to_string());
+        assert_eq!(
+            gaps(&config, &levels),
+            ["builder has an effort its model does not take"]
+        );
     }
 
     #[test]

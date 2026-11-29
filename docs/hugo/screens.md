@@ -297,8 +297,9 @@ first, with the level in force under the cursor. The levels come from the model,
 not the harness: `claude`'s Opus, Sonnet and Fable take five, Haiku three;
 `opencode`'s are its variants; `cursor-agent`'s are the level ending each id.
 An agent with no effort says `pick an effort` on the warning slot, and `s`
-refuses until one is picked. A model that takes no level shows `—` and needs
-none. With no model the choice says `pick a model first`. A model the catalogue
+refuses until one is picked. An effort its model does not take shows in the
+warning colour, and `s` refuses it too. A model that takes no level shows `—`
+and needs none. With no model the choice says `pick a model first`. A model the catalogue
 does not list has no levels of its own, so its list is the harness's levels, then
 `none` (start with no effort flag, stored as an empty `effort`), then `type a
 level…`, an inline input that takes one word, unchecked; any of them completes the
@@ -380,8 +381,9 @@ The queue `s` starts is the claimable waiting work, in queue order.
 When some of it is marked, `s` hands over the marked tasks alone, still in queue
 order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`
-only when it can act: herdr hosts hugo, the queue has work, every agent has its
-harness, model and effort, no start is in flight, and `hugo` on PATH is this hugo.
+only when it can act: herdr hosts hugo, the queue has work, the configuration
+can be read, every agent has its harness, model and effort, no start is in
+flight, and `hugo` on PATH is this hugo.
 
 | state | what `s` does |
 |---|---|

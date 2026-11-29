@@ -23,7 +23,7 @@ use coding_crew_theme::text::{cut_to, text_width};
 use coding_crew_theme::{Icon, IconSet, Theme, role_style, selected_line};
 
 use crate::config::{ConfigRead, ConfigState};
-use crate::pick::{Levels, effort_word};
+use crate::pick::{Levels, effort_not_taken, effort_word};
 
 /// The rows of an agent that a human picks, in the order they are drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -303,7 +303,7 @@ fn differs(agent: &Agent, file: Option<&Agent>, field: Field) -> bool {
 /// its effort on the rows under it. The keys are dim and aligned in a column;
 /// the model is the strong value. The head row is not picked; the cursor is on
 /// one of the three rows under it. A model that is empty, or an effort that is
-/// absent, says so on the warning slot. An agent that differs from the file
+/// absent or one its model does not take, says so on the warning slot. An agent that differs from the file
 /// carries the session tag on its head, and a field that differs has a strong
 /// key.
 fn agent_rows(
@@ -347,6 +347,10 @@ fn agent_rows(
                 }
                 Field::Model => (agent.model.clone(), theme.text.strong),
                 Field::Effort => match &agent.effort {
+                    // A level the model does not take is a gap: its value says so.
+                    Some(effort) if effort_not_taken(agent, levels) => {
+                        (effort_word(effort).to_string(), theme.semantic.warn)
+                    }
                     Some(effort) => (effort_word(effort).to_string(), theme.text.normal),
                     // A model that takes no level needs none: its listing says so.
                     None if levels.takes_none(agent) => ("—".to_string(), theme.text.dim),
@@ -812,6 +816,35 @@ mod tests {
                 .iter()
                 .any(|row| row.contains("default")),
             "an absent effort is not the default"
+        );
+    }
+
+    #[test]
+    fn an_effort_the_model_does_not_take_is_drawn_on_the_warning_slot() {
+        // Haiku takes low, medium and high, so max is a gap the row shows.
+        let mut config = Config::default();
+        config.agents[1].effort = Some("max".to_string());
+        let state = ConfigRead::of(ConfigState::Config(config));
+        let drawn = lines(
+            &state,
+            None,
+            &Levels::new(),
+            &theme(),
+            IconSet::Nerd,
+            30,
+            40,
+            usize::MAX,
+        );
+        let row = drawn
+            .lines
+            .iter()
+            .find(|line| line.spans.iter().any(|span| span.content.contains("max")))
+            .expect("the effort row");
+        assert!(
+            row.spans
+                .iter()
+                .any(|span| span.style == theme().semantic.warn),
+            "{row:?}"
         );
     }
 
