@@ -4,12 +4,24 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Current time as `YYYY-MM-DDTHH:MM:SSZ`.
+///
+/// Test-only: `TALITA_NOW`, an RFC 3339 stamp, replaces the wall clock so the
+/// claim tests set a lease's instant instead of waiting for it. It is not a
+/// user feature and is not in commands.md. Unset, or not a stamp, the wall
+/// clock is read.
 pub fn now_rfc3339() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
+    let secs = now_override(std::env::var("TALITA_NOW").ok().as_deref()).unwrap_or_else(|| {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0)
+    });
     format_rfc3339(secs)
+}
+
+/// The instant the test override names, when it names one.
+fn now_override(text: Option<&str>) -> Option<i64> {
+    text.and_then(parse_rfc3339)
 }
 
 /// How long a duration reads as: `10d`, `5h`, `12m`, or `under a minute`.
@@ -278,6 +290,15 @@ mod tests {
     #[test]
     fn formats_known_date() {
         assert_eq!(format_rfc3339(1_700_000_000), "2023-11-14T22:13:20Z");
+    }
+
+    #[test]
+    fn the_test_override_is_read_only_when_it_is_a_stamp() {
+        assert_eq!(now_override(None), None, "unset reads the wall clock");
+        assert_eq!(now_override(Some("soon")), None, "not a stamp");
+        assert_eq!(now_override(Some("")), None, "empty reads the wall clock");
+        let at = now_override(Some("2026-11-07T13:00:00+02:00")).expect("a stamp");
+        assert_eq!(format_rfc3339(at), "2026-11-07T11:00:00Z");
     }
 
     #[test]

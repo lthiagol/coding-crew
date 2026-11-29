@@ -5,17 +5,24 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::Duration;
 
 use coding_crew_core::{Status, Store, Task};
 use serde_json::{Value, json};
 
-const ENVS: [&str; 4] = [
+const ENVS: [&str; 5] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
+    "TALITA_NOW",
 ];
+
+/// The instants the lease tests run at: the take, then the lease's end, and
+/// the seconds either side of it.
+const TAKE: &str = "2026-11-07T13:00:00Z";
+const ONE_SECOND_IN: &str = "2026-11-07T13:00:01Z";
+const TWO_SECONDS_IN: &str = "2026-11-07T13:00:02Z";
+const THREE_SECONDS_IN: &str = "2026-11-07T13:00:03Z";
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
@@ -66,6 +73,14 @@ fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
     assert_eq!(stdout.lines().count(), 1, "{args:?}: {stdout:?}");
     let envelope: Value = serde_json::from_str(&stdout).expect("JSON envelope");
     (envelope, output.status.code().expect("an exit code"))
+}
+
+/// `talita` with its clock set to `now` (`TALITA_NOW`, test-only): leases
+/// are taken and checked at that instant, not at the wall clock's.
+fn talita_at(cwd: &Path, now: &str, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
+    let mut env = env.to_vec();
+    env.push(("TALITA_NOW", now));
+    talita(cwd, &env, args)
 }
 
 fn applied(result: (Value, i32), command: &str) -> Value {
@@ -192,7 +207,12 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
     let id = ready(&dir, "Own the claim");
 
     let taken = applied(
-        talita(&dir, &RUNNER, &["claim", "take", &id, "--lease", "2s"]),
+        talita_at(
+            &dir,
+            TAKE,
+            &RUNNER,
+            &["claim", "take", &id, "--lease", "2s"],
+        ),
         "claim take",
     );
     assert_eq!(taken["data"]["claim"]["by"], "runner-1", "{taken}");
@@ -202,16 +222,29 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
     let claim = read(&dir, &id).claim.expect("the claim");
     assert_eq!(claim.by, "runner-1");
     assert_eq!(claim.session.as_deref(), Some("ses-runner"));
-    assert!(claim.lease_expires_at.starts_with("20"), "{claim:?}");
+    assert_eq!(claim.lease_expires_at, TWO_SECONDS_IN, "{claim:?}");
 
-    let started = applied(talita(&dir, &RUNNER, &["task", "start", &id]), "task start");
+    // Live at the take: the start passes the lease gate.
+    let started = applied(
+        talita_at(&dir, TAKE, &RUNNER, &["task", "start", &id]),
+        "task start",
+    );
     assert_eq!(started["data"]["status"], "executing", "{started}");
 
     // The lease runs out with the task executing; the runner is gone.
-    std::thread::sleep(Duration::from_millis(2_500));
+    let live = applied(
+        talita_at(&dir, ONE_SECOND_IN, &[], &["claim", "show", &id]),
+        "claim show",
+    );
+    assert_eq!(live["data"]["live"], true, "{live}");
+    let expired = applied(
+        talita_at(&dir, THREE_SECONDS_IN, &[], &["claim", "show", &id]),
+        "claim show",
+    );
+    assert_eq!(expired["data"]["live"], false, "{expired}");
 
     let taken = applied(
-        talita(&dir, &RUNNER2, &["claim", "take", &id]),
+        talita_at(&dir, THREE_SECONDS_IN, &RUNNER2, &["claim", "take", &id]),
         "claim take",
     );
     assert_eq!(taken["data"]["claim"]["by"], "runner-2", "{taken}");
@@ -499,16 +532,27 @@ fn claim_show_reads_the_claim_and_its_liveness() {
     assert_eq!(empty["data"]["live"], false);
 
     applied(
-        talita(&dir, &RUNNER, &["claim", "take", &id, "--lease", "1s"]),
+        talita_at(
+            &dir,
+            TAKE,
+            &RUNNER,
+            &["claim", "take", &id, "--lease", "1s"],
+        ),
         "claim take",
     );
-    let shown = applied(talita(&dir, &[], &["claim", "show", &id]), "claim show");
+    let shown = applied(
+        talita_at(&dir, TAKE, &[], &["claim", "show", &id]),
+        "claim show",
+    );
     assert_eq!(shown["data"]["claim"]["by"], "runner-1", "{shown}");
     assert_eq!(shown["data"]["claim"]["session"], "ses-runner");
     assert_eq!(shown["data"]["live"], true);
 
-    std::thread::sleep(Duration::from_millis(1_200));
-    let expired = applied(talita(&dir, &[], &["claim", "show", &id]), "claim show");
+    // The lease ends one second in; two seconds in, it has run out.
+    let expired = applied(
+        talita_at(&dir, TWO_SECONDS_IN, &[], &["claim", "show", &id]),
+        "claim show",
+    );
     assert_eq!(
         expired["data"]["claim"]["by"], "runner-1",
         "the expired claim is still recorded"
@@ -516,14 +560,18 @@ fn claim_show_reads_the_claim_and_its_liveness() {
     assert_eq!(expired["data"]["live"], false);
 
     applied(
-        talita(
+        talita_at(
             &dir,
+            TWO_SECONDS_IN,
             &RUNNER,
             &["claim", "release", &id, "--reason", "stopping"],
         ),
         "claim release",
     );
-    let gone = applied(talita(&dir, &[], &["claim", "show", &id]), "claim show");
+    let gone = applied(
+        talita_at(&dir, TWO_SECONDS_IN, &[], &["claim", "show", &id]),
+        "claim show",
+    );
     assert_eq!(gone["data"]["claim"], Value::Null);
     assert_eq!(gone["data"]["live"], false);
 }
