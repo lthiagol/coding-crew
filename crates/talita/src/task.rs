@@ -115,6 +115,7 @@ pub fn create(
     let mut parent_task = match parent {
         Some(id) => {
             let task = lock.load(id)?;
+            lock.writable_task(&task)?;
             refuse_cancelled(&task)?;
             Some(task)
         }

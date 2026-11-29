@@ -103,6 +103,12 @@ pub enum StoreError {
     TaskUnreadable { path: PathBuf, error: String },
     #[error("task revision {expected} is stale; the file holds {found}. Re-read the task")]
     Revision { expected: u32, found: u32 },
+    #[error("{} has schema_version {found}, newer than the {known} this writer knows; it is not rewritten", .path.display())]
+    Newer {
+        path: PathBuf,
+        found: u32,
+        known: u32,
+    },
 }
 
 /// The work files of one project.
@@ -468,6 +474,7 @@ impl ProjectLock<'_> {
     /// file holds the revision plus one, and so does `task`. A file the same
     /// task had under another name is removed, so one task is one file.
     pub fn save(&self, task: &mut Task) -> Result<(), StoreError> {
+        self.writable_task(task)?;
         let found = self.revision_on_disk(&task.id)?;
         if task.revision != found {
             return Err(StoreError::Revision {
@@ -484,6 +491,56 @@ impl ProjectLock<'_> {
         self.remove_other_copies(&task.id, &path)
     }
 
+    /// Refuse a task read from a file whose schema version is newer than this
+    /// writer knows: a save would drop what it means.
+    pub fn writable_task(&self, task: &Task) -> Result<(), StoreError> {
+        if task.is_newer() {
+            return Err(StoreError::Newer {
+                path: self.task_path(task),
+                found: task.schema_version,
+                known: crate::task::SCHEMA_VERSION,
+            });
+        }
+        Ok(())
+    }
+
+    /// [`ProjectLock::writable_task`] for a smaller task.
+    pub fn writable_item(&self, item: &Item) -> Result<(), StoreError> {
+        if item.is_newer() {
+            return Err(StoreError::Newer {
+                path: self.root.join(format!("{}-{}.json", item.id, item.slug)),
+                found: item.schema_version,
+                known: crate::item::ITEM_SCHEMA_VERSION,
+            });
+        }
+        Ok(())
+    }
+
+    /// Refuse a journal whose schema version is newer than this writer knows.
+    pub fn writable_activity(&self, activity: &Activity) -> Result<(), StoreError> {
+        if activity.is_newer() {
+            return Err(StoreError::Newer {
+                path: self.activity_path(),
+                found: activity.schema_version.unwrap_or_default(),
+                known: crate::activity::ACTIVITY_SCHEMA_VERSION,
+            });
+        }
+        Ok(())
+    }
+
+    /// Refuse a runtime record whose schema version is newer than this writer
+    /// knows.
+    pub fn writable_runtime(&self, runtime: &Runtime) -> Result<(), StoreError> {
+        if runtime.is_newer() {
+            return Err(StoreError::Newer {
+                path: self.runtime_path(),
+                found: runtime.schema_version.unwrap_or_default(),
+                known: crate::runtime::RUNTIME_SCHEMA_VERSION,
+            });
+        }
+        Ok(())
+    }
+
     /// Create a task in `draft`: the id scan and the write, under this lock.
     pub fn create(&self, title: &str) -> Result<Task, StoreError> {
         let mut task = Task::new(self.next_id()?, title);
@@ -494,6 +551,7 @@ impl ProjectLock<'_> {
     /// Write a smaller task file, atomically. A file the same item had under
     /// another name is removed, so one item is one file.
     pub fn save_item(&self, item: &Item) -> Result<(), StoreError> {
+        self.writable_item(item)?;
         fs::create_dir_all(&self.root)?;
         let path = self.root.join(format!("{}-{}.json", item.id, item.slug));
         write_atomic(&path, &json_text(item)?)?;
@@ -530,12 +588,14 @@ impl ProjectLock<'_> {
         if activity.unreadable > 0 {
             return Err(StoreError::JournalUnreadable(activity.unreadable));
         }
+        self.writable_activity(activity)?;
         fs::create_dir_all(&self.root)?;
         write_atomic(&self.activity_path(), &json_text(activity)?)
     }
 
     /// Write the runtime record, atomically.
     pub fn write_runtime(&self, runtime: &Runtime) -> Result<(), StoreError> {
+        self.writable_runtime(runtime)?;
         fs::create_dir_all(&self.root)?;
         write_atomic(&self.runtime_path(), &json_text(runtime)?)
     }

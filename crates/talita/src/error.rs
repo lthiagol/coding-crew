@@ -236,7 +236,8 @@ impl From<StoreError> for Failure {
             StoreError::Io(_) | StoreError::Item(_) => Code::Internal,
             StoreError::Parse(_)
             | StoreError::JournalUnreadable(_)
-            | StoreError::TaskUnreadable { .. } => Code::StoreUnreadable,
+            | StoreError::TaskUnreadable { .. }
+            | StoreError::Newer { .. } => Code::StoreUnreadable,
             StoreError::NotFound(_) => Code::TaskNotFound,
             StoreError::NoDataFolder | StoreError::NoWorkFolder(_) => Code::ProjectNotFound,
             StoreError::InvalidStart(_) => Code::InputInvalid,
@@ -251,6 +252,7 @@ impl From<StoreError> for Failure {
             StoreError::JournalUnreadable(_) => failure.remedy(JOURNAL_REMEDY),
             StoreError::TaskUnreadable { path, .. } => failure.remedy(task_remedy(path)),
             StoreError::Locked => failure.remedy(LOCK_REMEDY),
+            StoreError::Newer { .. } => failure.remedy(NEWER_REMEDY),
             _ => failure,
         }
     }
@@ -261,6 +263,10 @@ pub const JOURNAL_REMEDY: &str = "talita journal repair";
 
 /// The remedy for a runtime record that does not parse.
 pub const RUNTIME_REMEDY: &str = "talita run refresh --rebuild";
+
+/// The remedy for a file whose schema version is newer than this talita
+/// knows: a newer talita writes it.
+pub const NEWER_REMEDY: &str = "upgrade talita";
 
 /// The remedy for a held lock: another writer finishes within the wait.
 pub const LOCK_REMEDY: &str = "retry the same call";

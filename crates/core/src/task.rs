@@ -9,7 +9,10 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// A unit of work. See `docs/tasks/task-model.md`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Task {
-    #[serde(default = "default_schema_version")]
+    #[serde(
+        default = "default_schema_version",
+        deserialize_with = "lenient_schema_version"
+    )]
     pub schema_version: u32,
     pub id: String,
     pub title: String,
@@ -63,10 +66,18 @@ pub struct Task {
     pub notes: Vec<Note>,
     #[serde(default)]
     pub depends_on: Vec<String>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 fn default_schema_version() -> u32 {
     SCHEMA_VERSION
+}
+
+/// A `null` version reads as the current one, as an absent field does.
+fn lenient_schema_version<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    Ok(crate::lenient_optional_schema_version(d)?.unwrap_or(SCHEMA_VERSION))
 }
 
 impl Task {
@@ -101,7 +112,13 @@ impl Task {
             questions: Vec::new(),
             notes: Vec::new(),
             depends_on: Vec::new(),
+            extra: crate::Extra::new(),
         }
+    }
+
+    /// Whether the file names a schema version newer than this code knows.
+    pub fn is_newer(&self) -> bool {
+        self.schema_version > SCHEMA_VERSION
     }
 
     pub fn planned_by(mut self, actor: &Actor) -> Self {
@@ -660,6 +677,18 @@ pub struct Note {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unknown_fields_round_trip_and_a_newer_version_is_named() {
+        let text = r#"{"schema_version": 2, "id": "TSK01", "title": "T", "future": {"a": [1]}}"#;
+        let task: Task = serde_json::from_str(text).expect("a task");
+        assert!(task.is_newer());
+        let json = serde_json::to_value(&task).expect("a task");
+        assert_eq!(json["future"], serde_json::json!({"a": [1]}));
+        let old: Task = serde_json::from_str(r#"{"id": "TSK01", "title": "T"}"#).expect("a task");
+        assert_eq!(old.schema_version, SCHEMA_VERSION);
+        assert!(!old.is_newer());
+    }
 
     fn claim(lease: &str) -> Claim {
         Claim {

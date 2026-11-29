@@ -211,6 +211,7 @@ pub fn shape(call: &Call, id: &str, kind: &str, scope: &[String]) -> Result<Done
     let lock = call.project.store.lock()?;
     let record = runtime::before_write(&lock)?;
     let mut item = load(&lock, id)?;
+    lock.writable_item(&item)?;
     if item.status != ItemStatus::Open {
         return Err(not_open(&item));
     }
@@ -250,6 +251,7 @@ pub fn dismiss(call: &Call, id: &str, reason: &str) -> Result<Done, Failure> {
     let lock = call.project.store.lock()?;
     let record = runtime::before_write(&lock)?;
     let mut item = load(&lock, id)?;
+    lock.writable_item(&item)?;
     if item.status != ItemStatus::Open {
         return Err(not_open(&item));
     }
@@ -280,6 +282,7 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
     let mut journal = read_journal(&lock)?;
     let record = runtime::before_write(&lock)?;
     let mut item = load(&lock, id)?;
+    lock.writable_item(&item)?;
     if item.status != ItemStatus::Open {
         return Err(not_open(&item));
     }
@@ -296,6 +299,7 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
     let mut parent_task = match parent {
         Some(parent_id) => {
             let task = lock.load(parent_id)?;
+            lock.writable_task(&task)?;
             refuse_cancelled(&task)?;
             Some(task)
         }

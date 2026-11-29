@@ -25,6 +25,7 @@ const HEADINGS: [&str; 10] = [
 
 fn minimal(id: &str) -> Task {
     Task {
+        extra: Default::default(),
         schema_version: 1,
         id: id.to_string(),
         title: String::new(),
@@ -82,7 +83,7 @@ fn step(id: &str, order: u32, status: StepStatus) -> Step {
 /// A stable fixture: every section has content, including one criterion whose
 /// stored status disagrees with its latest evidence.
 fn fixture() -> Task {
-    Task {
+    Task { extra: Default::default(),
         schema_version: 1,
         id: "TSK07".to_string(),
         title: "Add lane filtering to raul".to_string(),

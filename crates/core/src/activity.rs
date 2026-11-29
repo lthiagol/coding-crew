@@ -87,24 +87,45 @@ pub struct ActivityEvent {
     /// One line of free text, when there is one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
+
+/// The journal's schema version this code knows. A journal without one reads
+/// as this version.
+pub const ACTIVITY_SCHEMA_VERSION: u32 = 1;
 
 /// The journal, as the file holds it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Activity {
+    /// The file's schema version, when it names one.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::lenient_optional_schema_version"
+    )]
+    pub schema_version: Option<u32>,
     #[serde(default)]
     pub events: Vec<ActivityEvent>,
     /// The events the journal holds that this reader could not read: an
     /// unknown kind, or a missing field. They are counted, not fatal.
     #[serde(default, skip)]
     pub unreadable: usize,
+    /// Top-level fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 /// The journal before its events are read: the file's own list.
 #[derive(Deserialize)]
 struct RawActivity {
+    #[serde(default, deserialize_with = "crate::lenient_optional_schema_version")]
+    schema_version: Option<u32>,
     #[serde(default)]
     events: Vec<serde_json::Value>,
+    #[serde(flatten)]
+    extra: crate::Extra,
 }
 
 impl Activity {
@@ -128,7 +149,18 @@ impl Activity {
                 Err(_) => unreadable += 1,
             }
         }
-        Ok(Activity { events, unreadable })
+        Ok(Activity {
+            schema_version: raw.schema_version,
+            events,
+            unreadable,
+            extra: raw.extra,
+        })
+    }
+
+    /// Whether the file names a schema version newer than this code knows.
+    pub fn is_newer(&self) -> bool {
+        self.schema_version
+            .is_some_and(|version| version > ACTIVITY_SCHEMA_VERSION)
     }
 
     /// Whether the journal holds no events.
@@ -157,6 +189,19 @@ pub enum ActivityError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unknown_fields_round_trip_at_the_top_and_on_events() {
+        let text = r#"{"schema_version": 2, "future": 1, "events": [
+            {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "human", "context": "x"}
+        ]}"#;
+        let activity = Activity::from_json(text).expect("a journal");
+        assert!(activity.is_newer());
+        let json = serde_json::to_value(&activity).expect("a journal");
+        assert_eq!(json["future"], 1);
+        assert_eq!(json["events"][0]["context"], "x");
+        assert!(!Activity::from_json(r#"{"events": []}"#).unwrap().is_newer());
+    }
 
     #[test]
     fn a_journal_reads_its_events_in_file_order() {
@@ -192,6 +237,7 @@ mod tests {
     #[test]
     fn an_event_with_a_model_a_harness_and_a_session_round_trips() {
         let event = ActivityEvent {
+            extra: Default::default(),
             at: "2026-11-01T09:00Z".to_string(),
             kind: EventKind::Completed,
             task: "TSK01".to_string(),

@@ -10,7 +10,10 @@ pub const ITEM_SCHEMA_VERSION: u32 = 1;
 /// See `docs/tasks/smaller-tasks.md`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Item {
-    #[serde(default = "default_item_schema_version")]
+    #[serde(
+        default = "default_item_schema_version",
+        deserialize_with = "lenient_schema_version"
+    )]
     pub schema_version: u32,
     pub id: String,
     pub title: String,
@@ -39,10 +42,18 @@ pub struct Item {
     pub promoted_to: Option<String>,
     #[serde(default)]
     pub dismissed_reason: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 fn default_item_schema_version() -> u32 {
     ITEM_SCHEMA_VERSION
+}
+
+/// A `null` version reads as the current one, as an absent field does.
+fn lenient_schema_version<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    Ok(crate::lenient_optional_schema_version(d)?.unwrap_or(ITEM_SCHEMA_VERSION))
 }
 
 impl Item {
@@ -63,7 +74,13 @@ impl Item {
             updated: crate::now_rfc3339(),
             promoted_to: None,
             dismissed_reason: String::new(),
+            extra: crate::Extra::new(),
         }
+    }
+
+    /// Whether the file names a schema version newer than this code knows.
+    pub fn is_newer(&self) -> bool {
+        self.schema_version > ITEM_SCHEMA_VERSION
     }
 
     /// A small task: the work is known and it is ready to run.
@@ -197,4 +214,24 @@ pub enum ItemError {
         "{0:?} carries no acceptance criteria, and a task without them can never be signed off — shape it into a small task first"
     )]
     NotPromotable(ItemKind),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_fields_round_trip_and_a_newer_version_is_named() {
+        let item: Item = serde_json::from_str(
+            r#"{"schema_version": 2, "id": "ITM01", "title": "I", "future": true}"#,
+        )
+        .expect("an item");
+        assert!(item.is_newer());
+        assert_eq!(
+            serde_json::to_value(&item).expect("an item")["future"],
+            true
+        );
+        let old: Item = serde_json::from_str(r#"{"id": "ITM01", "title": "I"}"#).expect("an item");
+        assert!(!old.is_newer());
+    }
 }

@@ -1464,6 +1464,7 @@ mod tests {
     /// One event, with a note that names it.
     fn journal_event(n: usize) -> coding_crew_core::ActivityEvent {
         coding_crew_core::ActivityEvent {
+            extra: Default::default(),
             at: format!("2026-11-{:02}T{:02}:00Z", 1 + n % 10, 9 + n % 8),
             kind: coding_crew_core::EventKind::Commented,
             task: "TSK01".to_string(),
@@ -2325,6 +2326,7 @@ mod tests {
     #[test]
     fn the_activity_block_draws_each_days_date_once_and_the_time_of_each_event() {
         let event = |at: &str, n: usize| coding_crew_core::ActivityEvent {
+            extra: Default::default(),
             at: at.to_string(),
             kind: EventKind::Commented,
             task: "TSK01".to_string(),

@@ -19,9 +19,20 @@ use crate::actor::FlowRole;
 use crate::lifecycle::Status;
 use crate::task::RoundKind;
 
+/// The record's schema version this code knows. A record without one reads
+/// as this version.
+pub const RUNTIME_SCHEMA_VERSION: u32 = 1;
+
 /// The record, as the file holds it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Runtime {
+    /// The file's schema version, when it names one.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::lenient_optional_schema_version"
+    )]
+    pub schema_version: Option<u32>,
     /// When this run began, RFC 3339.
     pub started_at: String,
     /// The record's last write, RFC 3339. Absent on a record written before
@@ -52,6 +63,9 @@ pub struct Runtime {
     pub severities: Option<Severities>,
     /// Whether the automation runs, and why when it does not.
     pub stamp: Stamp,
+    /// Top-level fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 impl Runtime {
@@ -59,6 +73,12 @@ impl Runtime {
     pub fn read(path: &Path) -> Result<Self, RuntimeError> {
         let text = fs::read_to_string(path)?;
         Ok(serde_json::from_str(&text)?)
+    }
+
+    /// Whether the file names a schema version newer than this code knows.
+    pub fn is_newer(&self) -> bool {
+        self.schema_version
+            .is_some_and(|version| version > RUNTIME_SCHEMA_VERSION)
     }
 
     /// Whether an agent of the crew holds a task.
@@ -109,6 +129,9 @@ pub struct CrewMember {
     pub since: Option<String>,
     #[serde(default)]
     pub state: AgentState,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 /// What an agent of the crew is doing.
@@ -152,6 +175,9 @@ pub struct QueueItem {
     /// nothing is offered that the record does not vouch for.
     #[serde(default)]
     pub claimable: bool,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 /// The review in flight: the task in flight, its stage and its round.
@@ -279,8 +305,23 @@ pub enum RuntimeError {
 mod tests {
     use super::*;
 
+    #[test]
+    fn unknown_fields_round_trip_at_the_top_and_on_rows() {
+        let text = r#"{"schema_version": 2, "future": 1, "started_at": "2026-11-01T09:00Z",
+            "crew": [{"role": "builder", "model": "M", "future": "c"}],
+            "queue": [{"id": "TSK01", "status": "approved", "future": "q"}],
+            "stamp": {"runs": true}}"#;
+        let record: Runtime = serde_json::from_str(text).expect("a record");
+        assert!(record.is_newer());
+        let json = serde_json::to_value(&record).expect("a record");
+        assert_eq!(json["future"], 1);
+        assert_eq!(json["crew"][0]["future"], "c");
+        assert_eq!(json["queue"][0]["future"], "q");
+    }
+
     fn member(role: FlowRole, holds: Option<&str>, state: AgentState) -> CrewMember {
         CrewMember {
+            extra: Default::default(),
             role,
             model: "opencode-go/model#high".to_string(),
             actor: None,
@@ -292,6 +333,8 @@ mod tests {
 
     fn record(crew: Vec<CrewMember>, queue: Vec<QueueItem>) -> Runtime {
         Runtime {
+            extra: Default::default(),
+            schema_version: None,
             started_at: "2026-11-16T12:00Z".to_string(),
             updated_at: None,
             crew,
@@ -375,16 +418,19 @@ mod tests {
             )],
             vec![
                 QueueItem {
+                    extra: Default::default(),
                     id: "TSK22".to_string(),
                     status: Status::Done,
                     claimable: false,
                 },
                 QueueItem {
+                    extra: Default::default(),
                     id: "TSK10".to_string(),
                     status: Status::Approved,
                     claimable: false,
                 },
                 QueueItem {
+                    extra: Default::default(),
                     id: "TSK29".to_string(),
                     status: Status::Approved,
                     claimable: true,
@@ -404,11 +450,13 @@ mod tests {
             Vec::new(),
             vec![
                 QueueItem {
+                    extra: Default::default(),
                     id: "TSK07".to_string(),
                     status: Status::Approved,
                     claimable: false,
                 },
                 QueueItem {
+                    extra: Default::default(),
                     id: "TSK29".to_string(),
                     status: Status::Approved,
                     claimable: true,

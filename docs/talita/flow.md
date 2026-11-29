@@ -367,9 +367,10 @@ else stop and report. Never edit the task file.
 A refused write writes nothing: `runtime.json` is validated before the task
 and the journal are touched.
 
-Ruled 2026-11-29, not yet built (schema): a file whose `schema_version` is
-newer than talita knows is refused; the remedy is to upgrade talita. Unknown
-fields are carried through a save.
+Ruled 2026-11-29 (schema): a write over a file whose `schema_version` is
+newer than talita knows is refused, `store.unreadable` (7), remedy
+`upgrade talita`; nothing is written. Unknown fields are carried through a
+save.
 
 ## 4. Interactive mode
 

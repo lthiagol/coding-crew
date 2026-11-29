@@ -1169,6 +1169,7 @@ fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
 
 fn event(at: &str, kind: EventKind, task: &str, by: &str, note: Option<&str>) -> ActivityEvent {
     ActivityEvent {
+        extra: Default::default(),
         at: at.to_string(),
         kind,
         task: task.to_string(),

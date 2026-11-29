@@ -380,6 +380,7 @@ fn two_writers_appending_to_the_journal_lose_no_event() {
                         Activity::default()
                     };
                     journal.events.push(ActivityEvent {
+                        extra: Default::default(),
                         at: "2026-11-23T10:00:00Z".to_string(),
                         kind: EventKind::Commented,
                         task: "TSK01".to_string(),

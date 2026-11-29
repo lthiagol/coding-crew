@@ -87,10 +87,16 @@ Every `conflict.lock` and `store.unreadable` refusal names its remedy:
 | `conflict.lock`: another writer holds the lock past the wait | `retry the same call` |
 | `runtime.json` does not parse | `talita run refresh --rebuild` |
 | the journal does not parse, or holds an event this reader cannot read | `talita journal repair` |
+| a file talita writes over (task, item, journal, record) names a `schema_version` newer than talita knows; `journal repair` and `run refresh --rebuild` refuse it too | `upgrade talita` |
 | a task or item file does not read or parse (the task or item itself, a dependency `claim take` or `task start` reads, a task `task depend` reaches from `--on`, or a queued task or its dependency the record's `claimable` reads) | `git checkout -- <path>`, the path shell-quoted: task and item files are committed |
 
 The damaged file's name is in the message. Repairs move damage aside to
 `<file>.bad-<stamp>` beside it and delete nothing.
+
+A newer file still reads. A file without `schema_version` reads as the
+current version. Fields talita does not know — on a task, an item, the
+journal and its events, the record and its crew and queue rows — are carried
+through a save unchanged.
 
 ---
 

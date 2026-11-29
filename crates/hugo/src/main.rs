@@ -668,6 +668,7 @@ mod tests {
     #[test]
     fn only_a_working_agent_turns_the_spinner() {
         let member = |state| CrewMember {
+            extra: Default::default(),
             role: FlowRole::Builder,
             model: "m".to_string(),
             actor: None,
@@ -677,6 +678,8 @@ mod tests {
         };
         let record = |crew: Vec<CrewMember>| {
             RuntimeRead::Record(Runtime {
+                extra: Default::default(),
+                schema_version: None,
                 started_at: "2026-11-09T08:30Z".to_string(),
                 updated_at: None,
                 crew,

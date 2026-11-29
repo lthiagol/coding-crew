@@ -91,6 +91,7 @@ impl Call<'_> {
         let mut journal = read_journal(&lock)?;
         let record = runtime::before_write(&lock)?;
         let mut task = lock.load(id)?;
+        lock.writable_task(&task)?;
         if let Some(expected) = self.expect_revision
             && expected != task.revision
         {
@@ -138,15 +139,18 @@ impl Call<'_> {
 
 /// The project's journal under the lock.
 ///
-/// A journal that does not parse, or that holds events this reader cannot
-/// read, refuses the whole call before anything is written: rewriting it
+/// A journal that does not parse, that holds events this reader cannot
+/// read, or whose schema version is newer than talita knows, refuses the whole call before anything is written: rewriting it
 /// would lose the events it cannot read (ADR 0018).
 pub fn read_journal(lock: &ProjectLock<'_>) -> Result<Activity, Failure> {
     match Activity::read(&lock.activity_path()) {
         Ok(journal) if journal.unreadable > 0 => Err(Failure::from(StoreError::JournalUnreadable(
             journal.unreadable,
         ))),
-        Ok(journal) => Ok(journal),
+        Ok(journal) => {
+            lock.writable_activity(&journal)?;
+            Ok(journal)
+        }
         Err(ActivityError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
             Ok(Activity::default())
         }
@@ -195,6 +199,7 @@ pub fn append_journal(
     for event in events {
         kinds.push(event.kind.as_str().to_string());
         journal.events.push(ActivityEvent {
+            extra: Default::default(),
             at: at.to_string(),
             kind: event.kind,
             task: task.to_string(),

@@ -262,6 +262,7 @@ pub fn start(call: &Call, ids: &[String]) -> Result<Done, Failure> {
         }
         let task = lock.load(id)?;
         queue.push(coding_crew_core::QueueItem {
+            extra: Default::default(),
             id: task.id,
             status: task.status,
             claimable: false,
@@ -269,6 +270,8 @@ pub fn start(call: &Call, ids: &[String]) -> Result<Done, Failure> {
     }
     let now = coding_crew_core::now_rfc3339();
     let record = Runtime {
+        extra: Default::default(),
+        schema_version: None,
         started_at: now.clone(),
         updated_at: None,
         crew: Vec::new(),
@@ -323,13 +326,21 @@ pub fn refresh(call: &Call, rebuild: bool) -> Result<Done, Failure> {
     let lock = call.project.store.lock()?;
     let now = coding_crew_core::now_rfc3339();
     let path = lock.runtime_path();
-    let record = match read(&lock) {
-        Ok(record) => record.ok_or_else(run_absent)?,
+    // A record newer than talita knows is not damage: `--rebuild` refuses it
+    // too, rather than move it aside.
+    let record = match read_path(&path) {
+        Ok(record) => {
+            let record = record.ok_or_else(run_absent)?;
+            lock.writable_runtime(&record)?;
+            record
+        }
         Err(failure) if rebuild && failure.code == Code::StoreUnreadable => {
             let aside = aside_path(&path, &now);
             std::fs::rename(&path, &aside)
                 .map_err(|e| Failure::internal(format!("moving {} aside: {e}", path.display())))?;
             let record = Runtime {
+                extra: Default::default(),
+                schema_version: None,
                 started_at: now.clone(),
                 updated_at: None,
                 crew: Vec::new(),
@@ -437,6 +448,7 @@ pub fn join(call: &Call, actor: &str, role: &str, model: &str) -> Result<Done, F
         );
     }
     record.crew.push(CrewMember {
+        extra: Default::default(),
         role,
         model,
         actor: Some(actor),
@@ -547,6 +559,7 @@ pub fn queue_add(call: &Call, ids: &[String], before: Option<&str>) -> Result<Do
         }
         let task = &tasks[id.as_str()];
         fresh.push(coding_crew_core::QueueItem {
+            extra: Default::default(),
             id: id.clone(),
             status: task.status,
             claimable: false,
@@ -611,8 +624,14 @@ pub fn queue_show(project: &Project) -> Result<Done, Failure> {
 
 // ---- the record
 
+/// The record a write will write over: one whose schema version is newer than
+/// talita knows refuses the write.
 fn read(lock: &ProjectLock<'_>) -> Result<Option<Runtime>, Failure> {
-    read_path(&lock.runtime_path())
+    let record = read_path(&lock.runtime_path())?;
+    if let Some(record) = &record {
+        lock.writable_runtime(record)?;
+    }
+    Ok(record)
 }
 
 /// A record that does not parse refuses the write; a project without one has

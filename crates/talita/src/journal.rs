@@ -92,6 +92,10 @@ pub fn repair(call: &Call) -> Result<Done, Failure> {
         Err(error) => return Err(Failure::internal(format!("reading the journal: {error}"))),
     };
     let sorted = sort(&text);
+    lock.writable_activity(&Activity {
+        schema_version: sorted.schema_version,
+        ..Activity::default()
+    })?;
     let moved = sorted.bad_events.len() + sorted.fragments.len();
     if moved == 0 && sorted.parsed {
         return Ok(Done::data(json!({ "kept": sorted.kept.len(), "moved": 0 })));
@@ -118,6 +122,8 @@ pub fn repair(call: &Call) -> Result<Done, Failure> {
         .map_err(|e| Failure::internal(format!("writing {}: {e}", aside.display())))?;
     let kept = sorted.kept.len();
     lock.write_activity(&Activity {
+        extra: sorted.extra,
+        schema_version: sorted.schema_version,
         events: sorted.kept,
         unreadable: 0,
     })?;
@@ -143,6 +149,9 @@ struct Sorted {
     bad_events: Vec<Value>,
     /// Text that is not JSON at all.
     fragments: Vec<String>,
+    /// The file's schema version and other top-level fields, when it parsed.
+    schema_version: Option<u32>,
+    extra: coding_crew_core::Extra,
 }
 
 fn sort(text: &str) -> Sorted {
@@ -151,6 +160,11 @@ fn sort(text: &str) -> Sorted {
         && let Some(Value::Array(events)) = file.remove("events").or(Some(Value::Array(vec![])))
     {
         sorted.parsed = true;
+        sorted.schema_version = file
+            .remove("schema_version")
+            .filter(|v| !v.is_null())
+            .map(|v| coding_crew_core::judge_schema_version(&v));
+        sorted.extra = file.into_iter().collect();
         for value in events {
             sorted.take(value);
         }

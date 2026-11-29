@@ -3222,6 +3222,7 @@ mod tests {
         state: AgentState,
     ) -> CrewMember {
         CrewMember {
+            extra: Default::default(),
             role,
             model: model.to_string(),
             actor: None,
@@ -3233,6 +3234,7 @@ mod tests {
 
     fn queue_item(id: &str, status: Status) -> QueueItem {
         QueueItem {
+            extra: Default::default(),
             id: id.to_string(),
             status,
             claimable: true,
@@ -3243,6 +3245,8 @@ mod tests {
     /// each for the runner and the reviewer, and one claimable task.
     fn runtime() -> Runtime {
         Runtime {
+            extra: Default::default(),
+            schema_version: None,
             started_at: "2026-11-09T08:30Z".to_string(),
             updated_at: None,
             crew: vec![
@@ -4785,6 +4789,8 @@ mod tests {
             ),
         ] {
             let runtime = Runtime {
+                extra: Default::default(),
+                schema_version: None,
                 started_at: "2026-11-09T08:30Z".to_string(),
                 updated_at: None,
                 crew,
@@ -6479,6 +6485,7 @@ mod tests {
         let mut record = runtime();
         record.queue = vec![
             QueueItem {
+                extra: Default::default(),
                 id: "TSK07".to_string(),
                 status: Status::Approved,
                 claimable: false,
@@ -6512,6 +6519,7 @@ mod tests {
         let mut window = in_herdr(&fake);
         let mut record = runtime();
         record.queue = vec![QueueItem {
+            extra: Default::default(),
             id: "TSK07".to_string(),
             status: Status::Approved,
             claimable: false,
