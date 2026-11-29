@@ -69,6 +69,11 @@ defects the review found are in the known-issues block of
   Next: DF, on an installed release. Pushed to `origin/main` (`154e359`).
 - 2026-11-29: the code review's 24 findings closed (CRC `71029b1`, CRT `2e44561`,
   CRR `1048cb5`, CRH `0afe5cc`); see `DONE.md`. Next: DF.
+- DF (the human, 2026-11-29): on this repository, from the v0.1.0 release
+  (tag pushed; the tap formula waits on the push to `lthiagol/homebrew-tap`).
+  First tasks: nested unknown fields survive a save; the light themes; the
+  theme file on disk; the fixture's code-review task before its first round;
+  the `pi` harness in hugo (`crates/core/src/harness.rs`).
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.
