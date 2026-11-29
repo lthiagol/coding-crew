@@ -6,11 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-29T22:54:11Z",
-  "revision": 2,
-  "status": "draft",
-  "status_since": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T23:26:20Z",
+  "revision": 11,
+  "status": "approved",
+  "status_since": "2026-11-29T23:26:20Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -21,11 +22,69 @@
     "problem": "hugo supports only claude, opencode and cursor-agent (crates/core/src/harness.rs); pi (pi-coding-agent, installed here) cannot be picked."
   },
   "scope": {
-    "in_scope": [],
-    "out_of_scope": []
+    "in_scope": [
+      "pi as a fourth harness in crates/core/src/harness.rs: binary pi, models from pi --list-models, effort as --thinking (off minimal low medium high xhigh max), started unattended with the agent's prompt",
+      "hugo's sidebar offers pi for every role; docs name four harnesses"
+    ],
+    "out_of_scope": [
+      "pi login or provider setup; pi extensions; a live run on pi"
+    ]
   },
-  "acceptance_criteria": [],
-  "steps": [],
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "pi is in HARNESSES with its listing parsed from a captured pi --list-models output and its start args tested",
+      "verification": "cargo test -p coding-crew-core harness",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "hugo offers pi and docs name the four harnesses; the gate passes",
+      "verification": "grep -rq 'pi' docs/hugo/screens.md && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add the pi harness: listing parser for pi --list-models, start args with --model and --thinking",
+      "done_when": "core harness tests cover listing and start",
+      "files": [
+        "crates/core/src/harness.rs",
+        "crates/core/src/catalog.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "show pi in hugo and update the config comment and docs that list harnesses",
+      "done_when": "the gate passes",
+      "files": [
+        "crates/hugo",
+        "docs/hugo",
+        "crates/core/src/config.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],

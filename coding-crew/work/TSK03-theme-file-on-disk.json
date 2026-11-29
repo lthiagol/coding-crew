@@ -6,11 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-29T22:54:11Z",
-  "revision": 2,
-  "status": "draft",
-  "status_since": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T23:26:20Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-11-29T23:26:20Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -21,11 +22,78 @@
     "problem": "Themes are compiled in; a user theme that is not a built-in cannot be used (docs/tui/theme.md, docs/plan.md § Deferred)."
   },
   "scope": {
-    "in_scope": [],
-    "out_of_scope": []
+    "in_scope": [
+      "a user theme file ~/.config/coding-crew/themes/<name>.toml holding the 18 slots as hex colours, picked by name with --theme and in raul's Settings, in raul and hugo",
+      "a malformed or incomplete theme file is named with the file and the error, and the default preset is used"
+    ],
+    "out_of_scope": [
+      "a base preset with overrides; writing theme files from the TUIs; the light presets (TSK02)"
+    ]
   },
-  "acceptance_criteria": [],
-  "steps": [],
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a valid theme file is listed and used by name in raul and hugo",
+      "verification": "cargo test -p coding-crew-theme theme_file",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "a malformed theme file is named with its error and never panics",
+      "verification": "cargo test -p coding-crew-theme theme_file_malformed",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "docs/tui/theme.md documents the file format; the gate passes",
+      "verification": "grep -q 'themes/<name>.toml' docs/tui/theme.md && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "parse ~/.config/coding-crew/themes/*.toml into themes in crates/theme, refusing a missing slot or bad colour by name",
+      "done_when": "valid and malformed files are tested",
+      "files": [
+        "crates/theme"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "list user themes beside the presets in --theme and raul's Settings and hugo; document the format",
+      "done_when": "the gate passes",
+      "files": [
+        "crates/raul",
+        "crates/hugo",
+        "docs/tui/theme.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],

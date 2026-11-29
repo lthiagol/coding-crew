@@ -6,11 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-29T22:54:11Z",
-  "revision": 2,
-  "status": "draft",
-  "status_since": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T23:26:20Z",
+  "revision": 10,
+  "status": "approved",
+  "status_since": "2026-11-29T23:26:20Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -21,11 +22,66 @@
     "problem": "TH5b keeps unknown top-level fields and journal/runtime rows, but nested rows are rebuilt from the model, so a newer talita's nested field is lost when an older talita saves the task."
   },
   "scope": {
-    "in_scope": [],
-    "out_of_scope": []
+    "in_scope": [
+      "unknown fields inside every nested row of a task (criteria, steps, questions, scope, review rounds, findings, notes, evidence) survive any talita write"
+    ],
+    "out_of_scope": [
+      "the schema_version refusal, top-level fields, the journal and runtime rows (already done in TH5b)"
+    ]
   },
-  "acceptance_criteria": [],
-  "steps": [],
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a task file with an unknown field in each nested row keeps every one after a talita write",
+      "verification": "cargo test -p coding-crew-talita --test schema nested",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "keep unknown fields on every nested row type in crates/core (flatten an extra map) and round-trip them on save",
+      "done_when": "core round-trips a task with an unknown field in every nested row",
+      "files": [
+        "crates/core/src"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "add a talita test that writes such a file, runs a write verb, and checks every nested unknown field",
+      "done_when": "make check passes",
+      "files": [
+        "crates/talita/tests/schema.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],

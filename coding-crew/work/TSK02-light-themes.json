@@ -6,11 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-29T22:54:11Z",
-  "revision": 2,
-  "status": "draft",
-  "status_since": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T23:26:20Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-11-29T23:26:20Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -21,11 +22,79 @@
     "problem": "Only dark presets exist; docs/tui/theme.md defers the light themes, so users on light terminals have no fitting theme."
   },
   "scope": {
-    "in_scope": [],
-    "out_of_scope": []
+    "in_scope": [
+      "our own light preset, and latte, alucard and nord-light presets built from each family's published palette, verified like the dark ones",
+      "the presets reachable by --theme and raul's Settings, and hugo"
+    ],
+    "out_of_scope": [
+      "catppuccin frappe and macchiato; automatic light/dark detection; a theme file on disk (TSK03)"
+    ]
   },
-  "acceptance_criteria": [],
-  "steps": [],
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the four light presets are in Preset::ALL with their contrast figures recomputed by test and rendered on every tab at 40/60/100",
+      "verification": "cargo test -p coding-crew-theme && cargo test -p coding-crew-raul render",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs/tui/theme.md records each light preset's values and derivations and no longer defers them",
+      "verification": "grep -q latte docs/tui/theme.md && ! grep -q 'The light themes are deferred' docs/tui/theme.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "build our light preset and record its values in docs/tui/theme.md",
+      "done_when": "it is in Preset::ALL and its figures pass",
+      "files": [
+        "crates/theme",
+        "docs/tui/theme.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "build latte, alucard and nord-light from their families' published palettes, mapped per palettes.md",
+      "done_when": "all four light presets render on every tab and the gate passes",
+      "files": [
+        "crates/theme",
+        "docs/tui/theme.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],
