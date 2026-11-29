@@ -385,13 +385,13 @@ fn a_task_is_groomed_end_to_end_through_talita() {
         talita(&dir, &[], &["task", "list", "--tag", "config"]),
         "task list",
     );
-    assert_eq!(listed["data"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["data"]["tasks"].as_array().unwrap().len(), 1);
     let drafts = applied(
         talita(&dir, &[], &["task", "list", "--status", "draft"]),
         "task list",
     );
-    assert_eq!(drafts["data"][0]["id"], "TSK01");
-    assert_eq!(drafts["data"][1]["id"], "TSK02");
+    assert_eq!(drafts["data"]["tasks"][0]["id"], "TSK01");
+    assert_eq!(drafts["data"]["tasks"][1]["id"], "TSK02");
 
     // The groom and approve gates pass on what talita wrote.
     let store = Store::for_project(&dir);
@@ -593,7 +593,7 @@ fn the_list_filters_on_the_overlays_and_cancelled_is_no_status() {
     );
 
     let ids = |envelope: &Value| -> Vec<String> {
-        envelope["data"]
+        envelope["data"]["tasks"]
             .as_array()
             .expect("a list")
             .iter()
@@ -615,7 +615,7 @@ fn the_list_filters_on_the_overlays_and_cancelled_is_no_status() {
             "{overlay}: the plain task stays out"
         );
         assert!(
-            listed["data"][0]["overlays"][overlay].is_object(),
+            listed["data"]["tasks"][0]["overlays"][overlay].is_object(),
             "{listed}: the row carries its overlay"
         );
     }

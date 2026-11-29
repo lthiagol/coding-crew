@@ -2,7 +2,6 @@
 //! (ADR 0020). A claim changes no status, so it is an operation, not a
 //! lifecycle event. The rule is core's; the verbs call it and map its errors.
 
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 use coding_crew_core::claim::{self, ClaimError, DEFAULT_LEASE};
@@ -13,7 +12,7 @@ use crate::envelope::Done;
 use crate::error::{Code, Failure, GateDetail};
 use crate::project::Project;
 use crate::runtime::SideEffect;
-use crate::write::{Call, NewEvent, duration, required_text};
+use crate::write::{Call, NewEvent, dependency_statuses, duration, required_text};
 use coding_crew_core::Actor;
 
 /// `claim take`: take a claimable task, or take over an expired claim. The
@@ -24,11 +23,7 @@ pub fn take(call: &Call, id: &str, lease: Option<&str>) -> Result<Done, Failure>
         let now = coding_crew_core::now_rfc3339();
         let before = task.claim.clone();
         // The dependency gate reads the plan, as `task start` does.
-        let tasks = call.project.store.list()?;
-        let statuses: BTreeMap<&str, Status> = tasks
-            .iter()
-            .map(|task| (task.id.as_str(), task.status))
-            .collect();
+        let statuses = dependency_statuses(&call.project.store, task)?;
         let done = |dependency: &str| statuses.get(dependency) == Some(&Status::Done);
         claim::take(task, actor, lease, Some(&done), &now)
             .map_err(|error| refused(error, "claim take", id, task))?;

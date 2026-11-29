@@ -3,8 +3,6 @@
 //! `block|unblock|defer|undefer|cancel`. Every move runs core's gates and
 //! reports each one that fails.
 
-use std::collections::BTreeMap;
-
 use coding_crew_core::lifecycle::{Event, TransitionContext, TransitionError, transition};
 use coding_crew_core::{Actor, EventKind, Status, StepStatus, Task};
 use serde_json::{Value, json};
@@ -14,7 +12,7 @@ use crate::envelope::Done;
 use crate::error::{Code, Failure, GateDetail};
 use crate::parts::settle_calls;
 use crate::runtime::SideEffect;
-use crate::write::{Call, NewEvent, required_text, text};
+use crate::write::{Call, NewEvent, dependency_statuses, required_text, text};
 
 /// One lifecycle move under the project lock: core's gates, talita's codes,
 /// and the records the move owes.
@@ -45,9 +43,7 @@ fn apply(
         }
 
         let now = coding_crew_core::now_rfc3339();
-        let tasks = call.project.store.list()?;
-        let statuses: BTreeMap<&str, Status> =
-            tasks.iter().map(|t| (t.id.as_str(), t.status)).collect();
+        let statuses = dependency_statuses(&call.project.store, task)?;
         let done = |dependency: &str| statuses.get(dependency) == Some(&Status::Done);
         let ctx = TransitionContext {
             dependency_done: Some(&done),

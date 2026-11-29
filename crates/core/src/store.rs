@@ -99,6 +99,8 @@ pub enum StoreError {
     Locked,
     #[error("the journal holds {0} event(s) this reader cannot read; it is not rewritten")]
     JournalUnreadable(usize),
+    #[error("{} does not parse: {error}", .path.display())]
+    TaskUnreadable { path: PathBuf, error: String },
     #[error("task revision {expected} is stale; the file holds {found}. Re-read the task")]
     Revision { expected: u32, found: u32 },
 }
@@ -217,6 +219,29 @@ impl Store {
         Ok(tasks)
     }
 
+    /// The task files that do not parse, by id, ordered by number: the files
+    /// [`Store::list`] skips. Each pairs its path with the parse error.
+    pub fn unreadable(&self) -> Result<Vec<(String, PathBuf, String)>, StoreError> {
+        if !self.root.is_dir() {
+            return Ok(Vec::new());
+        }
+        let mut bad = Vec::new();
+        for entry in fs::read_dir(&self.root)? {
+            let path = entry?.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("json")
+                || !file_starts_with(&path, "TSK")
+            {
+                continue;
+            }
+            if let Err(error) = load_task_path(&path) {
+                let id = file_id(&path).unwrap_or_default().to_string();
+                bad.push((id, path, error.to_string()));
+            }
+        }
+        bad.sort_by(|a, b| by_number(&a.0, &b.0).then_with(|| a.1.cmp(&b.1)));
+        Ok(bad)
+    }
+
     /// One task by id. Where two files hold the id, the newer record is
     /// returned (see [`Store::list`]).
     pub fn load(&self, id: &str) -> Result<Task, StoreError> {
@@ -239,7 +264,7 @@ impl Store {
                         }
                     }
                     Ok(_) => {}
-                    Err(error) => failure = failure.or(Some(error)),
+                    Err(error) => failure = failure.or(Some(unreadable_file(&path, error))),
                 }
             }
         }
@@ -359,7 +384,7 @@ impl Store {
                 continue;
             }
             if file_id(&path) == Some(id) && file_starts_with(&path, "ITM") {
-                let item = load_item_path(&path)?;
+                let item = load_item_path(&path).map_err(|e| unreadable_file(&path, e))?;
                 if item.id == id {
                     return Ok(item);
                 }
@@ -679,6 +704,20 @@ fn normalize(path: &Path) -> PathBuf {
 fn load_task_path(path: &Path) -> Result<Task, StoreError> {
     let contents = fs::read_to_string(path)?;
     Ok(serde_json::from_str(&contents)?)
+}
+
+/// A read or parse failure of an existing file names the file; other I/O
+/// failures pass through.
+fn unreadable_file(path: &Path, error: StoreError) -> StoreError {
+    match error {
+        StoreError::Parse(_) => {}
+        StoreError::Io(ref e) if e.kind() == std::io::ErrorKind::InvalidData => {}
+        other => return other,
+    }
+    StoreError::TaskUnreadable {
+        path: path.to_path_buf(),
+        error: error.to_string(),
+    }
 }
 
 fn load_item_path(path: &Path) -> Result<Item, StoreError> {

@@ -10,7 +10,7 @@ use coding_crew_core::{Activity, Item, Runtime, Store, Task};
 use serde_json::{Value, json};
 
 use crate::envelope::Done;
-use crate::error::{Code, Failure};
+use crate::error::{Code, Failure, JOURNAL_REMEDY, RUNTIME_REMEDY, task_remedy};
 use crate::identity::{ENV_PROJECT, resolve};
 
 /// A located project: its root, its `coding-crew/` folder and its store.
@@ -144,7 +144,11 @@ pub fn check(project: &Project) -> Result<Done, Failure> {
             let text = match fs::read_to_string(&path) {
                 Ok(text) => text,
                 Err(e) => {
-                    unreadable.push(json!({ "file": rel(&name), "error": e.to_string() }));
+                    unreadable.push(json!({
+                        "file": rel(&name),
+                        "error": e.to_string(),
+                        "remedy": task_remedy(&path),
+                    }));
                     continue;
                 }
             };
@@ -157,26 +161,42 @@ pub fn check(project: &Project) -> Result<Done, Failure> {
                 continue;
             };
             if let Err(e) = parsed {
-                unreadable.push(json!({ "file": rel(&name), "error": e.to_string() }));
+                unreadable.push(json!({
+                    "file": rel(&name),
+                    "error": e.to_string(),
+                    "remedy": task_remedy(&path),
+                }));
             }
         }
     }
     let journal = project.store.activity_path();
     if journal.is_file() {
         files += 1;
-        if let Err(e) = Activity::read(&journal) {
-            unreadable.push(
-                json!({ "file": coding_crew_core::store::ACTIVITY_FILE, "error": e.to_string() }),
-            );
+        let error = match Activity::read(&journal) {
+            Ok(read) if read.unreadable > 0 => Some(format!(
+                "{} event(s) this reader cannot read",
+                read.unreadable
+            )),
+            Ok(_) => None,
+            Err(e) => Some(e.to_string()),
+        };
+        if let Some(error) = error {
+            unreadable.push(json!({
+                "file": coding_crew_core::store::ACTIVITY_FILE,
+                "error": error,
+                "remedy": JOURNAL_REMEDY,
+            }));
         }
     }
     let runtime = project.store.runtime_path();
     if runtime.is_file() {
         files += 1;
         if let Err(e) = Runtime::read(&runtime) {
-            unreadable.push(
-                json!({ "file": coding_crew_core::store::RUNTIME_FILE, "error": e.to_string() }),
-            );
+            unreadable.push(json!({
+                "file": coding_crew_core::store::RUNTIME_FILE,
+                "error": e.to_string(),
+                "remedy": RUNTIME_REMEDY,
+            }));
         }
     }
 

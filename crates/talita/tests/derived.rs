@@ -157,7 +157,7 @@ fn derived(dir: &Path, id: &str) -> Value {
 fn listed(dir: &Path, filter: &[&str]) -> Vec<String> {
     let mut args = vec!["task", "list"];
     args.extend_from_slice(filter);
-    applied(talita(dir, &[], &args), "task list")["data"]
+    applied(talita(dir, &[], &args), "task list")["data"]["tasks"]
         .as_array()
         .expect("a list")
         .iter()

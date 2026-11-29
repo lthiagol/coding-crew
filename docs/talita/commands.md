@@ -80,6 +80,18 @@ Common errors, on every verb: `usage.invalid` (2), `input.invalid` (2),
 `task.cancelled` (4), `conflict.lock` (6), `conflict.revision` (6),
 `store.unreadable` (7). Per-verb errors below add to these.
 
+Every `conflict.lock` and `store.unreadable` refusal names its remedy:
+
+| Refusal | Remedy |
+|---|---|
+| `conflict.lock`: another writer holds the lock past the wait | `retry the same call` |
+| `runtime.json` does not parse | `talita run refresh --rebuild` |
+| the journal does not parse, or holds an event this reader cannot read | `talita journal repair` |
+| a task or item file does not read or parse (the task or item itself, a dependency `claim take` or `task start` reads, a task `task depend` reaches from `--on`, or a queued task or its dependency the record's `claimable` reads) | `git checkout -- <path>`, the path shell-quoted: task and item files are committed |
+
+The damaged file's name is in the message. Repairs move damage aside to
+`<file>.bad-<stamp>` beside it and delete nothing.
+
 ---
 
 ## project
@@ -88,7 +100,7 @@ Common errors, on every verb: `usage.invalid` (2), `input.invalid` (2),
 |---|---|---|---|
 | `init` | `project init [--path <dir>]` | any | creates `<dir>/coding-crew/work/` with no identity. Refuses `project.exists` if a `coding-crew/` is already there. Writes no task, no journal |
 | `show` | `project show` | read | paths, counts by status and kind, whether journal and runtime exist, schema version. With `--project` naming a folder that holds no `coding-crew/`, `project.not_found` (3) has the remedy `talita --project <root> project show`, `<root>` the enclosing project's; `project init` is named only when no project encloses it |
-| `check` | `project check` | read | parses every file; reports unreadable files, duplicate ids, `parent`/`children[]` mismatches, dangling `depends_on`, stored criterion status ≠ derived. Writes nothing. Repair: later |
+| `check` | `project check` | read | parses every file; reports unreadable files, duplicate ids, `parent`/`children[]` mismatches, dangling `depends_on`, stored criterion status ≠ derived. Each unreadable file carries its `remedy`: a task or item file `git checkout -- <path>`, the journal `talita journal repair`, the record `talita run refresh --rebuild`. Writes nothing |
 
 No write verb creates `coding-crew/` implicitly: today's `talita create`
 falls back to the cwd (inv-existing § 1); that fallback goes.
@@ -100,7 +112,7 @@ falls back to the cwd (inv-existing § 1); that fallback goes.
 | Verb | Synopsis | Output |
 |---|---|---|
 | `show` | `task show <TSK>` | `{task: <file as stored>, derived: {criteria: {ACCEPT-01: "passed"…}, review_state, lane, claimable, start_readiness: {ok, gates[]}, children_progress}}` |
-| `list` | `task list [--status <s>…] [--overlay blocked\|deferred\|cancelled] [--kind <k>] [--claimable] [--lane human\|agent] [--needs-you] [--tag <t>]` | `[{id, title, status, overlays, kind, claim?, claimable}]`, id order (numeric, not string) |
+| `list` | `task list [--status <s>…] [--overlay blocked\|deferred\|cancelled] [--kind <k>] [--claimable] [--lane human\|agent] [--needs-you] [--tag <t>]` | `{tasks: [{id, title, status, overlays, kind, claim?, claimable}], unreadable: [{id, file, error, remedy}]}`, tasks in id order (numeric, not string); a task file that does not parse is in `unreadable`, never skipped |
 
 Derived values are computed with core's one rule each (TM § 12), so talita
 and raul cannot disagree.
@@ -371,7 +383,7 @@ touches a task file or the journal.
 | `run start` | `run start [--task <TSK>]…` | new `runtime.json`: `started_at` now, the queue from the `--task` flags in order (one id each: `--task TSK01 --task TSK02`), an empty crew, `stamp.runs: true`. Refuses `run.active` if a record with `runs: true` exists (remedy `talita run stop --why <t>`); `task.not_found` for an unknown id |
 | `run stop` | `run stop --why <t>` | `stamp {runs: false, why}`; every crew row `idle`, keeping its hold |
 | `run show` | `run show` | the record, plus `stale` against its `updated_at` (read) |
-| `run refresh` | `run refresh` | recomputes every derived field and writes the record. Repair after a crash |
+| `run refresh` | `run refresh [--rebuild]` | recomputes every derived field and writes the record. Repair after a crash. A record that does not parse is `store.unreadable` (7), remedy `talita run refresh --rebuild`. `--rebuild` moves it to `runtime.json.bad-<stamp>` and writes a fresh one: `stamp {runs: false, why: rebuilt}`, empty crew and queue, derived fields recomputed; `data` adds `moved_aside`. The human may call `--rebuild` too (`--role human`) |
 | `crew join` | `crew join <actor> --role builder\|reviewer\|orchestrator --model <m>` | new crew row `{role, model, actor, state: idle}` |
 | `crew leave` | `crew leave <actor>` | removes the row |
 | `crew assign` | `crew assign <actor> <TSK> [--review]` | `holds`, `since` now, state `executing` (builder, orchestrator) or `reviewing` (reviewer; orchestrator with `--review`, Q5). `--review` on a builder's row is `input.invalid` (2) |
@@ -399,7 +411,8 @@ Errors: `run.absent` (3), `run.active` (4), `crew.unknown` (3),
 
 ## journal
 
-Read only. Written as a side effect of task verbs (ADR 0018).
+Written as a side effect of task verbs (ADR 0018); `repair` is its one
+write verb.
 
 An event carries `at`, `kind`, `task`, `by` (the role word) and, when the
 call named them, `model` and `harness`; plus its `note` when the act has one.
@@ -408,6 +421,7 @@ call named them, `model` and `harness`; plus its `note` when the act has one.
 | Verb | Synopsis | Output |
 |---|---|---|
 | `show` | `journal show [--task <TSK>] [--since <ts>] [--kind <k>…] [--limit <n>]` | events, oldest first; `unreadable` count |
+| `repair` | `journal repair` | the human or the orchestrator (`role.wrong` otherwise). Moves every event this reader cannot read, and every fragment of a journal that does not parse, to `activity.json.bad-<stamp>` (`events`, `fragments`, and `original`: the whole file as it was); rewrites the journal with the readable events in order. `data`: `{kept, moved, moved_aside?}`. A clean journal is not written |
 
 ---
 

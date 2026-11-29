@@ -629,6 +629,8 @@ enum JournalVerb {
         #[arg(long, value_name = "N")]
         limit: Option<usize>,
     },
+    /// Move the events this reader cannot read to a `.bad` file.
+    Repair,
 }
 
 #[derive(Debug, Subcommand)]
@@ -646,7 +648,11 @@ enum RunVerb {
     /// The record, and whether its last write has gone stale.
     Show,
     /// Recompute the derived fields; the repair after a crash.
-    Refresh,
+    Refresh {
+        /// Move an unparseable record aside and write a fresh one.
+        #[arg(long)]
+        rebuild: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -1063,7 +1069,9 @@ fn dispatch(talita: &Talita, caller_role: Option<String>) -> (&'static str, Resu
                     "run show",
                     project::locate(project_flag).and_then(|p| runtime::show(&p)),
                 ),
-                RunVerb::Refresh => ("run refresh", run(&|c| runtime::refresh(c))),
+                RunVerb::Refresh { rebuild } => {
+                    ("run refresh", run(&|c| runtime::refresh(c, *rebuild)))
+                }
             }
         }
         Noun::Crew { verb } => match verb {
@@ -1132,6 +1140,10 @@ fn dispatch(talita: &Talita, caller_role: Option<String>) -> (&'static str, Resu
                     )
                 }),
             ),
+            JournalVerb::Repair => {
+                let run = writer(project_flag, identity, None);
+                ("journal repair", run(&|c| journal::repair(c)))
+            }
         },
     }
 }

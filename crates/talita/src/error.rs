@@ -234,7 +234,9 @@ impl From<StoreError> for Failure {
     fn from(error: StoreError) -> Self {
         let code = match &error {
             StoreError::Io(_) | StoreError::Item(_) => Code::Internal,
-            StoreError::Parse(_) | StoreError::JournalUnreadable(_) => Code::StoreUnreadable,
+            StoreError::Parse(_)
+            | StoreError::JournalUnreadable(_)
+            | StoreError::TaskUnreadable { .. } => Code::StoreUnreadable,
             StoreError::NotFound(_) => Code::TaskNotFound,
             StoreError::NoDataFolder | StoreError::NoWorkFolder(_) => Code::ProjectNotFound,
             StoreError::InvalidStart(_) => Code::InputInvalid,
@@ -242,16 +244,62 @@ impl From<StoreError> for Failure {
             StoreError::Revision { .. } => Code::ConflictRevision,
         };
         let failure = Failure::new(code, error.to_string());
-        match code {
-            Code::ProjectNotFound => failure.remedy("talita project init"),
+        match &error {
+            StoreError::NoDataFolder | StoreError::NoWorkFolder(_) => {
+                failure.remedy("talita project init")
+            }
+            StoreError::JournalUnreadable(_) => failure.remedy(JOURNAL_REMEDY),
+            StoreError::TaskUnreadable { path, .. } => failure.remedy(task_remedy(path)),
+            StoreError::Locked => failure.remedy(LOCK_REMEDY),
             _ => failure,
         }
     }
 }
 
+/// The remedy for a journal holding events this reader cannot read.
+pub const JOURNAL_REMEDY: &str = "talita journal repair";
+
+/// The remedy for a runtime record that does not parse.
+pub const RUNTIME_REMEDY: &str = "talita run refresh --rebuild";
+
+/// The remedy for a held lock: another writer finishes within the wait.
+pub const LOCK_REMEDY: &str = "retry the same call";
+
+/// The remedy for a task file that does not parse: task files are committed,
+/// so git holds the last good copy.
+pub fn task_remedy(path: &std::path::Path) -> String {
+    format!(
+        "git checkout -- {}",
+        shell_quote(&path.display().to_string())
+    )
+}
+
+/// `text` as one shell word: bare when it holds only safe characters,
+/// single-quoted otherwise.
+fn shell_quote(text: &str) -> String {
+    let safe = |c: char| c.is_ascii_alphanumeric() || "._/-".contains(c);
+    if !text.is_empty() && text.chars().all(safe) {
+        return text.to_string();
+    }
+    format!("'{}'", text.replace('\'', r"'\''"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::Code;
+
+    #[test]
+    fn the_git_remedy_quotes_a_path_with_a_space() {
+        let path = std::path::Path::new("/home/u/My Projects/it's/TSK01-x.json");
+        assert_eq!(
+            super::task_remedy(path),
+            r"git checkout -- '/home/u/My Projects/it'\''s/TSK01-x.json'"
+        );
+        assert_eq!(
+            super::task_remedy(std::path::Path::new("/a/TSK01-x.json")),
+            "git checkout -- /a/TSK01-x.json"
+        );
+    }
     use std::collections::BTreeMap;
 
     fn commands_md() -> String {

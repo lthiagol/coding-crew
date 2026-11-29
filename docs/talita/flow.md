@@ -359,17 +359,17 @@ else stop and report. Never edit the task file.
 | the verdict from a session other than the round's | `gate.refused` (4), `review.round_owner` | the reviewer that filed the round (W25) |
 | `task finish` with a step unsettled | `gate.refused` (4), `steps.settled` (every failing gate listed) | settle each gate, then `finish` again |
 | a content write after approval | `section.frozen` (4) | a child task: `task create --parent TSK04` |
+| a write while `runtime.json` does not parse | `store.unreadable` (7) | `talita run refresh --rebuild` (orchestrator or human): the record moves to `runtime.json.bad-<stamp>`, a fresh one is written with no run active |
+| a write while the journal holds a line it cannot read | `store.unreadable` (7) | `talita journal repair` (orchestrator or human): bad lines move to `activity.json.bad-<stamp>` |
+| `claim take` or `task start` with a dependency's file corrupt | `store.unreadable` (7), the file named | `git checkout -- <path>` |
+| any write while another holds the lock | `conflict.lock` (6) | retry the same call |
 
 A refused write writes nothing: `runtime.json` is validated before the task
 and the journal are touched.
 
-Ruled 2026-11-29, not yet built (audit A2, schema):
-
-- A corrupt `runtime.json`: the refusal names `talita run refresh --rebuild`,
-  which rebuilds it from the task files. A bad journal line: the refusal names
-  `talita journal repair`, which moves bad lines to a `.bad` file.
-- A file whose `schema_version` is newer than talita knows is refused; the
-  remedy is to upgrade talita. Unknown fields are carried through a save.
+Ruled 2026-11-29, not yet built (schema): a file whose `schema_version` is
+newer than talita knows is refused; the remedy is to upgrade talita. Unknown
+fields are carried through a save.
 
 ## 4. Interactive mode
 

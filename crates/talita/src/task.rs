@@ -4,13 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use coding_crew_core::claim::claim_failures;
 use coding_crew_core::lifecycle::{Lane, TransitionContext, check, needs_you, review_state};
-use coding_crew_core::store::{ACTIVITY_FILE, RUNTIME_FILE, by_number};
+use coding_crew_core::store::{ACTIVITY_FILE, RUNTIME_FILE, StoreError, by_number};
 use coding_crew_core::task::{Effort, Priority, slugify};
 use coding_crew_core::{Actor, ActorKind, Event, EventKind, Role, Section, Status, Task, TaskKind};
 use serde_json::{Value, json};
 
 use crate::envelope::Done;
-use crate::error::{Code, Failure};
+use crate::error::{Code, Failure, task_remedy};
 use crate::project::Project;
 use crate::runtime;
 use crate::write::{
@@ -319,7 +319,28 @@ pub fn list(project: &Project, filter: &ListFilter) -> Result<Done, Failure> {
             Some(row)
         })
         .collect();
-    Ok(Done::data(Value::Array(rows)))
+    Ok(Done::data(json!({
+        "tasks": rows,
+        "unreadable": unreadable(project)?,
+    })))
+}
+
+/// The task files that do not parse, each with the remedy that restores it:
+/// `task list` and `project check` name them rather than skip them.
+pub fn unreadable(project: &Project) -> Result<Vec<Value>, Failure> {
+    Ok(project
+        .store
+        .unreadable()?
+        .into_iter()
+        .map(|(id, path, error)| {
+            json!({
+                "id": id,
+                "file": crate::write::work_file(&path),
+                "error": error,
+                "remedy": task_remedy(&path),
+            })
+        })
+        .collect())
 }
 
 /// `task retitle`: title, slug, and the file's name.
@@ -464,6 +485,29 @@ pub fn depend(call: &Call, id: &str, on: &[String]) -> Result<Done, Failure> {
         for dep in on {
             if !edges.contains_key(dep) {
                 call.project.store.load(dep)?;
+            }
+        }
+        // A task file that does not parse hides its edges; a cycle through
+        // it would go unseen, so one reachable from `on` refuses by name.
+        let unreadable = call.project.store.unreadable()?;
+        if !unreadable.is_empty() {
+            let mut seen: Vec<&str> = Vec::new();
+            let mut next: Vec<&str> = on.iter().map(String::as_str).collect();
+            while let Some(at) = next.pop() {
+                if seen.contains(&at) {
+                    continue;
+                }
+                seen.push(at);
+                if let Some((_, path, error)) = unreadable.iter().find(|(bad, ..)| bad == at) {
+                    return Err(StoreError::TaskUnreadable {
+                        path: path.clone(),
+                        error: error.clone(),
+                    }
+                    .into());
+                }
+                if let Some(deps) = edges.get(at) {
+                    next.extend(deps.iter().map(String::as_str));
+                }
             }
         }
         for dep in on {

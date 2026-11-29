@@ -202,6 +202,8 @@ as the remedy. Liveness in hugo is later.
   between the two writes.
 - New journal kinds are a core enum change; an older raul counts them as
   unreadable.
+  An older talita refuses to write over them; `talita journal repair` moves
+  them to `activity.json.bad-<stamp>` (ruled 2026-11-29).
 - A crash leaves `runs: true` until a human or the next run clears it.
 
 ### Follow-up

@@ -1,6 +1,7 @@
 //! What every task write shares: identity, the lock, the revision check,
 //! cancellation, ownership, the frozen sections, text values and durations.
 
+use std::collections::BTreeMap;
 use std::io::Read;
 use std::time::Duration;
 
@@ -8,7 +9,7 @@ use coding_crew_core::ownership::{authorize, owner};
 use coding_crew_core::store::{ACTIVITY_FILE, RUNTIME_FILE, WORK_DIR};
 use coding_crew_core::{
     Activity, ActivityError, ActivityEvent, Actor, EventKind, OwnershipError, ProjectLock, Section,
-    Status, StoreError, Task,
+    Status, Store, StoreError, Task,
 };
 use serde_json::{Value, json};
 
@@ -149,8 +150,29 @@ pub fn read_journal(lock: &ProjectLock<'_>) -> Result<Activity, Failure> {
         Err(ActivityError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
             Ok(Activity::default())
         }
-        Err(error) => Err(Failure::new(Code::StoreUnreadable, error.to_string())),
+        Err(error) => Err(Failure::new(Code::StoreUnreadable, error.to_string())
+            .remedy(crate::error::JOURNAL_REMEDY)),
     }
+}
+
+/// The statuses of a task's dependencies, read one by one. A dependency the
+/// project does not hold has none; one whose file does not parse refuses the
+/// call by name, as a silent "not done" would hide the damage.
+pub fn dependency_statuses(
+    store: &Store,
+    task: &Task,
+) -> Result<BTreeMap<String, Status>, Failure> {
+    let mut statuses = BTreeMap::new();
+    for dependency in &task.depends_on {
+        match store.load(dependency) {
+            Ok(found) => {
+                statuses.insert(dependency.clone(), found.status);
+            }
+            Err(StoreError::NotFound(_)) => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(statuses)
 }
 
 /// Append a call's events to the journal and write it, atomically. Returns

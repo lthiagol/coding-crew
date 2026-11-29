@@ -17,7 +17,7 @@ use coding_crew_core::{
 use serde_json::json;
 
 use crate::envelope::Done;
-use crate::error::{Code, Failure};
+use crate::error::{Code, Failure, RUNTIME_REMEDY, task_remedy};
 use crate::project::Project;
 use crate::write::{Call, required_text};
 
@@ -44,7 +44,36 @@ pub enum SideEffect {
 /// file: a record talita cannot read refuses the write with nothing written
 /// (ADR 0018). `None` when the project has no record.
 pub fn before_write(lock: &ProjectLock<'_>) -> Result<Option<Runtime>, Failure> {
-    read(lock)
+    let record = read(lock)?;
+    if let Some(record) = &record {
+        queue_readable(lock, record)?;
+    }
+    Ok(record)
+}
+
+/// The record's `claimable` reads every queued task and its dependencies: one
+/// whose file does not parse refuses by name rather than read "not
+/// claimable".
+fn queue_readable(lock: &ProjectLock<'_>, record: &Runtime) -> Result<(), Failure> {
+    let bad = lock.unreadable()?;
+    if bad.is_empty() {
+        return Ok(());
+    }
+    let named = |id: &str| bad.iter().find(|(bad_id, _, _)| bad_id == id);
+    for item in &record.queue {
+        let mut ids = vec![item.id.clone()];
+        if let Ok(task) = lock.load(&item.id) {
+            ids.extend(task.depends_on);
+        }
+        if let Some((_, path, error)) = ids.iter().find_map(|id| named(id)) {
+            return Err(Failure::new(
+                Code::StoreUnreadable,
+                format!("{} does not parse: {error}", path.display()),
+            )
+            .remedy(task_remedy(path)));
+        }
+    }
+    Ok(())
 }
 
 /// Recompute the record `before_write` read after a task write and write it,
@@ -80,6 +109,7 @@ pub fn refreshed(lock: &ProjectLock<'_>, record: Option<Runtime>) -> Result<bool
 /// from the task files, saved. Every write of the record goes through here, so
 /// the stamp and the write use one instant.
 fn write(lock: &ProjectLock<'_>, mut record: Runtime, now: &str) -> Result<Runtime, Failure> {
+    queue_readable(lock, &record)?;
     record.updated_at = Some(now.to_string());
     let record = derived(record, &lock.list()?, now);
     lock.write_runtime(&record)?;
@@ -281,12 +311,71 @@ pub fn show(project: &Project) -> Result<Done, Failure> {
 
 /// `run refresh`: recompute every derived field and write the record. The
 /// repair after a crash.
-pub fn refresh(call: &Call) -> Result<Done, Failure> {
-    orchestrator(&call.actor, "run refresh")?;
+///
+/// `--rebuild` also repairs a record that does not parse: it moves the file
+/// aside to `runtime.json.bad-<stamp>` and writes a fresh one from the task
+/// files, with no run active and an empty crew and queue. The human may call
+/// it too: a broken record must not wait for an orchestrator.
+pub fn refresh(call: &Call, rebuild: bool) -> Result<Done, Failure> {
+    if !(rebuild && call.actor.kind == ActorKind::Human) {
+        orchestrator(&call.actor, "run refresh")?;
+    }
     let lock = call.project.store.lock()?;
-    let record = require(&lock)?;
     let now = coding_crew_core::now_rfc3339();
+    let path = lock.runtime_path();
+    let record = match read(&lock) {
+        Ok(record) => record.ok_or_else(run_absent)?,
+        Err(failure) if rebuild && failure.code == Code::StoreUnreadable => {
+            let aside = aside_path(&path, &now);
+            std::fs::rename(&path, &aside)
+                .map_err(|e| Failure::internal(format!("moving {} aside: {e}", path.display())))?;
+            let record = Runtime {
+                started_at: now.clone(),
+                updated_at: None,
+                crew: Vec::new(),
+                queue: Vec::new(),
+                round: None,
+                budget: Budget::default(),
+                findings: 0,
+                severities: None,
+                stamp: Stamp {
+                    runs: false,
+                    why: Some("rebuilt".to_string()),
+                },
+            };
+            let record = write(&lock, record, &now)?;
+            let moved = file_name(&aside);
+            return Ok(Done {
+                data: json!({ "runtime": record, "moved_aside": moved }),
+                wrote: vec![RUNTIME_FILE.to_string(), moved],
+                journal: Vec::new(),
+            });
+        }
+        Err(failure) => return Err(failure),
+    };
     Ok(done_record(write(&lock, record, &now)?))
+}
+
+/// A free path beside `path` for a damaged file: `<name>.bad-<stamp>`, with a
+/// counter when the stamp is taken. Nothing is overwritten.
+pub fn aside_path(path: &Path, now: &str) -> std::path::PathBuf {
+    let stamp: String = now.chars().filter(|c| *c != ':').collect();
+    let name = file_name(path);
+    let first = path.with_file_name(format!("{name}.bad-{stamp}"));
+    if !first.exists() {
+        return first;
+    }
+    (1..)
+        .map(|n| path.with_file_name(format!("{name}.bad-{stamp}.{n}")))
+        .find(|candidate| !candidate.exists())
+        .unwrap_or(first)
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// The record is stale when its last write is older than the longest lease
@@ -532,7 +621,9 @@ fn read_path(path: &Path) -> Result<Option<Runtime>, Failure> {
     match Runtime::read(path) {
         Ok(record) => Ok(Some(record)),
         Err(RuntimeError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(Failure::new(Code::StoreUnreadable, error.to_string())),
+        Err(error) => {
+            Err(Failure::new(Code::StoreUnreadable, error.to_string()).remedy(RUNTIME_REMEDY))
+        }
     }
 }
 
