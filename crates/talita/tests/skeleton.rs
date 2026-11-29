@@ -248,6 +248,81 @@ fn usage_errors_print_the_envelope() {
     }
 }
 
+/// Every file under the scratch directory, by path, with its bytes.
+fn tree(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut files = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        for entry in fs::read_dir(&next).expect("a directory") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                files.push((path.clone(), fs::read(&path).expect("a file")));
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+#[test]
+fn expect_revision_is_refused_where_no_task_revision_is_checked() {
+    let dir = scratch("expect-revision");
+    init(&dir);
+    let mut create = vec!["task", "create", "--title", "A task"];
+    create.extend(AGENT);
+    applied(talita(&dir, &[], &create), "task create");
+    let before = tree(&dir);
+
+    // Each verb checks no task's revision: refused before it runs, named by
+    // the flag and the remedy to drop it, and nothing is written.
+    let calls: &[&[&str]] = &[
+        &["session", "new"],
+        &["session", "show"],
+        &["project", "show"],
+        &["project", "check"],
+        &["task", "create", "--title", "Another"],
+        &["task", "show", "TSK01"],
+        &["task", "list"],
+        &["claim", "show", "TSK01"],
+        &["round", "show", "TSK01"],
+        &["item", "create", "--kind", "idea", "--title", "An idea"],
+        &["item", "list"],
+        &["run", "start"],
+        &["run", "show"],
+        &["crew", "join", "bot-1", "--role", "builder", "--model", "m"],
+        &["queue", "add", "TSK01"],
+        &["queue", "show"],
+        &["journal", "show"],
+        &["journal", "repair"],
+    ];
+    for call in calls {
+        let mut args = vec!["--expect-revision", "1"];
+        args.extend(call.iter().copied());
+        let command = call[..2].join(" ");
+        let envelope = refused(talita(&dir, &[], &args), &command, "input.invalid", 2);
+        assert_eq!(
+            envelope["error"]["remedy"], "drop --expect-revision",
+            "{envelope}"
+        );
+    }
+    assert_eq!(tree(&dir), before, "a refused call writes nothing");
+
+    // A verb that checks the revision still does.
+    let mut note = vec![
+        "--expect-revision",
+        "99",
+        "note",
+        "add",
+        "TSK01",
+        "--body",
+        "b",
+    ];
+    note.extend(AGENT);
+    refused(talita(&dir, &[], &note), "note add", "conflict.revision", 6);
+}
+
 #[test]
 fn project_init_creates_the_work_folder_with_no_identity() {
     let dir = scratch("init");

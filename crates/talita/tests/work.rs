@@ -362,6 +362,34 @@ fn a_timeout_is_recorded_unproven_and_refused() {
 }
 
 #[test]
+fn a_zero_timeout_is_refused_before_the_command_runs() {
+    let dir = project("zero-timeout");
+    let id = at_work(&dir, "Zero timeout", &[("it runs", "touch ran.txt")]);
+
+    refused(
+        talita(
+            &dir,
+            &RUNNER,
+            &["evidence", "run", &id, "ACCEPT-01", "--timeout", "0s"],
+        ),
+        "evidence run",
+        "input.invalid",
+        2,
+    );
+    assert!(
+        !dir.join("ran.txt").exists(),
+        "a refused timeout runs nothing"
+    );
+    let task = read(&dir, &id);
+    assert!(
+        task.criterion("ACCEPT-01")
+            .expect("the criterion")
+            .evidence
+            .is_empty()
+    );
+}
+
+#[test]
 fn an_override_is_a_manual_pass_raul_shows() {
     let dir = project("override");
     let id = at_work(&dir, "Judge it", &[("it reads well", "false")]);

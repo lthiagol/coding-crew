@@ -632,3 +632,67 @@ fn a_non_holder_is_told_who_holds_the_claim() {
     );
     assert!(read(&dir, &id).claim.is_some(), "a refusal keeps the claim");
 }
+
+#[test]
+fn a_lease_is_read_in_seconds_and_a_zero_one_is_refused() {
+    let dir = project("lease-units");
+    let held = ready(&dir, "Lease units");
+    let other = ready(&dir, "A zero lease");
+
+    // The s unit: a lease of 30 seconds from the take.
+    applied(
+        talita_at(
+            &dir,
+            TAKE,
+            &RUNNER,
+            &["claim", "take", &held, "--lease", "30s"],
+        ),
+        "claim take",
+    );
+    assert_eq!(
+        read(&dir, &held).claim.expect("the claim").lease_expires_at,
+        "2026-11-07T13:00:30Z"
+    );
+
+    // A zero lease is over before it starts: refused by name, and nothing
+    // is written, for a take and for a renew.
+    let refusal = refused(
+        talita_at(
+            &dir,
+            TAKE,
+            &RUNNER,
+            &["claim", "take", &other, "--lease", "0s"],
+        ),
+        "claim take",
+        "input.invalid",
+        2,
+    );
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("--lease `0s`"),
+        "{refusal}"
+    );
+    assert!(
+        read(&dir, &other).claim.is_none(),
+        "a refused take writes nothing"
+    );
+
+    refused(
+        talita_at(
+            &dir,
+            TAKE,
+            &RUNNER,
+            &["claim", "renew", &held, "--lease", "0s"],
+        ),
+        "claim renew",
+        "input.invalid",
+        2,
+    );
+    assert_eq!(
+        read(&dir, &held).claim.expect("the claim").lease_expires_at,
+        "2026-11-07T13:00:30Z",
+        "a refused renew keeps the lease"
+    );
+}

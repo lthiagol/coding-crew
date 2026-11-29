@@ -19,7 +19,7 @@ talita [global flags] <noun> <verb> <ids…> [flags]
 | `--session <id>` | `TALITA_SESSION` | the working session. Required for every agent write |
 | `--model <model>` | `TALITA_MODEL` | optional. The model that runs the call; its journal events carry it |
 | `--harness <harness>` | `TALITA_HARNESS` | optional. The harness that runs the call; its journal events carry it |
-| `--expect-revision <n>` | — | refuse with `conflict.revision` unless the task's revision is `n` (ADR 0016) |
+| `--expect-revision <n>` | — | refuse with `conflict.revision` unless the task's revision is `n` (ADR 0016); see below |
 
 - Flags beat env. Read verbs (`show`, `list`, `journal show`) need no identity.
 - `human` is not a role: it marks the actor as `kind: human` (ADR 0015).
@@ -29,7 +29,14 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   remedy is `talita --help`.
 - **Text values.** Any text flag takes `@<path>` to read a file, `@-` for stdin.
   Text is stored verbatim (ADR 0009). A title is one line.
-- **Durations.** `30m`, `2h`, `1d`.
+- **`--expect-revision`.** Checked by the writes of one existing task: every
+  task verb but `task create`, and the claim, scope, criterion, step,
+  question, note, evidence, round, finding and comment verbs. Any other verb
+  refuses it before it runs: `input.invalid` (2), remedy: drop the flag. That
+  covers the reads, `task create`, and the `session`, `project`, `item`,
+  `run`, `crew`, `queue` and `journal` verbs.
+- **Durations.** `30s`, `5m`, `2h`, `1d`: a whole number above zero. `0s` is
+  `input.invalid` (2).
 - **Ids.** Task first, then the part: `TSK04 FIND-02`. Parts are per task:
   `ACCEPT-nn`, `STP-nn`, `QST-nn`, `NOTE-nn`, `FIND-nn`, `CMT-nn`. talita
   allocates every id; no verb takes an id for a part it creates.
@@ -108,8 +115,7 @@ through a save unchanged.
 | `show` | `project show` | read | paths, counts by status and kind, whether journal and runtime exist, schema version. With `--project` naming a folder that holds no `coding-crew/`, `project.not_found` (3) has the remedy `talita --project <root> project show`, `<root>` the enclosing project's; `project init` is named only when no project encloses it |
 | `check` | `project check` | read | parses every file; reports unreadable files, duplicate ids, `parent`/`children[]` mismatches, dangling `depends_on`, stored criterion status ≠ derived. Each unreadable file carries its `remedy`: a task or item file `git checkout -- <path>`, the journal `talita journal repair`, the record `talita run refresh --rebuild`. Writes nothing |
 
-No write verb creates `coding-crew/` implicitly: today's `talita create`
-falls back to the cwd (inv-existing § 1); that fallback goes.
+No write verb creates `coding-crew/` implicitly; `project init` does.
 
 ## task
 
@@ -159,7 +165,7 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 | `request-changes` | `task request-changes <TSK>` | code-review → remediating | reviewer | `review.verdict_changes_needed` · `review.findings_exist` · `review.budget_left` · `review.independent` · `review.round_current` · `review.round_owner` | — | `changes_requested` |
 | `re-review` | `task re-review <TSK>` | remediating → code-review | runner | `review.findings_closed` · `remediation.session_distinct` | appends `review.re_reviews[] {at, after_round, by, session}`; crew: builder idle | `remediated` |
 | `escalate` | `task escalate <TSK>` | code-review → needs-human | reviewer | `review.verdict_changes_needed` · `review.budget_exhausted` · `review.independent` · `review.round_current` · `review.round_owner` | crew: holds cleared | `escalated` |
-| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing; → remediating when a finding is open (A7) | creator | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); to executing, removes any claim; to remediating, keeps it; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
+| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing; → remediating when a finding is open | creator | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); to executing, removes any claim; to remediating, keeps it; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
 | `reopen` | `task reopen <TSK> --instructed-by <human> --reason <t>` | done → executing | creator | `human.instructed` | removes any claim; crew rows holding the task released | `reopened`, then `released` if a claim was removed |
 
 `review.round_current` and `review.round_owner` are defined in
@@ -169,7 +175,7 @@ session.
 `task.claimed` on `finish` is defined in
 [ADR 0020](../decisions/0020-claims-and-leases.md); `resume` and `reopen` release
 the claim whatever its lease (ADR 0020, amended 2026-11-24), except a `resume`
-into `remediating`, which keeps it (A7). `human.instructed` is in
+into `remediating`, which keeps it. `human.instructed` is in
 TM § 3.2 but not in LC; talita checks it as "the flag names a human".
 
 Errors: `status.wrong` (4), `gate.refused` (4, `gates[]` lists each failing
@@ -252,7 +258,7 @@ answered with why.
 
 | Verb | Synopsis | Does |
 |---|---|---|
-| `run` | `evidence run <TSK> <ACCEPT> [--timeout <dur>] [--summary <t>]` | runs the criterion's `verification` with `sh -c` in the project root; records `command`, `exit_code`, `summary`, `at`, `by`, `session`. Summary: `--summary` if given, else the last non-empty line of output, cut to 200 chars. Output returns the exit code, the derived status and the output's last 40 lines. Exit 0 with no summary is `failed`, and `warnings` says so (`evidence.summary_empty`: pass `--summary`) |
+| `run` | `evidence run <TSK> <ACCEPT> [--timeout <dur>, default 10m] [--summary <t>]` | runs the criterion's `verification` with `sh -c` in the project root; records `command`, `exit_code`, `summary`, `at`, `by`, `session`. Summary: `--summary` if given, else the last non-empty line of output, cut to 200 chars. Output returns the exit code, the derived status and the output's last 40 lines. Exit 0 with no summary is `failed`, and `warnings` says so (`evidence.summary_empty`: pass `--summary`) |
 | `override` | `evidence override <TSK> <ACCEPT> --reason <t>` | appends `{command: "", exit_code: 0, summary: <reason>, manual: true, …}`. The criterion reads `passed`, marked manual in raul. Refused (`status.wrong`) on a criterion whose latest command run passed: it is already proven. A later failed run lifts the refusal |
 
 Errors: `evidence.timeout` (4; the run is still recorded, exit code absent →

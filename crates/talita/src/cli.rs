@@ -45,7 +45,7 @@ struct Talita {
     #[arg(long, global = true, value_name = "HARNESS")]
     harness: Option<String>,
 
-    /// Refuse with conflict.revision unless the task's revision is N.
+    /// Refuse with conflict.revision unless the task's revision is N. Only writes of one existing task take it.
     #[arg(long, global = true, value_name = "N")]
     expect_revision: Option<u32>,
 
@@ -295,14 +295,14 @@ enum ClaimVerb {
     /// Take the task, or take over an expired claim.
     Take {
         id: String,
-        /// 30s, 5m, 2h or 1d. Default 2h.
+        /// A whole number above zero and a unit: 30s, 5m, 2h or 1d. Default 2h.
         #[arg(long)]
         lease: Option<String>,
     },
     /// Extend the holder's lease.
     Renew {
         id: String,
-        /// 30s, 5m, 2h or 1d. Default 2h.
+        /// A whole number above zero and a unit: 30s, 5m, 2h or 1d. Default 2h.
         #[arg(long)]
         lease: Option<String>,
     },
@@ -488,7 +488,7 @@ enum EvidenceVerb {
     Run {
         id: String,
         criterion: String,
-        /// 30s, 5m, 2h or 1d. Default 10m.
+        /// A whole number above zero and a unit: 30s, 5m, 2h or 1d. Default 10m.
         #[arg(long)]
         timeout: Option<String>,
         #[arg(long)]
@@ -763,8 +763,49 @@ pub fn run(args: Vec<OsString>) -> i32 {
             return envelope::emit(&called(&args), &Err(failure));
         }
     };
+    // Refused before the verb runs: a verb that checks no task's revision
+    // writes nothing and reads nothing for a flag it would ignore.
+    if talita.expect_revision.is_some() && !checks_revision(&talita.noun) {
+        let command = called(&args);
+        let failure = Failure::new(
+            Code::InputInvalid,
+            format!("--expect-revision names a task's revision, which `{command}` does not check"),
+        )
+        .remedy("drop --expect-revision");
+        return envelope::emit(&command, &Err(failure));
+    }
     let (command, result) = dispatch(&talita, first_role(&args));
     envelope::emit(command, &result)
+}
+
+/// Whether the noun's verb checks `--expect-revision` against a task's
+/// revision (ADR 0016): every verb that changes a task, except `task create`,
+/// which has no revision to check. Reads, and the runtime, item and journal
+/// verbs, check none.
+fn checks_revision(noun: &Noun) -> bool {
+    match noun {
+        Noun::Task { verb } => !matches!(
+            verb,
+            TaskVerb::Create { .. } | TaskVerb::Show { .. } | TaskVerb::List { .. }
+        ),
+        Noun::Claim { verb } => !matches!(verb, ClaimVerb::Show { .. }),
+        Noun::Round { verb } => !matches!(verb, RoundVerb::Show { .. }),
+        Noun::Scope { .. }
+        | Noun::Criterion { .. }
+        | Noun::Step { .. }
+        | Noun::Question { .. }
+        | Noun::Note { .. }
+        | Noun::Evidence { .. }
+        | Noun::Finding { .. }
+        | Noun::Comment { .. } => true,
+        Noun::Session { .. }
+        | Noun::Project { .. }
+        | Noun::Item { .. }
+        | Noun::Run { .. }
+        | Noun::Crew { .. }
+        | Noun::Queue { .. }
+        | Noun::Journal { .. } => false,
+    }
 }
 
 fn dispatch(talita: &Talita, caller_role: Option<String>) -> (&'static str, Result<Done, Failure>) {

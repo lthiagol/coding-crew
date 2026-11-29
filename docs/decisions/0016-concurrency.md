@@ -57,9 +57,10 @@ its order: item first, then task (`store.rs:295-304`).
 Gated verbs re-check their rules under the lock, so a stale read cannot
 break a rule. Content verbs can still overwrite a change the caller did not
 see (two creators revising one criterion). The task gains `revision`, a
-counter incremented on every write. Any write verb takes
-`--expect-revision <n>`; a mismatch is `conflict.revision` (exit 6), and the
-caller re-reads. Not required: most calls do not need it.
+counter incremented on every write. ~~Any write verb takes
+`--expect-revision <n>`~~ *(Amended 2026-11-29: only writes of one existing
+task take it; see Settled.)* A mismatch is `conflict.revision` (exit 6), and
+the caller re-reads. Not required: most calls do not need it.
 
 ### Journal stays one object, for now
 
@@ -81,7 +82,13 @@ JSON Lines (`activity.jsonl`), a reader change in raul — later.
 ### Settled 2026-11-22
 
 - Settled 2026-11-22: One `flock` per project for every write.
-- Settled 2026-11-22: `revision` is optional on every verb (`--expect-revision`).
+- Settled 2026-11-22: ~~`revision` is optional on every verb (`--expect-revision`).~~
+  *Amended 2026-11-29 (the human):* only writes of one existing task check
+  `--expect-revision`: every task verb but `task create`, and the claim, scope,
+  criterion, step, question, note, evidence, round, finding and comment verbs.
+  Every other verb refuses the flag with `input.invalid` (2), remedy
+  `drop --expect-revision`. The verb list is in `docs/talita/commands.md`
+  § Conventions.
 - Settled 2026-11-22: The journal stays one JSON object; JSON Lines is later.
 
 ## Consequences

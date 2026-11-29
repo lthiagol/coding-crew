@@ -328,7 +328,8 @@ pub fn required_text(flag: &str, value: &str) -> Result<String, Failure> {
     Ok(text)
 }
 
-/// A duration: a whole number and a unit, `30s`, `5m`, `2h` or `1d`.
+/// A duration: a whole number above zero and a unit, `30s`, `5m`, `2h` or
+/// `1d`. A lease or a timeout that is zero would already be over.
 pub fn duration(flag: &str, value: &str) -> Result<Duration, Failure> {
     let seconds = [("s", 1u64), ("m", 60), ("h", 3_600), ("d", 86_400)]
         .iter()
@@ -337,6 +338,14 @@ pub fn duration(flag: &str, value: &str) -> Result<Duration, Failure> {
         return Err(not_a_duration(flag, value));
     };
     let count: u64 = count.parse().map_err(|_| not_a_duration(flag, value))?;
+    if count == 0 {
+        return Err(Failure::new(
+            Code::InputInvalid,
+            format!(
+                "{flag} `{value}` is zero; write a duration above zero, such as 30s, 5m, 2h or 1d"
+            ),
+        ));
+    }
     let seconds = count
         .checked_mul(seconds)
         .ok_or_else(|| Failure::new(Code::InputInvalid, format!("{flag} `{value}` is too long")))?;
