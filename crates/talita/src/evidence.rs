@@ -46,7 +46,7 @@ pub fn run(
     let task = call.project.store.load(id)?;
     refuse_cancelled(&task)?;
     let command = plan(call, &task, id, cid)?;
-    match bounded::run_in(
+    match bounded::run_guarded_in(
         Some(call.project.root.as_path()),
         "sh",
         ["-c", command.as_str()],

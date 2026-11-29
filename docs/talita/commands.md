@@ -160,7 +160,7 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 |---|---|---|---|---|---|---|
 | `groom` | `task groom <TSK>` | draft → groomed | creator | `intent.outcome_present` · `criteria.present` · `criteria.verified` (every criterion has a `verification`) · `scope.out_of_scope_declared` | — | `groomed` |
 | `approve` | `task approve <TSK> [--instructed-by <human>]` | groomed → approved | creator | `questions.resolved` · `criteria.covered` · `steps.done_when_present` (step rules skipped for a small task) | `planned_by` = acting session; freezes intent, scope, criteria | `approved` (note: `instructed by <human>`, when given) |
-| `start` | `task start <TSK>` | approved → executing | runner | `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
+| `start` | `task start <TSK>` | approved → executing | runner | `overlay.clear` (not blocked or deferred) · `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
 | `finish` | `task finish <TSK>` | executing → code-review | runner, claim holder (else `claim.not_holder`) | `steps.settled` · `evidence.attached` · `criteria.proven` · `self_round.filed` · `task.claimed` (new on finish) | crew: builder idle | `review_requested` |
 | `pass-review` | `task pass-review <TSK>` | code-review → done | reviewer | `review.verdict_ok` · `review.no_open_findings` · `review.within_budget` · `review.independent` · `review.round_current` (new) · `review.round_owner` (new) | crew: holds cleared; queue: done | `completed` |
 | `request-changes` | `task request-changes <TSK>` | code-review → remediating | reviewer | `review.verdict_changes_needed` · `review.findings_exist` · `review.budget_left` · `review.independent` · `review.round_current` · `review.round_owner` | — | `changes_requested` |
@@ -215,7 +215,7 @@ Creator, draft or groomed. Frozen after.
 | `add` | `criterion add <TSK> --description <t> --verification <t>` | creator | draft, groomed | new `ACCEPT-nn`, status `pending` |
 | `revise` | `criterion revise <TSK> <ACCEPT> [--description <t>] [--verification <t>]` | creator | draft, groomed | the two fields. A criterion with no verification refuses `task groom` (`criteria.verified`); its remedy is this call |
 | `remove` | `criterion remove <TSK> <ACCEPT>` | creator | draft, groomed | removes it; refuses if a step `covers` it (`criterion.covered`) — revise the step first |
-| `defer` | `criterion defer <TSK> <ACCEPT> --reason <t> --follow-up <TSK>` | working runner | executing, remediating | `deferral`, stored status `deferred`. `--follow-up` must name an existing task |
+| `defer` | `criterion defer <TSK> <ACCEPT> --reason <t> --follow-up <TSK>` | working runner | executing, remediating | `deferral`, stored status `deferred`. `--follow-up` must name an existing task other than `<TSK>` (`input.invalid`) |
 | `undefer` | `criterion undefer <TSK> <ACCEPT>` | working runner | executing, remediating | clears `deferral`; status re-derived |
 | `explain` | `criterion explain <TSK> <ACCEPT> --failure-reason <t>` | working runner | executing, remediating | `failure_reason`; refused unless the derived status is `failed` (`criterion.not_failed`) |
 
@@ -259,7 +259,7 @@ answered with why.
 
 | Verb | Synopsis | Does |
 |---|---|---|
-| `run` | `evidence run <TSK> <ACCEPT> [--timeout <dur>, default 10m] [--summary <t>]` | runs the criterion's `verification` with `sh -c` in the project root; records `command`, `exit_code`, `summary`, `at`, `by`, `session`. Summary: `--summary` if given, else the last non-empty line of output, cut to 200 chars. Output returns the exit code, the derived status and the output's last 40 lines. Exit 0 with no summary is `failed`, and `warnings` says so (`evidence.summary_empty`: pass `--summary`) |
+| `run` | `evidence run <TSK> <ACCEPT> [--timeout <dur>, default 10m] [--summary <t>]` | runs the criterion's `verification` with `sh -c` in the project root; records `command`, `exit_code`, `summary`, `at`, `by`, `session`. Summary: `--summary` if given, else the last non-empty line of output, cut to 200 chars. Output returns the exit code, the derived status and the output's last 40 lines. The command runs in its own process group: once `sh` exits its exit code stands, and output still held by a child it left is read for a short grace, then the group is killed and what was read stands; at the timeout the whole group is killed. A SIGINT, SIGTERM or SIGHUP to talita kills the group, records nothing, and exits `128 + signo`. Exit 0 with no summary is `failed`, and `warnings` says so (`evidence.summary_empty`: pass `--summary`) |
 | `override` | `evidence override <TSK> <ACCEPT> --reason <t>` | appends `{command: "", exit_code: 0, summary: <reason>, manual: true, …}`. The criterion reads `passed`, marked manual in raul. Refused (`status.wrong`) on a criterion whose latest command run passed: it is already proven. A later failed run lifts the refusal |
 
 Errors: `evidence.timeout` (4; the run is still recorded, exit code absent →
@@ -341,7 +341,7 @@ Output: the round, and `refs`: `{"D1": "FIND-03"}`. J: `round_filed`, plus
 
 | Verb | Synopsis | Who | When | Writes | J |
 |---|---|---|---|---|---|
-| `open` | `finding open <TSK> --severity low\|medium\|high --description <t>` | reviewer, the session that filed the latest round | code-review; latest round is external, `changes-needed` | `FIND-nn`, linked into the latest round's `findings[]` | `finding_raised` |
+| `open` | `finding open <TSK> --severity low\|medium\|high --description <t>` | reviewer, the session that filed the latest round | code-review; latest round is external, `changes-needed`, filed since the task entered code-review (`review.round_current`, remedy `round file --input`) | `FIND-nn`, linked into the latest round's `findings[]` | `finding_raised` |
 | `resolve` | `finding resolve <TSK> <FIND> --resolution <t>` | runner, session ≠ `claim.session` | remediating | `fixed`, `resolved`, `resolution` | `finding_resolved` |
 | `dismiss` | `finding dismiss <TSK> <FIND> --reason <t>` | runner, session ≠ `claim.session` | remediating | `dismissed`, `resolved`, `resolution` = reason | `finding_resolved` |
 
@@ -364,7 +364,7 @@ journaled: a journal event needs a task id (later).
 | Verb | Synopsis | When | Writes |
 |---|---|---|---|
 | `create` | `item create --kind idea\|feature\|bug --title <t> [--body <t>] [--scope <t>…] [--tag <t>…]` | — | new `ITM<nn>`, `open` |
-| `show` / `list` | `item show <ITM>` · `item list [--status] [--kind]` | read | |
+| `show` / `list` | `item show <ITM>` · `item list [--status] [--kind]` | read | `item list`: `{items: [{id, title, kind, status, promoted_to}], unreadable: [{id, file, error, remedy}]}`, items in id order; an item file that does not parse is in `unreadable`, never skipped |
 | `shape` | `item shape <ITM> --kind feature\|bug [--scope <t>…]` | open, kind idea | kind and scope; id unchanged |
 | `dismiss` | `item dismiss <ITM> --reason <t>` | open | `dismissed`, `dismissed_reason` |
 | `promote` | `item promote <ITM> [--parent <TSK>]` | open, kind feature or bug | item `promoted`, `promoted_to`; new task in `draft` with one criterion (item first, then task). With `--parent`, the task is the child `TSK<nn>.<m>`: `parent` set, the parent's `children[]` extended, and the parent refused as `task create --parent` refuses it (`task.cancelled`, `task.not_found`). Journal on the new task: `created`, note `from ITM<nn>` |

@@ -2,23 +2,27 @@
 //!
 //! A tool is watched, not waited on. One that answers is read; one still
 //! running at the bound is killed and reported, so the window never waits on
-//! it.
+//! it. A tool runs in its own process group, so what it started dies with it.
 
 use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 /// How often a run looks at the tool it started.
 const POLL: Duration = Duration::from_millis(10);
 
-/// How long past the bound the output of a tool that answered in time is
-/// still read. The wait ends at the bound, and a tool that exits just before
-/// it leaves its output to be drained: it is not a timeout.
+/// How long the output of a tool that exited is still read. A child it left
+/// holding its pipes does not hold the read longer: the group is killed and
+/// the tool's exit stands.
 const DRAIN_GRACE: Duration = Duration::from_millis(500);
+
+/// How long a drain is waited on once the group is killed and its pipes close.
+const CLOSE_GRACE: Duration = Duration::from_millis(200);
 
 /// What a tool printed, and how it ended.
 pub struct Answer {
@@ -29,9 +33,11 @@ pub struct Answer {
 
 /// Run `tool` with `args`, and read its answer by `bound`.
 ///
-/// The output is held to the bound and a short grace past it: a tool that left
-/// a child holding its pipes must not hold the read longer. A tool still
-/// running at the bound is killed, and the run answers with a timeout error.
+/// A tool that exits by the bound answers with its status. Its output is read
+/// for a short grace past the exit: a child it left holding the pipes is killed
+/// with the group, and the output read so far is kept. A tool still running at
+/// the bound is killed with its group, and the run answers with a timeout
+/// error.
 pub fn run<I, S>(tool: &str, args: I, bound: Duration) -> io::Result<Answer>
 where
     I: IntoIterator<Item = S>,
@@ -40,9 +46,42 @@ where
     run_in(None, tool, args, bound)
 }
 
+/// [`run_in`], for a caller a signal may end: while the tool runs, SIGINT,
+/// SIGTERM and SIGHUP kill its group, and the caller exits `128 + signo`.
+/// Once the run ends, those signals take their default action again.
+pub fn run_guarded_in<I, S>(
+    dir: Option<&Path>,
+    tool: &str,
+    args: I,
+    bound: Duration,
+) -> io::Result<Answer>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<OsStr>,
+{
+    let guard = Guard::install()?;
+    let answer = start(dir, tool, args, bound, Some(&guard));
+    drop(guard);
+    answer
+}
+
 /// [`run`], started in `dir` when one is given: a command whose meaning is
 /// the project it runs in.
 pub fn run_in<I, S>(dir: Option<&Path>, tool: &str, args: I, bound: Duration) -> io::Result<Answer>
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<OsStr>,
+{
+    start(dir, tool, args, bound, None)
+}
+
+fn start<I, S>(
+    dir: Option<&Path>,
+    tool: &str,
+    args: I,
+    bound: Duration,
+    guard: Option<&Guard>,
+) -> io::Result<Answer>
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
@@ -56,7 +95,13 @@ where
     if let Some(dir) = dir {
         command.current_dir(dir);
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     let mut child = command.spawn()?;
+    let group = child.id();
     // Both pipes are drained beside the wait: a tool that prints more than a
     // pipe holds would block before it exits, and the bound would then kill a
     // run that was only slow to be drained.
@@ -64,33 +109,57 @@ where
     let stderr = drain(child.stderr.take());
     let deadline = Instant::now() + bound;
     let status = loop {
+        if let Some(guard) = guard {
+            guard.check(group);
+        }
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) if Instant::now() >= deadline => {
+                kill_group(group);
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(timed_out(bound));
             }
             Ok(None) => thread::sleep(POLL),
             Err(error) => {
+                kill_group(group);
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(error);
             }
         }
     };
-    let until = drained_by(deadline);
+    let until = Instant::now() + DRAIN_GRACE;
+    let closed = finished(&stdout, until) & finished(&stderr, until);
+    if !closed {
+        // Something the tool started still holds a pipe: it goes with the
+        // group, and its closed pipe ends the drain. One outside the group
+        // keeps the pipe open; what was read by then is the output.
+        kill_group(group);
+        let until = Instant::now() + CLOSE_GRACE;
+        finished(&stdout, until);
+        finished(&stderr, until);
+    }
     Ok(Answer {
         status,
-        stdout: received(&stdout, until, bound)?,
-        stderr: received(&stderr, until, bound)?,
+        stdout: stdout.taken(),
+        stderr: stderr.taken(),
     })
 }
 
-/// When the output of a run is given up on: the bound, and the grace past it.
-fn drained_by(deadline: Instant) -> Instant {
-    deadline + DRAIN_GRACE
+/// Kill the process group the tool leads, and everything in it.
+#[cfg(unix)]
+fn kill_group(group: u32) {
+    let _ = Command::new("kill")
+        .args(["-KILL", "--", &format!("-{group}")])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
 }
+
+#[cfg(not(unix))]
+fn kill_group(_group: u32) {}
 
 fn timed_out(bound: Duration) -> io::Error {
     io::Error::new(
@@ -99,30 +168,170 @@ fn timed_out(bound: Duration) -> io::Error {
     )
 }
 
-/// Read a pipe to its end on its own thread, so the wait on the tool is not
-/// the wait on its output. The bytes come back over a channel, so the run can
-/// give up on them at the bound.
-fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> Receiver<Vec<u8>> {
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
-        }
-        let _ = sender.send(bytes);
-    });
-    receiver
+/// A pipe read on its own thread, so the wait on the tool is not the wait on
+/// its output. The bytes gather as they are read, so a run that gives up on
+/// the pipe still keeps what it said.
+struct Drain {
+    bytes: Arc<Mutex<Vec<u8>>>,
+    done: Receiver<()>,
 }
 
-/// The bytes a drain read, when it finishes by `until`. A drain that ended
-/// without sending (its thread failed) reads as no bytes. A drain still
-/// reading at `until` is abandoned, not joined: its thread ends with the pipe.
-fn received(drain: &Receiver<Vec<u8>>, until: Instant, bound: Duration) -> io::Result<Vec<u8>> {
-    match drain.recv_timeout(until.saturating_duration_since(Instant::now())) {
-        Ok(bytes) => Ok(bytes),
-        Err(RecvTimeoutError::Timeout) => Err(timed_out(bound)),
-        Err(RecvTimeoutError::Disconnected) => Ok(Vec::new()),
+impl Drain {
+    /// The bytes read so far.
+    fn taken(&self) -> Vec<u8> {
+        self.bytes
+            .lock()
+            .map(|bytes| bytes.clone())
+            .unwrap_or_default()
     }
+}
+
+fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> Drain {
+    let bytes = Arc::new(Mutex::new(Vec::new()));
+    let (sender, done) = mpsc::channel();
+    let gathered = Arc::clone(&bytes);
+    thread::spawn(move || {
+        if let Some(mut pipe) = pipe {
+            let mut chunk = [0u8; 8192];
+            loop {
+                match pipe.read(&mut chunk) {
+                    Ok(0) => break,
+                    Ok(read) => match gathered.lock() {
+                        Ok(mut bytes) => bytes.extend_from_slice(&chunk[..read]),
+                        Err(_) => break,
+                    },
+                    Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                    Err(_) => break,
+                }
+            }
+        }
+        let _ = sender.send(());
+    });
+    Drain { bytes, done }
+}
+
+/// Whether a drain reached the end of its pipe by `until`. A drain still
+/// reading is abandoned, not joined: its thread ends with the pipe. One whose
+/// thread failed counts as finished.
+fn finished(drain: &Drain, until: Instant) -> bool {
+    !matches!(
+        drain
+            .done
+            .recv_timeout(until.saturating_duration_since(Instant::now())),
+        Err(RecvTimeoutError::Timeout)
+    )
+}
+
+/// The signal handlers of a guarded run: each records its signal, and the
+/// run's poll acts on it.
+struct Guard {
+    #[cfg(unix)]
+    caught: Arc<std::sync::atomic::AtomicUsize>,
+    #[cfg(unix)]
+    ids: Vec<signal_hook::SigId>,
+}
+
+#[cfg(unix)]
+impl Guard {
+    fn install() -> io::Result<Guard> {
+        use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+        defaults::hold()?;
+        let caught = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut guard = Guard {
+            caught,
+            ids: Vec::new(),
+        };
+        for signal in [SIGINT, SIGTERM, SIGHUP] {
+            let id = signal_hook::flag::register_usize(
+                signal,
+                Arc::clone(&guard.caught),
+                signal as usize,
+            )?;
+            guard.ids.push(id);
+        }
+        Ok(guard)
+    }
+
+    /// On a caught signal, kill the group and exit as the signal would have.
+    fn check(&self, group: u32) {
+        let signal = self.caught.load(std::sync::atomic::Ordering::SeqCst);
+        if signal != 0 {
+            kill_group(group);
+            std::process::exit(128 + signal as i32);
+        }
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Guard {
+    fn drop(&mut self) {
+        for id in self.ids.drain(..) {
+            signal_hook::low_level::unregister(id);
+        }
+        defaults::release();
+    }
+}
+
+/// The default actions of the guarded signals. Unregistering a handler does
+/// not restore the default, so each signal keeps one handler that runs the
+/// default while no guard is live.
+#[cfg(unix)]
+mod defaults {
+    use std::io;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    /// Live guards, and the flag that runs the defaults when there are none.
+    struct State {
+        live: usize,
+        enabled: Arc<AtomicBool>,
+    }
+
+    static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+
+    pub(super) fn hold() -> io::Result<()> {
+        let state = STATE.get_or_init(|| {
+            Mutex::new(State {
+                live: 0,
+                enabled: Arc::new(AtomicBool::new(false)),
+            })
+        });
+        let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+        if state.live == 0 {
+            state.enabled.store(false, Ordering::SeqCst);
+        }
+        static REGISTERED: OnceLock<()> = OnceLock::new();
+        if REGISTERED.get().is_none() {
+            use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+            for signal in [SIGINT, SIGTERM, SIGHUP] {
+                signal_hook::flag::register_conditional_default(
+                    signal,
+                    Arc::clone(&state.enabled),
+                )?;
+            }
+            let _ = REGISTERED.set(());
+        }
+        state.live += 1;
+        Ok(())
+    }
+
+    pub(super) fn release() {
+        let Some(state) = STATE.get() else { return };
+        let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+        state.live = state.live.saturating_sub(1);
+        if state.live == 0 {
+            state.enabled.store(true, Ordering::SeqCst);
+        }
+    }
+}
+
+#[cfg(not(unix))]
+impl Guard {
+    fn install() -> io::Result<Guard> {
+        Ok(Guard {})
+    }
+
+    fn check(&self, _group: u32) {}
 }
 
 #[cfg(all(test, unix))]
@@ -141,20 +350,78 @@ mod tests {
     }
 
     #[test]
-    fn output_that_lands_just_past_the_bound_is_still_read() {
-        // A tool that answered at the bound has its pipes drained after it:
-        // a drain that finishes a moment late is read, not reported as a
-        // timeout.
-        let (sender, receiver) = mpsc::channel();
-        let late = DRAIN_GRACE / 2;
-        thread::spawn(move || {
-            thread::sleep(late);
-            let _ = sender.send(b"late\n".to_vec());
-        });
-        let deadline = Instant::now();
-        let bytes = received(&receiver, drained_by(deadline), Duration::from_secs(1))
-            .expect("the late output");
-        assert_eq!(bytes, b"late\n");
+    fn output_that_lands_within_the_grace_is_still_read() {
+        let answer = run(
+            "sh",
+            ["-c", "(sleep 0.2; echo late) & echo early"],
+            Duration::from_secs(10),
+        )
+        .expect("an answer");
+        assert_eq!(answer.stdout, b"early\nlate\n");
+    }
+
+    #[test]
+    fn output_read_before_a_holder_outside_the_group_is_kept() {
+        if Command::new("sh")
+            .args(["-c", "command -v setsid"])
+            .stdout(Stdio::null())
+            .status()
+            .map_or(true, |status| !status.success())
+        {
+            return;
+        }
+        let marker = format!("sleep 79.{}", std::process::id());
+        let script = format!("(setsid {marker} &) ; echo passed");
+        let answer =
+            run("sh", ["-c", script.as_str()], Duration::from_secs(10)).expect("an answer");
+        let _ = Command::new("pkill").args(["-f", &marker]).status();
+        assert_eq!(answer.status.code(), Some(0));
+        assert_eq!(answer.stdout, b"passed\n");
+    }
+
+    #[test]
+    fn a_tool_that_exits_keeps_its_status_though_a_child_holds_its_pipes() {
+        let started = Instant::now();
+        let answer = run(
+            "sh",
+            ["-c", "(sleep 20 &) ; echo hi; exit 4"],
+            Duration::from_secs(10),
+        )
+        .expect("an answer, not a timeout");
+        assert_eq!(answer.status.code(), Some(4));
+        assert_eq!(answer.stdout, b"hi\n");
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    /// Whether a process whose command line holds `marker` still runs.
+    fn running(marker: &str) -> bool {
+        Command::new("pgrep")
+            .args(["-f", marker])
+            .stdout(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    }
+
+    #[test]
+    fn a_timeout_kills_what_the_tool_started() {
+        let marker = format!("sleep 77.{}", std::process::id());
+        let script = format!("{marker}; echo done");
+        let error = match run("sh", ["-c", script.as_str()], Duration::from_millis(200)) {
+            Ok(_) => panic!("the run must time out"),
+            Err(error) => error,
+        };
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        thread::sleep(Duration::from_millis(200));
+        assert!(!running(&marker), "the child outlived the timeout");
+    }
+
+    #[test]
+    fn a_child_left_holding_the_pipes_is_killed() {
+        let marker = format!("sleep 78.{}", std::process::id());
+        let script = format!("({marker} &) ; echo hi");
+        run("sh", ["-c", script.as_str()], Duration::from_secs(10)).expect("an answer");
+        thread::sleep(Duration::from_millis(200));
+        assert!(!running(&marker), "the child outlived the run");
     }
 
     #[test]
@@ -184,5 +451,39 @@ mod tests {
             std::fs::canonicalize(&dir).expect("the scratch folder")
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A process that ran a guarded run is still ended by SIGTERM: the child
+    /// half runs in a re-executed test binary, so the signal ends it alone.
+    #[test]
+    fn sigterm_ends_the_caller_after_a_guarded_run() {
+        use std::os::unix::process::ExitStatusExt;
+        const CHILD: &str = "BOUNDED_SIGTERM_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            run_guarded_in(None, "true", [] as [&str; 0], Duration::from_secs(10))
+                .expect("an answer");
+            Command::new("kill")
+                .args(["-TERM", &std::process::id().to_string()])
+                .status()
+                .expect("kill");
+            thread::sleep(Duration::from_secs(5));
+            std::process::exit(0);
+        }
+        let status = Command::new(std::env::current_exe().expect("the test binary"))
+            .args([
+                "--exact",
+                "bounded::tests::sigterm_ends_the_caller_after_a_guarded_run",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .expect("the child test");
+        assert_eq!(
+            status.signal(),
+            Some(signal_hook::consts::SIGTERM),
+            "{status:?}"
+        );
     }
 }

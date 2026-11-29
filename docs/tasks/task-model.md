@@ -233,7 +233,7 @@ defined once, in [§ 3.3](#33-gates).
 | — → `draft` | create | creator | a title |
 | `draft` → `groomed` | `groom` | creator | `intent.outcome` set, ≥1 acceptance criterion, ≥1 `out_of_scope` entry |
 | `groomed` → `approved` | `approve` | creator | no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
-| `approved` → `executing` | `start` | runner | task claimed, dependencies satisfied |
+| `approved` → `executing` | `start` | runner | not blocked or deferred, task claimed, dependencies satisfied |
 | `executing` → `code-review` | `finish` | runner, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred; ≥1 `self` round filed; acting in the claiming session — **a small task has no steps to settle** |
 | `code-review` → `done` | `pass_review` | reviewer | verdict `ok`, no open findings, within the external-round budget, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
 | `code-review` → `remediating` | `request_changes` | reviewer | verdict `changes-needed`, ≥1 finding opened, budget not exhausted, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
@@ -289,7 +289,7 @@ fails; a refused transition carries that whole list ([ADR 0014](../decisions/001
 | `overlay.reason_present` | a non-empty reason | `block`, `defer`, `cancel` |
 | `claim.status` | the task is `approved` (a take) | `claim take`, `claimable` |
 | `claim.held` | no live claim (the holder renews its own) | `claim take`, `claimable`; `claim take` in `executing` |
-| `overlay.clear` | no `blocked`, `deferred` or `cancelled` overlay | `claim take`, `claimable`; `claim take` in `executing` (`blocked` only) |
+| `overlay.clear` | no `blocked`, `deferred` or `cancelled` overlay | `claim take`, `claimable`, `start`; `claim take` in `executing` (`blocked` only) |
 
 The claim gates are the operation's, not an edge's: a refused take names each
 failing one. See § 3.6.

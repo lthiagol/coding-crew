@@ -43,7 +43,13 @@ fn apply(
         }
 
         let now = coding_crew_core::now_rfc3339();
-        let statuses = dependency_statuses(&call.project.store, task)?;
+        // Only `start` reads the dependencies: a damaged one must not refuse
+        // any other move.
+        let statuses = if event == Event::Start {
+            dependency_statuses(&call.project.store, task)?
+        } else {
+            Default::default()
+        };
         let done = |dependency: &str| statuses.get(dependency) == Some(&Status::Done);
         let ctx = TransitionContext {
             dependency_done: Some(&done),
@@ -484,7 +490,7 @@ pub fn resume(
     grant_rounds: Option<u32>,
 ) -> Result<Done, Failure> {
     // The journal's `resumed` event records the reason (ADR 0018).
-    required_text("--reason", reason)?;
+    let reason = required_text("--reason", reason)?;
     let instructed = instructed_by
         .map(|human| required_text("--instructed-by", human))
         .transpose()?;
@@ -493,7 +499,7 @@ pub fn resume(
         id,
         "task resume",
         Event::ResumeWork,
-        Some(reason),
+        Some(&reason),
         instructed.as_deref(),
         grant_rounds.unwrap_or(0),
     )
@@ -506,7 +512,7 @@ pub fn reopen(
     reason: &str,
 ) -> Result<Done, Failure> {
     // The journal's `reopened` event records the reason (ADR 0018).
-    required_text("--reason", reason)?;
+    let reason = required_text("--reason", reason)?;
     let instructed = instructed_by
         .map(|human| required_text("--instructed-by", human))
         .transpose()?;
@@ -515,7 +521,7 @@ pub fn reopen(
         id,
         "task reopen",
         Event::Reopen,
-        Some(reason),
+        Some(&reason),
         instructed.as_deref(),
         0,
     )

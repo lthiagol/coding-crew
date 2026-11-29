@@ -1175,3 +1175,69 @@ fn comments_are_any_actor_and_outlive_a_closed_finding() {
         3,
     );
 }
+
+#[test]
+fn finding_open_refuses_a_round_from_before_the_re_review() {
+    let dir = project("stale-round");
+    let id = to_review(&dir);
+    input_round(
+        &dir,
+        &id,
+        "security",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+    );
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-01",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+    // The round predates this code-review entry, whatever the clock's grain.
+    edit(&dir, &id, |task| {
+        let round = task.review.rounds.last_mut().expect("the round");
+        round.at = "2000-01-01T00:00:00Z".to_string();
+    });
+
+    let refusal = refused(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "finding",
+                "open",
+                &id,
+                "--severity",
+                "low",
+                "--description",
+                "late",
+            ],
+        ),
+        "finding open",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.round_current"], "{refusal}");
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita round file {id} --input <round>")
+    );
+    assert_eq!(read(&dir, &id).review.findings.len(), 1);
+}

@@ -237,11 +237,6 @@ fn start_readiness(task: &Task, done: &dyn Fn(&str) -> bool, now: &str) -> Value
             .unwrap_or_default(),
         Role::Runner,
     );
-    // The overlays the claim stops on are start's too: one rule in core, so
-    // the readiness and `claim take` agree.
-    for failure in coding_crew_core::claim::overlay_failures(task) {
-        gates.push(json!({ "gate": failure.gate, "detail": failure.message }));
-    }
     let ctx = TransitionContext {
         dependency_done: Some(done),
         reason: None,

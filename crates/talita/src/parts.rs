@@ -193,6 +193,12 @@ pub fn criterion_defer(
         if task.criterion(cid).is_none() {
             return Err(part_not_found(task, cid));
         }
+        if follow_up == task.id {
+            return Err(Failure::new(
+                Code::InputInvalid,
+                format!("--follow-up names {id} itself: a criterion is deferred onto another task"),
+            ));
+        }
         call.project.store.load(&follow_up)?;
         let criterion = task.criterion_mut(cid).expect("checked above");
         criterion.set_deferral(Some(Deferral { reason, follow_up }));

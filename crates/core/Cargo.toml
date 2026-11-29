@@ -19,3 +19,8 @@ toml_edit.workspace = true
 # implementation of the terminal plumbing, shared with raul and hugo.
 crossterm.workspace = true
 ratatui.workspace = true
+
+# A guarded run catches the signals that end its caller, so the command's
+# process group dies with it.
+[target.'cfg(unix)'.dependencies]
+signal-hook.workspace = true

@@ -346,6 +346,9 @@ pub fn check(
             }
         }
         Event::Start => {
+            // A blocked or deferred task does not start (CR-T4): the same
+            // overlays `claim take` stops on.
+            failures.extend(crate::claim::overlay_failures(task));
             gate(
                 &mut failures,
                 "task.claimed",
@@ -649,7 +652,7 @@ pub fn check_independence(failures: &mut Vec<GateFailure>, task: &Task, actor: &
 
 /// The latest external round was filed at or after the task entered
 /// `code-review`. A verdict filed before that entry is a stale one.
-fn check_round_current(failures: &mut Vec<GateFailure>, task: &Task) {
+pub fn check_round_current(failures: &mut Vec<GateFailure>, task: &Task) {
     let Some(round) = latest_external(task) else {
         fail(
             failures,

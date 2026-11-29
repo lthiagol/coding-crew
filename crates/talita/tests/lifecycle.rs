@@ -494,6 +494,10 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
     );
     assert_eq!(read(&dir, &id).status, Status::NeedsHuman);
 
+    // The reason is read from `@<path>`: the journal holds the text (CR-T1).
+    let resume_reason = dir.join("resume-reason.txt");
+    fs::write(&resume_reason, "carry on from a file").expect("the reason file");
+    let resume_flag = format!("@{}", resume_reason.display());
     let resumed = applied(
         talita(
             &dir,
@@ -505,7 +509,7 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
                 "--instructed-by",
                 "luiz",
                 "--reason",
-                "carry on",
+                &resume_flag,
                 "--grant-rounds",
                 "2",
             ],
@@ -534,6 +538,9 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
     reached.insert("done".to_string());
 
     // done → executing on a human's word.
+    let reopen_reason = dir.join("reopen-reason.txt");
+    fs::write(&reopen_reason, "a regression from a file").expect("the reason file");
+    let reopen_flag = format!("@{}", reopen_reason.display());
     let reopened = applied(
         talita(
             &dir,
@@ -545,12 +552,16 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
                 "--instructed-by",
                 "luiz",
                 "--reason",
-                "a regression",
+                &reopen_flag,
             ],
         ),
         "task reopen",
     );
     assert_eq!(reopened["data"]["status"], "executing");
+    let journal = fs::read_to_string(store(&dir).activity_path()).expect("the journal");
+    assert!(journal.contains("carry on from a file"), "{journal}");
+    assert!(journal.contains("a regression from a file"), "{journal}");
+    assert!(!journal.contains(&resume_flag) && !journal.contains(&reopen_flag));
 
     // Every status the mock fixtures hold was reached, and no other exists.
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mock-data/coding-crew/work");
@@ -1300,5 +1311,68 @@ fn a_non_holders_finish_is_the_holders_refusal_not_the_gates() {
         "task finish",
         "role.wrong",
         5,
+    );
+}
+
+#[test]
+fn a_blocked_or_deferred_task_does_not_start() {
+    let dir = project("parked-start");
+    let id = create(&dir, "Parked after the claim");
+    groom(&dir, &id);
+    approve(&dir, &id);
+    claim(&dir, &id);
+
+    for (park, unpark) in [("block", "unblock"), ("defer", "undefer")] {
+        applied(
+            talita(&dir, &HUMAN, &["task", park, &id, "--reason", "hold on"]),
+            &format!("task {park}"),
+        );
+        let shown = applied(talita(&dir, &RUNNER, &["task", "show", &id]), "task show");
+        let readiness = &shown["data"]["derived"]["start_readiness"];
+        assert_eq!(readiness["ok"], false, "{shown}");
+        let refusal = refused(
+            talita(&dir, &RUNNER, &["task", "start", &id]),
+            "task start",
+            "gate.refused",
+            4,
+        );
+        assert_eq!(gates(&refusal), vec!["overlay.clear"], "{refusal}");
+        // The readiness names the gates `start` refused with, once each.
+        let named: Vec<&str> = readiness["gates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|gate| gate["gate"].as_str().unwrap())
+            .collect();
+        assert_eq!(named, vec!["overlay.clear"], "{shown}");
+        assert_eq!(read(&dir, &id).status, Status::Approved);
+        applied(
+            talita(&dir, &HUMAN, &["task", unpark, &id]),
+            &format!("task {unpark}"),
+        );
+    }
+    start_after_claim(&dir, &id);
+}
+
+fn start_after_claim(dir: &Path, id: &str) {
+    let done = applied(talita(dir, &RUNNER, &["task", "start", id]), "task start");
+    assert_eq!(done["data"]["status"], "executing", "{done}");
+}
+
+#[test]
+fn a_damaged_dependency_refuses_only_start() {
+    let dir = project("damaged-dependency");
+    let first = create(&dir, "The dependency");
+    let second = create(&dir, "The dependent");
+    edit(&dir, &second, |task| task.depends_on = vec![first.clone()]);
+    fs::write(file_of(&dir, &first), "{ not json").expect("the damage");
+
+    applied(
+        talita(&dir, &HUMAN, &["task", "block", &second, "--reason", "x"]),
+        "task block",
+    );
+    applied(
+        talita(&dir, &HUMAN, &["task", "cancel", &second, "--reason", "x"]),
+        "task cancel",
     );
 }

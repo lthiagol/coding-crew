@@ -481,37 +481,38 @@ fn item_list_filters_by_status_and_kind_and_orders_ids_numerically() {
     );
 
     let all = applied(talita(&dir, &[], &["item", "list"]), "item list");
-    let rows = all["data"].as_array().unwrap();
+    let rows = all["data"]["items"].as_array().unwrap();
     assert_eq!(rows.len(), 10);
     assert_eq!(rows[0]["id"], "ITM01");
     assert_eq!(rows[8]["id"], "ITM09");
     assert_eq!(rows[9]["id"], "ITM10", "ITM10 sorts after ITM09");
     assert_eq!(rows[9]["promoted_to"], "TSK01");
+    assert_eq!(all["data"]["unreadable"], serde_json::json!([]));
 
     let open = applied(
         talita(&dir, &[], &["item", "list", "--status", "open"]),
         "item list",
     );
-    assert_eq!(open["data"].as_array().unwrap().len(), 8);
+    assert_eq!(open["data"]["items"].as_array().unwrap().len(), 8);
     let dismissed = applied(
         talita(&dir, &[], &["item", "list", "--status", "dismissed"]),
         "item list",
     );
-    assert_eq!(dismissed["data"].as_array().unwrap().len(), 1);
-    assert_eq!(dismissed["data"][0]["id"], "ITM02");
+    assert_eq!(dismissed["data"]["items"].as_array().unwrap().len(), 1);
+    assert_eq!(dismissed["data"]["items"][0]["id"], "ITM02");
     let promoted = applied(
         talita(&dir, &[], &["item", "list", "--status", "promoted"]),
         "item list",
     );
-    assert_eq!(promoted["data"].as_array().unwrap().len(), 1);
-    assert_eq!(promoted["data"][0]["id"], "ITM10");
+    assert_eq!(promoted["data"]["items"].as_array().unwrap().len(), 1);
+    assert_eq!(promoted["data"]["items"][0]["id"], "ITM10");
 
     let features = applied(
         talita(&dir, &[], &["item", "list", "--kind", "feature"]),
         "item list",
     );
-    assert_eq!(features["data"].as_array().unwrap().len(), 1);
-    assert_eq!(features["data"][0]["id"], "ITM10");
+    assert_eq!(features["data"]["items"].as_array().unwrap().len(), 1);
+    assert_eq!(features["data"]["items"][0]["id"], "ITM10");
 
     let shown = applied(talita(&dir, &[], &["item", "show", "ITM02"]), "item show");
     assert_eq!(shown["data"]["item"]["id"], "ITM02");
@@ -552,4 +553,28 @@ fn a_promotion_whose_task_is_refused_leaves_the_item_open() {
         "item promote",
     );
     assert_eq!(promoted["data"]["task"]["id"], "TSK01");
+}
+
+#[test]
+fn item_list_names_an_unreadable_item_rather_than_skip_it() {
+    let dir = project("list-unreadable");
+    let kept = create(&dir, "Kept", "idea");
+    let damaged = create(&dir, "Damaged", "idea");
+    let file = file_of(&dir, &damaged);
+    fs::write(&file, "{ not json").unwrap();
+
+    let listed = applied(talita(&dir, &[], &["item", "list"]), "item list");
+    let rows = listed["data"]["items"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["id"], kept);
+    let bad = listed["data"]["unreadable"].as_array().unwrap();
+    assert_eq!(bad.len(), 1, "{listed}");
+    assert_eq!(bad[0]["id"], damaged);
+    assert!(
+        bad[0]["remedy"]
+            .as_str()
+            .unwrap()
+            .starts_with("git checkout -- ")
+    );
+    assert!(!bad[0]["error"].as_str().unwrap().is_empty());
 }

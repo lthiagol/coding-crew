@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 
 use coding_crew_core::lifecycle::{
-    GateFailure, check_independence, check_remediation, check_round_owner, latest_external,
+    GateFailure, check_independence, check_remediation, check_round_current, check_round_owner,
+    latest_external,
 };
 use coding_crew_core::{
     Actor, Comment, EventKind, Finding, FindingStatus, Focus, Round, RoundKind, Section, Severity,
@@ -297,7 +298,12 @@ pub fn finding_open(
             ));
         }
         owned(Section::Review, task, actor, "finding open")?;
-        let failures = round_owner_failures(task, actor);
+        let mut failures = round_owner_failures(task, actor);
+        // The round must belong to this code-review entry, not a cycle
+        // before `re-review` (ADR 0017).
+        if failures.is_empty() {
+            check_round_current(&mut failures, task);
+        }
         if !failures.is_empty() {
             return Err(gate_refusal("finding open", id, failures));
         }
@@ -519,7 +525,9 @@ fn gate_refusal(verb: &str, id: &str, failures: Vec<GateFailure>) -> Failure {
         .first()
         .map(|gate| match gate.gate.as_str() {
             "review.independent" => "talita session new --as <actor> --role reviewer".to_string(),
-            "review.round_owner" => format!("talita round file {id} --input <round>"),
+            "review.round_owner" | "review.round_current" => {
+                format!("talita round file {id} --input <round>")
+            }
             "remediation.session_distinct" => {
                 "talita session new --as <actor> --role runner".to_string()
             }

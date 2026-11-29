@@ -194,7 +194,50 @@ pub fn list(project: &Project, statuses: &[String], kind: Option<&str>) -> Resul
             })
         })
         .collect();
-    Ok(Done::data(Value::Array(rows)))
+    Ok(Done::data(json!({
+        "items": rows,
+        "unreadable": unreadable(&project.store)?,
+    })))
+}
+
+/// The item files that do not parse, each with the remedy that restores it:
+/// `item list` names them rather than skip them, as `task list` does.
+fn unreadable(store: &Store) -> Result<Vec<Value>, Failure> {
+    let root = store.root();
+    if !root.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut bad: Vec<(String, std::path::PathBuf, String)> = Vec::new();
+    for entry in std::fs::read_dir(root).map_err(StoreError::from)? {
+        let path = entry.map_err(StoreError::from)?.path();
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if !name.starts_with("ITM") || path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let parsed = std::fs::read_to_string(&path)
+            .map_err(|error| error.to_string())
+            .and_then(|text| {
+                serde_json::from_str::<Item>(&text).map_err(|error| error.to_string())
+            });
+        if let Err(error) = parsed {
+            let id = name.split_once('-').map_or("", |(id, _)| id).to_string();
+            bad.push((id, path, error));
+        }
+    }
+    bad.sort_by(|a, b| by_number(&a.0, &b.0).then_with(|| a.1.cmp(&b.1)));
+    Ok(bad
+        .into_iter()
+        .map(|(id, path, error)| {
+            json!({
+                "id": id,
+                "file": work_file(&path),
+                "error": error,
+                "remedy": crate::error::task_remedy(&path),
+            })
+        })
+        .collect())
 }
 
 /// `item shape`: an idea becomes a small task; the id does not change.

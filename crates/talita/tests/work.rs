@@ -1100,3 +1100,111 @@ fn a_passing_criterion_clears_the_failure_reason_it_carried() {
         "the stored reason clears with the pass"
     );
 }
+
+#[test]
+fn a_criterion_is_not_deferred_onto_its_own_task() {
+    let dir = project("self-deferral");
+    let id = at_work(&dir, "Park it on itself", &[("it works", "true")]);
+
+    refused(
+        talita(
+            &dir,
+            &RUNNER,
+            &[
+                "criterion",
+                "defer",
+                &id,
+                "ACCEPT-01",
+                "--reason",
+                "later",
+                "--follow-up",
+                &id,
+            ],
+        ),
+        "criterion defer",
+        "input.invalid",
+        2,
+    );
+    let task = read(&dir, &id);
+    assert!(task.criterion("ACCEPT-01").unwrap().deferral.is_none());
+}
+
+#[test]
+fn a_verification_that_exits_is_not_a_timeout_though_a_child_holds_its_output() {
+    let dir = project("background");
+    let id = at_work(
+        &dir,
+        "Leave a child behind",
+        &[("it answers", "(sleep 20 &) ; echo hi")],
+    );
+
+    let started = std::time::Instant::now();
+    let ran = applied(
+        talita(
+            &dir,
+            &RUNNER,
+            &["evidence", "run", &id, "ACCEPT-01", "--timeout", "10s"],
+        ),
+        "evidence run",
+    );
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(5),
+        "{ran}"
+    );
+    let task = read(&dir, &id);
+    let evidence = &task.criterion("ACCEPT-01").unwrap().evidence[0];
+    assert_eq!(evidence.exit_code, Some(0));
+}
+
+#[test]
+fn a_signalled_run_takes_its_verification_down_with_it() {
+    let dir = project("signalled");
+    let marker = format!("sleep 87.{}", std::process::id());
+    let verification = format!("{marker}; echo done");
+    let id = at_work(&dir, "Interrupt me", &[("it waits", verification.as_str())]);
+
+    let running = |marker: &str| {
+        Command::new("pgrep")
+            .args(["-f", marker])
+            .stdout(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    };
+    let mut command = Command::new(env!("CARGO_BIN_EXE_talita"));
+    command
+        .current_dir(&dir)
+        .args(["evidence", "run", &id, "ACCEPT-01", "--timeout", "60s"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    for name in ENVS {
+        command.env_remove(name);
+    }
+    command.envs(RUNNER.iter().copied());
+    let mut child = command.spawn().expect("talita runs");
+
+    let started = std::time::Instant::now();
+    while !running(&marker) {
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(10),
+            "the verification never started"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let sent = Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .expect("kill runs");
+    assert!(sent.success());
+    let status = child.wait().expect("talita ends");
+    assert_eq!(status.code(), Some(128 + 15));
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    assert!(!running(&marker), "the verification outlived talita");
+    assert!(
+        read(&dir, &id)
+            .criterion("ACCEPT-01")
+            .unwrap()
+            .evidence
+            .is_empty()
+    );
+}
