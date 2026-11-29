@@ -237,6 +237,7 @@ impl From<StoreError> for Failure {
             StoreError::Parse(_)
             | StoreError::JournalUnreadable(_)
             | StoreError::TaskUnreadable { .. }
+            | StoreError::PromotionStranded { .. }
             | StoreError::Newer { .. } => Code::StoreUnreadable,
             StoreError::NotFound(_) => Code::TaskNotFound,
             StoreError::NoDataFolder | StoreError::NoWorkFolder(_) => Code::ProjectNotFound,
@@ -251,6 +252,7 @@ impl From<StoreError> for Failure {
             }
             StoreError::JournalUnreadable(_) => failure.remedy(JOURNAL_REMEDY),
             StoreError::TaskUnreadable { path, .. } => failure.remedy(task_remedy(path)),
+            StoreError::PromotionStranded { item, .. } => failure.remedy(task_remedy(item)),
             StoreError::Locked => failure.remedy(LOCK_REMEDY),
             StoreError::Newer { .. } => failure.remedy(NEWER_REMEDY),
             _ => failure,
@@ -271,8 +273,9 @@ pub const NEWER_REMEDY: &str = "upgrade talita";
 /// The remedy for a held lock: another writer finishes within the wait.
 pub const LOCK_REMEDY: &str = "retry the same call";
 
-/// The remedy for a task file that does not parse: task files are committed,
-/// so git holds the last good copy.
+/// The remedy for a task or item file that does not parse, or holds a state
+/// the store cannot repair: task and item files are committed, so git holds
+/// the last good copy.
 pub fn task_remedy(path: &std::path::Path) -> String {
     format!(
         "git checkout -- {}",
@@ -293,6 +296,22 @@ fn shell_quote(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::Code;
+
+    #[test]
+    fn a_stranded_promotion_names_the_item_file_for_git() {
+        let error = coding_crew_core::StoreError::PromotionStranded {
+            item: std::path::PathBuf::from("/a/ITM01-x.json"),
+            task: "TSK01".to_string(),
+            cause: "stale".to_string(),
+            restore: "full".to_string(),
+        };
+        let failure = super::Failure::from(error);
+        assert_eq!(failure.code, Code::StoreUnreadable);
+        assert_eq!(
+            failure.remedy.as_deref(),
+            Some("git checkout -- /a/ITM01-x.json")
+        );
+    }
 
     #[test]
     fn the_git_remedy_quotes_a_path_with_a_space() {

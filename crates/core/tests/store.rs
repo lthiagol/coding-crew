@@ -274,6 +274,40 @@ fn load_checks_the_id_inside_the_file() {
 }
 
 #[test]
+fn a_damaged_copy_refuses_the_load_and_the_save_keeps_it() {
+    // A second file for TSK01 does not parse. The other copy parses, but the
+    // damaged one may hold the newer record: the load refuses by name, and a
+    // save leaves both files as they are.
+    let store = Store::new(work_scratch("damaged-copy"));
+    let created = store.create("first").expect("a task");
+    let first = store.task_path(&created);
+    let mut stale = store.load("TSK01").expect("the task");
+    let damaged = store.root().join("TSK01-second.json");
+    fs::write(&damaged, "{ not json").expect("a damaged copy");
+
+    let error = store.load("TSK01").expect_err("a damaged copy");
+    assert!(
+        matches!(&error, StoreError::TaskUnreadable { path, .. } if path == &damaged),
+        "{error:?}"
+    );
+
+    let error = store
+        .lock()
+        .expect("the project lock")
+        .save(&mut stale)
+        .expect_err("the save refuses");
+    assert!(
+        matches!(error, StoreError::TaskUnreadable { .. }),
+        "{error:?}"
+    );
+    assert_eq!(
+        fs::read_to_string(&damaged).expect("the copy"),
+        "{ not json"
+    );
+    assert!(first.is_file(), "the readable copy is kept too");
+}
+
+#[test]
 fn load_item_returns_only_the_item_it_names() {
     let store = Store::new(work_scratch("item-prefix"));
     let item = store.create_item("first").expect("an item");

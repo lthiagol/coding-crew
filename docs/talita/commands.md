@@ -96,6 +96,7 @@ Every `conflict.lock` and `store.unreadable` refusal names its remedy:
 | the journal does not parse, or holds an event this reader cannot read | `talita journal repair` |
 | a file talita writes over (task, item, journal, record) names a `schema_version` newer than talita knows; `journal repair` and `run refresh --rebuild` refuse it too | `upgrade talita` |
 | a task or item file does not read or parse (the task or item itself, a dependency `claim take` or `task start` reads, a task `task depend` reaches from `--on`, or a queued task or its dependency the record's `claimable` reads) | `git checkout -- <path>`, the path shell-quoted: task and item files are committed |
+| `item promote` wrote the item as promoted, the task was refused, and putting the item back failed too: the item names a task that does not exist (the refusal names both causes) | `git checkout -- <item file>`, the path shell-quoted |
 
 The damaged file's name is in the message. Repairs move damage aside to
 `<file>.bad-<stamp>` beside it and delete nothing.

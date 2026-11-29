@@ -234,9 +234,21 @@ impl ConfigFile {
     /// and the defaults are not written through it.
     pub fn open(path: &Path) -> Result<Self, ConfigError> {
         if path.symlink_metadata().is_err() {
-            Config::default().write(path)?;
+            Self::write_defaults_if_absent(path, lock_wait())?;
         }
         Self::read(path)
+    }
+
+    /// Write the defaults beside `path` when nothing is there. The check is
+    /// repeated under the lock: a file another writer saved since the caller
+    /// looked is kept, not written over.
+    fn write_defaults_if_absent(path: &Path, wait: Duration) -> Result<(), ConfigError> {
+        let resolved = resolve_links(path)?;
+        let _lock = lock_beside(&resolved, wait)?;
+        if path.symlink_metadata().is_err() {
+            replace_file(&resolved, &Config::default().to_toml())?;
+        }
+        Ok(())
     }
 
     /// Read the configuration at `path`.
@@ -1806,6 +1818,23 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         assert_eq!(
             fs::read_to_string(&path).expect("the file"),
             Config::default().to_toml()
+        );
+    }
+
+    #[test]
+    fn the_defaults_are_not_written_over_a_file_saved_while_open_waited() {
+        // Two raul instances find no file. The second's write of the defaults
+        // runs after the first saved a change: the file must keep that change.
+        let saved = Config {
+            round_limit: 7,
+            ..Config::default()
+        };
+        let scratch = scratch_file("defaults-kept", &saved.to_toml());
+        let path = scratch.path();
+        ConfigFile::write_defaults_if_absent(&path, Duration::ZERO).expect("the defaults step");
+        assert_eq!(
+            fs::read_to_string(&path).expect("the file"),
+            saved.to_toml()
         );
     }
 

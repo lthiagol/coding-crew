@@ -518,3 +518,38 @@ fn item_list_filters_by_status_and_kind_and_orders_ids_numerically() {
     assert_eq!(shown["data"]["item"]["status"], "dismissed");
     assert_eq!(shown["data"]["item"]["dismissed_reason"], "not now");
 }
+
+#[test]
+fn a_promotion_whose_task_is_refused_leaves_the_item_open() {
+    let dir = project("promote-refused");
+    let c = &CREATOR;
+    let first = create(&dir, "Fix the lorem pane", "bug");
+    assert_eq!(first, "ITM01");
+
+    // A folder where the task's temporary file goes makes its write fail.
+    let name = file_of(&dir, &first)
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    let slug = name
+        .strip_prefix("ITM01-")
+        .and_then(|rest| rest.strip_suffix(".json"))
+        .unwrap();
+    let blocker = work(&dir).join(format!("TSK01-{slug}.json.tmp"));
+    fs::create_dir_all(&blocker).unwrap();
+    let (envelope, _) = talita(&dir, c, &["item", "promote", &first]);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+
+    let shown = applied(talita(&dir, &[], &["item", "show", &first]), "item show");
+    assert_eq!(shown["data"]["item"]["status"], "open");
+    assert!(shown["data"]["item"]["promoted_to"].is_null());
+
+    fs::remove_dir(&blocker).unwrap();
+    let promoted = applied(
+        talita(&dir, c, &["item", "promote", &first]),
+        "item promote",
+    );
+    assert_eq!(promoted["data"]["task"]["id"], "TSK01");
+}

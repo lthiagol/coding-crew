@@ -309,6 +309,7 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
         Some(p) => next_child_id(call.project, p)?,
         None => lock.next_id()?,
     };
+    let was = item.clone();
     let mut task = item
         .promote(task_id)
         .map_err(|error| item_failure(id, error))?;
@@ -322,8 +323,7 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
         at: coding_crew_core::now_rfc3339(),
     });
     let item_path = item_file(call, &item);
-    lock.save_item(&item)?;
-    lock.save(&mut task)?;
+    lock.save_promotion(&item, &was, &mut task)?;
     let mut wrote = vec![item_path, work_file(&lock.task_path(&task))];
     if let Some(p) = &mut parent_task {
         p.children.push(task.id.clone());

@@ -101,6 +101,13 @@ pub enum StoreError {
     JournalUnreadable(usize),
     #[error("{} does not parse: {error}", .path.display())]
     TaskUnreadable { path: PathBuf, error: String },
+    #[error("{} names {task}, but the task was not written ({cause}), and putting the item back failed too ({restore})", .item.display())]
+    PromotionStranded {
+        item: PathBuf,
+        task: String,
+        cause: String,
+        restore: String,
+    },
     #[error("task revision {expected} is stale; the file holds {found}. Re-read the task")]
     Revision { expected: u32, found: u32 },
     #[error("{} has schema_version {found}, newer than the {known} this writer knows; it is not rewritten", .path.display())]
@@ -249,7 +256,9 @@ impl Store {
     }
 
     /// One task by id. Where two files hold the id, the newer record is
-    /// returned (see [`Store::list`]).
+    /// returned (see [`Store::list`]). A copy that does not parse refuses the
+    /// load with [`StoreError::TaskUnreadable`], naming it, even when another
+    /// copy parses: the record it would hide may be the damaged one.
     pub fn load(&self, id: &str) -> Result<Task, StoreError> {
         let dir = self.root.clone();
         if !dir.is_dir() {
@@ -275,8 +284,8 @@ impl Store {
             }
         }
         match (newest, failure) {
-            (Some(task), _) => Ok(task),
-            (None, Some(error)) => Err(error),
+            (_, Some(error)) => Err(error),
+            (Some(task), None) => Ok(task),
             (None, None) => Err(StoreError::NotFound(id.to_string())),
         }
     }
@@ -566,18 +575,47 @@ impl ProjectLock<'_> {
     }
 
     /// Promote a smaller task into a task.
-    ///
-    /// The item is written first, so a crash cannot produce two tasks from
-    /// one item.
     pub fn promote_item(&self, id: &str) -> Result<Task, StoreError> {
-        let mut item = self.load_item(id)?;
+        let was = self.load_item(id)?;
+        let mut item = was.clone();
         let task_id = self.next_id()?;
         let mut task = item
             .promote(task_id)
             .map_err(|error| StoreError::Item(error.to_string()))?;
-        self.save_item(&item)?;
-        self.save(&mut task)?;
+        self.save_promotion(&item, &was, &mut task)?;
         Ok(task)
+    }
+
+    /// Write a promotion: the item as promoted, then its new task.
+    ///
+    /// The item is written first, so a crash cannot produce two tasks from
+    /// one item. A task that is refused puts the item back as `was` held it,
+    /// so no item names a task that was never written. The restore is skipped
+    /// when the task file is on disk: the item then names a task that exists.
+    /// When the restore fails too, the item names a task that was not written,
+    /// and [`StoreError::PromotionStranded`] reports both causes.
+    pub fn save_promotion(
+        &self,
+        item: &Item,
+        was: &Item,
+        task: &mut Task,
+    ) -> Result<(), StoreError> {
+        self.save_item(item)?;
+        if let Err(error) = self.save(task) {
+            if self.task_path(task).symlink_metadata().is_ok() {
+                return Err(error);
+            }
+            if let Err(restore) = self.save_item(was) {
+                return Err(StoreError::PromotionStranded {
+                    item: self.root.join(format!("{}-{}.json", was.id, was.slug)),
+                    task: task.id.clone(),
+                    cause: error.to_string(),
+                    restore: restore.to_string(),
+                });
+            }
+            return Err(error);
+        }
+        Ok(())
     }
 
     /// Write the journal, atomically.

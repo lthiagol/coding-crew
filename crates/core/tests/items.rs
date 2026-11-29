@@ -1,5 +1,5 @@
 use coding_crew_core::store::{DATA_DIR, WORK_DIR};
-use coding_crew_core::{Item, ItemError, ItemKind, ItemStatus, Store, TaskKind};
+use coding_crew_core::{Item, ItemError, ItemKind, ItemStatus, Store, StoreError, Task, TaskKind};
 use std::path::PathBuf;
 
 /// A store inside a scratch project. The store's lock sits beside `work/`, so
@@ -106,6 +106,107 @@ fn promotion_through_the_store_records_the_trail() {
 
     assert_eq!(task.id, "TSK01");
     assert_eq!(task.promoted_from.as_deref(), Some("ITM01"));
+
+    let stored = store.load_item("ITM01").unwrap();
+    assert_eq!(stored.status, ItemStatus::Promoted);
+    assert_eq!(stored.promoted_to.as_deref(), Some("TSK01"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_refused_task_write_puts_the_item_back_as_it_was() {
+    let (store, dir) = temp_store("promote-refused");
+
+    let mut item = store.create_item("Fix the lorem pane").unwrap();
+    item.shape(ItemKind::Bug, vec![]).unwrap();
+    store.lock().unwrap().save_item(&item).unwrap();
+
+    // A folder where the task's temporary file goes makes its write fail.
+    let slug = Task::new("TSK01", "Fix the lorem pane").slug;
+    let blocker = store.root().join(format!("TSK01-{slug}.json.tmp"));
+    std::fs::create_dir_all(&blocker).unwrap();
+    store
+        .promote_item("ITM01")
+        .expect_err("the task write is refused");
+
+    let stored = store.load_item("ITM01").unwrap();
+    assert_eq!(stored.status, ItemStatus::Open);
+    assert_eq!(stored.promoted_to, None);
+
+    // Once the obstacle is gone, the item promotes to the id it was refused.
+    std::fs::remove_dir(&blocker).unwrap();
+    let task = store.promote_item("ITM01").expect("promotion");
+    assert_eq!(task.id, "TSK01");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_promotion_whose_restore_is_refused_too_names_both_causes() {
+    let (store, dir) = temp_store("promote-stranded");
+
+    let mut item = store.create_item("Fix the lorem pane").unwrap();
+    item.shape(ItemKind::Bug, vec![]).unwrap();
+    store.lock().unwrap().save_item(&item).unwrap();
+
+    // The task is refused: its revision is stale. The restore is refused too:
+    // the item holds a schema version this writer does not know.
+    let was = Item {
+        schema_version: 99,
+        ..item.clone()
+    };
+    let mut promoted = item.clone();
+    let mut task = promoted.promote("TSK01").unwrap();
+    task.revision = 3;
+    let error = store
+        .lock()
+        .unwrap()
+        .save_promotion(&promoted, &was, &mut task)
+        .expect_err("the promotion is refused");
+
+    let item_file = store.root().join(format!("ITM01-{}.json", item.slug));
+    assert!(
+        matches!(
+            &error,
+            StoreError::PromotionStranded { item: path, task: id, .. }
+                if path == &item_file && id == "TSK01"
+        ),
+        "{error:?}"
+    );
+    let message = error.to_string();
+    assert!(message.contains("TSK01"), "{message}");
+    assert!(message.contains("schema_version 99"), "{message}");
+
+    // The item names the task that was never written: the state is reported,
+    // not hidden.
+    let stored = store.load_item("ITM01").unwrap();
+    assert_eq!(stored.promoted_to.as_deref(), Some("TSK01"));
+    assert!(store.load("TSK01").is_err());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_refused_promotion_whose_task_file_is_on_disk_keeps_the_item_promoted() {
+    let (store, dir) = temp_store("promote-landed");
+
+    let mut item = store.create_item("Fix the lorem pane").unwrap();
+    item.shape(ItemKind::Bug, vec![]).unwrap();
+    store.lock().unwrap().save_item(&item).unwrap();
+
+    // A task file already holds TSK01, so the promotion's task write is
+    // refused as stale. The item must not go back to open: the task exists.
+    let mut existing = Task::new("TSK01", "Fix the lorem pane");
+    store.lock().unwrap().save(&mut existing).unwrap();
+    let mut promoted = item.clone();
+    let mut task = promoted.promote("TSK01").unwrap();
+    let error = store
+        .lock()
+        .unwrap()
+        .save_promotion(&promoted, &item, &mut task)
+        .expect_err("the promotion is refused");
+    assert!(matches!(error, StoreError::Revision { .. }), "{error:?}");
 
     let stored = store.load_item("ITM01").unwrap();
     assert_eq!(stored.status, ItemStatus::Promoted);
