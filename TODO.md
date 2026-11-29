@@ -54,7 +54,7 @@ defects the review found are in the known-issues block of
 
 ### Where the last session stopped (2026-11-24, evening)
 
-- `main` holds this session's work, not yet pushed: DF3–DF6, F1, F2, O1, O2
+- `main` holds this session's work, pushed: DF3–DF6, F1, F2, O1, O2
   (O2a, O2b, O2c). `make check` green after each merge. The worktree
   `../coding-crew-cc2` (branch `cc2/followups`) is merged into `main` and can
   be removed.
@@ -66,8 +66,7 @@ defects the review found are in the known-issues block of
 - Waiting on the human: DF, this repository on its own `coding-crew/`; unit
   101 waits for the `v0.1.0` tag. Ask; don't pick.
 - 2026-11-29: unit F (`docs/talita/flow.md`) and TH1–TH6 closed; see `DONE.md`.
-  Next: DF, on an installed release. The commits since `aa6b644` are not
-  pushed: this machine's GitHub credentials got 403 on push.
+  Next: DF, on an installed release. Pushed to `origin/main` (`154e359`).
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.
