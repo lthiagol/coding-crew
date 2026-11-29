@@ -2147,6 +2147,17 @@ reused); commit `cbcf348`. Claude subagent crew (claude-crew): Haiku
 builders, Opus reviewer. The subagents' Write tool refused report files in
 the round folder; the orchestrator saved their hand-backs.
 
+### 2026-11-29 · F, the day-to-day flow, and the talita audit
+
+A read-only audit compared `commands.md`, talita's code and its tests; it
+found a task stuck after escalate (A7), a refused write that had already
+landed (A1), no repair path for a damaged file (A2), lost unknown fields, an
+untested lock, and two timing-thin claim tests. The human ruled each; the
+fixes are units TH1–TH6. Unit F wrote `docs/talita/flow.md` (W1–W26, both
+modes) and settled its six open questions across the docs and the
+orchestrator skill. Two rounds (a mid-run cancel's cleanup reached the shared
+reviewer; a README example named the orchestrator `orch-1`); commit `9f2d84c`.
+
 ---
 
 ## Lessons

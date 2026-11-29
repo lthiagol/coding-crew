@@ -1,6 +1,6 @@
 # coding-crew — orchestration state
 
-Updated 2026-11-27.
+Updated 2026-11-29.
 Branch `main`, remote `https://github.com/lthiagol/coding-crew.git`.
 The gate is `make check` (`make ci` is an alias): `cargo fmt --all -- --check`,
 `cargo clippy --all-targets -- -D warnings`, `cargo test --workspace`,
@@ -65,6 +65,7 @@ defects the review found are in the known-issues block of
   `~/.config/coding-crew/config.toml.bak-2026-11-24`.
 - Waiting on the human: DF, this repository on its own `coding-crew/`; unit
   101 waits for the `v0.1.0` tag. Ask; don't pick.
+- 2026-11-29: unit F (`docs/talita/flow.md`) closed; next TH1–TH6, then DF.
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.
@@ -92,7 +93,8 @@ glm-5.3 reviewer, slug `mm` — and the review was clean in one round. T10 is cl
 | 2 · distribution | ~~100 version and releases~~ · 101 Homebrew formulae | 101 needs a first tag. The taps exist: `lthiagol/homebrew-tap`, `lthiagol/homebrew-dev`; the `homebrew` project skill publishes to them |
 | 3 · talita | ~~T5–T14~~ | closed |
 | 3 · the orchestrator | ~~O1 its job, designed~~ · ~~O2 its job, built~~ · ~~L5 live~~ | nothing |
-| 3 · dogfooding | DF this repository on its own `coding-crew/` | T12 and O2 |
+| 3 · hardening | TH1–TH6 talita before dogfooding | nothing; ready |
+| 3 · dogfooding | DF this repository on its own `coding-crew/` | TH1–TH6 |
 | 4 · live checks | L1–L4 in `docs/plan.md` § Live checks | a human, a machine or a font |
 
 Units in one phase that touch different crates can run in parallel worktrees:
@@ -104,6 +106,14 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## DECISIONS OF RECORD
 
+- **Harden talita before DF** (2026-11-29, the human). talita is the blocker
+  if it breaks; hugo and raul can be worked around. Units TH1–TH6 in
+  `docs/plan.md` § Before dogfooding, with the audit's rulings (A7, A1, A2,
+  schema) there. `docs/talita/flow.md` is the day-to-day flow, W1–W26; its
+  rulings: interactive review is the agent in a reviewer session; `reopen`
+  keeps `--instructed-by`; hugo's orchestrator is `orchestrator`; each fix job
+  is a fresh builder; a task cancelled mid-run releases only its builders;
+  no takeover note without a holder.
 - **Handoffs are traced by session; agents are named by a rule**
   (2026-11-27, the human). A handoff is a journaled task transition between
   agents, not a mid-session resume. Every journal event carries the acting
