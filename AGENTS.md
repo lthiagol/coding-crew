@@ -29,7 +29,7 @@ superpowers.
 - `coding-crew/` holds tasks, metadata, code review findings, and everything
   else the project uses to manage tasks.
 - Never hand-edit files under `coding-crew/`. Use talita.
-- Dogfooding coding-crew on this project is future work.
+- This project dogfoods coding-crew: its tasks live in `coding-crew/`.
 
 ## Repo
 
@@ -37,10 +37,11 @@ superpowers.
 - `crates/engine` — vendored leaf markdown engine for raul's detail document.
 - `crates/talita` — talita; package `coding-crew-talita`, binary `talita`.
   Off-limits until instructed.
-- `flow/` — the project's role configs: `builder.json` and `reviewer.json`.
-  They name the agent each role runs; the model lives in hugo's
-  configuration (`[agents.<role>]`). No crew skill reads them. When coding-crew manages this project, they move
-  to `coding-crew/flow/` — see `docs/decisions/0011-flow-files.md`.
+- `coding-crew/` — this project's own data folder (dogfooding, 2026-11-29):
+  tasks under `work/`, written only by talita. `coding-crew/flow/` holds the
+  role configs `builder.json` and `reviewer.json`; they name the agent each
+  role runs; the model lives in hugo's configuration (`[agents.<role>]`).
+  See `docs/decisions/0011-flow-files.md`.
 - `crates/raul` — raul; package `coding-crew-raul`, binary `raul`.
 - `crates/hugo` — hugo; package `coding-crew-hugo`, binary `hugo`.
 - `crates/theme` — the slots, presets and palettes both TUIs paint with.
@@ -49,7 +50,6 @@ superpowers.
   it: change the generator, regenerate with `python3 mock-data/generate.py`,
   and keep the tree reproducible — the generator must write the same bytes
   the committed fixtures hold.
-- `coding-crew/` — data folder of a managed project (not created here).
 
 ```sh
 make check

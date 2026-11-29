@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "TSK03",
+  "title": "Theme file on disk",
+  "slug": "theme-file-on-disk",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T22:54:11Z",
+  "revision": 2,
+  "status": "draft",
+  "status_since": "2026-11-29T22:53:53Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A user can define a theme in a file under ~/.config/coding-crew/ and pick it by name in raul and hugo, alongside the built-in presets.",
+    "problem": "Themes are compiled in; a user theme that is not a built-in cannot be used (docs/tui/theme.md, docs/plan.md § Deferred)."
+  },
+  "scope": {
+    "in_scope": [],
+    "out_of_scope": []
+  },
+  "acceptance_criteria": [],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

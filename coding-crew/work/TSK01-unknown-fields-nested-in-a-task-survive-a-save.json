@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "TSK01",
+  "title": "Unknown fields nested in a task survive a save",
+  "slug": "unknown-fields-nested-in-a-task-survive-a-save",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T22:54:11Z",
+  "revision": 2,
+  "status": "draft",
+  "status_since": "2026-11-29T22:53:53Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A field talita does not know, nested inside a task's criteria, steps, questions or other rows, is still in the file after any talita write.",
+    "problem": "TH5b keeps unknown top-level fields and journal/runtime rows, but nested rows are rebuilt from the model, so a newer talita's nested field is lost when an older talita saves the task."
+  },
+  "scope": {
+    "in_scope": [],
+    "out_of_scope": []
+  },
+  "acceptance_criteria": [],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

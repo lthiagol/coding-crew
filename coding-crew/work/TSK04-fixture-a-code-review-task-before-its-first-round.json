@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "TSK04",
+  "title": "Fixture: a code-review task before its first round",
+  "slug": "fixture-a-code-review-task-before-its-first-round",
+  "children": [],
+  "kind": "task",
+  "created": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T22:57:09Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-11-29T22:57:09Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "mock-data holds a code-review task with no external round yet, written by generate.py, and raul and hugo render it.",
+    "problem": "The fixtures have no code-review task before its first round (unit 92 follow-up), so the TUIs never render that state against mock data."
+  },
+  "scope": {
+    "in_scope": [
+      "a code-review task with no external review round in mock-data, written by mock-data/generate.py",
+      "raul and hugo pins and counts updated for the new fixture"
+    ],
+    "out_of_scope": [
+      "changes to talita, or to how raul and hugo draw review states"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the generator writes the committed fixtures byte for byte, including the new task",
+      "verification": "python3 mock-data/generate.py && git diff --exit-code -- mock-data",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the fixtures hold a task in code-review with no external round",
+      "verification": "python3 -c \"import json,glob;ts=[json.load(open(f)) for f in glob.glob('mock-data/coding-crew/work/TSK*.json')];assert any(t['status']=='code-review' and not [r for r in t.get('review',{}).get('rounds',[]) if r.get('kind')=='external'] for t in ts)\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes with raul and hugo rendering the new task",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add the code-review task with no external round to generate.py and regenerate",
+      "done_when": "the new task file is in mock-data and the generator reproduces it",
+      "files": [
+        "mock-data/generate.py",
+        "mock-data/coding-crew"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "update raul's and hugo's fixture pins and counts",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

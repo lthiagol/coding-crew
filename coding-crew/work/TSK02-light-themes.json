@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "TSK02",
+  "title": "Light themes",
+  "slug": "light-themes",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T22:54:11Z",
+  "revision": 2,
+  "status": "draft",
+  "status_since": "2026-11-29T22:53:53Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "raul and hugo offer light presets: our own light preset and the light variants of the families (Catppuccin Latte, Dracula Alucard, Nord Light), built and verified like the dark ones.",
+    "problem": "Only dark presets exist; docs/tui/theme.md defers the light themes, so users on light terminals have no fitting theme."
+  },
+  "scope": {
+    "in_scope": [],
+    "out_of_scope": []
+  },
+  "acceptance_criteria": [],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

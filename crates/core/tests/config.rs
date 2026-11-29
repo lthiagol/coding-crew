@@ -94,18 +94,23 @@ fn the_flow_files_name_their_agents_and_no_model() {
     // configuration's, so a flow file cannot pin one that the defaults do not.
     let config = Config::default();
     for (config_file, agent_name) in [("builder.json", "builder"), ("reviewer.json", "reviewer")] {
-        let text = std::fs::read_to_string(repo_root().join("flow").join(config_file))
-            .unwrap_or_else(|error| panic!("flow/{config_file}: {error}"));
+        let text = std::fs::read_to_string(
+            repo_root()
+                .join("coding-crew")
+                .join("flow")
+                .join(config_file),
+        )
+        .unwrap_or_else(|error| panic!("coding-crew/flow/{config_file}: {error}"));
         let flow: serde_json::Value = serde_json::from_str(&text)
-            .unwrap_or_else(|error| panic!("flow/{config_file}: {error}"));
+            .unwrap_or_else(|error| panic!("coding-crew/flow/{config_file}: {error}"));
         let agent = &flow["agents"][agent_name];
         assert!(
             agent.is_object(),
-            "flow/{config_file} names no {agent_name}"
+            "coding-crew/flow/{config_file} names no {agent_name}"
         );
         assert!(
             agent.get("model").is_none(),
-            "flow/{config_file} pins a model: the configuration names it"
+            "coding-crew/flow/{config_file} pins a model: the configuration names it"
         );
         assert!(
             config

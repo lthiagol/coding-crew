@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "TSK05",
+  "title": "pi harness in hugo",
+  "slug": "pi-harness-in-hugo",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-29T22:53:53Z",
+  "updated": "2026-11-29T22:54:11Z",
+  "revision": 2,
+  "status": "draft",
+  "status_since": "2026-11-29T22:53:53Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo can run any crew role on the pi coding agent: pi is a harness next to claude, opencode and cursor-agent, with its models, efforts and launch flags.",
+    "problem": "hugo supports only claude, opencode and cursor-agent (crates/core/src/harness.rs); pi (pi-coding-agent, installed here) cannot be picked."
+  },
+  "scope": {
+    "in_scope": [],
+    "out_of_scope": []
+  },
+  "acceptance_criteria": [],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}
