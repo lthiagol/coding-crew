@@ -1,17 +1,11 @@
 {
   "started_at": "2026-11-30T00:22:37Z",
-  "updated_at": "2026-11-30T01:01:20Z",
+  "updated_at": "2026-11-30T01:04:38Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "claude-opus-5-5",
       "actor": "orchestrator",
-      "state": "idle"
-    },
-    {
-      "role": "reviewer",
-      "model": "opencode-go/glm-5.3",
-      "actor": "vfn5hb-r",
       "state": "idle"
     }
   ],
@@ -28,6 +22,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "queue done"
   }
 }
