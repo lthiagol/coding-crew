@@ -364,6 +364,7 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
         author: call.actor.id.clone(),
         body: format!("from {}", item.id),
         at: coding_crew_core::now_rfc3339(),
+        ..Note::default()
     });
     let item_path = item_file(call, &item);
     lock.save_promotion(&item, &was, &mut task)?;

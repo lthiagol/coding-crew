@@ -1,0 +1,33 @@
+{
+  "started_at": "2026-11-30T00:22:37Z",
+  "updated_at": "2026-11-30T01:01:20Z",
+  "crew": [
+    {
+      "role": "orchestrator",
+      "model": "claude-opus-5-5",
+      "actor": "orchestrator",
+      "state": "idle"
+    },
+    {
+      "role": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "actor": "vfn5hb-r",
+      "state": "idle"
+    }
+  ],
+  "queue": [
+    {
+      "id": "TSK01",
+      "status": "done",
+      "claimable": false
+    }
+  ],
+  "budget": {
+    "spent": 0,
+    "total": 0
+  },
+  "findings": 0,
+  "stamp": {
+    "runs": true
+  }
+}

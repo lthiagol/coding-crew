@@ -225,6 +225,7 @@ fn file(task: &mut Task, actor: &Actor, spec: RoundSpec) -> (Value, Vec<NewEvent
         at: now,
         notes,
         findings: ids,
+        ..Round::default()
     });
     task.review.verdict = Some(verdict);
     let mut warnings: Vec<Value> = Vec::new();
@@ -457,6 +458,7 @@ pub fn comment_add(call: &Call, id: &str, finding: &str, body: &str) -> Result<D
             author: actor.id.clone(),
             body,
             at: coding_crew_core::now_rfc3339(),
+            ..Comment::default()
         };
         let target = task.finding_mut(finding).expect("the finding was checked");
         target.comments.push(comment);

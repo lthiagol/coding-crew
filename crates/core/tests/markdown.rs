@@ -63,6 +63,7 @@ fn evidence(command: &str, exit_code: Option<i32>, summary: &str, at: &str) -> E
         by: "runner-1".to_string(),
         session: Some("s-runner".to_string()),
         manual: false,
+        ..Evidence::default()
     }
 }
 
@@ -77,6 +78,7 @@ fn step(id: &str, order: u32, status: StepStatus) -> Step {
         covers: vec!["ACCEPT-01".to_string()],
         depends_on: Vec::new(),
         deviation: String::new(),
+        ..Step::default()
     }
 }
 
@@ -101,25 +103,30 @@ fn fixture() -> Task {
                 reason: "The upstream lane table is still being renamed.".to_string(),
                 by: "creator-1".to_string(),
                 at: "2026-11-16T15:00:00Z".to_string(),
+                ..Overlay::default()
             }),
             deferred: None,
             cancelled: None,
+            ..Overlays::default()
         },
         claim: Some(Claim {
             by: "runner-1".to_string(),
             session: Some("s-runner".to_string()),
             at: "2026-11-16T12:00:00Z".to_string(),
             lease_expires_at: "2026-11-16T18:00:00Z".to_string(),
+            ..Claim::default()
         }),
         planned_by: Some("s-creator".to_string()),
         meta: Meta {
             priority: Priority::High,
             effort: Effort::Large,
             tags: vec!["tui".to_string(), "lane-filter".to_string()],
+            ..Meta::default()
         },
         intent: Intent {
             outcome: "raul can show one lane at a time, and the counts match the screen.".to_string(),
             problem: "The Overview shows every lane at once, so a long list hides the\nlane the human is working in.".to_string(),
+            ..Intent::default()
         },
         scope: Scope {
             in_scope: vec![
@@ -130,6 +137,7 @@ fn fixture() -> Task {
                 "A saved default lane.".to_string(),
                 "Filtering the Backlog tab.".to_string(),
             ],
+            ..Scope::default()
         },
         acceptance_criteria: vec![
             AcceptanceCriterion {
@@ -145,6 +153,7 @@ fn fixture() -> Task {
                 )],
                 deferral: None,
                 failure_reason: String::new(),
+                ..AcceptanceCriterion::default()
             },
             AcceptanceCriterion {
                 id: "ACCEPT-02".to_string(),
@@ -155,8 +164,10 @@ fn fixture() -> Task {
                 deferral: Some(Deferral {
                     reason: "The settings store does not exist yet.".to_string(),
                     follow_up: "TSK09".to_string(),
+                    ..Deferral::default()
                 }),
                 failure_reason: String::new(),
+                ..AcceptanceCriterion::default()
             },
             AcceptanceCriterion {
                 id: "ACCEPT-03".to_string(),
@@ -171,6 +182,7 @@ fn fixture() -> Task {
                 )],
                 deferral: None,
                 failure_reason: "The lane count is drawn before the filter runs.".to_string(),
+                ..AcceptanceCriterion::default()
             },
         ],
         steps: vec![
@@ -184,6 +196,7 @@ fn fixture() -> Task {
                 covers: vec!["ACCEPT-01".to_string()],
                 depends_on: Vec::new(),
                 deviation: String::new(),
+                ..Step::default()
             },
             Step {
                 id: "STP-02".to_string(),
@@ -198,6 +211,7 @@ fn fixture() -> Task {
                 covers: vec!["ACCEPT-01".to_string(), "ACCEPT-03".to_string()],
                 depends_on: vec!["STP-01".to_string()],
                 deviation: "Used the existing slot table instead of a new one.".to_string(),
+                ..Step::default()
             },
         ],
         review: Review {
@@ -213,6 +227,7 @@ fn fixture() -> Task {
                     notes: "Read the diff against the criteria.".to_string(),
                     findings: Vec::new(),
                     session: None,
+                    ..Round::default()
                 },
                 Round {
                     n: 2,
@@ -224,6 +239,7 @@ fn fixture() -> Task {
                     notes: "The empty lane is counted before the filter.".to_string(),
                     findings: vec!["FIND-01".to_string()],
                     session: None,
+                    ..Round::default()
                 },
             ],
             verdict: Some(Verdict::ChangesNeeded),
@@ -241,7 +257,9 @@ fn fixture() -> Task {
                         author: "reviewer-1".to_string(),
                         body: "The count is drawn from the unfiltered list.".to_string(),
                         at: "2026-11-16T17:01:00Z".to_string(),
+                        ..Comment::default()
                     }],
+                    ..Finding::default()
                 },
                 Finding {
                     id: "FIND-02".to_string(),
@@ -252,9 +270,11 @@ fn fixture() -> Task {
                     resolved: "2026-11-16T14:30:00Z".to_string(),
                     resolution: "Cut the label at the column that fits.".to_string(),
                     comments: Vec::new(),
+                    ..Finding::default()
                 },
             ],
             re_reviews: Vec::new(),
+            ..Review::default()
         },
         questions: vec![
             Question {
@@ -286,6 +306,7 @@ fn fixture() -> Task {
             body: "The lane mapping was already a table; reuse it instead of adding one."
                 .to_string(),
             at: "2026-11-16T12:30:00Z".to_string(),
+            ..Note::default()
         }],
         depends_on: vec!["TSK01".to_string()],
         revision: 0,
@@ -1055,6 +1076,7 @@ fn the_header_lists_an_overlay_only_when_one_is_set() {
         reason: "Waiting on the lane table.".to_string(),
         by: "creator-1".to_string(),
         at: "2026-11-16T15:00:00Z".to_string(),
+        ..Overlay::default()
     });
     let document = task_to_markdown(&task, &[]);
     let header = section(&document, "# Header");
@@ -1088,6 +1110,7 @@ fn round(n: u32, kind: RoundKind, findings: &[&str]) -> Round {
         notes: format!("The notes of round {n}."),
         findings: findings.iter().map(|id| id.to_string()).collect(),
         session: None,
+        ..Round::default()
     }
 }
 
@@ -1103,6 +1126,7 @@ fn the_review_nests_a_finding_under_the_round_that_raised_it() {
         verdict: Some(Verdict::ChangesNeeded),
         findings: vec![finding("FIND-01", Severity::High)],
         re_reviews: Vec::new(),
+        ..Review::default()
     };
 
     let document = task_to_markdown(&task, &[]);
@@ -1324,6 +1348,7 @@ fn a_finding_nests_its_details_and_its_comments_one_level_deeper() {
         author: "reviewer-1".to_string(),
         body: "First line.\n\nSecond paragraph.".to_string(),
         at: "2026-11-14T10:05:00Z".to_string(),
+        ..Comment::default()
     }];
     task.review = Review {
         max_rounds: 5,
@@ -1524,6 +1549,7 @@ fn a_newline_in_a_fixed_field_cannot_break_the_line_structure() {
         author: "runner-1".to_string(),
         body: "body".to_string(),
         at: "2026-11-14T08:00:00Z\n## injected-time-heading\n- injected-time-item".to_string(),
+        ..Note::default()
     }];
     task.acceptance_criteria = vec![AcceptanceCriterion {
         id: "ACCEPT-01".to_string(),
@@ -1617,6 +1643,7 @@ fn backslashes_before_pipes_never_split_a_table_row() {
                     by: "runner-1".to_string(),
                     session: None,
                     manual: false,
+                    ..Evidence::default()
                 }],
                 ..AcceptanceCriterion::default()
             },
@@ -1637,6 +1664,7 @@ fn backslashes_before_pipes_never_split_a_table_row() {
                 notes: format!("notes {value}"),
                 findings: vec![value.clone()],
                 session: None,
+                ..Round::default()
             }],
             ..Review::default()
         };
@@ -1670,12 +1698,14 @@ fn every_fixed_field_keeps_its_code_span_under_attack() {
         reason: "**bold** overlay".to_string(),
         by: ATTACK.to_string(),
         at: ATTACK.to_string(),
+        ..Overlay::default()
     });
     task.claim = Some(Claim {
         by: ATTACK.to_string(),
         session: Some(ATTACK.to_string()),
         at: ATTACK.to_string(),
         lease_expires_at: ATTACK.to_string(),
+        ..Claim::default()
     });
     task.acceptance_criteria = vec![AcceptanceCriterion {
         id: ATTACK.to_string(),
@@ -1690,12 +1720,15 @@ fn every_fixed_field_keeps_its_code_span_under_attack() {
             by: ATTACK.to_string(),
             session: Some(ATTACK.to_string()),
             manual: false,
+            ..Evidence::default()
         }],
         deferral: Some(Deferral {
             reason: "**bold** deferral".to_string(),
             follow_up: ATTACK.to_string(),
+            ..Deferral::default()
         }),
         failure_reason: "**bold** failure".to_string(),
+        ..AcceptanceCriterion::default()
     }];
     task.steps = vec![Step {
         id: ATTACK.to_string(),
@@ -1707,6 +1740,7 @@ fn every_fixed_field_keeps_its_code_span_under_attack() {
         covers: vec![ATTACK.to_string()],
         depends_on: vec![ATTACK.to_string()],
         deviation: "**bold** deviation".to_string(),
+        ..Step::default()
     }];
     task.review = Review {
         max_rounds: 5,
@@ -1720,6 +1754,7 @@ fn every_fixed_field_keeps_its_code_span_under_attack() {
             notes: "**bold** notes".to_string(),
             findings: vec![ATTACK.to_string()],
             session: None,
+            ..Round::default()
         }],
         verdict: Some(Verdict::ChangesNeeded),
         findings: vec![Finding {
@@ -1735,9 +1770,12 @@ fn every_fixed_field_keeps_its_code_span_under_attack() {
                 author: ATTACK.to_string(),
                 body: "**bold** comment".to_string(),
                 at: ATTACK.to_string(),
+                ..Comment::default()
             }],
+            ..Finding::default()
         }],
         re_reviews: Vec::new(),
+        ..Review::default()
     };
     task.questions = vec![Question {
         id: ATTACK.to_string(),
@@ -1755,6 +1793,7 @@ fn every_fixed_field_keeps_its_code_span_under_attack() {
         author: ATTACK.to_string(),
         body: "**bold** note".to_string(),
         at: ATTACK.to_string(),
+        ..Note::default()
     }];
     task.depends_on = vec![ATTACK.to_string(), ATTACK.to_string()];
     task.children = vec![ATTACK.to_string(), ATTACK.to_string()];

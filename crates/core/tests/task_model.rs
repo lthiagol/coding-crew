@@ -214,6 +214,7 @@ fn start_needs_a_claim() {
         session: Some("s-runner".to_string()),
         at: "now".to_string(),
         lease_expires_at: String::new(),
+        ..coding_crew_core::Claim::default()
     });
     transition(
         &mut task,
@@ -250,6 +251,7 @@ fn finish_needs_evidence_and_a_self_round() {
         session: Some("s-runner".to_string()),
         at: "now".to_string(),
         lease_expires_at: String::new(),
+        ..coding_crew_core::Claim::default()
     });
     transition(
         &mut task,
@@ -280,6 +282,7 @@ fn finish_needs_evidence_and_a_self_round() {
         by: "runner-1".to_string(),
         session: Some("s-runner".to_string()),
         manual: false,
+        ..Evidence::default()
     });
     assert!(
         transition(
@@ -302,6 +305,7 @@ fn finish_needs_evidence_and_a_self_round() {
         at: "now".to_string(),
         notes: String::new(),
         findings: Vec::new(),
+        ..Round::default()
     });
     transition(
         &mut task,
@@ -326,6 +330,7 @@ fn criterion_status_comes_from_evidence() {
             by: "runner-1".to_string(),
             session: None,
             manual: false,
+            ..Evidence::default()
         }],
         ..AcceptanceCriterion::default()
     };
@@ -512,6 +517,7 @@ fn an_expired_lease_cannot_start() {
         session: Some("s-runner".to_string()),
         at: "2020-01-01T00:00:00Z".to_string(),
         lease_expires_at: "2020-01-01T01:00:00Z".to_string(),
+        ..coding_crew_core::Claim::default()
     });
     let error = transition(
         &mut task,
@@ -549,6 +555,7 @@ fn a_live_lease_starts_the_task() {
         session: Some("s-runner".to_string()),
         at: "now".to_string(),
         lease_expires_at: "2999-01-01T00:00:00Z".to_string(),
+        ..coding_crew_core::Claim::default()
     });
     transition(
         &mut task,
@@ -572,6 +579,7 @@ fn self_round() -> Round {
         at: "now".to_string(),
         notes: String::new(),
         findings: Vec::new(),
+        ..Round::default()
     }
 }
 
@@ -584,6 +592,7 @@ fn passed_evidence() -> Evidence {
         by: "runner-1".to_string(),
         session: Some("s-runner".to_string()),
         manual: false,
+        ..Evidence::default()
     }
 }
 
@@ -593,6 +602,7 @@ fn claim_by_runner(lease: &str) -> coding_crew_core::Claim {
         session: Some("s-runner".to_string()),
         at: "now".to_string(),
         lease_expires_at: lease.to_string(),
+        ..coding_crew_core::Claim::default()
     }
 }
 
@@ -623,6 +633,7 @@ fn external_round(n: u32, verdict: Verdict) -> Round {
             Verdict::Ok => Vec::new(),
             Verdict::ChangesNeeded => vec!["FIND-01".to_string()],
         },
+        ..Round::default()
     }
 }
 
@@ -665,6 +676,7 @@ fn a_deferred_criterion_finishes_without_evidence() {
         deferral: Some(Deferral {
             reason: "needs an upstream API change".to_string(),
             follow_up: "TSK03".to_string(),
+            ..Deferral::default()
         }),
         ..AcceptanceCriterion::default()
     });
@@ -688,6 +700,7 @@ fn a_deferral_is_the_criterion_status() {
         deferral: Some(Deferral {
             reason: "parked".to_string(),
             follow_up: String::new(),
+            ..Deferral::default()
         }),
         ..AcceptanceCriterion::default()
     };
@@ -1298,6 +1311,7 @@ fn a_stored_criterion_status_mirrors_the_evidence_and_the_deferral() {
     criterion.set_deferral(Some(Deferral {
         reason: "needs a device".to_string(),
         follow_up: "TSK09".to_string(),
+        ..Deferral::default()
     }));
     assert_eq!(criterion.status, CriterionStatus::Deferred);
 

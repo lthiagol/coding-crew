@@ -141,6 +141,7 @@ impl Item {
         task.scope = Scope {
             in_scope: self.scope.clone(),
             out_of_scope: Vec::new(),
+            ..Scope::default()
         };
         task.acceptance_criteria = vec![AcceptanceCriterion {
             id: "ACCEPT-01".to_string(),

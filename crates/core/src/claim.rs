@@ -171,6 +171,7 @@ pub fn take(
         session: Some(session.to_string()),
         at: now.to_string(),
         lease_expires_at: lease_end(now, lease)?,
+        ..Claim::default()
     });
     task.updated = now.to_string();
     Ok(())
@@ -361,6 +362,7 @@ mod tests {
             reason: "later".to_string(),
             by: "creator-1".to_string(),
             at: NOW.to_string(),
+            ..crate::Overlay::default()
         });
         assert_eq!(claim_failures(&task, None, NOW)[0].gate, "overlay.clear");
     }
@@ -373,16 +375,19 @@ mod tests {
             reason: "waiting".to_string(),
             by: "creator-1".to_string(),
             at: NOW.to_string(),
+            ..crate::Overlay::default()
         });
         task.overlays.deferred = Some(crate::Overlay {
             reason: "later".to_string(),
             by: "creator-1".to_string(),
             at: NOW.to_string(),
+            ..crate::Overlay::default()
         });
         task.overlays.cancelled = Some(crate::Overlay {
             reason: "dropped".to_string(),
             by: "creator-1".to_string(),
             at: NOW.to_string(),
+            ..crate::Overlay::default()
         });
         let failures = overlay_failures(&task);
         let details: Vec<&str> = failures
@@ -479,6 +484,7 @@ mod tests {
             reason: "waiting on a key".to_string(),
             by: "creator-1".to_string(),
             at: NOW.to_string(),
+            ..crate::Overlay::default()
         });
         let other = Actor::agent("runner-2", Role::Runner).in_session("s-other");
         let error = take(&mut task, &other, DEFAULT_LEASE, None, LATER).unwrap_err();
@@ -516,6 +522,7 @@ mod tests {
             reason: "waiting on a key".to_string(),
             by: "creator-1".to_string(),
             at: NOW.to_string(),
+            ..crate::Overlay::default()
         });
         let error = take(&mut task, &runner(), DEFAULT_LEASE, None, NOW).unwrap_err();
         assert!(
@@ -628,6 +635,7 @@ mod tests {
             reason: "dropped".to_string(),
             by: "creator-1".to_string(),
             at: NOW.to_string(),
+            ..crate::Overlay::default()
         });
         assert_eq!(
             take(&mut task, &runner(), DEFAULT_LEASE, None, NOW),

@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-29T23:26:20Z",
-  "revision": 10,
-  "status": "approved",
-  "status_since": "2026-11-29T23:26:20Z",
+  "updated": "2026-11-30T01:01:20Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-11-30T01:01:20Z",
   "overlays": {},
+  "claim": {
+    "by": "vfn5hb-b-tsk01-0",
+    "session": "ses-runner-vfn5hb-b-tsk01-0-5gjkcmhu3sud",
+    "at": "2026-11-30T00:35:41Z",
+    "lease_expires_at": "2026-11-30T02:35:41Z"
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "normal",
@@ -34,16 +40,54 @@
       "id": "ACCEPT-01",
       "description": "a task file with an unknown field in each nested row keeps every one after a talita write",
       "verification": "cargo test -p coding-crew-talita --test schema nested",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test schema nested",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s",
+          "at": "2026-11-30T00:35:52Z",
+          "by": "vfn5hb-b-tsk01-0",
+          "session": "ses-runner-vfn5hb-b-tsk01-0-5gjkcmhu3sud",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test schema nested",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s",
+          "at": "2026-11-30T00:53:28Z",
+          "by": "vfn5hb-b-tsk01-1",
+          "session": "ses-runner-vfn5hb-b-tsk01-1-wokrlufh6427",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-hq2e349g",
+          "at": "2026-11-30T00:39:01Z",
+          "by": "vfn5hb-b-tsk01-0",
+          "session": "ses-runner-vfn5hb-b-tsk01-0-5gjkcmhu3sud",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-f4z04t_j",
+          "at": "2026-11-30T00:56:32Z",
+          "by": "vfn5hb-b-tsk01-1",
+          "session": "ses-runner-vfn5hb-b-tsk01-1-wokrlufh6427",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -56,7 +100,7 @@
       "files": [
         "crates/core/src"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -71,7 +115,7 @@
       "files": [
         "crates/talita/tests/schema.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -84,11 +128,73 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vfn5hb-b-tsk01-0",
+        "session": "ses-runner-vfn5hb-b-tsk01-0-5gjkcmhu3sud",
+        "verdict": "ok",
+        "at": "2026-11-30T00:39:10Z",
+        "notes": "Both criteria proven by their own commands. ACCEPT-01: a task file with a future field in meta, intent, scope, claim, a criterion, its evidence and deferral, a step, the review, a round, a finding, its comment, a re-review, a question and a note keeps every one after task describe. ACCEPT-02: make check green (exit 0). Scope note: the flat extra map is the pattern TH5b set on Task; raul and core test literals needed one line each so the tree compiles, and no behaviour changed.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vfn5hb-r",
+        "session": "ses-reviewer-vfn5hb-r-4wgnxxe7y6rb",
+        "verdict": "changes-needed",
+        "at": "2026-11-30T00:44:17Z",
+        "notes": "The fifteen extra maps follow TH5b's pattern; both round-trip tests cover all fifteen pointers and the talita test fails on the pre-fix core. The construction-site fixes beyond the brief's list are necessary (exhaustive struct literals) and behaviour-free: each fills an empty extra, and every touched write path builds a new row, so no existing row's captured fields are dropped. make check green.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "vfn5hb-r",
+        "session": "ses-reviewer-vfn5hb-r-4wgnxxe7y6rb",
+        "verdict": "ok",
+        "at": "2026-11-30T01:01:19Z",
+        "notes": "FIND-01 fixed faithfully: Overlay and the Overlays wrapper both carry the flattened extra, both round-trip tests assert the wrapper and blocked-slot pointers, and the pre-fix rerun shows both fail without the fields. Edge cases clean: unknown values of any shape ride through as serde_json::Value, an empty extra flattens to nothing (no file noise), skip_serializing_if slots and the required reason behave as before, apply_overlay keeps replace-semantics consistent with round 1's rulings, and a future fourth slot is covered by the wrapper extra. make check green.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/core/src/lifecycle.rs:95; defect: Overlay (and the Overlays wrapper, line 104) are the only nested objects of a task without a flattened extra, so a field this version does not know inside an overlay is dropped by any save, while the identically placed claim, meta, intent and scope slots keep theirs; scenario: a task file with overlays.blocked carrying a future field loses it after any talita write (task describe, note add, ...) — the exact loss the task's intent says no nested field should suffer, and the task's out-of-scope list names no overlays; fix: give Overlay (and Overlays, so a future fourth slot survives too) the same #[serde(flatten)] pub extra: crate::Extra, and add the overlay pointer to both round-trip tests.",
+        "created": "2026-11-30T00:44:17Z",
+        "resolved": "2026-11-30T00:53:23Z",
+        "resolution": "Overlay and the Overlays wrapper now carry a flattened extra map like the other fifteen nested types, so an unknown field inside an overlay or on the wrapper survives a save; both round-trip tests assert /overlays/future and /overlays/blocked/future, and both fail with the extra maps removed. make check exit 0.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-11-30T00:56:34Z",
+        "after_round": 1,
+        "by": "vfn5hb-b-tsk01-1",
+        "session": "ses-runner-vfn5hb-b-tsk01-1-wokrlufh6427"
+      }
+    ]
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "vfn5hb-b-tsk01-0",
+      "body": "Nested rows in a task keep what talita does not know: every nested row type in crates/core carries a flattened extra map, so a save writes the field back. One deviation from the brief: adding the field broke struct literals outside crates/core/src — the mechanical fixes are in crates/core/tests (markdown.rs, task_model.rs), crates/talita/src (evidence, item, parts, review), crates/talita/tests (journal, review, runtime) and raul's test literals (data, detail, overview, path). None is a behaviour change; each just names the empty extra map. Proven by rerun: crates/talita/tests/schema.rs::nested_rows_keep_unknown_fields fails on the pre-fix core (every nested future is dropped) and passes after. Overlays are not covered: they are not rows, and the task's scope lists no overlays.",
+      "at": "2026-11-30T00:39:06Z"
+    }
+  ],
   "depends_on": []
 }

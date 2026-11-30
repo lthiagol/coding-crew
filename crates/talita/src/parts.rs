@@ -201,7 +201,11 @@ pub fn criterion_defer(
         }
         call.project.store.load(&follow_up)?;
         let criterion = task.criterion_mut(cid).expect("checked above");
-        criterion.set_deferral(Some(Deferral { reason, follow_up }));
+        criterion.set_deferral(Some(Deferral {
+            reason,
+            follow_up,
+            ..Deferral::default()
+        }));
         Ok(json!({ "criterion": task.criterion(cid) }))
     })
 }
@@ -425,6 +429,7 @@ pub fn step_add(call: &Call, id: &str, mut fields: StepFields) -> Result<Done, F
             covers: fields.covers.unwrap_or_default(),
             depends_on: fields.after.unwrap_or_default(),
             deviation: fields.deviation.unwrap_or_default(),
+            ..Step::default()
         });
         Ok(json!({ "step": task.step(&sid) }))
     })
@@ -695,6 +700,7 @@ pub fn note(call: &Call, id: &str, body: &str) -> Result<Done, Failure> {
             author: actor.id.clone(),
             body,
             at: coding_crew_core::now_rfc3339(),
+            ..Note::default()
         });
         Ok((
             json!({ "note": task.notes.iter().find(|n| n.id == nid) }),

@@ -118,6 +118,7 @@ pub fn manual(call: &Call, id: &str, cid: &str, reason: Option<&str>) -> Result<
             by: actor.id.clone(),
             session: actor.session.clone(),
             manual: true,
+            ..Evidence::default()
         });
         let criterion = task.criterion(cid).expect("just written");
         Ok(json!({
@@ -200,6 +201,7 @@ fn record(
             by: actor.id.clone(),
             session: actor.session.clone(),
             manual: false,
+            ..Evidence::default()
         });
         let criterion = task.criterion(cid).expect("just written");
         Ok(json!({

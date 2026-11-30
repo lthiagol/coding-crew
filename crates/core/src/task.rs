@@ -248,6 +248,9 @@ pub struct Claim {
     pub at: String,
     #[serde(default)]
     pub lease_expires_at: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 impl Claim {
@@ -280,6 +283,9 @@ pub struct Meta {
     pub effort: Effort,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 impl Default for Meta {
@@ -288,6 +294,7 @@ impl Default for Meta {
             priority: Priority::Normal,
             effort: Effort::Medium,
             tags: Vec::new(),
+            extra: crate::Extra::new(),
         }
     }
 }
@@ -340,6 +347,9 @@ pub struct Intent {
     pub outcome: String,
     #[serde(default)]
     pub problem: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -348,6 +358,9 @@ pub struct Scope {
     pub in_scope: Vec<String>,
     #[serde(default)]
     pub out_of_scope: Vec<String>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -366,6 +379,9 @@ pub struct AcceptanceCriterion {
     /// Why the criterion failed, when it did.
     #[serde(default)]
     pub failure_reason: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 impl AcceptanceCriterion {
@@ -438,6 +454,9 @@ pub struct Evidence {
     /// command's exit code. raul marks it.
     #[serde(default)]
     pub manual: bool,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 impl Evidence {
@@ -455,6 +474,9 @@ pub struct Deferral {
     pub reason: String,
     #[serde(default)]
     pub follow_up: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -477,6 +499,9 @@ pub struct Step {
     /// Note when the runner took a different path than the step described.
     #[serde(default)]
     pub deviation: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -503,6 +528,9 @@ pub struct Review {
     /// Each hand-back to review, oldest first. Append-only.
     #[serde(default)]
     pub re_reviews: Vec<ReReview>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 fn default_max_rounds() -> u32 {
@@ -517,6 +545,7 @@ impl Default for Review {
             verdict: None,
             findings: Vec::new(),
             re_reviews: Vec::new(),
+            extra: crate::Extra::new(),
         }
     }
 }
@@ -535,6 +564,9 @@ pub struct ReReview {
     /// it is not the execution session (`claim.session`).
     #[serde(default)]
     pub session: Option<String>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -554,6 +586,9 @@ pub struct Round {
     pub notes: String,
     #[serde(default)]
     pub findings: Vec<String>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -601,6 +636,9 @@ pub struct Finding {
     pub resolution: String,
     #[serde(default)]
     pub comments: Vec<Comment>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -630,6 +668,9 @@ pub struct Comment {
     pub body: String,
     #[serde(default)]
     pub at: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -653,6 +694,9 @@ pub struct Question {
     /// journaled, so the name lives on the question (ADR 0015).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instructed_by: Option<String>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -672,6 +716,9 @@ pub struct Note {
     pub body: String,
     #[serde(default)]
     pub at: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[cfg(test)]
@@ -690,12 +737,82 @@ mod tests {
         assert!(!old.is_newer());
     }
 
+    #[test]
+    fn unknown_fields_in_nested_rows_round_trip() {
+        // Every nested row and object keeps what this version does not know.
+        let text = r#"{
+          "id": "TSK01",
+          "title": "T",
+          "meta": {"future": "meta"},
+          "intent": {"future": "intent"},
+          "scope": {"future": "scope"},
+          "claim": {"by": "r", "at": "now", "future": "claim"},
+          "overlays": {
+            "blocked": {"reason": "r", "future": "overlay"},
+            "future": "overlays"
+          },
+          "acceptance_criteria": [{
+            "id": "ACCEPT-01",
+            "evidence": [{"exit_code": 0, "future": "evidence"}],
+            "deferral": {"reason": "r", "future": "deferral"},
+            "future": "criterion"
+          }],
+          "steps": [{"id": "STP-01", "future": "step"}],
+          "review": {
+            "rounds": [{
+              "n": 1,
+              "kind": "external",
+              "focus": "security",
+              "verdict": "ok",
+              "future": "round"
+            }],
+            "findings": [{
+              "id": "FIND-01",
+              "comments": [{"id": "CMT-01", "future": "comment"}],
+              "future": "finding"
+            }],
+            "re_reviews": [{"at": "now", "after_round": 1, "by": "r", "future": "re-review"}],
+            "future": "review"
+          },
+          "questions": [{"id": "Q-01", "future": "question"}],
+          "notes": [{"id": "NOTE-01", "future": "note"}]
+        }"#;
+        let task: Task = serde_json::from_str(text).expect("a task");
+        let saved = serde_json::to_value(&task).expect("a task");
+        for (pointer, value) in [
+            ("/meta/future", "meta"),
+            ("/intent/future", "intent"),
+            ("/scope/future", "scope"),
+            ("/claim/future", "claim"),
+            ("/overlays/future", "overlays"),
+            ("/overlays/blocked/future", "overlay"),
+            ("/acceptance_criteria/0/future", "criterion"),
+            ("/acceptance_criteria/0/evidence/0/future", "evidence"),
+            ("/acceptance_criteria/0/deferral/future", "deferral"),
+            ("/steps/0/future", "step"),
+            ("/review/future", "review"),
+            ("/review/rounds/0/future", "round"),
+            ("/review/findings/0/future", "finding"),
+            ("/review/findings/0/comments/0/future", "comment"),
+            ("/review/re_reviews/0/future", "re-review"),
+            ("/questions/0/future", "question"),
+            ("/notes/0/future", "note"),
+        ] {
+            assert_eq!(
+                saved.pointer(pointer),
+                Some(&serde_json::json!(value)),
+                "{pointer}: {saved}"
+            );
+        }
+    }
+
     fn claim(lease: &str) -> Claim {
         Claim {
             by: "runner-1".to_string(),
             session: None,
             at: "2026-11-07T12:00:00Z".to_string(),
             lease_expires_at: lease.to_string(),
+            ..Claim::default()
         }
     }
 

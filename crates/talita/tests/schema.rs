@@ -184,6 +184,131 @@ fn a_task_keeps_unknown_fields_and_refuses_a_newer_version() {
 }
 
 #[test]
+fn nested_rows_keep_unknown_fields() {
+    let dir = project("nested");
+    let id = create(&dir, "Nested");
+    let path = work_file(&dir, &id);
+    edit(&path, |task| {
+        task["meta"]["future"] = json!("meta");
+        task["intent"]["future"] = json!("intent");
+        task["scope"]["future"] = json!("scope");
+        task["claim"] = json!({
+            "by": "runner-1",
+            "session": "ses-runner",
+            "at": "2026-11-29T22:00:00Z",
+            "lease_expires_at": "2026-11-30T00:00:00Z",
+            "future": "claim",
+        });
+        task["overlays"] = json!({
+            "blocked": {
+                "reason": "waiting",
+                "by": "creator-1",
+                "at": "2026-11-29T22:10:00Z",
+                "future": "overlay",
+            },
+            "future": "overlays",
+        });
+        task["acceptance_criteria"] = json!([{
+            "id": "ACCEPT-01",
+            "description": "it works",
+            "verification": "cargo test",
+            "evidence": [{
+                "command": "cargo test",
+                "exit_code": 0,
+                "summary": "1 passed",
+                "at": "2026-11-29T22:30:00Z",
+                "by": "runner-1",
+                "future": "evidence",
+            }],
+            "deferral": {
+                "reason": "later",
+                "follow_up": "TSK02",
+                "future": "deferral",
+            },
+            "future": "criterion",
+        }]);
+        task["steps"] = json!([{
+            "id": "STP-01",
+            "order": 1,
+            "action": "do it",
+            "done_when": "it is done",
+            "future": "step",
+        }]);
+        task["review"] = json!({
+            "max_rounds": 5,
+            "rounds": [{
+                "n": 1,
+                "kind": "external",
+                "focus": "spec-compliance",
+                "verdict": "ok",
+                "at": "2026-11-29T22:40:00Z",
+                "future": "round",
+            }],
+            "findings": [{
+                "id": "FIND-01",
+                "description": "a finding",
+                "comments": [{
+                    "id": "CMT-01",
+                    "author": "reviewer-1",
+                    "body": "a comment",
+                    "at": "2026-11-29T22:45:00Z",
+                    "future": "comment",
+                }],
+                "future": "finding",
+            }],
+            "re_reviews": [{
+                "at": "2026-11-29T22:50:00Z",
+                "after_round": 1,
+                "by": "runner-1",
+                "future": "re-review",
+            }],
+            "future": "review",
+        });
+        task["questions"] = json!([{
+            "id": "Q-01",
+            "question": "which way?",
+            "future": "question",
+        }]);
+        task["notes"] = json!([{
+            "id": "NOTE-01",
+            "author": "runner-1",
+            "body": "a note",
+            "at": "2026-11-29T23:00:00Z",
+            "future": "note",
+        }]);
+    });
+    applied(describe(&dir, &id), "task describe");
+    let saved = read(&work_file(&dir, &id));
+    assert_eq!(saved["intent"]["outcome"], "it works");
+    for (pointer, value) in [
+        ("/meta/future", "meta"),
+        ("/intent/future", "intent"),
+        ("/scope/future", "scope"),
+        ("/claim/future", "claim"),
+        ("/overlays/future", "overlays"),
+        ("/overlays/blocked/future", "overlay"),
+        ("/acceptance_criteria/0/future", "criterion"),
+        ("/acceptance_criteria/0/evidence/0/future", "evidence"),
+        ("/acceptance_criteria/0/deferral/future", "deferral"),
+        ("/steps/0/future", "step"),
+        ("/review/future", "review"),
+        ("/review/rounds/0/future", "round"),
+        ("/review/findings/0/future", "finding"),
+        ("/review/findings/0/comments/0/future", "comment"),
+        ("/review/re_reviews/0/future", "re-review"),
+        ("/questions/0/future", "question"),
+        ("/notes/0/future", "note"),
+    ] {
+        assert_eq!(
+            saved.pointer(pointer),
+            Some(&json!(value)),
+            "{pointer}: {saved}"
+        );
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn an_item_keeps_unknown_fields_and_refuses_a_newer_version() {
     let dir = project("item");
     let item = |title: &str| {

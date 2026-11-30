@@ -1267,6 +1267,7 @@ mod tests {
                 by: "runner-1".to_string(),
                 session: None,
                 manual: false,
+                ..coding_crew_core::Evidence::default()
             }],
             ..coding_crew_core::AcceptanceCriterion::default()
         }];

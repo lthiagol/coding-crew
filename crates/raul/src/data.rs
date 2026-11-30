@@ -579,6 +579,7 @@ mod tests {
             reason: "waiting".into(),
             by: "creator-01".into(),
             at: "2026-11-13T10:00Z".into(),
+            ..Overlay::default()
         });
         let work = work_of(vec![task]);
         assert_eq!(work.needs_you_counts(), (0, 0, 0));
@@ -630,6 +631,7 @@ mod tests {
             session: Some("session-runner-01".into()),
             at: "2026-11-13T10:00Z".into(),
             lease_expires_at: "2099-01-01T00:00:00Z".into(),
+            ..Claim::default()
         });
         let work = work_of(vec![task]);
         assert!(work.claimable_at(NOW).is_empty());
@@ -642,6 +644,7 @@ mod tests {
             reason: "later".into(),
             by: "creator-01".into(),
             at: "2026-11-13T10:00Z".into(),
+            ..Overlay::default()
         });
         let work = work_of(vec![task]);
         assert!(work.claimable_at(NOW).is_empty());

@@ -91,13 +91,16 @@ impl Reason {
 }
 
 /// An overlay: orthogonal to the status, applies to any phase.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Overlay {
     pub reason: String,
     #[serde(default)]
     pub by: String,
     #[serde(default)]
     pub at: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +111,9 @@ pub struct Overlays {
     pub deferred: Option<Overlay>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cancelled: Option<Overlay>,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
 }
 
 impl Overlays {
@@ -262,6 +268,7 @@ pub fn transition(
             after_round: latest_external(task).map_or(0, |round| round.n),
             by: actor.id.clone(),
             session: actor.session.clone(),
+            ..ReReview::default()
         }),
         _ => {}
     }
@@ -503,6 +510,7 @@ fn apply_overlay(
         reason: ctx.reason.unwrap_or_default().to_string(),
         by: actor.id.clone(),
         at: now.to_string(),
+        ..Overlay::default()
     };
     match event {
         Event::Block => task.overlays.blocked = Some(overlay),
@@ -857,6 +865,7 @@ mod tests {
             reason: "waiting".to_string(),
             by: "luiz".to_string(),
             at: AFTER.to_string(),
+            ..Overlay::default()
         })
     }
 

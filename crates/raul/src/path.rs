@@ -1713,6 +1713,7 @@ mod tests {
             session: Some("session-runner-01".into()),
             at: "2029-12-31T23:00:00Z".into(),
             lease_expires_at: "2030-01-01T00:00:00Z".into(),
+            ..coding_crew_core::Claim::default()
         });
         let work = Work {
             root: std::path::PathBuf::new(),

@@ -242,6 +242,7 @@ fn settle(dir: &Path, id: &str) {
             by: "runner-1".to_string(),
             session: Some("ses-runner".to_string()),
             manual: false,
+            ..Evidence::default()
         });
     });
 }
