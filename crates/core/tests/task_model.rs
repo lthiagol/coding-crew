@@ -228,6 +228,83 @@ fn start_needs_a_claim() {
 }
 
 #[test]
+fn unapprove_returns_an_approved_task_to_grooming_before_work_starts() {
+    let mut task = groomed_task();
+    transition(
+        &mut task,
+        Event::Groom,
+        &creator(),
+        &TransitionContext::default(),
+        NOW,
+    )
+    .unwrap();
+    transition(
+        &mut task,
+        Event::Approve,
+        &creator(),
+        &TransitionContext::default(),
+        NOW,
+    )
+    .unwrap();
+    assert_eq!(task.planned_by.as_deref(), Some("s-creator"));
+
+    // A live claim is a runner about to start: the brief does not change.
+    task.claim = Some(coding_crew_core::Claim {
+        by: "runner-1".to_string(),
+        session: Some("s-runner".to_string()),
+        at: NOW.to_string(),
+        lease_expires_at: "2026-11-20T01:00:00Z".to_string(),
+        ..coding_crew_core::Claim::default()
+    });
+    let Err(TransitionError::Gates(failures)) = transition(
+        &mut task,
+        Event::Unapprove,
+        &creator(),
+        &TransitionContext::default(),
+        NOW,
+    ) else {
+        panic!("a live claim must refuse unapprove");
+    };
+    assert_eq!(
+        failures
+            .iter()
+            .map(|failure| failure.gate)
+            .collect::<Vec<_>>(),
+        vec!["claim.held"]
+    );
+    assert_eq!(task.status, coding_crew_core::Status::Approved);
+    assert_eq!(task.planned_by.as_deref(), Some("s-creator"));
+
+    // An expired claim holds nothing: the move is the approved → groomed edge
+    // and clears `planned_by`.
+    task.claim.as_mut().unwrap().lease_expires_at = "2026-11-19T23:00:00Z".to_string();
+    transition(
+        &mut task,
+        Event::Unapprove,
+        &creator(),
+        &TransitionContext::default(),
+        NOW,
+    )
+    .unwrap();
+    assert_eq!(task.status, coding_crew_core::Status::Groomed);
+    assert_eq!(task.planned_by, None);
+
+    // Only an approved task leaves its approval: a second unapprove is wrong.
+    let error = transition(
+        &mut task,
+        Event::Unapprove,
+        &creator(),
+        &TransitionContext::default(),
+        NOW,
+    )
+    .expect_err("only an approved task is unapproved");
+    assert!(
+        matches!(error, TransitionError::WrongStatus { .. }),
+        "{error}"
+    );
+}
+
+#[test]
 fn finish_needs_evidence_and_a_self_round() {
     let mut task = groomed_task();
     transition(

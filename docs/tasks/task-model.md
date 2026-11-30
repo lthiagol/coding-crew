@@ -195,7 +195,7 @@ states.
 |---|---|
 | `draft` | Being written. Intent may be incomplete |
 | `groomed` | Outcome, criteria and out-of-scope written; open questions still allowed |
-| `approved` | **Locked.** Every criterion covered, every step has a `done_when`. The frozen sections are frozen |
+| `approved` | **Locked.** Every criterion covered, every step has a `done_when`. The frozen sections are frozen until unapproved before work starts |
 | `executing` | Claimed and being implemented. Steps may be revised |
 | `code-review` | Work done, criteria proven or failed with a reason, evidence attached, self-review filed |
 | `remediating` | External findings open; being fixed |
@@ -214,6 +214,7 @@ stateDiagram-v2
 
     draft --> groomed : groom<br/>intent.outcome_present · criteria.present · scope.out_of_scope_declared
     groomed --> approved : approve<br/>questions.resolved · criteria.covered · steps.done_when_present
+    approved --> groomed : unapprove<br/>claim.held · human.instructed
     approved --> executing : start<br/>task.claimed · dependencies.satisfied
     executing --> code-review : finish<br/>steps.settled · evidence.attached · criteria.proven · self_round.filed · task.claimed
     code-review --> done : pass_review<br/>review.verdict_ok · review.no_open_findings · review.within_budget · review.independent · review.round_current · review.round_owner
@@ -245,6 +246,7 @@ defined once, in [§ 3.3](#33-gates).
 | — → `draft` | create | creator | a title |
 | `draft` → `groomed` | `groom` | creator | `intent.outcome` set, ≥1 acceptance criterion, ≥1 `out_of_scope` entry |
 | `groomed` → `approved` | `approve` | creator | no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
+| `approved` → `groomed` | `unapprove` | creator | no live claim; a human instructed it |
 | `approved` → `executing` | `start` | runner | not blocked or deferred, task claimed, dependencies satisfied |
 | `executing` → `code-review` | `finish` | runner, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred; ≥1 `self` round filed; acting in the claiming session — **a small task has no steps to settle** |
 | `code-review` → `done` | `pass_review` | reviewer | verdict `ok`, no open findings, within the external-round budget, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
@@ -300,7 +302,7 @@ fails; a refused transition carries that whole list ([ADR 0014](../decisions/001
 | `remediation.session_distinct` | the acting session is not `claim.session`; both are recorded | `re_review` |
 | `overlay.reason_present` | a non-empty reason | `block`, `defer`, `cancel` |
 | `claim.status` | the task is `approved` (a take) | `claim take`, `claimable` |
-| `claim.held` | no live claim (the holder renews its own) | `claim take`, `claimable`; `claim take` in `executing` |
+| `claim.held` | no live claim (the holder renews its own) | `claim take`, `claimable`; `claim take` in `executing`; `unapprove` |
 | `overlay.clear` | no `blocked`, `deferred` or `cancelled` overlay | `claim take`, `claimable`, `start`; `claim take` in `executing` (`blocked` only) |
 
 The claim gates are the operation's, not an edge's: a refused take names each
@@ -373,6 +375,9 @@ in a session; its lease is an RFC 3339 instant.
   and the rows holding the task are released. The task is then taken over, as
   an `executing` task with no claim ([ADR 0020](../decisions/0020-claims-and-leases.md),
   amended 2026-11-24).
+- `unapprove` refuses a live claim (`claim.held`) and releases an expired one,
+  back to `groomed`. A claim is a runner about to start; the brief does not
+  change under it ([ADR 0022](../decisions/0022-unapprove-before-work.md)).
 - A `resume` into `remediating` (a finding is open, A7) keeps the claim: it
   names the executing session the remediation must differ from. No runner
   takes a `remediating` task.
@@ -548,6 +553,12 @@ Once approved, `intent`, `scope` and the acceptance criteria are **frozen**.
 The execution approach stays open: steps, evidence, findings, notes and rounds
 keep changing.
 
+**Approval can be withdrawn before work starts.** `task unapprove` moves an
+approved task with no live claim back to `groomed`, clears `planned_by` and
+makes the frozen sections writable again; the task is approved anew. Once a
+runner has claimed and started it, the child task is the only route
+([ADR 0022](../decisions/0022-unapprove-before-work.md)).
+
 **Priority is not frozen.** It is the human's run order, so
 `task prioritize` changes it after approval while the task is not `done` and
 not cancelled, and the change is journaled with the old and new value.
@@ -649,7 +660,7 @@ talita writes the journal, as a side effect of each verb.
 | kind | what happened |
 |---|---|
 | `created` | a task was created |
-| `groomed` | a creator wrote the task's intent, scope and criteria |
+| `groomed` | a creator wrote the task's intent, scope and criteria; or a human sent an approved, unstarted task back to grooming (`unapprove`) |
 | `approved` | a task left the human lane and became claimable |
 | `claimed` | an agent took a task |
 | `released` | a claim was released, or the task cancelled while claimed |

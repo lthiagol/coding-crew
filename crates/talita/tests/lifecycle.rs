@@ -11,7 +11,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use coding_crew_core::{CriterionStatus, FindingStatus, Status, StepStatus, Store, Task, Verdict};
+use coding_crew_core::{
+    Activity, CriterionStatus, EventKind, FindingStatus, Status, StepStatus, Store, Task, Verdict,
+};
 use serde_json::Value;
 
 const ENVS: [&str; 5] = [
@@ -1375,5 +1377,262 @@ fn a_damaged_dependency_refuses_only_start() {
     applied(
         talita(&dir, &HUMAN, &["task", "cancel", &second, "--reason", "x"]),
         "task cancel",
+    );
+}
+
+#[test]
+fn unapprove_returns_an_approved_unclaimed_task_to_grooming() {
+    let dir = project("unapprove");
+    let id = create(&dir, "Withdraw the approval");
+
+    // Every status but approved is wrong: a draft here, executing below.
+    let refusal = refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "unapprove",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "changed",
+            ],
+        ),
+        "task unapprove",
+        "status.wrong",
+        4,
+    );
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("draft"),
+        "{refusal}"
+    );
+
+    groom(&dir, &id);
+    approve(&dir, &id);
+    let approved = read(&dir, &id);
+
+    // `--reason` is required at the parser; `--instructed-by` is a gate.
+    refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "unapprove", &id, "--instructed-by", "luiz"],
+        ),
+        "task unapprove",
+        "usage.invalid",
+        2,
+    );
+    let missing = refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "unapprove", &id, "--reason", "changed"],
+        ),
+        "task unapprove",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&missing), vec!["human.instructed"]);
+    assert_eq!(
+        read(&dir, &id).revision,
+        approved.revision,
+        "a refusal writes nothing"
+    );
+    assert_eq!(read(&dir, &id).status, Status::Approved);
+
+    // A human is pointed at the creator's route.
+    let human = refused(
+        talita(
+            &dir,
+            &HUMAN,
+            &[
+                "task",
+                "unapprove",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "changed",
+            ],
+        ),
+        "task unapprove",
+        "actor.not_agent",
+        5,
+    );
+    let remedy = human["error"]["remedy"].as_str().expect("a remedy");
+    assert!(
+        remedy.contains("talita task unapprove")
+            && remedy.contains("--instructed-by")
+            && remedy.contains("--reason"),
+        "{remedy}"
+    );
+
+    // The move: groomed again, `planned_by` cleared, the human and the reason
+    // in the journal's note.
+    let done = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "unapprove",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "the verification moved",
+            ],
+        ),
+        "task unapprove",
+    );
+    assert_eq!(done["data"]["status"], "groomed", "{done}");
+    assert_eq!(done["data"]["planned_by"], Value::Null, "{done}");
+    assert_eq!(done["journal"], serde_json::json!(["groomed"]), "{done}");
+    let task = read(&dir, &id);
+    assert_eq!(task.status, Status::Groomed);
+    assert!(task.planned_by.is_none());
+    let journal = Activity::read(&store(&dir).activity_path()).expect("the journal");
+    let event = journal
+        .events
+        .iter()
+        .rev()
+        .find(|event| event.task == id && event.kind == EventKind::Groomed)
+        .expect("the unapprove event");
+    assert_eq!(event.by, "creator");
+    assert_eq!(event.session.as_deref(), Some("ses-creator"));
+    assert_eq!(
+        event.note.as_deref(),
+        Some("instructed by luiz: the verification moved")
+    );
+
+    // The content verbs work again.
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "describe",
+                &id,
+                "--outcome",
+                "the outcome, reworded",
+            ],
+        ),
+        "task describe",
+    );
+
+    // A live claim refuses the move, and writes nothing.
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "approve", &id, "--instructed-by", "luiz"],
+        ),
+        "task approve",
+    );
+    claim(&dir, &id);
+    let claimed = read(&dir, &id);
+    let refusal = refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "unapprove",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "changed",
+            ],
+        ),
+        "task unapprove",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["claim.held"]);
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita claim show {id}")
+    );
+    let task = read(&dir, &id);
+    assert_eq!(task.status, Status::Approved);
+    assert_eq!(task.revision, claimed.revision, "a refusal writes nothing");
+    assert!(task.claim.is_some());
+
+    // An expired claim holds nothing: the move releases it.
+    edit(&dir, &id, |task| {
+        task.claim.as_mut().unwrap().lease_expires_at = "2020-01-01T00:00:00Z".to_string();
+    });
+    let done = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "unapprove",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "changed again",
+            ],
+        ),
+        "task unapprove",
+    );
+    assert_eq!(
+        done["journal"],
+        serde_json::json!(["groomed", "released"]),
+        "{done}"
+    );
+    assert_eq!(done["data"]["released"], true, "{done}");
+    assert!(read(&dir, &id).claim.is_none());
+
+    // Once work starts the status is wrong; nothing is written.
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "approve", &id, "--instructed-by", "luiz"],
+        ),
+        "task approve",
+    );
+    start(&dir, &id);
+    let executing = read(&dir, &id);
+    let refusal = refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "unapprove",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "changed",
+            ],
+        ),
+        "task unapprove",
+        "status.wrong",
+        4,
+    );
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("executing"),
+        "{refusal}"
+    );
+    let task = read(&dir, &id);
+    assert_eq!(task.status, Status::Executing);
+    assert_eq!(
+        task.revision, executing.revision,
+        "a refusal writes nothing"
     );
 }

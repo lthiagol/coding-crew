@@ -28,7 +28,7 @@ fn apply(
     let effect = match event {
         Event::Finish | Event::ReReview => SideEffect::Idle,
         Event::PassReview | Event::Escalate => SideEffect::ReleaseIdle,
-        Event::Cancel | Event::ResumeWork | Event::Reopen => SideEffect::Release,
+        Event::Cancel | Event::ResumeWork | Event::Reopen | Event::Unapprove => SideEffect::Release,
         _ => SideEffect::None,
     };
     call.task_journaled_with(id, effect, |task, actor| {
@@ -61,7 +61,9 @@ fn apply(
         // `human.instructed` is the task model's gate, checked here: the flag
         // must name the human who decided (ADR 0015). The status is checked
         // first, inside `transition`, as every gate follows it.
-        if matches!(event, Event::ResumeWork | Event::Reopen) && instructed_by.is_none() {
+        if matches!(event, Event::ResumeWork | Event::Reopen | Event::Unapprove)
+            && instructed_by.is_none()
+        {
             return Err(gate_refusal(
                 task,
                 verb,
@@ -103,7 +105,7 @@ fn apply(
                 task.claim = None;
             }
             released = Some(live);
-        } else if matches!(event, Event::ResumeWork | Event::Reopen) {
+        } else if matches!(event, Event::ResumeWork | Event::Reopen | Event::Unapprove) {
             released = Some(task.claim.take().is_some());
         }
 
@@ -128,6 +130,7 @@ fn events(
     let mut events = match event {
         Event::Groom => vec![NewEvent::new(EventKind::Groomed)],
         Event::Approve => vec![instructed(EventKind::Approved, instructed_by, None)],
+        Event::Unapprove => vec![instructed(EventKind::Groomed, instructed_by, reason)],
         Event::Start => vec![NewEvent::new(EventKind::Started)],
         Event::Finish => vec![NewEvent::new(EventKind::ReviewRequested)],
         Event::PassReview => vec![NewEvent::new(EventKind::Completed)],
@@ -161,7 +164,11 @@ fn events(
     };
     // A move that released a claim journals the release after its own event
     // (ADR 0018); the release carries the move's reason.
-    if released == Some(true) && matches!(event, Event::Cancel | Event::ResumeWork | Event::Reopen)
+    if released == Some(true)
+        && matches!(
+            event,
+            Event::Cancel | Event::ResumeWork | Event::Reopen | Event::Unapprove
+        )
     {
         events.push(note(
             EventKind::Released,
@@ -208,7 +215,7 @@ fn data(
         data["reason"] = json!(reason);
     }
     match event {
-        Event::Approve => data["planned_by"] = json!(task.planned_by),
+        Event::Approve | Event::Unapprove => data["planned_by"] = json!(task.planned_by),
         Event::ResumeWork => data["max_rounds"] = json!(task.review.max_rounds),
         Event::ReReview => {
             data["after_round"] = json!(
@@ -284,6 +291,9 @@ fn human_route(id: &str, event: Event) -> String {
         Event::Approve => {
             format!("a creator agent records it: talita task approve {id} --instructed-by <human>")
         }
+        Event::Unapprove => format!(
+            "a creator agent records it: talita task unapprove {id} --instructed-by <human> --reason <t>"
+        ),
         Event::ResumeWork => format!(
             "a creator agent records it: talita task resume {id} --instructed-by <human> --reason <t>"
         ),
@@ -368,6 +378,7 @@ fn gate_remedy(verb: &str, id: &str, gate: &GateDetail) -> String {
         }
         "steps.done_when_present" => format!("talita step revise {id} <STP> --done-when <t>"),
         "task.claimed" => format!("talita claim take {id}"),
+        "claim.held" => format!("talita claim show {id}"),
         "criteria.proven" if gate.detail.contains("without a reason") => {
             format!("talita criterion explain {id} {criterion} --failure-reason <t>")
         }
@@ -437,6 +448,28 @@ pub fn approve(call: &Call, id: &str, instructed_by: Option<&str>) -> Result<Don
         "task approve",
         Event::Approve,
         None,
+        instructed.as_deref(),
+        0,
+    )
+}
+
+pub fn unapprove(
+    call: &Call,
+    id: &str,
+    instructed_by: Option<&str>,
+    reason: &str,
+) -> Result<Done, Failure> {
+    // The journal's `groomed` event records the reason (ADR 0022).
+    let reason = required_text("--reason", reason)?;
+    let instructed = instructed_by
+        .map(|human| required_text("--instructed-by", human))
+        .transpose()?;
+    apply(
+        call,
+        id,
+        "task unapprove",
+        Event::Unapprove,
+        Some(&reason),
         instructed.as_deref(),
         0,
     )

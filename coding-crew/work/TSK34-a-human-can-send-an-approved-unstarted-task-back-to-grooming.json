@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T15:31:51Z",
-  "updated": "2026-11-30T15:40:32Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-11-30T15:40:32Z",
+  "updated": "2026-11-30T19:00:09Z",
+  "revision": 27,
+  "status": "done",
+  "status_since": "2026-11-30T19:00:09Z",
   "overlays": {},
+  "claim": {
+    "by": "wxa45z-b-tsk34-0",
+    "session": "ses-runner-wxa45z-b-tsk34-0-qvn4vbmbsasp",
+    "at": "2026-11-30T18:35:11Z",
+    "lease_expires_at": "2026-11-30T20:35:11Z"
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "high",
@@ -35,24 +41,54 @@
       "id": "ACCEPT-01",
       "description": "unapprove moves an approved, unclaimed task to groomed with --instructed-by and --reason, and its content verbs work again; the journal names the human and the reason",
       "verification": "cargo test -p coding-crew-talita",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T18:49:24Z",
+          "by": "wxa45z-b-tsk34-0",
+          "session": "ses-runner-wxa45z-b-tsk34-0-qvn4vbmbsasp",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "unapprove is refused on a claimed task and on every status but approved, and writes nothing",
       "verification": "cargo test -p coding-crew-talita",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T18:49:31Z",
+          "by": "wxa45z-b-tsk34-0",
+          "session": "ses-runner-wxa45z-b-tsk34-0-qvn4vbmbsasp",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the decision record and the talita docs describe the verb; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-btv5zcnm",
+          "at": "2026-11-30T18:52:46Z",
+          "by": "wxa45z-b-tsk34-0",
+          "session": "ses-runner-wxa45z-b-tsk34-0-qvn4vbmbsasp",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -67,7 +103,7 @@
         "docs/talita",
         "docs/tasks/task-model.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -83,7 +119,7 @@
         "crates/core",
         "crates/talita"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -96,11 +132,42 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "wxa45z-b-tsk34-0",
+        "session": "ses-runner-wxa45z-b-tsk34-0-qvn4vbmbsasp",
+        "verdict": "ok",
+        "at": "2026-11-30T18:52:54Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "wxa45z-r",
+        "session": "ses-reviewer-wxa45z-r-6ou3gguedwcm",
+        "verdict": "ok",
+        "at": "2026-11-30T19:00:08Z",
+        "notes": "ACCEPT-01 read literally is met: the journal's groomed event names the human and the reason in its note, and the criterion asks for that, not a dedicated kind. ACCEPT-02 met: status.wrong on every status but approved, claim.held on a live claim, every refusal writes nothing (revision asserted). Gates mirror resume/reopen: --reason at the parser, human.instructed as a gate, expired claim released. Docs agree with the code; the claim.held remedy arm does not touch claim take. Both new tests fail without the change; make check passes.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "wxa45z-b-tsk34-0",
+      "body": "Unapprove reuses the journal's groomed kind with the instructed-by note: a new EventKind would break raul's exhaustive event-icon match, which this task cannot touch. A live claim refuses the move; an expired one is released.",
+      "at": "2026-11-30T18:52:51Z"
+    }
+  ],
   "depends_on": []
 }

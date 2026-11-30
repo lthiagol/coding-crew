@@ -58,9 +58,9 @@ talita [global flags] <noun> <verb> <ids…> [flags]
 - **Who.** `creator`, `runner`, `reviewer`, `orchestrator` are agent roles;
   `any` includes humans. Role-gated verbs refuse a human (`actor.not_agent`).
 - **A human's decision.** A human decides; a creator agent writes it down. The
-  four verbs that take `--instructed-by` — `task approve`, `task resume`,
-  `task reopen`, `question answer` — point a refused human at that call. Every
-  other role-gated verb names the role that owns it.
+  five verbs that take `--instructed-by` — `task approve`, `task unapprove`,
+  `task resume`, `task reopen`, `question answer` — point a refused human at
+  that call. Every other role-gated verb names the role that owns it.
 - **No identity.** `project init` is the one write that needs no identity: it
   writes no task and no journal (ADR 0015). Every other write carries it.
 - **Ownership** (roles.md): intent, scope, criteria, meta = creator;
@@ -74,8 +74,10 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   Step, criterion, evidence and self-round verbs need the working runner.
 - **Frozen.** From `approved` on, `intent`, `scope` and
   `acceptance_criteria` refuse content writes with `section.frozen`; the
-  remedy is a child task (`task create --parent`). Deferral, failure reason
-  and evidence stay writable (ADR 0013).
+  remedy is a child task (`task create --parent`). `task unapprove` returns an
+  approved, unclaimed task to `groomed` and thaws them again. Deferral, failure
+  reason and evidence stay writable (ADR 0013, amended by
+  [ADR 0022](../decisions/0022-unapprove-before-work.md)).
 
 Error codes and exit codes ([ADR 0014](../decisions/0014-output-and-errors.md)).
 Pinned to talita's code enum by a test:
@@ -176,6 +178,7 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 |---|---|---|---|---|---|---|
 | `groom` | `task groom <TSK>` | draft → groomed | creator | `intent.outcome_present` · `criteria.present` · `criteria.verified` (every criterion has a `verification`) · `scope.out_of_scope_declared` | — | `groomed` |
 | `approve` | `task approve <TSK> [--instructed-by <human>]` | groomed → approved | creator | `questions.resolved` · `criteria.covered` · `steps.done_when_present` (step rules skipped for a small task) | `planned_by` = acting session; freezes intent, scope, criteria | `approved` (note: `instructed by <human>`, when given) |
+| `unapprove` | `task unapprove <TSK> --instructed-by <human> --reason <t>` | approved → groomed | creator | `claim.held` (no live claim) · `human.instructed` (flag present) | clears `planned_by`; removes an expired claim; crew rows holding the task released; thaws intent, scope, criteria | `groomed` (note: `instructed by <human>: <reason>`), then `released` if a claim was removed |
 | `start` | `task start <TSK>` | approved → executing | runner | `overlay.clear` (not blocked or deferred) · `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
 | `finish` | `task finish <TSK>` | executing → code-review | runner, claim holder (else `claim.not_holder`) | `steps.settled` · `evidence.attached` · `criteria.proven` · `self_round.filed` · `task.claimed` (new on finish) | crew: builder idle | `review_requested` |
 | `pass-review` | `task pass-review <TSK>` | code-review → done | reviewer | `review.verdict_ok` · `review.no_open_findings` · `review.within_budget` · `review.independent` · `review.round_current` (new) · `review.round_owner` (new) | crew: holds cleared; queue: done | `completed` |
@@ -194,6 +197,13 @@ session.
 the claim whatever its lease (ADR 0020, amended 2026-11-24), except a `resume`
 into `remediating`, which keeps it. `human.instructed` is in
 TM § 3.2 but not in LC; talita checks it as "the flag names a human".
+
+`unapprove` withdraws an approval before work starts
+([ADR 0022](../decisions/0022-unapprove-before-work.md)): the task returns to
+`groomed`, its frozen sections are writable again, `planned_by` is cleared and
+it must be approved again. A live claim refuses it; an expired claim is
+released, as on `resume` and `reopen`. After `start` the status is `executing`
+and the child task stays the route.
 
 Errors: `status.wrong` (4), `gate.refused` (4, `gates[]` lists each failing
 gate), `role.wrong` (5). A `finish` by someone other than the claim's holder,
@@ -463,6 +473,7 @@ Every `Event` in LC:86-107 maps to exactly one command.
 |---|---|---|
 | `Groom` | `task groom` | content moved to `task describe`, `scope`, `criterion` |
 | `Approve` | `task approve` | also sets `planned_by` |
+| `Unapprove` | `task unapprove` | `approved` → `groomed`; also clears `planned_by` and thaws the frozen sections |
 | `Start` | `task start` | |
 | `Finish` | `task finish` | |
 | `PassReview` | `task pass-review` | |

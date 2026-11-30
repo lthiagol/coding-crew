@@ -240,6 +240,14 @@ enum TaskVerb {
         #[arg(long, value_name = "HUMAN")]
         instructed_by: Option<String>,
     },
+    /// approved → groomed, before work starts; clears planned_by and thaws content.
+    Unapprove {
+        id: String,
+        #[arg(long, value_name = "HUMAN")]
+        instructed_by: Option<String>,
+        #[arg(long)]
+        reason: String,
+    },
     /// approved → executing, for the claim's holder.
     Start { id: String },
     /// executing → code-review, for the claim's holder.
@@ -1292,6 +1300,14 @@ fn task_verb(
         TaskVerb::Approve { id, instructed_by } => (
             "task approve",
             run(&|c| lifecycle::approve(c, id, instructed_by.as_deref())),
+        ),
+        TaskVerb::Unapprove {
+            id,
+            instructed_by,
+            reason,
+        } => (
+            "task unapprove",
+            run(&|c| lifecycle::unapprove(c, id, instructed_by.as_deref(), reason)),
         ),
         TaskVerb::Start { id } => ("task start", run(&|c| lifecycle::start(c, id))),
         TaskVerb::Finish { id } => ("task finish", run(&|c| lifecycle::finish(c, id))),

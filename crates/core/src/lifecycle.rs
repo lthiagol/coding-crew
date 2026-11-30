@@ -130,6 +130,8 @@ pub enum Event {
     Groom,
     /// groomed → approved
     Approve,
+    /// approved → groomed, before work starts, on a human's instruction
+    Unapprove,
     /// approved → executing
     Start,
     /// executing → code-review
@@ -158,9 +160,11 @@ impl Event {
     /// The role allowed to perform this event.
     pub fn required_role(&self) -> Option<Role> {
         match self {
-            Event::Groom | Event::Approve | Event::ResumeWork | Event::Reopen => {
-                Some(Role::Creator)
-            }
+            Event::Groom
+            | Event::Approve
+            | Event::Unapprove
+            | Event::ResumeWork
+            | Event::Reopen => Some(Role::Creator),
             Event::Start | Event::Finish | Event::ReReview => Some(Role::Runner),
             Event::PassReview | Event::RequestChanges | Event::Escalate => Some(Role::Reviewer),
             Event::Block | Event::Unblock | Event::Defer | Event::Undefer | Event::Cancel => None,
@@ -263,6 +267,7 @@ pub fn transition(
     // records the move owes are written with it, under the same instant.
     match event {
         Event::Approve => task.planned_by = actor.session.clone(),
+        Event::Unapprove => task.planned_by = None,
         Event::ReReview => task.review.re_reviews.push(ReReview {
             at: now.to_string(),
             after_round: latest_external(task).map_or(0, |round| round.n),
@@ -349,6 +354,18 @@ pub fn check(
                     "steps.done_when_present",
                     task.steps_have_done_when(),
                     "every step needs a done_when",
+                );
+            }
+        }
+        Event::Unapprove => {
+            // A live claim is a runner about to start the task: the brief
+            // does not change under it. An expired claim holds nothing.
+            if let Some(claim) = &task.claim {
+                gate(
+                    &mut failures,
+                    "claim.held",
+                    claim.lease_expired(now),
+                    &format!("the task is held by a live claim of {}", claim.by),
                 );
             }
         }
@@ -485,6 +502,7 @@ fn edge(event: Event) -> Option<(Status, Status)> {
     Some(match event {
         Event::Groom => (Status::Draft, Status::Groomed),
         Event::Approve => (Status::Groomed, Status::Approved),
+        Event::Unapprove => (Status::Approved, Status::Groomed),
         Event::Start => (Status::Approved, Status::Executing),
         Event::Finish => (Status::Executing, Status::CodeReview),
         Event::PassReview => (Status::CodeReview, Status::Done),

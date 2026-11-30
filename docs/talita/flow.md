@@ -26,7 +26,7 @@ Conventions in the step blocks:
 | Actor | Role | Session | Identity comes from | May call |
 |---|---|---|---|---|
 | human | none (`--role human`) | none recorded | flags, when the human calls talita at all | reads; overlays, `note add`, `question ask`, `comment add`. Never a role-gated verb (`actor.not_agent`) |
-| creator | `creator` | `S_c`, one per grooming conversation | `talita session new --as <c> --role creator`; passed by flag or exported | task content, `scope`, `criterion add\|revise\|remove`, `step add\|revise\|remove` before approval, `question answer`, `task groom\|approve\|resume\|reopen` |
+| creator | `creator` | `S_c`, one per grooming conversation | `talita session new --as <c> --role creator`; passed by flag or exported | task content, `scope`, `criterion add\|revise\|remove`, `step add\|revise\|remove` before approval, `question answer`, `task groom\|approve\|unapprove\|resume\|reopen` |
 | orchestrator | `orchestrator` | `S_o`, minted by hugo at `s` | the tab's env: `TALITA_ACTOR=orchestrator`, `TALITA_ROLE=orchestrator`, `TALITA_SESSION` | `run`, `crew`, `queue`; reads; overlays; `claim take` and `task start` under a builder's identity (`--as`, `--role runner`, `--session S_b`) |
 | builder (runner) | `runner` | `S_b0` per build job, `S_b1`, … per fix job | `session new --as <tag>-b-tsk04-<k> --role runner` by the orchestrator; the tab's env | `claim`, `task start\|finish\|re-review`, step work verbs, `criterion defer\|undefer\|explain`, `evidence`, self `round file`, `finding resolve\|dismiss` |
 | reviewer | `reviewer` | `S_r`, one for the run | `session new --as <tag>-r --role reviewer` by the orchestrator; the tab's env | external `round file`, `finding open`, `task pass-review\|request-changes\|escalate` |
@@ -361,6 +361,7 @@ else stop and report. Never edit the task file.
 | a write with no `TALITA_SESSION` and no `--session` | `identity.missing` (5) | `talita session new --as <a> --role <r>`, then the call with `--session <s>` |
 | the builder calls `talita task pass-review TSK04` | `role.wrong` (5) | the role that owns it: a reviewer session |
 | a human calls `talita task approve TSK04 --role human` | `actor.not_agent` (5) | a creator: `task approve TSK04 --instructed-by <human>` |
+| a human calls `talita task unapprove TSK04 --role human` | `actor.not_agent` (5) | a creator: `task unapprove TSK04 --instructed-by <human> --reason <t>` |
 | `task finish` from a session that is not the claim's | `claim.not_holder` (5) | `talita claim show TSK04` |
 | `task re-review` from `S_b0` | `gate.refused` (4), `remediation.session_distinct` | a fix job with a new session (W14) |
 | the verdict from a session other than the round's | `gate.refused` (4), `review.round_owner` | the reviewer that filed the round (W25) |
@@ -378,6 +379,23 @@ Ruled 2026-11-29 (schema): a write over a file whose `schema_version` is
 newer than talita knows is refused, `store.unreadable` (7), remedy
 `upgrade talita`; nothing is written. Unknown fields are carried through a
 save.
+
+### W27 Unapprove — human, written by a creator
+
+- **When**: the task is `approved` and has no live claim — after W4 and before
+  W7 starts it. A change found in that window does not need cancel-and-recreate.
+- **Who**: the human decides; a creator calls, with the human's name and the
+  reason.
+- **Calls**: `talita task unapprove TSK04 --instructed-by <human> --reason "…"`.
+  Gates: `claim.held` (no live claim), `human.instructed`.
+- **Status**: `approved` → `groomed`. **Journal**: `groomed` (note:
+  instructed by, reason), then `released` if an expired claim was removed.
+- **Runtime**: derived; `claimable` false; rows holding `TSK04` released.
+- **Files**: the task: `planned_by` cleared; intent, scope and criteria are
+  writable again. Dependents are untouched.
+- **Hands to**: the creator, W2–W4: the task is groomed and approved again. A
+  live claim refuses it (`claim.held`); after `start` the status is `executing`
+  and the child task stays the route (TM § 9).
 
 ## 4. Interactive mode
 
@@ -420,6 +438,7 @@ stateDiagram-v2
     [*] --> draft : W1 task create (creator)
     draft --> groomed : W3 task groom (creator)
     groomed --> approved : W4 task approve (human → creator → orchestrator)
+    approved --> groomed : W27 task unapprove (human → creator)
     approved --> approved : W7 claim take (orchestrator, as the builder)
     approved --> executing : W7 task start (orchestrator, as the builder)
     executing --> executing : W21 claim take, takeover (orchestrator → new builder)
