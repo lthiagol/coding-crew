@@ -74,6 +74,11 @@ defects the review found are in the known-issues block of
   First tasks: nested unknown fields survive a save; the light themes; the
   theme file on disk; the fixture's code-review task before its first round;
   the `pi` harness in hugo (`crates/core/src/harness.rs`).
+- 2026-11-29: DF started. `talita project init` here; TSK01–TSK05 groomed and
+  approved by talita. The first run found two gaps, fixed by claude-crew: GI
+  `d6ab6d6` (init writes `coding-crew/.gitignore` for the lock) and HQ
+  `e6fab65` (with no live run, hugo queues talita's approved tasks). Released
+  as v0.1.1; next: hugo runs TSK04 through its own flow.
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.
