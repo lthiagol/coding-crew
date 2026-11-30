@@ -50,14 +50,20 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 ### Names
 
 Herdr agent names share one namespace across projects and runs (`herdr agent get`
-and `start` take no workspace), and task ids restart per project. So the
-orchestrator names each agent by a rule, which its skill holds:
+and `start` take no workspace), task ids restart per project, and herdr takes only
+`[a-z][a-z0-9_-]{0,31}`. So the orchestrator names each agent by a rule, which its
+skill holds:
 
 - One name per agent it starts, used everywhere for it: the herdr label and agent name,
   `TALITA_ACTOR`, `talita session new --as`, and the `crew` verbs. The orchestrator's
   own actor id stays `orchestrator` (hugo mints its session); the rule does not rename it.
 - Run tag: the last 6 characters of the orchestrator's `TALITA_SESSION`, taken once
-  at run start. Builder `<tag>-b-<tsk>-<k>`; reviewer `<tag>-r`.
+  at run start. Hugo's session is minted with a letter in that seat, so the tag
+  starts with a letter; a digit from an older session maps to the letter it stands
+  for (`2`→`a` … `7`→`f`).
+- Builder `<tag>-b-<tsk>-<k>`; reviewer `<tag>-r`. The task id is lowercased and
+  every character herdr refuses becomes `-`, its `.` included: `k3f9ds-b-tsk03-1-0`.
+  A task id too long for the 32-character limit is shortened to fit.
 - Free before use: `herdr agent list` before `talita session new --as`. A name is
   taken if herdr lists it, the crew holds it (its rows in `talita run show`), or this
   run has used it; the agent takes the next suffix (`-2`, `-3`, …). A replacement
@@ -164,6 +170,10 @@ Orchestrator:
   `talita task show TSK04` must read `executing` before the tab opens.
 - Start the agent with its env (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
   `herdr agent prompt <name> "Run hugo --skill builder and follow it. Brief: <path>."`
+  with `--wait --until working --until blocked`: the prompt is taken when the agent
+  is seen `working` or `blocked`. Left `idle`, it is sent once more; `idle` again,
+  or rejected as `agent_blocked`, the agent never took the job and is dead
+  (§ When it goes wrong).
 
 Builder (`hugo --skill builder` holds these):
 - `talita task show TSK04` and `talita claim show TSK04`: the claim names its own
@@ -176,7 +186,10 @@ Builder (`hugo --skill builder` holds these):
 - `talita task finish TSK04`, then its REPORT, then one reply line.
 
 Orchestrator: wait for the REPORT and `talita task show TSK04` reading `code-review`
-(S5 for the next step). Close the builder's tab by id.
+(S5 for the next step). Poll `herdr agent get` as the skill's Build says: an agent
+`blocked` stalls and stops the run, and is never answered; an agent gone from
+`herdr agent list`, or `idle`/`done` with no REPORT after one re-prompt, is dead
+(§ When it goes wrong). Close the builder's tab by id.
 
 Pane: building, `crew` builder executing with TSK04 held, round self `0`, budget `0 of 5`.
 After finish: builder idle, still holding.
@@ -187,7 +200,9 @@ Orchestrator:
 - Once per run, after `herdr agent list` shows `k3f9ds-r` free and the crew holds no
   such row: `talita session new --as k3f9ds-r --role reviewer`, then
   `talita crew join k3f9ds-r --role reviewer --model <m>`; start the reviewer agent
-  and prompt it with `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <path>.`
+  and prompt it with `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <path>.`,
+  sent as S4's prompt is (`--wait --until working --until blocked`, once more if
+  left `idle`).
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
   under the reviewer role by flag, with its own review session (see Identity).
@@ -208,7 +223,7 @@ Reviewer:
   `edge-cases`, `security`, `empirical`, `design`.
 
 Orchestrator: wait for the OUTFILE and for the status to move (`done`,
-`remediating` or `needs-human`).
+`remediating` or `needs-human`), by S4's wait rule.
 
 Pane: `crew assign` → reviewer reviewing, round external `n`, budget `n of 5`
 (the round in flight counts). After `round file`, the reviewer is idle and the
@@ -232,7 +247,7 @@ Builder:
 - `talita task re-review TSK04` (refused if the session is the claim's)
 - REPORT, one reply line.
 
-Orchestrator: wait for REPORT and status `code-review`; close the tab; `talita crew leave k3f9ds-b-tsk04-1`;
+Orchestrator: wait for REPORT and status `code-review` by S4's wait rule; close the tab; `talita crew leave k3f9ds-b-tsk04-1`;
 back to S5 with round `n+1` (the review row is assigned there).
 
 Pane: `remediating` shows the external stage, numbered for the next round; the
@@ -273,11 +288,12 @@ Pane: the done count rises.
 
 | event | seen by | the orchestrator | talita state |
 |---|---|---|---|
-| builder blocks (a dialog, a permission prompt) | `await.sh` exit 2 | `talita crew stall <b>`; `talita run stop --why "<b> blocked"`; ask the human. Never answer the prompt | claim live; no takeover until the lease passes |
-| builder dies, lease live | exit 3, or exit 5 with no REPORT | wait for `talita claim show TSK04` to pass `lease_expires_at`; then the next row | executing, claim held |
+| builder blocks (a dialog, a permission prompt) | `herdr agent get` says `blocked` | `talita crew stall <b>`; `talita run stop --why "<b> blocked"`; ask the human. Never answer the prompt | claim live; no takeover until the lease passes |
+| builder dies, lease live | gone from `herdr agent list`, or `idle`/`done` with no REPORT after one re-prompt | wait for `talita claim show TSK04` to pass `lease_expires_at`; then the next row | executing, claim held |
 | builder dies, lease passed | `claim show` not live | `talita crew leave <dead>`; S4 with a new session: `talita claim take TSK04 --lease 2h` under that builder's identity, and no `task start` (it is executing). Continue at the first step not done | executing; takeover moves the execution session |
-| reviewer blocked or gone before `round file` | exit 2 or 3 | re-prompt if its pane lives; else a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
-| reviewer gone after `round file`, before its verdict | exit 3 | stop; Q9 | code-review; the round is filed |
+| reviewer blocks | `herdr agent get` says `blocked` | the one rule, as for the builder: `talita crew stall <r>`; `talita run stop --why "<r> blocked"`; ask the human. Never answer the prompt | no round filed |
+| reviewer gone before `round file` | gone from `herdr agent list`, or `idle`/`done` with no OUTFILE after one re-prompt | a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
+| reviewer gone after `round file`, before its verdict | gone from `herdr agent list` | stop; Q9 | code-review; the round is filed |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita task block TSK04 --reason "…"` so it is not picked again; continue | blocked overlay |
 | orchestrator died: `runs: true`, `stale: false`, no other orchestrator in herdr | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
@@ -309,13 +325,13 @@ is, replaced by a talita call or a hugo action, or dropped.
 | `templates/job.md` | the brief: task id, paths, REPORT. Criteria come from `talita task show` |
 | `start-reviewer.sh` | replaced: `session new`, `crew join` once per run, `crew_tab`, `herdr agent start` |
 | `unit.sh`: `/clear` the reviewer | kept, between tasks |
-| `unit.sh`: `build` → `spawn.sh` | replaced by S4's start and prompt: `crew_tab` with the job's `TALITA_*` env, `herdr agent start`, `herdr agent prompt` with the skill prompt, then `await.sh`. The talita session and `crew join` before it, `crew leave` after (S5, S6) |
-| `unit.sh`: `review` → prompt, `await.sh`, `VERDICT` | kept as the prompt and the wait; the verdict is the task's status (Q2) |
+| `unit.sh`: `build` → `spawn.sh` | replaced by S4's start and prompt: `crew_tab` with the job's `TALITA_*` env, `herdr agent start`, `herdr agent prompt` with the skill prompt, then the wait on `herdr agent get`. The talita session and `crew join` before it, `crew leave` after (S5, S6) |
+| `unit.sh`: `review` → prompt, `await.sh`, `VERDICT` | kept as the prompt and the wait, by the skill's Build rule; the verdict is the task's status (Q2) |
 | `unit.sh`: `verdict()` grep of `VERDICT:` | replaced: the status and `talita round show TSK04 <n>`. The OUTFILE's line stays for the human |
 | `unit.sh`: `NO_PROGRESS` (same findings, same tree) | kept as a rule: the same finding descriptions on an unchanged tree, from `round show` and the tree digest |
 | `unit.sh`: the `CREW_ROUNDS` loop and fix briefs | replaced by S4–S6; the findings are `FIND-nn` on the task |
 | `unit.sh`: setting old files aside on re-run | dropped: the rounds are the task's record (ADR 0011) |
-| `await.sh` | kept. Done means the file and the status (Q2). Exits 2, 3 and 5 map to the stall and dead paths above |
+| `await.sh` | replaced: the prompt carries `--wait`, and the poll of `herdr agent get` re-prompts once (blocked, idle, dead), as the skill's Build says. Done means the file and the status (Q2) |
 | `spawn.sh` | replaced. It passes the static `BUILDER_ENV` from `crew.env` and a fixed prompt, so it cannot carry a job's `TALITA_*` or the skill prompt. Not edited; the step is S4 |
 | `changed.sh`, `commit.sh` | replaced: the orchestrator lists the paths with `git status` and commits by name with plain git at S7. The project has no `scripts/commit.sh` |
 | `lib.sh` (`crew_tab`, `crew_status`, `crew_owner`, `crew_tree_state`) | kept |

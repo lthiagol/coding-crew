@@ -30,9 +30,14 @@ everywhere for it: the herdr label and agent name, `TALITA_ACTOR`,
 `talita session new --as`, and `talita crew join|assign|leave`.
 
 - Run tag: the last 6 characters of `TALITA_SESSION`, taken once at run start
-  and kept for the run.
+  and kept for the run. hugo mints it letter-led.
 - Builder: `<tag>-b-<tsk>-<k>`. `k` starts at 0 for each task; each fix job takes the next.
+  The task id is lowercased and every character herdr refuses becomes `-`, its `.` too:
+  `k3f9ds-b-tsk03-1-0`.
 - Reviewer, 3-agent crew: `<tag>-r`.
+- Herdr takes a name that is `[a-z][a-z0-9_-]{0,31}`: a letter first, then
+  letters, digits, `_` and `-`, at most 32 characters. Every name above meets
+  it by construction; a task id too long for one is shortened to fit.
 - Before `talita session new --as`, run `herdr agent list`. A name is taken if
   herdr lists it, if the crew holds it (its rows in `talita run show`), or if
   this run has used it. A taken name takes the next suffix, `-2`, `-3`, … until
@@ -111,7 +116,7 @@ R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label k3f9
   --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=runner --env TALITA_SESSION=<s> --env <each start env word>)
 # .result.root_pane.pane_id and .result.tab.tab_id from R
 herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane <pane> -- <start args>
-herdr agent prompt k3f9ds-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>."
+herdr agent prompt k3f9ds-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>." --wait --until working --until blocked --timeout 15000
 ```
 
 A refusal from the claim or the start stops the dispatch: act on its remedy, or
@@ -122,10 +127,27 @@ Start env and start args are shell words, already quoted: paste them as printed.
 One `--env` per start env line. The env names the agent's model and harness
 (`TALITA_MODEL`, `TALITA_HARNESS`), so its talita events carry them.
 
+**A prompt is taken, not assumed.** `--wait --until working --until blocked`
+returns once the agent is seen `working` or `blocked`; left `idle`, the prompt
+did not reach it, and you send the same prompt once more. Left `idle` again, or
+rejected as `agent_blocked` (herdr rejects a prompt to an agent already blocked
+before any input is sent), the agent has not taken the job: it is dead
+(§ When it goes wrong).
+
 Wait for the job's report file. Poll `herdr agent get <name>` until
-`<round>/<TSK>/report<n>.md` exists. If the agent is `blocked`, read
-`herdr agent read <name> --source visible` and decide. Never answer a prompt you do
-not understand. Once REPORT exists, `talita task show <TSK>`: `code-review` means
+`<round>/<TSK>/report<n>.md` exists, and act on the state it gives:
+
+- `blocked`: `talita crew stall <agent>`, `talita run stop --why "<agent> blocked"`,
+  and ask the human. Never answer the prompt. This is the one rule for a blocked
+  agent, here and in § When it goes wrong.
+- `idle` or `done` with no REPORT: send the prompt once more. Still `idle` or
+  `done` with no REPORT after that, the agent is dead: close its tab, and take
+  the dead path in § When it goes wrong.
+- `working`: keep waiting.
+- Gone from `herdr agent list` (`herdr agent get` answers `agent_not_found`):
+  the agent is dead, with no REPORT; § When it goes wrong.
+
+Once REPORT exists, `talita task show <TSK>`: `code-review` means
 the build is done. Any other status means the builder refused or a gate refused
 its finish: read REPORT and go to § When it goes wrong. Then close its tab by id:
 `herdr tab close <tab-id>`.
@@ -153,7 +175,8 @@ come from that one session.
   `talita session new --as k3f9ds-r --role reviewer`,
   `talita crew join k3f9ds-r --role reviewer --model <m>`, then a tab with
   `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION=<s>` and each
-  start env line as `--env`, `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`
+  start env line as `--env`, `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
+  sent as Build sends one (`--wait --until working --until blocked`, once more if left `idle`).
   Before each later task's first review, send it `/clear`; its session stays.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run,
   `talita session new --as orchestrator --role reviewer` prints `<s>`. Every
@@ -175,7 +198,8 @@ verdict verb). With no reviewer in the crew, you do the same under the reviewer
 skill's calls.
 
 Wait for OUTFILE and for the status to move to `done`, `remediating` or
-`needs-human` (3-agent). In the 2- and 1-agent crews your review is synchronous.
+`needs-human` (3-agent), by the wait rule in § Build. In the 2- and 1-agent
+crews your review is synchronous.
 
 ### Fix
 
@@ -191,7 +215,7 @@ REPORT. The findings are on the task.
 talita crew assign <fix-builder> <TSK>
 ```
 
-Wait for REPORT. Status `code-review` means the fix is done; any other status
+Wait for REPORT by § Build's rule. Status `code-review` means the fix is done; any other status
 means a refusal: read REPORT and go to § When it goes wrong. Close the tab; then
 `talita crew leave <fix-builder>`. Back to Review with round `n+1`.
 
@@ -246,13 +270,16 @@ Skip the commit when git reports nothing to commit.
 
 - **Agent blocked** (a dialog, a permission prompt): `talita crew stall <agent>`,
   `talita run stop --why "<agent> blocked"`, ask the human. Never answer the prompt.
-- **Builder dead, lease live**: wait until `talita claim show <TSK>` shows the
-  lease has passed.
+  The one rule for a blocked agent, here and in § Build.
+- **Builder dead, lease live**: the agent is gone from `herdr agent list`, or it
+  stays `idle`/`done` with no REPORT after one re-prompt. Wait until
+  `talita claim show <TSK>` shows the lease has passed.
 - **Builder dead, lease passed**: `talita crew leave <dead>`; Build with a new
   session, whose claim take runs under that builder's identity; skip `task start`;
   continue at the first step not done.
-- **Reviewer blocked or gone before `round file`**: re-prompt it if its pane lives;
-  else a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and Review.
+- **Reviewer gone before `round file`** (gone from `herdr agent list`, or
+  `idle`/`done` with no OUTFILE after one re-prompt): a new reviewer session under
+  the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and Review.
 - **Reviewer gone after `round file`, before its verdict**: re-prompt the same
   reviewer if its pane lives; else stop for the human. A replacement cannot give
   the verdict.

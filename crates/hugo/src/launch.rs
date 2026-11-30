@@ -465,6 +465,9 @@ impl Launcher for FakeLauncher {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use coding_crew_core::actor::{
+        HERDR_NAME_MAX, builder_name, is_agent_name, reviewer_name, run_tag,
+    };
 
     fn request() -> LaunchRequest {
         LaunchRequest {
@@ -547,6 +550,70 @@ mod tests {
             .expect("a readiness timeout");
         let timeout = Duration::from_millis(args[flag + 1].parse().expect("milliseconds"));
         assert!(AGENT_START_BOUND > timeout, "{timeout:?}");
+    }
+
+    #[test]
+    fn every_minted_session_yields_a_letter_led_run_tag() {
+        // The run tag is the last six characters of the session, and it opens
+        // every agent's name; herdr refuses a name that starts with a digit.
+        for _ in 0..500 {
+            let session = mint_session(Role::Orchestrator.as_str(), ORCHESTRATOR);
+            let tag = run_tag(&session);
+            assert_eq!(tag.len(), 6, "{session}");
+            assert!(is_agent_name(&tag), "{session}: {tag}");
+        }
+        // A session minted before that rule may start its last six with a
+        // digit: the digit becomes the letter it stands for.
+        assert_eq!(run_tag("ses-runner-k3f9ds-b-tsk04-0-2abcde"), "aabcde");
+        assert_eq!(run_tag("ses-runner-x-7abcde"), "fabcde");
+    }
+
+    #[test]
+    fn every_agent_name_the_flows_rules_form_is_one_herdr_takes() {
+        // Every shape the rule can form: tags from minted and older sessions,
+        // plain, child and long task ids, each job number, each attempt.
+        let tags = [
+            "k3f9ds".to_string(),
+            run_tag("ses-runner-x-2abcde"),
+            run_tag("ses-orchestrator-orchestrator-zzzzz7"),
+        ];
+        let long = format!("TSK{}", "9".repeat(40));
+        let tasks = [
+            "TSK01",
+            "TSK03.1",
+            "TSK100",
+            "TSK9999.99",
+            "TSK03.1.2",
+            long.as_str(),
+        ];
+        for tag in &tags {
+            for task in tasks {
+                for k in [0, 1, 12] {
+                    for attempt in [1, 2, 10] {
+                        let name = builder_name(tag, task, k, attempt);
+                        assert!(is_agent_name(&name), "{name}");
+                    }
+                }
+            }
+            for attempt in [1, 2, 10] {
+                let name = reviewer_name(tag, attempt);
+                assert!(is_agent_name(&name), "{name}");
+            }
+        }
+        // The shapes the examples use: the child's `.` becomes `-`, and a
+        // taken name takes the next suffix.
+        assert_eq!(builder_name("k3f9ds", "TSK04", 0, 1), "k3f9ds-b-tsk04-0");
+        assert_eq!(
+            builder_name("k3f9ds", "TSK03.1", 1, 2),
+            "k3f9ds-b-tsk03-1-1-2"
+        );
+        assert_eq!(reviewer_name("k3f9ds", 1), "k3f9ds-r");
+        assert_eq!(reviewer_name("k3f9ds", 2), "k3f9ds-r-2");
+        // The check is herdr's, not a tautology.
+        for refused in ["2abcde", "k3f9ds-b-tsk03.1-0", "K3f9ds", ""] {
+            assert!(!is_agent_name(refused), "{refused}");
+        }
+        assert!(!is_agent_name(&"a".repeat(HERDR_NAME_MAX + 1)));
     }
 
     #[test]

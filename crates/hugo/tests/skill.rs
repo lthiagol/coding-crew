@@ -71,6 +71,14 @@ fn stdout_of(output: &Output) -> String {
     String::from_utf8(output.stdout.clone()).expect("the skill is UTF-8")
 }
 
+/// The text between two headings, the second one's heading excluded.
+fn section<'a>(text: &'a str, from: &str, to: &str) -> &'a str {
+    text.split(from)
+        .nth(1)
+        .and_then(|rest| rest.split(to).next())
+        .unwrap_or_else(|| panic!("no {from} section:\n{text}"))
+}
+
 #[test]
 fn no_role_lists_the_three_roles_and_exits_zero() {
     let home = fresh_home("list");
@@ -178,8 +186,78 @@ fn the_orchestrator_names_its_agents_by_a_rule_not_fixed_ids() {
         .and_then(|rest| rest.split("## Open the run").next())
         .expect("a Names section");
     assert!(names.contains("talita run show"), "{names}");
+    // The name must be one herdr takes by construction: the tag is letter-led,
+    // a child id's `.` becomes `-`, and the whole fits herdr's pattern.
+    for expected in [
+        "[a-z][a-z0-9_-]{0,31}",
+        "at most 32 characters",
+        "last 6 characters of `TALITA_SESSION`",
+        "letter-led",
+        "every character herdr refuses becomes `-`, its `.` too",
+    ] {
+        assert!(
+            names.contains(expected),
+            "{expected} is missing from § Names:\n{names}"
+        );
+    }
     for fixed in ["cc-reviewer", "cc-b-", "`b-tsk"] {
         assert!(!text.contains(fixed), "{fixed} is a fixed id:\n{text}");
+    }
+}
+
+#[test]
+fn the_orchestrator_prompts_with_a_wait_and_sends_a_lost_prompt_once_more() {
+    // A prompt is confirmed taken: herdr waits for the agent to be seen working
+    // or blocked, and a prompt left idle is sent once more. An agent that then
+    // sits idle or done with no REPORT is dead, not polled forever.
+    let home = fresh_home("prompt-wait");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let build = section(&text, "### Build", "### Review");
+    let prompt = build
+        .lines()
+        .find(|line| line.contains("herdr agent prompt"))
+        .unwrap_or_else(|| panic!("no prompt:\n{build}"));
+    for flag in ["--wait", "--until working", "--until blocked"] {
+        assert!(prompt.contains(flag), "{flag} is missing:\n{prompt}");
+    }
+    let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "send the same prompt once more",
+        "`idle` or `done` with no REPORT",
+        "after that, the agent is dead",
+        "Gone from `herdr agent list`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{build}");
+    }
+}
+
+#[test]
+fn the_orchestrator_has_one_rule_for_a_blocked_agent() {
+    // Q10 A: a blocked agent is stalled and the run stopped; the prompt is
+    // never answered. § Build and § When it goes wrong say the same words.
+    let home = fresh_home("blocked-rule");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let build = section(&text, "### Build", "### Review");
+    assert!(
+        !build.contains("read and decide"),
+        "§ Build still decides a blocked agent:\n{build}"
+    );
+    let wrong = text
+        .split("## When it goes wrong")
+        .nth(1)
+        .expect("a When it goes wrong section");
+    for (name, part) in [("Build", build), ("When it goes wrong", wrong)] {
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        for expected in [
+            "`talita crew stall <agent>`",
+            "`talita run stop --why \"<agent> blocked\"`",
+            "Never answer the prompt",
+        ] {
+            assert!(
+                flat.contains(expected),
+                "§ {name} does not carry {expected}:\n{part}"
+            );
+        }
     }
 }
 

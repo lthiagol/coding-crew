@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-11-30T15:40:32Z",
-  "revision": 15,
-  "status": "approved",
-  "status_since": "2026-11-30T15:40:32Z",
+  "updated": "2026-11-30T18:31:04Z",
+  "revision": 31,
+  "status": "done",
+  "status_since": "2026-11-30T18:31:04Z",
   "overlays": {},
+  "claim": {
+    "by": "wxa45z-b-tsk18-0",
+    "session": "ses-runner-wxa45z-b-tsk18-0-mpsriduexzsl",
+    "at": "2026-11-30T18:04:13Z",
+    "lease_expires_at": "2026-11-30T20:04:13Z"
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "urgent",
@@ -36,24 +42,54 @@
       "id": "ACCEPT-01",
       "description": "C-F2: a minted session never yields a digit-led run tag, and agent names for task ids with '.' match [a-z][a-z0-9_-]{0,31}",
       "verification": "cargo test -p coding-crew-hugo",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T18:11:05Z",
+          "by": "wxa45z-b-tsk18-0",
+          "session": "ses-runner-wxa45z-b-tsk18-0-mpsriduexzsl",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "D-F6, D-F12: the orchestrator skill prompts with --wait and re-sends once, re-prompts an idle agent with no REPORT once, and has one blocked-agent rule (stall and stop); the skill test pins them",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+          "at": "2026-11-30T18:13:55Z",
+          "by": "wxa45z-b-tsk18-0",
+          "session": "ses-runner-wxa45z-b-tsk18-0-mpsriduexzsl",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-pkzemr1d",
+          "at": "2026-11-30T18:20:36Z",
+          "by": "wxa45z-b-tsk18-0",
+          "session": "ses-runner-wxa45z-b-tsk18-0-mpsriduexzsl",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -68,7 +104,7 @@
         "crates/hugo/src/launch.rs",
         "crates/hugo/skills/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -85,7 +121,7 @@
         "docs/hugo/orchestrator.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -100,7 +136,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -112,11 +148,42 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "wxa45z-b-tsk18-0",
+        "session": "ses-runner-wxa45z-b-tsk18-0-mpsriduexzsl",
+        "verdict": "ok",
+        "at": "2026-11-30T18:20:40Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "wxa45z-r",
+        "session": "ses-reviewer-wxa45z-r-6ou3gguedwcm",
+        "verdict": "ok",
+        "at": "2026-11-30T18:30:57Z",
+        "notes": "C-F2: mint_session keeps the tag's opening seat a letter by construction (ADR 0015's shape intact), run_tag maps an older digit-led tail, and builder_name/reviewer_name map refused chars ('.' included), suffix taken names and shorten long task parts within 32; the launch tests draw 500 minted sessions and enumerate every shape against is_agent_name, which the test shows is herdr's pattern, not a tautology. D-F6: the skill prompts with --wait --until working --until blocked, re-sends once on idle, and dead after that (idle/done with no REPORT, or gone from herdr agent list); Review and Fix use the same rule; docs S4-S6 and When-it-goes-wrong agree; await.sh's exit codes are dropped from the live table (one mention stays in the historical questions appendix, kept as weighed). D-F12: one blocked-agent rule (crew stall, run stop, ask the human, never answer) in Build, When-it-goes-wrong and the docs' builder and reviewer rows; 'read and decide' is gone. The pins pin behaviour: the flags are asserted on the prompt command line, and the blocked rule is asserted word-for-word in both sections. Scope clean: talita, raul and the other skills untouched. make check passes (exit 0).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "wxa45z-b-tsk18-0",
+      "body": "Names are herdr-safe by construction: mint_session keeps the tag seat a letter, and builder_name/reviewer_name in core map '.' and every refused character to '-', suffix a taken name, and shorten a long task part. The skill and docs/hugo/orchestrator.md now state one rule for a blocked agent (stall, stop, never answer) and one for prompts (--wait, one re-send, then dead via herdr agent list).",
+      "at": "2026-11-30T18:15:03Z"
+    }
+  ],
   "depends_on": []
 }
