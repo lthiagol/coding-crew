@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "id": "TSK33",
+  "title": "The orchestrator and hugo give every agent a native session id before it starts, and claim under the agent's own model and harness",
+  "slug": "the-orchestrator-and-hugo-give-every-agent-a-native-session-id-before-it-starts-and-claim-under-the-agent-s-own-model-and-harness",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T15:31:38Z",
+  "updated": "2026-11-30T15:31:39Z",
+  "revision": 17,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:31:39Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo starts the orchestrator, and the orchestrator starts each builder and reviewer, with a native session id chosen up front and set as TALITA_NATIVE_SESSION; every call the orchestrator makes for an agent passes that agent's --model, --harness and --native-session, so every talita write records the right entry.",
+    "problem": "talita can record a harness session only if someone hands it the id; today nobody does, and a closed tab takes the id with it. And the orchestrator's claim take and task start for a builder carry the orchestrator's own model and harness (FR D-F13: the journal shows claude-opus-5-5/claude for a deepseek/opencode builder), so the builder's sessions entry would be wrong. Replaces TSK14, cancelled to add D-F13 after approval froze it."
+  },
+  "scope": {
+    "in_scope": [
+      "hugo: mint a native id per harness and pass it in start args and TALITA_NATIVE_SESSION for the orchestrator (claude --session-id <uuid>, opencode -s <id>; cursor-agent: its flag if it has one, else read herdr agent get after start and record it)",
+      "hugo --skill's start args and start env carry the id placeholder; orchestrator skill § Build, § Review, § Fix set it per agent",
+      "orchestrator skill: every claim take, task start and session new it runs for a builder or reviewer passes that agent's --model, --harness and --native-session (D-F13; flags beat env, ruled 2026-11-30)",
+      "orchestrator skill § Stop: with ids recorded, close every tab the run opened (reviewer's included) and its own pane after the stop commit"
+    ],
+    "out_of_scope": [
+      "pushing (TSK11); hugo's audit view (TSK15)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "hugo's orchestrator start names a native id in args and env for claude and opencode, and records a fallback for a harness without one",
+      "verification": "cargo test -p coding-crew-hugo",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the orchestrator skill sets TALITA_NATIVE_SESSION and the harness flag for every agent it starts, and closes every tab at stop",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "every claim take and task start the orchestrator skill runs for an agent carries that agent's --model, --harness and --native-session",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "docs/hugo/orchestrator.md and flow.md agree; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "mint and pass the native id in hugo's harness start",
+      "done_when": "ACCEPT-01's tests pass",
+      "files": [
+        "crates/core/src/harness.rs",
+        "crates/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "set the id per agent in the orchestrator skill, pass each agent's model, harness and native id on the calls made for it, close every tab at stop",
+      "done_when": "skill tests pin it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "update docs/hugo/orchestrator.md and flow.md",
+      "done_when": "make check passes",
+      "files": [
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK13",
+    "TSK18"
+  ]
+}

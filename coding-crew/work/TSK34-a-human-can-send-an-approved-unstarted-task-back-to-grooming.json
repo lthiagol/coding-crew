@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "id": "TSK34",
+  "title": "A human can send an approved, unstarted task back to grooming",
+  "slug": "a-human-can-send-an-approved-unstarted-task-back-to-grooming",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T15:31:51Z",
+  "updated": "2026-11-30T15:31:52Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:31:52Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "talita task unapprove <TSK> --instructed-by <human> moves an approved task with no claim back to groomed, unfreezing its content and clearing planned_by; the journal records who asked and why; a claimed, started or later task is refused.",
+    "problem": "Approval freezes intent, scope and criteria (ADR 0013). A change found after approval but before any work (DF 16: the full review's D-F13 on TSK14) has only cancel-and-recreate: a new id, a cancelled task, and dependents to repoint by hand."
+  },
+  "scope": {
+    "in_scope": [
+      "a decision record amending ADR 0013, and docs/talita/commands.md, flow.md, task-model.md: the verb, its gates (approved, no live claim, --instructed-by and --reason required), its journal event",
+      "core and talita: the transition approved → groomed, refused with status.wrong or claim.held otherwise; dependents untouched"
+    ],
+    "out_of_scope": [
+      "changing a task after work has started (child tasks stay the route); raul and hugo display of the event"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "unapprove moves an approved, unclaimed task to groomed with --instructed-by and --reason, and its content verbs work again; the journal names the human and the reason",
+      "verification": "cargo test -p coding-crew-talita",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "unapprove is refused on a claimed task and on every status but approved, and writes nothing",
+      "verification": "cargo test -p coding-crew-talita",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the decision record and the talita docs describe the verb; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "write the decision record and the docs",
+      "done_when": "the docs name the verb, gates and event",
+      "files": [
+        "docs/decisions",
+        "docs/talita",
+        "docs/tasks/task-model.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "add the transition in core and the verb in talita, with tests",
+      "done_when": "ACCEPT-01 and ACCEPT-02 pass",
+      "files": [
+        "crates/core",
+        "crates/talita"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}
