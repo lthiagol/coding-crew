@@ -52,6 +52,9 @@ struct Hits {
     rows: Vec<(Rect, String)>,
     /// The Settings picker, when one is open.
     pick: Picked,
+    /// The title line's needs-you pill, when it is drawn: a click on it opens
+    /// the Needs you tab.
+    needs: Option<Rect>,
 }
 
 /// The state of the window.
@@ -524,6 +527,13 @@ impl App {
             }
             return Action::Redraw;
         }
+        if self.hits.needs.is_some_and(|rect| rect.contains(at)) {
+            return if self.tab == Tab::NeedsYou {
+                Action::Redraw
+            } else {
+                self.go_to(Tab::NeedsYou)
+            };
+        }
         if let Some(tab) = self
             .hits
             .tabs
@@ -697,7 +707,18 @@ impl App {
             })
             .collect();
 
-        frame.render_widget(self.title_line(rows[0].width, work, now), rows[0]);
+        let title = self.title_line(rows[0].width, work, now);
+        // The pill is the last of the five spans the line has when it fits.
+        if let [_, _, _, _, pill] = title.spans.as_slice() {
+            let width = pill.width() as u16;
+            self.hits.needs = Some(Rect {
+                x: rows[0].x + (title.width() as u16).saturating_sub(width),
+                y: rows[0].y,
+                width,
+                height: 1,
+            });
+        }
+        frame.render_widget(title, rows[0]);
         frame.render_widget(tabs, rows[1]);
         frame.render_widget(rule, rows[2]);
         if let Some(notice) = &self.notice {
@@ -4405,6 +4426,27 @@ mod tests {
             }
             _ => None,
         }
+    }
+
+    #[test]
+    fn a_click_on_the_needs_you_pill_opens_the_needs_you_tab() {
+        let work = mock_work();
+        let mut app = app();
+        let (column, row) = drawn_cell(&mut app, &work, 100, 40, "need you");
+        assert_eq!(row, 0, "the pill is on the title line");
+        click_at(&mut app, &work, column, row);
+        assert_eq!(app.tab, Tab::NeedsYou);
+    }
+
+    #[test]
+    fn a_click_on_the_title_beside_the_pill_keeps_the_tab() {
+        let work = mock_work();
+        let mut app = app();
+        let (column, row) = drawn_cell(&mut app, &work, 100, 40, "need you");
+        // The pill's leading pad is two columns before the word "need".
+        click_at(&mut app, &work, column.saturating_sub(4), row);
+        click_at(&mut app, &work, 1, row);
+        assert_eq!(app.tab, Tab::Overview);
     }
 
     #[test]

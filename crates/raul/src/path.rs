@@ -4,13 +4,15 @@
 //! blocked branch forked under what blocks it.
 //!
 //! The tree holds the live work: the tasks that are neither `draft` nor
-//! `done`. The status of a task is the colour of its row; the branch says
-//! who the next action belongs to. The finished work is counted, not listed:
+//! `done`. A ready, blocked or running task takes its branch's colour (ok,
+//! error, info); any other row takes its status's. The branch says who the
+//! next action belongs to. The finished work is counted, not listed:
 //! a FINISHED branch closes the tree in one summary row. The Tasks tab holds
 //! the finished tasks themselves.
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
@@ -1034,6 +1036,7 @@ fn pieces(
                 lines: row(
                     &prefix,
                     entry,
+                    tone(theme, None, entry.status),
                     width,
                     theme,
                     icons,
@@ -1103,6 +1106,7 @@ fn pieces(
                     lines.extend(row(
                         &prefix,
                         entry,
+                        tone(theme, Some(Branch::Blocked), entry.status),
                         width,
                         theme,
                         icons,
@@ -1130,6 +1134,7 @@ fn pieces(
                         lines: row(
                             &prefix,
                             entry,
+                            tone(theme, Some(view.branch), entry.status),
                             width,
                             theme,
                             icons,
@@ -1352,6 +1357,18 @@ fn branch_header(
     ]))
 }
 
+/// The colour of a row: the spine's (`None`, ready) is ok, the blocked
+/// branch's is error and the running branch's is info. Any other branch keeps
+/// its status's slot.
+fn tone(theme: &Theme, branch: Option<Branch>, status: Status) -> Style {
+    match branch {
+        None => theme.semantic.ok,
+        Some(Branch::Blocked) => theme.semantic.error,
+        Some(Branch::Running) => theme.semantic.info,
+        Some(_) => phase_style(theme, status),
+    }
+}
+
 /// A row of the tree: the prefix, the status icon, the id, the title and what
 /// it waits on.
 ///
@@ -1365,15 +1382,15 @@ fn branch_header(
 fn row(
     prefix: &str,
     entry: &Entry,
+    style: Style,
     width: usize,
     theme: &Theme,
     icons: IconSet,
     selected: bool,
 ) -> Vec<Line<'static>> {
     let rest = prefix.strip_prefix(' ').unwrap_or(prefix);
-    let style = phase_style(theme, entry.status);
     let id = entry.id.as_str();
-    // The status icon stands before the id, in the status's slot. A row too
+    // The status icon stands before the id, in the row's style. A row too
     // narrow for it gives the icon up first.
     let mark = Icon::for_status(entry.status.as_str())
         .map(|icon| format!("{} ", icon.glyph(icons)))
@@ -1926,6 +1943,44 @@ mod tests {
     }
 
     #[test]
+    fn ready_blocked_and_running_rows_take_ok_error_and_info_under_every_preset() {
+        let work = mock_work();
+        let tree = tree(&work, NOW);
+        let ids = |branch: Branch| -> Vec<String> {
+            tree.branches
+                .iter()
+                .filter(|view| view.branch == branch)
+                .flat_map(|view| view.groups.iter().flat_map(|group| group.rows.iter()))
+                .map(|entry| entry.id.clone())
+                .collect()
+        };
+        let ready: Vec<String> = tree.spine.iter().map(|entry| entry.id.clone()).collect();
+        let (blocked, running) = (ids(Branch::Blocked), ids(Branch::Running));
+        assert!(!ready.is_empty() && !blocked.is_empty() && !running.is_empty());
+        for preset in coding_crew_theme::Preset::ALL {
+            let theme = Theme::preset(preset);
+            let drawn = lines(&tree, 120, 400, &theme, IconSet::Nerd, None);
+            let style_of = |id: &str| {
+                drawn
+                    .iter()
+                    .flat_map(|line| line.spans.iter())
+                    .find(|span| span.content == id)
+                    .unwrap_or_else(|| panic!("{id} not drawn"))
+                    .style
+            };
+            for (ids, style) in [
+                (&ready, theme.semantic.ok),
+                (&blocked, theme.semantic.error),
+                (&running, theme.semantic.info),
+            ] {
+                for id in ids {
+                    assert_eq!(style_of(id), style, "{preset:?} {id}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_blocked_row_names_every_dependency_including_the_fork_parent() {
         // The fork parent is also a dependency: the row names it with the
         // rest, so the note is the whole set the task waits on.
@@ -1937,7 +1992,15 @@ mod tests {
             hold: None,
             review: None,
         };
-        let lines = row(" ● ", &entry, 100, &theme(), IconSet::Nerd, false);
+        let lines = row(
+            " ● ",
+            &entry,
+            phase_style(&theme(), entry.status),
+            100,
+            &theme(),
+            IconSet::Nerd,
+            false,
+        );
         let text = lines
             .iter()
             .map(text_of_line)
@@ -1945,7 +2008,15 @@ mod tests {
             .join(" ");
         assert!(text.contains("waits on TSK04, TSK05"), "{text}");
         // Narrower than the note: it wraps, and no part of it is lost.
-        let lines = row(" ● ", &entry, 20, &theme(), IconSet::Nerd, false);
+        let lines = row(
+            " ● ",
+            &entry,
+            phase_style(&theme(), entry.status),
+            20,
+            &theme(),
+            IconSet::Nerd,
+            false,
+        );
         let text = lines
             .iter()
             .map(text_of_line)
@@ -2328,14 +2399,30 @@ mod tests {
             hold: None,
             review: None,
         };
-        let lines = row(" │   ├─ ● ", &entry, 24, &theme(), IconSet::Nerd, false);
+        let lines = row(
+            " │   ├─ ● ",
+            &entry,
+            phase_style(&theme(), entry.status),
+            24,
+            &theme(),
+            IconSet::Nerd,
+            false,
+        );
         let text: Vec<String> = lines.iter().map(text_of_line).collect();
         assert!(text.len() > 2, "the row wraps: {text:?}");
         for line in &text[1..] {
             assert!(line.starts_with(" │   │  "), "{text:?}");
         }
         // The last sibling has no bar under it: its wrapped lines are blank.
-        let lines = row(" │   └─ ● ", &entry, 24, &theme(), IconSet::Nerd, false);
+        let lines = row(
+            " │   └─ ● ",
+            &entry,
+            phase_style(&theme(), entry.status),
+            24,
+            &theme(),
+            IconSet::Nerd,
+            false,
+        );
         let text: Vec<String> = lines.iter().map(text_of_line).collect();
         for line in &text[1..] {
             assert!(line.starts_with(" │       "), "{text:?}");
@@ -2353,7 +2440,15 @@ mod tests {
             hold: None,
             review: None,
         };
-        let lines = row(" ├─ ◔ ", &entry, 24, &theme(), IconSet::Nerd, false);
+        let lines = row(
+            " ├─ ◔ ",
+            &entry,
+            phase_style(&theme(), entry.status),
+            24,
+            &theme(),
+            IconSet::Nerd,
+            false,
+        );
         let text: Vec<String> = lines.iter().map(text_of_line).collect();
         assert!(text.len() > 2, "the row wraps: {text:?}");
         for line in &text[1..] {
@@ -2362,7 +2457,15 @@ mod tests {
         // The first row of the spine carries the marker of what happens next
         // on the trunk: a bar follows it, so its wrapped lines keep the trunk.
         let next = format!(" {} ", Icon::Next.glyph(IconSet::Nerd));
-        let lines = row(&next, &entry, 24, &theme(), IconSet::Nerd, false);
+        let lines = row(
+            &next,
+            &entry,
+            phase_style(&theme(), entry.status),
+            24,
+            &theme(),
+            IconSet::Nerd,
+            false,
+        );
         let text: Vec<String> = lines.iter().map(text_of_line).collect();
         assert!(text.len() > 2, "the row wraps: {text:?}");
         for line in &text[1..] {
@@ -2732,13 +2835,21 @@ mod tests {
             review: None,
         };
         for width in 1..=40 {
-            let text: String = row(" │ ├─ ", &entry, width, &theme(), IconSet::Nerd, false)
-                .iter()
-                .map(text_of_line)
-                .collect::<String>()
-                .chars()
-                .filter(|ch| !ch.is_whitespace() && *ch != '│')
-                .collect();
+            let text: String = row(
+                " │ ├─ ",
+                &entry,
+                phase_style(&theme(), entry.status),
+                width,
+                &theme(),
+                IconSet::Nerd,
+                false,
+            )
+            .iter()
+            .map(text_of_line)
+            .collect::<String>()
+            .chars()
+            .filter(|ch| !ch.is_whitespace() && *ch != '│')
+            .collect();
             let title: String = entry
                 .title
                 .chars()
@@ -2866,7 +2977,15 @@ mod tests {
                 hold: None,
                 review: None,
             };
-            let lines = row(" ● ", &entry, 100, &theme, IconSet::Nerd, false);
+            let lines = row(
+                " ● ",
+                &entry,
+                phase_style(&theme, entry.status),
+                100,
+                &theme,
+                IconSet::Nerd,
+                false,
+            );
             let style = phase_style(&theme, status);
             // The id and the title of the row carry the colour of the
             // phase; the tree around them is dim.
@@ -2890,12 +3009,28 @@ mod tests {
             review: None,
         };
         // A row that is not the cursor's keeps the slot of its phase.
-        let plain = row(" ● ", &entry, 60, &theme, IconSet::Nerd, false);
+        let plain = row(
+            " ● ",
+            &entry,
+            phase_style(&theme, entry.status),
+            60,
+            &theme,
+            IconSet::Nerd,
+            false,
+        );
         assert_eq!(plain[0].spans[3].style, style, "the id");
         assert_eq!(plain[0].spans[5].style, style, "the title");
         // The cursor's row takes the selection's pair on every cell, and the
         // bar runs to the edge of the pane.
-        let selected = row(" ● ", &entry, 60, &theme, IconSet::Nerd, true);
+        let selected = row(
+            " ● ",
+            &entry,
+            phase_style(&theme, entry.status),
+            60,
+            &theme,
+            IconSet::Nerd,
+            true,
+        );
         assert_eq!(selected.len(), 1, "a short row is one line");
         assert_eq!(selected[0].width(), 60, "the selection bar stops short");
         assert_eq!(
@@ -2913,7 +3048,15 @@ mod tests {
         let mut wrapped = entry.clone();
         wrapped.title = "a title that does not fit the pane at all, not at any width".to_string();
         wrapped.waits_on = vec!["TSK02".to_string()];
-        let selected = row(" ● ", &wrapped, 30, &theme, IconSet::Nerd, true);
+        let selected = row(
+            " ● ",
+            &wrapped,
+            phase_style(&theme, wrapped.status),
+            30,
+            &theme,
+            IconSet::Nerd,
+            true,
+        );
         assert!(selected.len() > 1, "the fixture wraps: {selected:?}");
         for line in &selected {
             assert_eq!(line.width(), 30, "a line of the bar stops short");
@@ -2998,7 +3141,15 @@ mod tests {
         };
         // The blank column of the prefix is the bar's; the connector, the
         // icon, then the id.
-        let lines = row(" ├─ ", &entry, 60, &theme, IconSet::Nerd, false);
+        let lines = row(
+            " ├─ ",
+            &entry,
+            phase_style(&theme, entry.status),
+            60,
+            &theme,
+            IconSet::Nerd,
+            false,
+        );
         assert_eq!(
             text_of_line(&lines[0]),
             format!(" ├─ {} TSK01   a task", phase_glyph("approved"))
@@ -3018,7 +3169,15 @@ mod tests {
             hold: None,
             review: None,
         };
-        let lines = row(" ● ", &entry, 9, &theme, IconSet::Nerd, false);
+        let lines = row(
+            " ● ",
+            &entry,
+            phase_style(&theme, entry.status),
+            9,
+            &theme,
+            IconSet::Nerd,
+            false,
+        );
         let text = text_of_line(&lines[0]);
         assert!(text.contains("TSK01"), "{text:?}");
         assert!(!text.contains(phase_glyph("approved")), "{text:?}");
@@ -3036,7 +3195,15 @@ mod tests {
             review: None,
         };
         for width in 20..=60 {
-            for line in row(" ● ", &entry, width, &theme, IconSet::Nerd, true) {
+            for line in row(
+                " ● ",
+                &entry,
+                phase_style(&theme, entry.status),
+                width,
+                &theme,
+                IconSet::Nerd,
+                true,
+            ) {
                 assert_eq!(line.width(), width, "{width}");
                 assert_eq!(line.spans[0].content, "▌", "{width}");
                 assert_eq!(line.spans[0].style, theme.chrome.border_focus, "{width}");
@@ -3162,10 +3329,26 @@ mod tests {
         let tree = tree(&mock_work(), now());
         for width in [40usize, 60, 100] {
             for entry in entries(&tree) {
-                let with = row(" ● ", &entry, width, &theme(), IconSet::Nerd, false);
+                let with = row(
+                    " ● ",
+                    &entry,
+                    phase_style(&theme(), entry.status),
+                    width,
+                    &theme(),
+                    IconSet::Nerd,
+                    false,
+                );
                 let mut plain = entry.clone();
                 plain.review = None;
-                let without = row(" ● ", &plain, width, &theme(), IconSet::Nerd, false);
+                let without = row(
+                    " ● ",
+                    &plain,
+                    phase_style(&theme(), plain.status),
+                    width,
+                    &theme(),
+                    IconSet::Nerd,
+                    false,
+                );
                 assert_eq!(
                     with.len(),
                     without.len(),
@@ -3219,7 +3402,15 @@ mod tests {
             // line leaves no column for a state.
             let available = width - (" ● ".chars().count() + 2 + 5 + GAP);
             entry.title = "x".repeat(available * 2);
-            let lines = row(" ● ", &entry, width, &theme(), IconSet::Nerd, false);
+            let lines = row(
+                " ● ",
+                &entry,
+                phase_style(&theme(), entry.status),
+                width,
+                &theme(),
+                IconSet::Nerd,
+                false,
+            );
             for line in &lines {
                 assert!(line.width() <= width, "{width}: {line:?}");
                 assert!(
@@ -3252,7 +3443,15 @@ mod tests {
         let mut entry = entry_of(&tree, "TSK07");
         entry.review = review_state::state(work.task("TSK21").expect("the task"));
         for width in [40usize, 60, 100] {
-            let lines = row(" ● ", &entry, width, &theme(), IconSet::Nerd, false);
+            let lines = row(
+                " ● ",
+                &entry,
+                phase_style(&theme(), entry.status),
+                width,
+                &theme(),
+                IconSet::Nerd,
+                false,
+            );
             for line in &lines {
                 assert!(
                     line.width() <= width,
@@ -3281,14 +3480,30 @@ mod tests {
         let tree = tree(&mock_work(), now());
         let entry = entry_of(&tree, "TSK21");
         let theme = theme();
-        let plain = row(" ● ", &entry, 100, &theme, IconSet::Nerd, false);
+        let plain = row(
+            " ● ",
+            &entry,
+            phase_style(&theme, entry.status),
+            100,
+            &theme,
+            IconSet::Nerd,
+            false,
+        );
         assert!(
             plain
                 .iter()
                 .any(|line| line.spans.iter().any(|span| span.content.contains("high"))),
             "the row carries no state: {plain:?}"
         );
-        let selected = row(" ● ", &entry, 100, &theme, IconSet::Nerd, true);
+        let selected = row(
+            " ● ",
+            &entry,
+            phase_style(&theme, entry.status),
+            100,
+            &theme,
+            IconSet::Nerd,
+            true,
+        );
         for line in &selected {
             assert_eq!(line.width(), 100, "the selection bar stops short");
             assert_eq!(line.spans[0].style, theme.chrome.border_focus, "the bar");

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "ITM02",
+  "title": "raul's Path colours tasks by state: ready, blocked, running",
+  "slug": "raul-s-path-colours-tasks-by-state-ready-blocked-running",
+  "kind": "feature",
+  "status": "promoted",
+  "body": "Path draws ready, blocked and executing tasks in one colour. Ready in the theme's ok slot (green), blocked in error (red), running in info (blue), so every preset keeps its own shades; the sweep and the theme tests cover each preset.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-11-30T13:03:31Z",
+  "updated": "2026-11-30T13:41:37Z",
+  "promoted_to": "TSK17",
+  "dismissed_reason": ""
+}

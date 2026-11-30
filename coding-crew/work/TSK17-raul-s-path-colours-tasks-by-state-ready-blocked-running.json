@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "id": "TSK17",
+  "title": "raul's Path colours tasks by state: ready, blocked, running",
+  "slug": "raul-s-path-colours-tasks-by-state-ready-blocked-running",
+  "children": [],
+  "kind": "feature",
+  "promoted_from": "ITM02",
+  "created": "2026-11-30T13:41:37Z",
+  "updated": "2026-11-30T14:15:10Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-11-30T14:15:10Z",
+  "overlays": {},
+  "claim": {
+    "by": "claude-b-raul-0",
+    "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+    "at": "2026-11-30T13:42:09Z",
+    "lease_expires_at": "2026-11-30T15:42:09Z"
+  },
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Path draws ready tasks in the theme's ok slot, blocked in error and running in info, so each preset keeps its own shades.",
+    "problem": "raul's Path draws ready, blocked and running tasks in one colour, so their state does not read at a glance."
+  },
+  "scope": {
+    "in_scope": [
+      "raul Path: the task rows (or their state marker) of the ready, blocked and running branches take ok, error and info; the theme crate's slots unchanged"
+    ],
+    "out_of_scope": [
+      "new theme slots; hugo; the Tasks tab"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "raul's Path colours tasks by state: ready, blocked, running",
+      "verification": "cargo test -p coding-crew-raul",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T13:46:59Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T14:11:56Z",
+          "by": "claude-b-raul-1",
+          "session": "ses-runner-claude-b-raul-1-4c24b53vlhuv",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "Path styles ready rows with ok, blocked with error and running with info, under every preset",
+      "verification": "cargo test -p coding-crew-raul",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T13:47:53Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the sweep fits every width; the gate passes",
+      "verification": "make check",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 2,
+          "summary": "/home/agent/.cargo/bin/cargo clippy --all-targets -- -D warnings",
+          "at": "2026-11-30T13:47:56Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-oy8tp22d",
+          "at": "2026-11-30T14:00:15Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-70py3oit",
+          "at": "2026-11-30T14:14:58Z",
+          "by": "claude-b-raul-1",
+          "session": "ses-runner-claude-b-raul-1-4c24b53vlhuv",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "style Path's rows by branch with ok, error and info; test it per preset",
+      "done_when": "ACCEPT-01's tests pass",
+      "files": [
+        "crates/raul/src/path.rs"
+      ],
+      "status": "done",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "claude-b-raul-0",
+        "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+        "verdict": "ok",
+        "at": "2026-11-30T14:04:22Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "claude-r-raul",
+        "session": "ses-reviewer-claude-r-raul-e4beviechvgh",
+        "verdict": "changes-needed",
+        "at": "2026-11-30T14:06:36Z",
+        "notes": "Code meets the acceptance criteria; cargo test -p coding-crew-raul passes. Only the raul screen design doc is stale.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "claude-r-raul",
+        "session": "ses-reviewer-claude-r-raul-e4beviechvgh",
+        "verdict": "ok",
+        "at": "2026-11-30T14:15:10Z",
+        "notes": "FIND-01 fixed: screens.md matches the code; no new defect.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/tui/screens.md:138-139 (and path.rs:1393 comment 'in the status's slot'); defect: the Path rule 'the status is the colour of the row, from the theme's phase mapping' is now false for spine, BLOCKED and RUNNING rows; scenario: a blocked approved task draws in semantic.error while the doc says the approved phase colour -> design doc and code disagree; fix: update the Path rules: spine ok, BLOCKED error, RUNNING info, other branches keep the phase colour; fix the row() comment.",
+        "created": "2026-11-30T14:06:36Z",
+        "resolved": "2026-11-30T14:06:59Z",
+        "resolution": "docs/tui/screens.md updated to match the code",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-11-30T14:14:58Z",
+        "after_round": 1,
+        "by": "claude-b-raul-1",
+        "session": "ses-runner-claude-b-raul-1-4c24b53vlhuv"
+      }
+    ]
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "creator",
+      "body": "from ITM02",
+      "at": "2026-11-30T13:41:37Z"
+    }
+  ],
+  "depends_on": []
+}

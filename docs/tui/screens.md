@@ -135,8 +135,10 @@ Rules:
   task: the cursor does not reach it, and `enter` does nothing on it. The
   Tasks tab holds the finished tasks themselves. Decided 2026-11-22.
 - An empty branch is skipped. With no done task, FINISHED is skipped too.
-- The status is not in the branch — it is the **colour** of the row, from the
-  theme's phase mapping. The branch says who the next action belongs to.
+- The status is not in the branch — it is the **colour** of the row. Ready
+  rows take the theme's `ok`, blocked rows `error`, running rows `info`; the
+  other branches keep the theme's phase mapping. The branch says who the next
+  action belongs to.
 - A row names its dependencies: `waits on TSK05, TSK06`.
 - A row carries the **review state** as a suffix, before the age — the findings
   open with their severities, then the external rounds spent of the budget.
@@ -401,6 +403,7 @@ it exits, and on a panic.
 | click a tab label | switches to that tab; a bar that shows only the active tab takes no clicks |
 | click a row | selects it; a second click on the selected row opens it, as `enter` does |
 | click a picker entry | moves the picker to it, previewing it; a second click keeps it, as `enter` does |
+| click the needs-you pill | opens the Needs you tab, as its key does |
 
 A click outside these regions does nothing. The pointer waits while the help,
 a question, or a typed filter or value holds the keys; the wheel still scrolls

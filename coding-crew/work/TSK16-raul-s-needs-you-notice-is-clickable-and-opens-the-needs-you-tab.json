@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "id": "TSK16",
+  "title": "raul's 'needs you' notice is clickable and opens the Needs you tab",
+  "slug": "raul-s-needs-you-notice-is-clickable-and-opens-the-needs-you-tab",
+  "children": [],
+  "kind": "feature",
+  "promoted_from": "ITM01",
+  "created": "2026-11-30T13:41:37Z",
+  "updated": "2026-11-30T14:15:10Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-11-30T14:15:10Z",
+  "overlays": {},
+  "claim": {
+    "by": "claude-b-raul-0",
+    "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+    "at": "2026-11-30T13:42:09Z",
+    "lease_expires_at": "2026-11-30T15:42:09Z"
+  },
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A left click on the needs-you notice opens the Needs you tab, as its key does.",
+    "problem": "raul's top notice says tasks need the human, but only its key opens the Needs you tab; a click on it does nothing."
+  },
+  "scope": {
+    "in_scope": [
+      "raul: a left click inside the notice's area opens the Needs you tab; a click elsewhere keeps its current behaviour"
+    ],
+    "out_of_scope": [
+      "hugo; other clickable areas"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "raul's 'needs you' notice is clickable and opens the Needs you tab",
+      "verification": "cargo test -p coding-crew-raul",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T13:45:07Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T14:07:57Z",
+          "by": "claude-b-raul-1",
+          "session": "ses-runner-claude-b-raul-1-4c24b53vlhuv",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "a left click on the notice's area selects the Needs you tab; a click outside it does not",
+      "verification": "cargo test -p coding-crew-raul",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T13:46:01Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 2,
+          "summary": "/home/agent/.cargo/bin/cargo clippy --all-targets -- -D warnings",
+          "at": "2026-11-30T13:46:04Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-f61kfkr9",
+          "at": "2026-11-30T13:57:16Z",
+          "by": "claude-b-raul-0",
+          "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-1xrsr5tb",
+          "at": "2026-11-30T14:11:00Z",
+          "by": "claude-b-raul-1",
+          "session": "ses-runner-claude-b-raul-1-4c24b53vlhuv",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "hit-test the notice's area in on_mouse and switch to the Needs you tab; test both clicks",
+      "done_when": "ACCEPT-01's tests pass",
+      "files": [
+        "crates/raul/src"
+      ],
+      "status": "done",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "claude-b-raul-0",
+        "session": "ses-runner-claude-b-raul-0-w4cqyrmdglx7",
+        "verdict": "ok",
+        "at": "2026-11-30T14:04:22Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "claude-r-raul",
+        "session": "ses-reviewer-claude-r-raul-e4beviechvgh",
+        "verdict": "changes-needed",
+        "at": "2026-11-30T14:06:36Z",
+        "notes": "Code meets the acceptance criteria; cargo test -p coding-crew-raul passes. Only the raul screen design doc is stale.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "claude-r-raul",
+        "session": "ses-reviewer-claude-r-raul-e4beviechvgh",
+        "verdict": "ok",
+        "at": "2026-11-30T14:15:10Z",
+        "notes": "FIND-01 fixed: screens.md matches the code; no new defect.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/tui/screens.md:397-405; defect: the Mouse table lists tab label, row and picker entry as the click regions and says a click outside them does nothing, but the header's needs-you pill now takes a click; scenario: a reader consults the Mouse table -> it contradicts app.rs:530 and the new tests; fix: add a Mouse row 'click the header's needs-you pill | opens the Needs you tab'.",
+        "created": "2026-11-30T14:06:36Z",
+        "resolved": "2026-11-30T14:06:59Z",
+        "resolution": "docs/tui/screens.md updated to match the code",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-11-30T14:11:00Z",
+        "after_round": 1,
+        "by": "claude-b-raul-1",
+        "session": "ses-runner-claude-b-raul-1-4c24b53vlhuv"
+      }
+    ]
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "creator",
+      "body": "from ITM01",
+      "at": "2026-11-30T13:41:37Z"
+    }
+  ],
+  "depends_on": []
+}

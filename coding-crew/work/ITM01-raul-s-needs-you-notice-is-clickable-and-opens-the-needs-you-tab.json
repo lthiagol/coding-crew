@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "ITM01",
+  "title": "raul's 'needs you' notice is clickable and opens the Needs you tab",
+  "slug": "raul-s-needs-you-notice-is-clickable-and-opens-the-needs-you-tab",
+  "kind": "feature",
+  "status": "promoted",
+  "body": "The notice at the top of raul, saying some tasks need the human, takes a click and opens the Needs you tab, as its key does. raul already reads the mouse (app.rs on_mouse).",
+  "scope": [],
+  "tags": [],
+  "created": "2026-11-30T13:03:31Z",
+  "updated": "2026-11-30T13:41:37Z",
+  "promoted_to": "TSK16",
+  "dismissed_reason": ""
+}
