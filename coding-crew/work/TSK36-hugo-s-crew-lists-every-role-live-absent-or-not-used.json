@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "TSK36",
+  "title": "hugo's crew lists every role: live, absent or not used",
+  "slug": "hugo-s-crew-lists-every-role-live-absent-or-not-used",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T17:48:15Z",
+  "updated": "2026-11-30T17:48:31Z",
+  "revision": 13,
+  "status": "groomed",
+  "status_since": "2026-11-30T17:48:31Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The crew pane always shows the three roles. A role the crew size leaves out is 'not used'; a role in use with no agent now is 'absent'; otherwise the agent's live state and held task. Who reviews comes from the session's crew size. The orchestrator reads 'driving' while a run is on.",
+    "problem": "hugo's crew pane lists only the agents in runtime.json's crew, which hold joined agents: a role not yet started or gone between tasks vanishes, and who reviews is derived from who is present, so a 3-agent run reads 'the orchestrator reviews' while the builder works. The orchestrator shows idle while it drives the run."
+  },
+  "scope": {
+    "in_scope": [
+      "crew rows from the session's configured crew merged with runtime.json's crew, in crates/hugo/src/app.rs",
+      "composition (who reviews) from the configured crew size, crates/core/src/runtime.rs",
+      "docs/hugo/screens.md: the crew pane's rows and states"
+    ],
+    "out_of_scope": [
+      "changes to talita's crew verbs or the orchestrator skill; the flow strip (TSK37)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "with a 3-role crew and only the builder joined, the pane shows orchestrator driving, builder with its state and task, reviewer absent, and 'one per role · the reviewer reviews'",
+      "verification": "cargo test -p coding-crew-hugo crew",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "with the 2-agent size the reviewer row reads 'not used' and the label 'the orchestrator reviews'; with no run on, no row reads driving; docs match; the gate passes",
+      "verification": "cargo test -p coding-crew-hugo crew && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "merge configured roles with runtime crew rows; states not used, absent, driving; composition from the crew size",
+      "done_when": "hugo crew tests cover all three states and both sizes",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "crates/core/src/runtime.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "update docs/hugo/screens.md crew pane and its mock",
+      "done_when": "docs name the three states; make check green",
+      "files": [
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

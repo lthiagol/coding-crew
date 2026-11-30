@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "TSK37",
+  "title": "hugo's round panel draws the flow, the agent at work and the round",
+  "slug": "hugo-s-round-panel-draws-the-flow-the-agent-at-work-and-the-round",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T17:48:15Z",
+  "updated": "2026-11-30T17:48:32Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-11-30T17:48:32Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The round panel draws the configured order as a one-line text flow (build → self-review → review → remediate → re-review → done), highlights the step in flight with its role's icon and a spinner, and names the round as 'round n of max'. docs/hugo/ carries the same flow as a mermaid diagram.",
+    "problem": "hugo's round panel says where the task in flight is only in words; the human cannot see at a glance which step of the order runs, who holds it, and which review round of the budget it is."
+  },
+  "scope": {
+    "in_scope": [
+      "a flow strip in hugo's round panel, from the configured order and the task's status and rounds, crates/hugo/src/app.rs",
+      "docs/hugo/screens.md mock of the strip; a mermaid diagram of the flow in docs/hugo/"
+    ],
+    "out_of_scope": [
+      "rendering mermaid in the terminal; the crew rows (TSK36); new talita data"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "for a task in code-review at round 2 of 5, the strip highlights review with the reviewer's icon and reads 'round 2 of 5'; for executing it highlights build; with no task in flight it draws the flow unhighlighted",
+      "verification": "cargo test -p coding-crew-hugo round",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the strip fits narrow widths by abbreviating step names without wrapping; docs carry the mock and the mermaid; the gate passes",
+      "verification": "cargo test -p coding-crew-hugo round && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "render the flow strip from the order, status and rounds, with width fallback",
+      "done_when": "hugo round tests cover the three states and a narrow width",
+      "files": [
+        "crates/hugo/src/app.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "add the strip mock to docs/hugo/screens.md and a mermaid flow diagram",
+      "done_when": "docs show both; make check green",
+      "files": [
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}
