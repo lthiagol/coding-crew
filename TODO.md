@@ -83,6 +83,24 @@ defects the review found are in the known-issues block of
   the flow (talita, skills, hugo's start); group display-only tasks. Each
   release bumps the regular `coding-crew` formula in `lthiagol/homebrew-tap`;
   DF runs on it, not on `coding-crew-dev`.
+- 2026-11-30, where this session stopped. Released v0.1.2–v0.1.4 (tap at
+  0.1.4, one build on every core). Done on this repo's `coding-crew/`: TSK01,
+  TSK06 (the orchestrator claims and starts before the builder's tab), TSK09
+  (priority after approval), TSK12, TSK16, TSK17. The DF log is
+  `docs/dogfood.md` (findings 1–15).
+  - Next, in order: the human upgrades to v0.1.4; raise TSK05 to high (pi);
+    run TSK13+TSK14 (the sessions audit: native session ids, every tab closed
+    at stop) with the orchestrator on `opencode-go/minimax-m3.1-flash` as a
+    trial; release. Then TSK05; TSK15 (hugo's audit view); TSK07, TSK08, TSK10
+    grouped; TSK11 (push). Until TSK14, the human closes the run's tabs; until
+    TSK11, the creator session pushes after each run.
+  - Small work: `talita item create`, then adopt it outside hugo — promote,
+    groom, approve on the human's word, claim and start under a runner
+    identity, build, evidence, self round, finish, an external review from a
+    separate reviewer session, commit. No run is needed. TSK12, TSK16 and
+    TSK17 went this way. After `item promote`, revise the seeded ACCEPT-01's
+    verification (DF 15).
+  - Open DF findings without a task: 15. Finding 14 is in TSK14.
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.
