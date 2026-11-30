@@ -204,6 +204,112 @@ fn the_orchestrator_checks_herdr_before_it_creates_a_session() {
 }
 
 #[test]
+fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
+    // A builder left to claim its own task can skip it, as dogfooding showed.
+    // The orchestrator claims and starts under the builder's identity, and the
+    // tab opens on an `executing` task.
+    let home = fresh_home("claim-first");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let build = text
+        .split("### Build")
+        .nth(1)
+        .and_then(|rest| rest.split("### Review").next())
+        .expect("a Build section");
+    let index = |needle: &str| {
+        build
+            .find(needle)
+            .unwrap_or_else(|| panic!("no {needle:?} in the Build section:\n{build}"))
+    };
+    let session = index("talita session new");
+    let join = index("talita crew join");
+    let claim = index("talita claim take");
+    let start = index("talita task start");
+    let show = index("must read executing");
+    let tab = index("herdr tab create");
+    assert!(
+        session < join && join < claim && claim < start && start < show && show < tab,
+        "the claim, the start and the status check do not sit between the crew \
+         join and the tab:\n{build}"
+    );
+    let line = |needle: &str| {
+        build
+            .lines()
+            .find(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("no {needle:?} line:\n{build}"))
+    };
+    for flag in [
+        "--as k3f9ds-b-tsk04-0",
+        "--role runner",
+        "--session <s>",
+        "--lease 2h",
+    ] {
+        assert!(
+            line("talita claim take").contains(flag),
+            "the claim does not carry {flag}:\n{build}"
+        );
+    }
+    for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session <s>"] {
+        assert!(
+            line("talita task start").contains(flag),
+            "the start does not carry {flag}:\n{build}"
+        );
+    }
+}
+
+#[test]
+fn a_fix_job_does_not_claim_and_checks_remediating_before_its_tab() {
+    // The claim stays with the execution session: talita refuses a take on a
+    // `remediating` task. The orchestrator checks the status instead.
+    let home = fresh_home("fix-check");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let fix = text
+        .split("### Fix")
+        .nth(1)
+        .and_then(|rest| rest.split("### Pass and commit").next())
+        .expect("a Fix section");
+    assert!(
+        !fix.lines()
+            .any(|line| line.trim_start().starts_with("talita claim take")),
+        "a fix job invents a claim:\n{fix}"
+    );
+    let check = fix
+        .find("read `remediating` before the tab opens")
+        .unwrap_or_else(|| panic!("no status check:\n{fix}"));
+    let tab = fix
+        .find("tab and prompt of Build")
+        .unwrap_or_else(|| panic!("no tab:\n{fix}"));
+    assert!(check < tab, "the check follows the tab:\n{fix}");
+}
+
+#[test]
+fn the_builder_stops_when_the_claim_does_not_name_it() {
+    // The orchestrator dispatches a claimed, executing task. The builder's
+    // first step is the check, and a mismatch stops it before it touches
+    // anything; it never claims or starts a build job itself.
+    let home = fresh_home("builder-check");
+    let text = stdout_of(&run(Some(&home), &["--skill", "builder"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let check = text.find("talita claim show").expect("the claim check");
+    let steps = text.find("talita step begin").expect("the steps");
+    assert!(check < steps, "the check is not the first step:\n{text}");
+    for expected in [
+        "names your own actor and session",
+        "says `executing`",
+        "says `remediating`",
+        "stop, write `REPORT`",
+        "touch nothing",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+    for own in ["talita claim take", "talita task start"] {
+        assert!(
+            !flat.contains(own),
+            "the builder runs {own} itself:\n{text}"
+        );
+    }
+}
+
+#[test]
 fn the_crew_is_read_from_hugo_crew_and_hugo_session_is_ignored() {
     // The orchestrator's tab carries the session's crew in HUGO_CREW (ADR
     // 0015). The old name is not read: a tab that still sets it gets the

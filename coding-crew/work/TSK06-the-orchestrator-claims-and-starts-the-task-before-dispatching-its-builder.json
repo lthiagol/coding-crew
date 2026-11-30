@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T00:30:02Z",
-  "updated": "2026-11-30T00:30:03Z",
-  "revision": 15,
-  "status": "approved",
-  "status_since": "2026-11-30T00:30:03Z",
+  "updated": "2026-11-30T02:07:36Z",
+  "revision": 31,
+  "status": "done",
+  "status_since": "2026-11-30T02:07:36Z",
   "overlays": {},
+  "claim": {
+    "by": "hfc3tk-b-tsk06-0",
+    "session": "ses-runner-hfc3tk-b-tsk06-0-ejunk6uhifw7",
+    "at": "2026-11-30T01:43:48Z",
+    "lease_expires_at": "2026-11-30T03:43:48Z"
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "urgent",
@@ -36,24 +42,54 @@
       "id": "ACCEPT-01",
       "description": "the orchestrator skill claims and starts the task under the builder's identity before opening the builder's tab, for build and fix jobs",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "at": "2026-11-30T01:56:31Z",
+          "by": "hfc3tk-b-tsk06-0",
+          "session": "ses-runner-hfc3tk-b-tsk06-0-ejunk6uhifw7",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the builder skill stops when the claim does not name it",
       "verification": "cargo test -p coding-crew-hugo --test skill builder",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill builder",
+          "exit_code": 0,
+          "summary": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s",
+          "at": "2026-11-30T01:56:35Z",
+          "by": "hfc3tk-b-tsk06-0",
+          "session": "ses-runner-hfc3tk-b-tsk06-0-ejunk6uhifw7",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "flow.md and orchestrator.md agree with the skills; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-c4lfbo01",
+          "at": "2026-11-30T01:59:35Z",
+          "by": "hfc3tk-b-tsk06-0",
+          "session": "ses-runner-hfc3tk-b-tsk06-0-ejunk6uhifw7",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -67,7 +103,7 @@
         "crates/hugo/skills/orchestrator.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -83,7 +119,7 @@
         "crates/hugo/skills/builder.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -101,7 +137,7 @@
         "docs/talita/flow.md",
         "docs/hugo/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -113,11 +149,42 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hfc3tk-b-tsk06-0",
+        "session": "ses-runner-hfc3tk-b-tsk06-0-ejunk6uhifw7",
+        "verdict": "ok",
+        "at": "2026-11-30T01:59:53Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hfc3tk-r",
+        "session": "ses-reviewer-hfc3tk-r-tsdkik7izn3q",
+        "verdict": "ok",
+        "at": "2026-11-30T02:07:31Z",
+        "notes": "The unit asked for is delivered and the docs agree with the skills: Build claims and starts under the builder's identity between crew join and the tab with the executing check first; the builder skill's first step is the claim check with a stop-on-mismatch rule; Fix holds no claim and checks remediating; flow.md W7/W8/W14/W21 and docs/hugo/orchestrator.md match. All three tests would fail on the pre-change text. Follow-ups outside this unit's files, not findings: docs/talita/README.md's full-unit sequence still shows the builder claiming and starting (NOTE-01); the 1-agent branch of Build points at a builder skill that now stops on a missing claim, and needs its own claim-and-start line when that out-of-scope path is revisited.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "hfc3tk-b-tsk06-0",
+      "body": "Claim and start moved to the orchestrator under the builder's identity; the builder's first step is the check. ACCEPT-01's 'fix jobs' clause conflicts with the fix-job rule, which talita enforces (claim.status refuses a remediating task); the skill checks remediating instead. docs/talita/README.md's full-unit sequence still shows the builder claiming: a follow-up, out of the brief's files.",
+      "at": "2026-11-30T01:59:51Z"
+    }
+  ],
   "depends_on": []
 }

@@ -27,7 +27,7 @@ Conventions in the step blocks:
 |---|---|---|---|---|
 | human | none (`--role human`) | none recorded | flags, when the human calls talita at all | reads; overlays, `note add`, `question ask`, `comment add`. Never a role-gated verb (`actor.not_agent`) |
 | creator | `creator` | `S_c`, one per grooming conversation | `talita session new --as <c> --role creator`; passed by flag or exported | task content, `scope`, `criterion add\|revise\|remove`, `step add\|revise\|remove` before approval, `question answer`, `task groom\|approve\|resume\|reopen` |
-| orchestrator | `orchestrator` | `S_o`, minted by hugo at `s` | the tab's env: `TALITA_ACTOR=orchestrator`, `TALITA_ROLE=orchestrator`, `TALITA_SESSION` | `run`, `crew`, `queue`; reads; overlays |
+| orchestrator | `orchestrator` | `S_o`, minted by hugo at `s` | the tab's env: `TALITA_ACTOR=orchestrator`, `TALITA_ROLE=orchestrator`, `TALITA_SESSION` | `run`, `crew`, `queue`; reads; overlays; `claim take` and `task start` under a builder's identity (`--as`, `--role runner`, `--session S_b`) |
 | builder (runner) | `runner` | `S_b0` per build job, `S_b1`, … per fix job | `session new --as <tag>-b-tsk04-<k> --role runner` by the orchestrator; the tab's env | `claim`, `task start\|finish\|re-review`, step work verbs, `criterion defer\|undefer\|explain`, `evidence`, self `round file`, `finding resolve\|dismiss` |
 | reviewer | `reviewer` | `S_r`, one for the run | `session new --as <tag>-r --role reviewer` by the orchestrator; the tab's env | external `round file`, `finding open`, `task pass-review\|request-changes\|escalate` |
 | orchestrator as reviewer (2- and 1-agent crews) | `reviewer` by flag | `S_ro`, one for the run | `session new --as orchestrator --role reviewer`; each review call carries `--role reviewer --session S_ro` | the reviewer's calls |
@@ -107,23 +107,28 @@ Conventions in the step blocks:
 
 - **Calls**: `herdr agent list` (the name is free);
   `talita session new --as k3f9ds-b-tsk04-0 --role runner` (prints `S_b0`);
-  `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>`; then the
-  tab with `TALITA_ACTOR`, `TALITA_ROLE=runner`, `TALITA_SESSION=S_b0` and
-  the start env, `herdr agent start`, and the prompt
+  `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>`; the claim and
+  the start under the builder's identity:
+  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session S_b0`,
+  then `talita task start TSK04 --as k3f9ds-b-tsk04-0 --role runner --session S_b0`;
+  `talita task show TSK04` reads `executing`; then the tab with `TALITA_ACTOR`,
+  `TALITA_ROLE=runner`, `TALITA_SESSION=S_b0` and the start env,
+  `herdr agent start`, and the prompt
   `Run hugo --skill builder and follow it. Brief: <round>/brief0.md.`
-- **Status**: `approved` =. **Journal**: —. **Runtime**: builder row, `idle`.
-- **Hands to**: builder (W8).
-
-### W8 Claim and start — builder
-
-- **Who**: builder, `S_b0`.
-- **Calls**: `talita task show TSK04`; `talita claim take TSK04 --lease 2h`;
-  `talita task start TSK04` (gates `task.claimed`, `dependencies.satisfied`).
 - **Status**: `approved` → `approved` (claim) → `executing`.
 - **Journal**: `claimed`, then `started`.
 - **Runtime**: the builder's row holds `TSK04`, `executing`; `claimable` false.
 - **Files**: the task: `claim {by, session: S_b0, at, lease_expires_at}`.
-  **Hands to**: builder (W9).
+  **Hands to**: builder (W8).
+
+### W8 Check the claim — builder
+
+- **Who**: builder, `S_b0`.
+- **Calls**: `talita task show TSK04`; `talita claim show TSK04`, whose `by` and
+  `session` are its own (`k3f9ds-b-tsk04-0`, `S_b0`). A mismatch: the builder
+  stops, writes `report0.md` saying why, and touches nothing.
+- **Status**: `executing` =. **Journal**: —. **Runtime**: —.
+- **Hands to**: builder (W9).
 
 ### W9 Steps and evidence — builder
 
@@ -205,14 +210,16 @@ and the status.
 - **Orchestrator calls**: `herdr agent list`;
   `talita session new --as k3f9ds-b-tsk04-1 --role runner`;
   `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m>`;
-  `talita crew assign k3f9ds-b-tsk04-1 TSK04`; tab, start, prompt with
+  `talita crew assign k3f9ds-b-tsk04-1 TSK04`; `talita task show TSK04` reads
+  `remediating` before the tab opens; tab, start, prompt with
   `<round>/brief2.md` (`REPORT=<round>/report2.md`).
-- **Builder calls**: `talita task show TSK04`; per finding
+- **Builder calls**: `talita task show TSK04` reads `remediating` and
+  `talita claim show TSK04` is `S_b0`'s claim, not `S_b1`'s; per finding
   `finding resolve TSK04 FIND-01 --resolution "…"` or
   `finding dismiss TSK04 FIND-02 --reason "…"`; `evidence run TSK04 <ACCEPT>`
   for each criterion the fix touches; `talita task re-review TSK04` (gates
   `review.findings_closed`, `remediation.session_distinct`). No claim: it stays
-  with `S_b0`.
+  with `S_b0`, and `claim take` refuses a `remediating` task (`claim.status`).
 - **Status**: `remediating` → `code-review`.
 - **Journal**: `finding_resolved` per finding, `remediated` (note
   `after round 1`).
@@ -290,9 +297,9 @@ and the status.
   lease (W25), and no `blocked` overlay.
 - **Orchestrator**: puts the task in a run (`run start --task TSK04` or
   `queue add TSK04`); `queue show` lists it first; `claim show TSK04` shows no
-  live claim; W7 with the next builder name and a new session `S_b2`.
-- **Builder calls**: `talita claim take TSK04 --lease 2h`; no `task start`;
-  W9 from the first step not done, then W10.
+  live claim; W7 with the next builder name and a new session `S_b2`: the claim
+  take runs under that builder's identity, and `task start` is skipped.
+- **Builder calls**: W8, then W9 from the first step not done, then W10.
 - **Status**: `executing` =. **Journal**: `claimed`. The note
   `took over from <actor>` is written only when a holder existed (an expired
   lease, W25); after W19 or W20 the claim was released, so the claim is plain
@@ -383,6 +390,10 @@ same calls, these differences:
 - **No round folder.** Briefs and reports are the conversation; the
   reviewer's round input is a file of the agent's choosing, or stdin
   (`--input -`).
+- **The claim and the start.** No orchestrator makes them: the agent claims and
+  starts under the builder's identity itself, before W8's check
+  (`talita claim take TSK04 --lease 2h`, `talita task start TSK04`, both with
+  `--role runner --session S_b0`).
 - **Sessions.** The agent mints each by `session new` and passes
   `--session` on every write (or exports it in a shell that persists): `S_c`
   for W1–W4 and W19–W20 as `creator`; `S_b0` for W8–W10 as `runner`; `S_r`
@@ -409,8 +420,8 @@ stateDiagram-v2
     [*] --> draft : W1 task create (creator)
     draft --> groomed : W3 task groom (creator)
     groomed --> approved : W4 task approve (human → creator → orchestrator)
-    approved --> approved : W8 claim take (orchestrator → builder)
-    approved --> executing : W8 task start (builder)
+    approved --> approved : W7 claim take (orchestrator, as the builder)
+    approved --> executing : W7 task start (orchestrator, as the builder)
     executing --> executing : W21 claim take, takeover (orchestrator → new builder)
     executing --> code_review : W10 task finish (builder → orchestrator → reviewer)
     code_review --> done : W13 task pass-review (reviewer → orchestrator)

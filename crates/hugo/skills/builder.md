@@ -30,11 +30,21 @@ and `TALITA_SESSION`. Every write carries them; a flag beats its env. Reads need
 no identity. If your calls run under flags the orchestrator gave you
 (`--as`, `--role`, `--session`), use those on every call.
 
-A build job, on an `approved` task. Claim it, then work each step in order:
+The orchestrator claims and starts the task before it opens your tab; on a
+takeover it takes the claim the same way. Your first step is the check, before
+you touch anything:
+
+- Build job or takeover: `talita claim show <TSK>` names your own actor and
+  session, and `talita task show <TSK>` says `executing`.
+- Fix job: `talita task show <TSK>` says `remediating`, and the claim is the
+  execution session's, not yours.
+
+A mismatch means the job was dispatched wrong: stop, write `REPORT` saying what
+you found, and touch nothing.
+
+A build job works each step in order:
 
 ```sh
-talita claim take <TSK> --lease 2h
-talita task start <TSK>
 talita step begin <TSK> <STP>        # then: step done <TSK> <STP>; skip and fail need --deviation
 talita evidence run <TSK> <ACCEPT>   # each criterion, against its verification
 talita note add <TSK> --body "…"     # what the job learned
@@ -46,12 +56,8 @@ Use `ok` when every criterion is proven; `changes-needed` otherwise, and say why
 in the report.
 
 A takeover, on an `executing` task the orchestrator sends you to continue: the
-task is already started. Take the claim, skip `task start`, and continue at the
-first step not done:
-
-```sh
-talita claim take <TSK> --lease 2h
-```
+claim is already yours, in your session. Skip `task start`, and continue at the
+first step not done.
 
 A fix job, on a `remediating` task, does not claim: the claim stays with the
 execution session, and your session must differ from it. Work the findings,
@@ -65,5 +71,4 @@ talita task re-review <TSK>
 
 The focus is one of `spec-compliance`, `edge-cases`, `security`, `empirical`,
 `design`. A refusal names its gates; do not go around it by editing the task
-file. If the claim is not yours, or the task is not ready, stop and say why in
-the report.
+file.

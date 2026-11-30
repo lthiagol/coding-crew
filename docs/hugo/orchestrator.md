@@ -137,8 +137,9 @@ rounds filed so far.
   (Q8, built in O2a), so `claim show` reports none. A live lease: the builder may
   still run; wait for the lease to pass, as § When it goes wrong says. Absent or
   expired: a takeover as S4, with a new builder session and
-  `talita claim take TSK07 --lease 2h`. Skip `task start`; continue at the first
-  step not done.
+  `talita claim take TSK07 --lease 2h` under that builder's identity
+  (`--as`, `--role runner`, `--session <s>`). Skip `task start`; continue at the
+  first step not done.
 - `code-review`, no external round filed for this build: S5 from the next round.
   An external round filed with no verdict: only the session that filed it may give
   the verdict (`review.round_owner`). Re-prompt that reviewer if its pane lives;
@@ -157,12 +158,17 @@ Orchestrator:
 - First `herdr agent list`: the name must not be listed, and the crew must not hold it (§ Names).
 - `talita session new --as k3f9ds-b-tsk04-0 --role runner`, then
   `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>`.
+- Claim and start under the builder's identity, in its session:
+  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s>`,
+  then `talita task start TSK04 --as k3f9ds-b-tsk04-0 --role runner --session <s>`.
+  `talita task show TSK04` must read `executing` before the tab opens.
 - Start the agent with its env (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
   `herdr agent prompt <name> "Run hugo --skill builder and follow it. Brief: <path>."`
 
 Builder (`hugo --skill builder` holds these):
-- `talita claim take TSK04 --lease 2h`
-- `talita task start TSK04`
+- `talita task show TSK04` and `talita claim show TSK04`: the claim names its own
+  actor and session and the task reads `executing`; otherwise it stops and says why
+  in its REPORT
 - `talita step begin TSK04 STP-01`, then `talita step done TSK04 STP-01` (or `skip`/`fail` with `--deviation`)
 - `talita evidence run TSK04 ACCEPT-01` for each criterion
 - `talita note add TSK04 --body "…"`
@@ -214,7 +220,12 @@ Orchestrator: `talita session new --as k3f9ds-b-tsk04-1 --role runner`,
 `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m>`,
 `talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env, and the prompt
 `Run hugo --skill builder and follow it. Brief: <path>.` with `brief<n>.md`. The findings are on the task: `talita task show TSK04`.
+A fix job takes no claim: it stays with the execution session, and `claim take`
+refuses a `remediating` task (`claim.status`). So `talita task show TSK04` must read
+`remediating` before the tab opens.
 Builder:
+- `talita task show TSK04` reads `remediating`; `talita claim show TSK04` is the
+  execution session's claim, not the fix session's
 - per finding: `talita finding resolve TSK04 FIND-01 --resolution "…"`, or
   `talita finding dismiss TSK04 FIND-01 --reason "…"`
 - `talita evidence run TSK04 ACCEPT-nn` for each criterion the fix touches
@@ -264,7 +275,7 @@ Pane: the done count rises.
 |---|---|---|---|
 | builder blocks (a dialog, a permission prompt) | `await.sh` exit 2 | `talita crew stall <b>`; `talita run stop --why "<b> blocked"`; ask the human. Never answer the prompt | claim live; no takeover until the lease passes |
 | builder dies, lease live | exit 3, or exit 5 with no REPORT | wait for `talita claim show TSK04` to pass `lease_expires_at`; then the next row | executing, claim held |
-| builder dies, lease passed | `claim show` not live | `talita crew leave <dead>`; S4 with a new session: `talita claim take TSK04 --lease 2h`. Skip `task start`: it is executing. Continue at the first step not done | executing; takeover moves the execution session |
+| builder dies, lease passed | `claim show` not live | `talita crew leave <dead>`; S4 with a new session: `talita claim take TSK04 --lease 2h` under that builder's identity, and no `task start` (it is executing). Continue at the first step not done | executing; takeover moves the execution session |
 | reviewer blocked or gone before `round file` | exit 2 or 3 | re-prompt if its pane lives; else a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
 | reviewer gone after `round file`, before its verdict | exit 3 | stop; Q9 | code-review; the round is filed |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
@@ -313,6 +324,9 @@ is, replaced by a talita call or a hugo action, or dropped.
 
 ## Choices made here
 
+- The orchestrator claims and starts a build, and takes over a resume, under the
+  builder's identity, before its tab opens: a builder cannot begin on an
+  unclaimed task (TSK06).
 - Sequential: one task in flight, one build at a time (herdr-crew's rule).
 - The reviewer keeps one session for the run; the builder gets a fresh one per job.
 - Focus rotates through the five; a repeat is a warning in talita, not a refusal.

@@ -1,17 +1,23 @@
 {
-  "started_at": "2026-11-30T00:22:37Z",
-  "updated_at": "2026-11-30T01:33:14Z",
+  "started_at": "2026-11-30T01:42:41Z",
+  "updated_at": "2026-11-30T02:07:36Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "claude-opus-5-5",
       "actor": "orchestrator",
       "state": "idle"
+    },
+    {
+      "role": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "actor": "hfc3tk-r",
+      "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK01",
+      "id": "TSK06",
       "status": "done",
       "claimable": false
     }
@@ -22,7 +28,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

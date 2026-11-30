@@ -71,8 +71,9 @@ orchestrator. `talita round show <TSK>` gives its rounds.
 
 - `executing`: a resumed or reopened task has no claim. `talita claim show <TSK>`:
   a live lease means a builder may still run; wait for it to pass (§ When it goes
-  wrong). No claim, or an expired one: take it at Build with a new builder session
-  and `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the
+  wrong). No claim, or an expired one: take it at Build with a new builder session,
+  under that builder's identity: `--as <builder> --role runner --session <s>` on the
+  `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the
   first step not done.
 - `code-review`, no external round filed for this build: Review, next round.
   An external round filed with no verdict: only the session that filed it may give
@@ -95,18 +96,27 @@ each later round the first unused of `edge-cases`, `security`, `empirical`,
 Builder names: `<tag>-b-<tsk>-<k>` (§ Names), `k3f9ds-b-tsk04-0` in the example.
 `k` starts at 0 for each task; each fix job takes the next.
 
-With a builder in the crew, choose the name first (§ Names):
+With a builder in the crew, choose the name first (§ Names). The claim and the
+start are yours to make, under the builder's identity: its tab opens on an
+`executing` task.
 
 ```sh
 herdr agent list                                            # the name must not be listed
-talita session new --as k3f9ds-b-tsk04-0 --role runner      # prints the session; writes nothing
+talita session new --as k3f9ds-b-tsk04-0 --role runner      # prints the session, <s>; writes nothing
 talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>
+talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s>
+talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session <s>
+talita task show <TSK>                                      # must read executing
 R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label k3f9ds-b-tsk04-0 --no-focus \
   --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=runner --env TALITA_SESSION=<s> --env <each start env word>)
 # .result.root_pane.pane_id and .result.tab.tab_id from R
 herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane <pane> -- <start args>
 herdr agent prompt k3f9ds-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>."
 ```
+
+A refusal from the claim or the start stops the dispatch: act on its remedy, or
+say why in the report. The builder's own first step is the same check, and it
+stops when the claim does not name it.
 
 Start env and start args are shell words, already quoted: paste them as printed.
 One `--env` per start env line. The env names the agent's model and harness
@@ -164,9 +174,13 @@ Wait for OUTFILE and for the status to move to `done`, `remediating` or
 
 ### Fix
 
+A fix job does not claim: the claim stays with the execution session, and
+`talita claim take` refuses a `remediating` task. So `talita task show <TSK>` must
+read `remediating` before the tab opens.
+
 Fresh builder, `<tag>-b-<tsk>-<k+1>` (the same pattern in a 1-agent crew): the
 `session new`, `crew join`, tab and prompt of Build, with `brief<n>.md` naming the
-REPORT. The findings are on the task (`talita task show <TSK>`).
+REPORT. The findings are on the task.
 
 ```sh
 talita crew assign <fix-builder> <TSK>
@@ -230,8 +244,8 @@ Skip the commit when git reports nothing to commit.
 - **Builder dead, lease live**: wait until `talita claim show <TSK>` shows the
   lease has passed.
 - **Builder dead, lease passed**: `talita crew leave <dead>`; Build with a new
-  session; `talita claim take <TSK> --lease 2h`; skip `task start`; continue at the
-  first step not done.
+  session, whose claim take runs under that builder's identity; skip `task start`;
+  continue at the first step not done.
 - **Reviewer blocked or gone before `round file`**: re-prompt it if its pane lives;
   else a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and Review.
 - **Reviewer gone after `round file`, before its verdict**: re-prompt the same
