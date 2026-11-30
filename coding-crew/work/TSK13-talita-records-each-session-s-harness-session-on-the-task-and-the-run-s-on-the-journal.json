@@ -6,11 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T11:02:00Z",
-  "updated": "2026-11-30T11:02:00Z",
-  "revision": 14,
-  "status": "groomed",
-  "status_since": "2026-11-30T11:02:00Z",
+  "updated": "2026-11-30T12:42:21Z",
+  "revision": 18,
+  "status": "approved",
+  "status_since": "2026-11-30T12:42:21Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "high",
     "effort": "M",
@@ -24,7 +25,8 @@
     "in_scope": [
       "a decision record and docs/tasks/task-model.md: a sessions map on the task keyed by talita session, entries {actor, role, harness, model, native}; schema compatible with existing tasks (absent map reads empty)",
       "core and talita: the first write of a session on a task records its entry; the native id comes from TALITA_NATIVE_SESSION (and a --native-session flag); a later write with a different native id is refused",
-      "the journal's run start event carries the orchestrator's native id; mock-data regenerated if fixtures need it"
+      "the journal's run start event carries the orchestrator's native id; mock-data regenerated if fixtures need it",
+      "a native id needs a harness: a write with TALITA_NATIVE_SESSION and no harness is refused, so every entry can be resumed"
     ],
     "out_of_scope": [
       "the orchestrator skill and hugo setting the ids (next task); hugo's audit view; raul showing the map"
@@ -51,6 +53,14 @@
       "id": "ACCEPT-03",
       "description": "the decision record and task-model.md describe the map; the gate passes",
       "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "a write naming a native id without a harness is refused, and writes nothing",
+      "verification": "cargo test -p coding-crew-talita",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -103,6 +113,24 @@
       "status": "pending",
       "covers": [
         "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "refuse a native id without a harness",
+      "done_when": "ACCEPT-04's test passes",
+      "files": [
+        "crates/core",
+        "crates/talita"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
       ],
       "depends_on": [
         "STP-02"
