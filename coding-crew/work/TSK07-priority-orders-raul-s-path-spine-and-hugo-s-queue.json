@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "id": "TSK07",
+  "title": "Priority orders raul's Path spine and hugo's queue",
+  "slug": "priority-orders-raul-s-path-spine-and-hugo-s-queue",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T00:33:06Z",
+  "updated": "2026-11-30T00:33:06Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-11-30T00:33:06Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Claimable work is ordered by dependency depth, then priority (urgent, high, normal, low), then id, on raul's Path spine and in hugo's queue before a run, so an urgent task is what happens next.",
+    "problem": "Path's spine and hugo's pre-run queue order by dependency and id only; the urgent TSK06 sat last in both during dogfooding."
+  },
+  "scope": {
+    "in_scope": [
+      "one ordering rule (depth, priority, id by number) shared from crates/core and used by raul's Path spine and hugo's pre-run queue",
+      "docs/tui/screens.md (Path spine) and docs/hugo/screens.md (Before a run) state the rule"
+    ],
+    "out_of_scope": [
+      "talita's own list order; the queue of a live run (the runtime record's order stands); raul's Tasks tab sorts"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Path's spine puts a higher-priority claimable task before a lower one at the same depth, and the first ● is the most urgent",
+      "verification": "cargo test -p coding-crew-raul path_priority",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "hugo's queue before a run lists approved tasks by the same rule",
+      "verification": "cargo test -p coding-crew-hugo queue_priority",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "both screens docs state the rule; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add the ordering rule to crates/core and use it in raul's Path spine",
+      "done_when": "raul tests cover priority ties at one depth",
+      "files": [
+        "crates/core/src",
+        "crates/raul/src/path.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "order hugo's pre-run queue by the same rule (talita task list rows carry no priority: read it with task show or extend the call)",
+      "done_when": "hugo tests cover it and the gate passes",
+      "files": [
+        "crates/hugo",
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

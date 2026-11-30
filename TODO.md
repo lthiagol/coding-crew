@@ -79,6 +79,10 @@ defects the review found are in the known-issues block of
   `d6ab6d6` (init writes `coding-crew/.gitignore` for the lock) and HQ
   `e6fab65` (with no live run, hugo queues talita's approved tasks). Released
   as v0.1.1; next: hugo runs TSK04 through its own flow.
+- Release rule (the human, 2026-11-30): release at once when a task changes
+  the flow (talita, skills, hugo's start); group display-only tasks. The
+  `coding-crew-dev` formula (unit 101's rest) is added with the first code
+  that lands after this, and bumped from `main` after each merge.
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.

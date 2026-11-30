@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "id": "TSK06",
+  "title": "The orchestrator claims and starts the task before dispatching its builder",
+  "slug": "the-orchestrator-claims-and-starts-the-task-before-dispatching-its-builder",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T00:30:02Z",
+  "updated": "2026-11-30T00:30:03Z",
+  "revision": 15,
+  "status": "approved",
+  "status_since": "2026-11-30T00:30:03Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "urgent",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A task is claimed by its builder's identity and executing before the builder's tab opens, so no builder works on an unclaimed task and raul shows executing from the first edit.",
+    "problem": "In dogfooding, the opencode builder of TSK01 edited code while TSK01 stayed approved with no claim: the claim and start are the builder skill's first step (flow.md W8), and a builder can skip it."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator skill § Build and § Fix: after crew join, claim take --lease 2h and task start with --as <builder> --role runner --session <s>; task show must say executing before herdr tab create",
+      "builder skill: first step checks claim show names it and the task is executing, else stops and writes REPORT",
+      "docs/talita/flow.md W7/W8 (and the fix-job takeover), docs/hugo/orchestrator.md, the skills' tests"
+    ],
+    "out_of_scope": [
+      "talita code changes; the 1- and 2-agent crews where the orchestrator builds itself"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the orchestrator skill claims and starts the task under the builder's identity before opening the builder's tab, for build and fix jobs",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the builder skill stops when the claim does not name it",
+      "verification": "cargo test -p coding-crew-hugo --test skill builder",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "flow.md and orchestrator.md agree with the skills; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "move claim take and task start into the orchestrator skill's Build and Fix sections, under the builder's identity",
+      "done_when": "skill tests pin the new order",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "make the builder skill's first step a claim check that stops on mismatch",
+      "done_when": "skill test pins it",
+      "files": [
+        "crates/hugo/skills/builder.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "update flow.md W7/W8 and the takeover, and docs/hugo/orchestrator.md",
+      "done_when": "make check passes",
+      "files": [
+        "docs/talita/flow.md",
+        "docs/hugo/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "TSK09",
+  "title": "Priority can change after approval",
+  "slug": "priority-can-change-after-approval",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T00:39:43Z",
+  "updated": "2026-11-30T00:39:43Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-11-30T00:39:43Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "task prioritize works on an approved task (and any status before done/cancelled), journaled, so the human can reorder work without reopening its agreed content.",
+    "problem": "Approval freezes priority with intent and scope; in dogfooding the human could not raise TSK05 (pi harness) to test pi sooner."
+  },
+  "scope": {
+    "in_scope": [
+      "task prioritize accepted on approved, executing, code-review, remediating and needs-human tasks; refused on done and cancelled",
+      "a change after approval is journaled (a reprioritized event or a note) naming the old and new priority; commands.md and task-model.md updated"
+    ],
+    "out_of_scope": [
+      "estimate, tags or any other field frozen by approval"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "an approved task's priority changes and the change is journaled; done and cancelled refuse",
+      "verification": "cargo test -p coding-crew-talita prioritize",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "commands.md and task-model.md state the rule; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "relax the status gate of task prioritize in core and talita, and journal the change after approval",
+      "done_when": "talita tests cover approved, an in-flight status, done and cancelled",
+      "files": [
+        "crates/core/src",
+        "crates/talita/src",
+        "crates/talita/tests"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "update docs/talita/commands.md and docs/tasks/task-model.md",
+      "done_when": "make check passes",
+      "files": [
+        "docs/talita/commands.md",
+        "docs/tasks/task-model.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

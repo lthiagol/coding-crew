@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "TSK08",
+  "title": "raul's Tasks tab names the sort in force",
+  "slug": "raul-s-tasks-tab-names-the-sort-in-force",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T00:34:42Z",
+  "updated": "2026-11-30T00:34:43Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-11-30T00:34:43Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The Tasks tab shows the sort key and direction in force (e.g. sorted by priority ↓), updated on o and O.",
+    "problem": "The order is only implied by the right-hand column; in dogfooding the human could not tell which sort the tab was in."
+  },
+  "scope": {
+    "in_scope": [
+      "a sort indicator on the Tasks tab naming the key (id, created, updated, status, priority, effort) and the direction, in the tab's caption or header, cut gracefully at narrow widths",
+      "docs/tui/screens.md § Tasks documents it"
+    ],
+    "out_of_scope": [
+      "new sort keys; Backlog or Path ordering (TSK07)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "each sort key and both directions render the indicator, at 40/60/100 columns",
+      "verification": "cargo test -p coding-crew-raul sort_indicator",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "screens.md documents it; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "render the sort key and direction on the Tasks tab and pin it with plain-render tests",
+      "done_when": "tests cover every key, both directions, three widths",
+      "files": [
+        "crates/raul/src/tasks.rs",
+        "crates/raul/tests/render_plain.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "document the indicator in docs/tui/screens.md",
+      "done_when": "make check passes",
+      "files": [
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}
