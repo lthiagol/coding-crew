@@ -15,6 +15,7 @@ pub mod harness;
 pub mod item;
 pub mod lifecycle;
 pub mod markdown;
+pub mod native;
 pub mod ownership;
 pub mod runtime;
 pub mod screen;

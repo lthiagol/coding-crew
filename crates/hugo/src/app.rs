@@ -1585,7 +1585,8 @@ impl App {
 
     /// The request a start is made with: the orchestrator's agent kind and
     /// the invocation that starts it in its harness, as the configuration
-    /// holds them, the project's root, and the queue in order.
+    /// holds them — with the harness's own session id, minted here — the
+    /// project's root, and the queue in order.
     fn launch_request(&self) -> Result<LaunchRequest, String> {
         let config = self
             .session()
@@ -1597,7 +1598,18 @@ impl App {
             .ok_or_else(|| "the configuration names no orchestrator".to_string())?;
         let harness = harness::find(&agent.harness)
             .ok_or_else(|| format!("{} is not a harness", agent.harness))?;
-        let start = harness.invocation(agent.role.as_str(), &agent.model, agent.effort.as_deref());
+        // The harness's own session id, minted before the tab opens: the
+        // orchestrator's first write records it, and a closed tab loses no
+        // transcript (ADR 0021). A harness with no flag has none to mint.
+        let native = harness
+            .mint_native()
+            .map_err(|error| format!("no native session id: {error}"))?;
+        let start = harness.invocation(
+            agent.role.as_str(),
+            &agent.model,
+            agent.effort.as_deref(),
+            native.as_deref(),
+        );
         let project = self
             .root
             .clone()
@@ -1611,8 +1623,8 @@ impl App {
         env.push(("TALITA_MODEL".to_string(), agent.model.clone()));
         env.push(("TALITA_HARNESS".to_string(), agent.harness.clone()));
         // The orchestrator's talita identity: a session minted now, for this
-        // start (ADR 0015, Q7).
-        env.extend(launch::orchestrator_identity());
+        // start (ADR 0015, Q7), and the native id minted above (ADR 0021).
+        env.extend(launch::orchestrator_identity(native.as_deref()));
         Ok(LaunchRequest {
             kind: harness.kind.to_string(),
             args: start.args,
@@ -3236,6 +3248,21 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("a scratch home");
         dir
+    }
+
+    /// Whether `id` is a uuid v4: 36 characters, with the version and variant
+    /// seats as RFC 4122 sets them.
+    fn is_uuid_v4(id: &str) -> bool {
+        let bytes = id.as_bytes();
+        let hyphens = [8, 13, 18, 23];
+        bytes.len() == 36
+            && hyphens.iter().all(|index| bytes[*index] == b'-')
+            && bytes[14] == b'4'
+            && matches!(bytes[19], b'8' | b'9' | b'a' | b'b')
+            && bytes
+                .iter()
+                .enumerate()
+                .all(|(index, byte)| hyphens.contains(&index) || byte.is_ascii_hexdigit())
     }
 
     fn member(
@@ -5726,6 +5753,8 @@ mod tests {
             first["TALITA_SESSION"].starts_with("ses-orchestrator-orchestrator-"),
             "{first:?}"
         );
+        // The harness's own session id, minted with the session (ADR 0021).
+        assert!(is_uuid_v4(&first["TALITA_NATIVE_SESSION"]), "{first:?}");
         // Each `s` is a start of its own: its session is not the last one's.
         assert_ne!(first["TALITA_SESSION"], env_of(&window)["TALITA_SESSION"]);
         let _ = fs::remove_dir_all(&home);
@@ -5758,6 +5787,70 @@ mod tests {
         };
         assert_eq!(value("TALITA_MODEL"), Some(orchestrator.model.clone()));
         assert_eq!(value("TALITA_HARNESS"), Some(orchestrator.harness.clone()));
+        let native = value("TALITA_NATIVE_SESSION").expect("a native id");
+        assert!(is_uuid_v4(&native), "{native}");
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn an_opencode_orchestrator_starts_with_its_native_id_in_the_args_and_the_environment() {
+        // The id is shaped for the harness: opencode takes it as `--session`
+        // under its `ses_` prefix, and the tab carries the same one.
+        let home = scratch("native-opencode");
+        let mut window = on_orchestrator(Some(home.clone()));
+        window.queued = vec!["TSK29".to_string()];
+        window.root = Some(PathBuf::from("/work/project"));
+        let mut config = Config::default();
+        config.agents[0].harness = "opencode".to_string();
+        config.agents[0].model = "opencode-go/glm-5.3".to_string();
+        config.agents[0].effort = Some("high".to_string());
+        window.session = Some(config);
+        let request = window.launch_request().expect("a request");
+        let flag = request
+            .args
+            .iter()
+            .position(|arg| arg == "--session")
+            .expect("opencode's session flag");
+        let native = &request.args[flag + 1];
+        let uuid = native
+            .strip_prefix("ses_")
+            .unwrap_or_else(|| panic!("{native}"));
+        assert!(is_uuid_v4(uuid), "{native}");
+        let carried = request
+            .env
+            .iter()
+            .find(|(key, _)| key == "TALITA_NATIVE_SESSION")
+            .map(|(_, value)| value.clone());
+        assert_eq!(carried.as_deref(), Some(native.as_str()));
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_harness_with_no_session_flag_is_started_without_a_native_id() {
+        // cursor-agent takes no flag: there is no id to mint before its tab
+        // opens, and none is invented.
+        let home = scratch("native-cursor");
+        let mut window = on_orchestrator(Some(home.clone()));
+        window.queued = vec!["TSK29".to_string()];
+        window.root = Some(PathBuf::from("/work/project"));
+        let mut config = Config::default();
+        config.agents[0].harness = "cursor-agent".to_string();
+        config.agents[0].model = "auto".to_string();
+        config.agents[0].effort = None;
+        window.session = Some(config);
+        let request = window.launch_request().expect("a request");
+        assert!(
+            !request.args.iter().any(|arg| arg == "--session"),
+            "{request:?}"
+        );
+        assert!(
+            request
+                .env
+                .iter()
+                .all(|(key, _)| key != "TALITA_NATIVE_SESSION"),
+            "{:?}",
+            request.env
+        );
         let _ = fs::remove_dir_all(&home);
     }
 
@@ -6131,17 +6224,21 @@ mod tests {
             "a second key started a second orchestrator"
         );
         assert_eq!(requests[0].kind, "claude");
+        let args = &requests[0].args;
         assert_eq!(
-            requests[0].args,
+            args[..6],
             [
                 "--model",
                 "claude-opus-5-5",
                 "--effort",
                 "medium",
                 "--permission-mode",
-                "auto"
+                "auto",
             ]
         );
+        // The harness's own session id, minted before the tab opens (ADR 0021).
+        assert_eq!(args[6], "--session-id");
+        assert!(is_uuid_v4(&args[7]), "{}", args[7]);
         // The environment the start carries is the session's crew and the
         // orchestrator's talita identity, and nothing else.
         assert!(

@@ -136,7 +136,9 @@ pub fn shell_word(text: &str) -> String {
 /// The environment is part of the start: a harness that reads its model from
 /// it is started with the variable set, so it is named beside the arguments.
 /// It also names the agent's model and harness, `TALITA_MODEL` and
-/// `TALITA_HARNESS`, so the events its talita calls write carry them.
+/// `TALITA_HARNESS`, so the events its talita calls write carry them, and its
+/// native session id, `TALITA_NATIVE_SESSION`, as the token the orchestrator
+/// substitutes the id it minted for (ADR 0021).
 fn crew(config: &Config, note: Option<&str>) -> String {
     let mut out = String::from("# Crew\n\n");
     if let Some(note) = note {
@@ -154,21 +156,39 @@ fn crew(config: &Config, note: Option<&str>) -> String {
         ));
         match harness::find(&agent.harness) {
             Some(known) => {
-                let start =
-                    known.invocation(agent.role.as_str(), &agent.model, agent.effort.as_deref());
+                let native = known.native.map(|_| coding_crew_core::native::PLACEHOLDER);
+                let start = known.invocation(
+                    agent.role.as_str(),
+                    &agent.model,
+                    agent.effort.as_deref(),
+                    native,
+                );
                 out.push_str(&format!("  start kind: {}\n", known.kind));
                 let args: Vec<String> = start.args.iter().map(|arg| shell_word(arg)).collect();
                 out.push_str(&format!("  start args: {}\n", args.join(" ")));
-                let identity = [
+                let mut identity = vec![
                     ("TALITA_MODEL".to_string(), agent.model.clone()),
                     ("TALITA_HARNESS".to_string(), agent.harness.clone()),
                 ];
+                // The native id is the agent's own, minted by the orchestrator
+                // before the tab opens: the args and the env carry the same
+                // token, so one substitution fills both.
+                if let Some(native) = native {
+                    identity.push(("TALITA_NATIVE_SESSION".to_string(), native.to_string()));
+                }
                 let env = start.env.iter().cloned().chain(identity);
                 for (key, value) in env {
                     out.push_str(&format!(
                         "  start env: {}\n",
                         shell_word(&format!("{key}={value}"))
                     ));
+                }
+                // A harness with no session flag names no id here: it is read
+                // from herdr after the start.
+                if known.native.is_none() {
+                    out.push_str(
+                        "  native: no session flag; read it with `herdr agent get` after the start\n",
+                    );
                 }
             }
             None => out.push_str("  start: the harness is not in the table\n"),
@@ -262,11 +282,68 @@ mod tests {
         );
         assert!(
             text.contains(
-                "  start args: --model claude-haiku-5-5 --effort high --permission-mode auto\n"
+                "  start args: --model claude-haiku-5-5 --effort high --permission-mode auto --session-id @native-id@\n"
             ),
             "{text}"
         );
         assert!(!text.contains("Harness:"), "{text}");
+    }
+
+    /// One agent's lines in the crew: from its own line to the next agent's.
+    fn agent_block<'a>(text: &'a str, role: &str) -> &'a str {
+        let marker = format!("- {role}: harness");
+        let rest = text
+            .split(&marker)
+            .nth(1)
+            .unwrap_or_else(|| panic!("no {role} in:\n{text}"));
+        rest.split("\n- ").next().unwrap_or(rest)
+    }
+
+    #[test]
+    fn every_agent_that_takes_a_session_flag_prints_the_id_placeholder_in_both_places() {
+        // The args and the env carry one token, so the orchestrator's one
+        // substitution fills both (ADR 0021).
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/deepseek-v4.1-flash".to_string();
+        let text = crew(&config, None);
+        for (role, flag) in [
+            ("orchestrator", "--session-id"),
+            ("builder", "--session"),
+            ("reviewer", "--session-id"),
+        ] {
+            let block = agent_block(&text, role);
+            assert!(
+                block.contains(&format!(" {flag} @native-id@")),
+                "{role}'s start args carry no {flag} placeholder:\n{block}"
+            );
+            assert!(
+                block.contains("  start env: TALITA_NATIVE_SESSION=@native-id@"),
+                "{role}'s start env carries no placeholder:\n{block}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_harness_with_no_session_flag_names_none_and_reads_it_after_the_start() {
+        let mut config = Config::default();
+        config.agents[1].harness = "cursor-agent".to_string();
+        config.agents[1].model = "auto".to_string();
+        let text = crew(&config, None);
+        let builder = agent_block(&text, "builder");
+        assert!(
+            builder.contains(
+                "  native: no session flag; read it with `herdr agent get` after the start"
+            ),
+            "{builder}"
+        );
+        assert!(!builder.contains("TALITA_NATIVE_SESSION"), "{builder}");
+        assert!(!builder.contains("@native-id@"), "{builder}");
+        // The agents whose harness takes a flag still name theirs.
+        assert!(
+            agent_block(&text, "reviewer").contains("TALITA_NATIVE_SESSION=@native-id@"),
+            "{text}"
+        );
     }
 
     #[test]
@@ -277,7 +354,7 @@ mod tests {
         config.agents[2].effort = Some("high".to_string());
         let text = crew(&config, None);
         assert!(
-            text.contains("  start args: --standalone --auto\n"),
+            text.contains("  start args: --standalone --auto --session @native-id@\n"),
             "{text}"
         );
         assert!(
@@ -300,6 +377,7 @@ mod tests {
             "reviewer",
             "opencode-go/glm-5.3",
             Some("high"),
+            Some(coding_crew_core::native::PLACEHOLDER),
         );
         let text = crew(&config, None);
         // The reviewer is the last agent the crew lists: its lines come last.
@@ -336,15 +414,17 @@ mod tests {
                 format!("OPENCODE_CONFIG_CONTENT={}", start.env[0].1),
                 "TALITA_MODEL=opencode-go/glm-5.3".to_string(),
                 "TALITA_HARNESS=opencode".to_string(),
+                "TALITA_NATIVE_SESSION=@native-id@".to_string(),
             ]
         );
         assert_eq!(read_back(&line("  start args: ")), start.args);
     }
 
     #[test]
-    fn each_started_agent_names_its_model_and_harness_in_its_start_env() {
+    fn each_started_agent_names_its_model_harness_and_native_id_in_its_start_env() {
         // Builder and reviewer events carry the model and harness the agent
-        // runs: the start env gives them, so no agent composes them by hand.
+        // runs, and the native id its transcript is under: the start env gives
+        // them, so no agent composes them by hand.
         let text = crew(&Config::default(), None);
         for (role, model, harness) in [
             ("builder", "claude-haiku-5-5", "claude"),
@@ -364,6 +444,7 @@ mod tests {
                 [
                     format!("  start env: TALITA_MODEL={model}"),
                     format!("  start env: TALITA_HARNESS={harness}"),
+                    "  start env: TALITA_NATIVE_SESSION=@native-id@".to_string(),
                 ],
                 "{role}: {text}"
             );
@@ -388,7 +469,9 @@ mod tests {
         assert!(text.contains("effort unset\n"), "{text}");
         assert!(!text.contains("effort default"), "{text}");
         assert!(
-            text.contains("  start args: --model claude-haiku-5-5 --permission-mode auto\n"),
+            text.contains(
+                "  start args: --model claude-haiku-5-5 --permission-mode auto --session-id @native-id@\n"
+            ),
             "{text}"
         );
     }

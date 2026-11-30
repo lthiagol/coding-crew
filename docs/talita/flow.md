@@ -27,13 +27,22 @@ Conventions in the step blocks:
 |---|---|---|---|---|
 | human | none (`--role human`) | none recorded | flags, when the human calls talita at all | reads; overlays, `note add`, `question ask`, `comment add`. Never a role-gated verb (`actor.not_agent`) |
 | creator | `creator` | `S_c`, one per grooming conversation | `talita session new --as <c> --role creator`; passed by flag or exported | task content, `scope`, `criterion add\|revise\|remove`, `step add\|revise\|remove` before approval, `question answer`, `task groom\|approve\|unapprove\|resume\|reopen` |
-| orchestrator | `orchestrator` | `S_o`, minted by hugo at `s` | the tab's env: `TALITA_ACTOR=orchestrator`, `TALITA_ROLE=orchestrator`, `TALITA_SESSION` | `run`, `crew`, `queue`; reads; overlays; `claim take` and `task start` under a builder's identity (`--as`, `--role runner`, `--session S_b`) |
-| builder (runner) | `runner` | `S_b0` per build job, `S_b1`, … per fix job | `session new --as <tag>-b-tsk04-<k> --role runner` by the orchestrator; the tab's env | `claim`, `task start\|finish\|re-review`, step work verbs, `criterion defer\|undefer\|explain`, `evidence`, self `round file`, `finding resolve\|dismiss` |
+| orchestrator | `orchestrator` | `S_o`, minted by hugo at `s` | the tab's env: `TALITA_ACTOR=orchestrator`, `TALITA_ROLE=orchestrator`, `TALITA_SESSION` | `run`, `crew`, `queue`; reads; overlays; `claim take` and `task start` under a builder's identity (`--as`, `--role runner`, `--session S_b`, and the builder's `--model`, `--harness`, `--native-session`) |
+| builder (runner) | `runner` | `S_b0` per build job, `S_b1`, … per fix job | `session new --as <tag>-b-tsk04-<k> --role runner` by the orchestrator, with the agent's model, harness and native id; the tab's env | `claim`, `task start\|finish\|re-review`, step work verbs, `criterion defer\|undefer\|explain`, `evidence`, self `round file`, `finding resolve\|dismiss` |
 | reviewer | `reviewer` | `S_r`, one for the run | `session new --as <tag>-r --role reviewer` by the orchestrator; the tab's env | external `round file`, `finding open`, `task pass-review\|request-changes\|escalate` |
 | orchestrator as reviewer (2- and 1-agent crews) | `reviewer` by flag | `S_ro`, one for the run | `session new --as orchestrator --role reviewer`; each review call carries `--role reviewer --session S_ro` | the reviewer's calls |
 
 - Flags beat env. Reads need no identity. A write missing a part is
   `identity.missing` (5).
+- **A native session id** is the harness's own: the transcript, not the talita
+  session. hugo mints the orchestrator's at `s`; the orchestrator mints each
+  agent's with `hugo --native-id --harness <h>` and hands it in the start args
+  and the tab's `TALITA_NATIVE_SESSION`, and on every `session new`,
+  `crew join`, `claim take` and `task start` it runs for that agent, with
+  `--model` and `--harness`. The first write of a session records the three
+  (ADR 0021), so the builder's claim must name the builder's, not the
+  orchestrator's. A harness with no session flag (`cursor-agent`) has its id
+  read from `herdr agent get` after the start, and the agent's brief names it.
 - The gates need `S_r` ≠ `S_c` (`planned_by`) and ≠ the claim's session, and a
   fix session ≠ the claim's session. A fresh session per job makes them hold by
   construction.
@@ -106,13 +115,16 @@ Conventions in the step blocks:
 ### W7 Start the builder — orchestrator
 
 - **Calls**: `herdr agent list` (the name is free);
-  `talita session new --as k3f9ds-b-tsk04-0 --role runner` (prints `S_b0`);
-  `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>`; the claim and
-  the start under the builder's identity:
-  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session S_b0`,
-  then `talita task start TSK04 --as k3f9ds-b-tsk04-0 --role runner --session S_b0`;
+  `talita session new --as k3f9ds-b-tsk04-0 --role runner` (prints `S_b0`), with
+  `--model <m> --harness <h> --native-session <N_b0>`, where
+  `N_b0=$(hugo --native-id --harness <h>)`;
+  `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <h> --native-session <N_b0>`;
+  the claim and the start under the builder's identity:
+  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session S_b0 --model <m> --harness <h> --native-session <N_b0>`,
+  then `talita task start TSK04` with the same flags;
   `talita task show TSK04` reads `executing`; then the tab with `TALITA_ACTOR`,
-  `TALITA_ROLE=runner`, `TALITA_SESSION=S_b0` and the start env,
+  `TALITA_ROLE=runner`, `TALITA_SESSION=S_b0`, `TALITA_MODEL`, `TALITA_HARNESS`
+  and `TALITA_NATIVE_SESSION=N_b0` (the crew's `@native-id@` substituted),
   `herdr agent start`, and the prompt
   `Run hugo --skill builder and follow it. Brief: <round>/brief0.md.`
 - **Status**: `approved` → `approved` (claim) → `executing`.
@@ -157,9 +169,12 @@ Conventions in the step blocks:
 
 - **Calls**: waits for `report0.md`; `talita task show TSK04` reads
   `code-review` (any other status: § 3); `herdr tab close <tab>`. Once per run:
-  `herdr agent list`, `talita session new --as k3f9ds-r --role reviewer`
-  (`S_r`), `talita crew join k3f9ds-r --role reviewer --model <m>`, the tab
-  with `TALITA_SESSION=S_r`, `herdr agent start`. Later tasks: `/clear` it.
+  `herdr agent list`, `talita session new --as k3f9ds-r --role reviewer` with
+  `--model <m> --harness <h> --native-session <N_r>`
+  (`S_r`; `N_r=$(hugo --native-id --harness <h>)`),
+  `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session <N_r>`, the tab
+  with `TALITA_SESSION=S_r` and `TALITA_NATIVE_SESSION=N_r` (`@native-id@`
+  substituted), `herdr agent start`. Later tasks: `/clear` it.
   Each round: `talita crew assign k3f9ds-r TSK04`;
   `talita crew leave k3f9ds-b-tsk04-0`; prompt
   `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <round>/brief1.md.`
@@ -172,7 +187,8 @@ Conventions in the step blocks:
 2- and 1-agent crews: the orchestrator reviews. Once per run
 `talita session new --as orchestrator --role reviewer` (`S_ro`); each round
 `talita crew assign orchestrator TSK04 --review`. W12–W13 then run with
-`--role reviewer --session S_ro` on every call.
+`--role reviewer --session S_ro` and the orchestrator's own `--model`,
+`--harness` and `--native-session` (`TALITA_*`) on every call.
 
 ### W12 Review round — reviewer
 
@@ -208,8 +224,9 @@ and the status.
 
 - **Who**: orchestrator, then builder `k3f9ds-b-tsk04-1`, `S_b1` (≠ `S_b0`).
 - **Orchestrator calls**: `herdr agent list`;
-  `talita session new --as k3f9ds-b-tsk04-1 --role runner`;
-  `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m>`;
+  `talita session new --as k3f9ds-b-tsk04-1 --role runner` with
+  `--model <m> --harness <h> --native-session <N_b1>` (`N_b1=$(hugo --native-id --harness <h>)`);
+  `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session <N_b1>`;
   `talita crew assign k3f9ds-b-tsk04-1 TSK04`; `talita task show TSK04` reads
   `remediating` before the tab opens; tab, start, prompt with
   `<round>/brief2.md` (`REPORT=<round>/report2.md`).
@@ -252,9 +269,12 @@ and the status.
 - **Calls**: `talita run stop --why "queue done"`; then
   `git add -- coding-crew/activity.json coding-crew/runtime.json` and
   `git commit -m "chore: record the run's stop" -- coding-crew/activity.json coding-crew/runtime.json`
-  (skipped when nothing changed).
+  (skipped when nothing changed). Then `herdr tab close` for every tab the run
+  opened that is still up — the reviewer's, a builder's or fix builder's whose
+  job died — and its own pane last (TSK33).
 - **Runtime**: `stamp {runs: false, why}`; every row `idle`, keeping its hold.
-- **Hands to**: the human: a report of done, needs-human and skipped tasks.
+- **Hands to**: the human: a report of done, needs-human and skipped tasks. The
+  native session ids keep the transcripts reachable after the tabs are gone.
 
 ## 3. Branches
 

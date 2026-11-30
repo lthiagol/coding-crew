@@ -18,8 +18,11 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
   `Run hugo --skill orchestrator and follow it. Project: <path>. Tasks, in order: <TSK>…`
 - `hugo --skill orchestrator` prints the crew: each agent's start kind, args and
   env, and `none` for a role the crew leaves out. Each agent's env also carries
-  `TALITA_MODEL=<model>` and `TALITA_HARNESS=<harness>`, so its talita events
-  name the model and harness they ran on. Then the skill.
+  `TALITA_MODEL=<model>`, `TALITA_HARNESS=<harness>` and
+  `TALITA_NATIVE_SESSION=@native-id@`, so its talita events name the model,
+  harness and transcript they ran on; the orchestrator substitutes the id it
+  minted for the token (§ Identity). A harness with no session flag prints
+  `native: no session flag` instead. Then the skill.
 - hugo claims nothing, runs no round and writes no record. The loop below is the
   orchestrator's.
 
@@ -33,10 +36,23 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
   Do not pass the caller's role as `--role` on a `crew` call.
 - Each agent gets its identity in its tab: `herdr tab create … --env TALITA_ACTOR=… --env TALITA_ROLE=… --env TALITA_SESSION=…`
   (herdr-crew's `crew_tab` in `lib.sh` takes these). The orchestrator also passes
-  each start env line `hugo --skill` printed as `--env`, `TALITA_MODEL` and
-  `TALITA_HARNESS` among them, so the agent's talita events carry its model.
+  each start env line `hugo --skill` printed as `--env`, `TALITA_MODEL`,
+  `TALITA_HARNESS` and `TALITA_NATIVE_SESSION` among them, so the agent's talita
+  events carry its model, harness and transcript.
 - **A fresh session per act**, so the session gates hold by construction: a build
   job, a fix job, a review, and in the one-agent crew each act of the orchestrator.
+- **The harness's own session id**, minted per agent and handed over before its
+  tab opens (ADR 0021, TSK33). hugo mints the orchestrator's own at `s`, in its
+  start args and its tab's `TALITA_NATIVE_SESSION`. The orchestrator mints each
+  agent's with `hugo --native-id --harness <h>`, substitutes the printed id for
+  `@native-id@` in the crew's start args and start env, and passes `--model`,
+  `--harness` and `--native-session` on every `session new`, `crew join`,
+  `claim take` and `task start` it runs for that agent. That is D-F13: the first
+  write of a session records its identity, so the builder's claim must name the
+  builder's model, harness and id, not the orchestrator's, or the builder's own
+  first write is refused `identity.conflict`. A harness with no session flag
+  (`cursor-agent`) has no id to mint: its id is read from `herdr agent get`
+  after the start and put in the agent's brief, whose calls carry it by flag.
 - Actor ids: the herdr agent's name, by the rule in § Names (`k3f9ds-b-tsk04-0`,
   `k3f9ds-r`). A builder job is a new actor, because `crew join` refuses an id it already holds.
 
@@ -162,13 +178,14 @@ rounds filed so far.
 
 Orchestrator:
 - First `herdr agent list`: the name must not be listed, and the crew must not hold it (§ Names).
-- `talita session new --as k3f9ds-b-tsk04-0 --role runner`, then
-  `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>`.
+- Mint the builder's native id: `NATIVE=$(hugo --native-id --harness <h>)` (§ Identity).
+- `talita session new --as k3f9ds-b-tsk04-0 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
+  then `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <h> --native-session "$NATIVE"`.
 - Claim and start under the builder's identity, in its session:
-  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s>`,
-  then `talita task start TSK04 --as k3f9ds-b-tsk04-0 --role runner --session <s>`.
+  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s> --model <m> --harness <h> --native-session "$NATIVE"`,
+  then `talita task start TSK04` with the same flags.
   `talita task show TSK04` must read `executing` before the tab opens.
-- Start the agent with its env (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
+- Start the agent with its env, `@native-id@` replaced by `$NATIVE` (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
   `herdr agent prompt <name> "Run hugo --skill builder and follow it. Brief: <path>."`
   with `--wait --until working --until blocked`: the prompt is taken when the agent
   is seen `working` or `blocked`. Left `idle`, it is sent once more; `idle` again,
@@ -198,14 +215,17 @@ After finish: builder idle, still holding.
 
 Orchestrator:
 - Once per run, after `herdr agent list` shows `k3f9ds-r` free and the crew holds no
-  such row: `talita session new --as k3f9ds-r --role reviewer`, then
-  `talita crew join k3f9ds-r --role reviewer --model <m>`; start the reviewer agent
-  and prompt it with `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <path>.`,
+  such row: mint its native id (`NATIVE=$(hugo --native-id --harness <h>)`),
+  `talita session new --as k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`, then
+  `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`; start the reviewer agent
+  with its env (`@native-id@` replaced by `$NATIVE`) and prompt it with `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <path>.`,
   sent as S4's prompt is (`--wait --until working --until blocked`, once more if
   left `idle`).
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
-  under the reviewer role by flag, with its own review session (see Identity).
+  under the reviewer role by flag, with its own review session (see Identity),
+  and every review call carries its own `--model`, `--harness` and
+  `--native-session` (`TALITA_*`) besides `--role reviewer --session <s>`.
 - Each round: `talita crew assign k3f9ds-r TSK04` (in the 2- and 1-agent crews,
   `talita crew assign orchestrator TSK04 --review`), then `talita crew leave k3f9ds-b-tsk04-0`
   (the build row is no longer needed; the review row now holds the task).
@@ -231,9 +251,10 @@ round reads `self` until the next assignment, while the budget still counts it.
 
 ### S6 Fix — fresh builder
 
-Orchestrator: `talita session new --as k3f9ds-b-tsk04-1 --role runner`,
-`talita crew join k3f9ds-b-tsk04-1 --role builder --model <m>`,
-`talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env, and the prompt
+Orchestrator: mint the fix builder's own native id (`NATIVE=$(hugo --native-id --harness <h>)`),
+`talita session new --as k3f9ds-b-tsk04-1 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
+`talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
+`talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env (`@native-id@` replaced by `$NATIVE`), and the prompt
 `Run hugo --skill builder and follow it. Brief: <path>.` with `brief<n>.md`. The findings are on the task: `talita task show TSK04`.
 A fix job takes no claim: it stays with the execution session, and `claim take`
 refuses a `remediating` task (`claim.status`). So `talita task show TSK04` must read
@@ -282,7 +303,11 @@ Pane: the done count rises.
 ### S9 Stop — orchestrator
 
 - No claimable task left: `talita run stop --why "queue done"` (or the reason).
-- Report to the human, and leave the pane up (Q11).
+- Report to the human. Commit the record the stop wrote, by name, as its own
+  `chore:` commit (see § Stopping). Then close every tab the run opened that is
+  still up — the reviewer's, and any builder's or fix builder's whose job died —
+  and close its own pane last (Q11, amended by TSK33): the native id keeps each
+  transcript reachable.
 
 ## When it goes wrong
 
@@ -310,7 +335,10 @@ orchestrator is named in herdr. `needs-human` does not stop the run (Q10).
 
 Every stop ends by committing the record `talita run stop` wrote, in a final
 `chore:` commit, by name: `coding-crew/activity.json` and `coding-crew/runtime.json`
-(ruling, 2026-11-24). Skip it when git reports nothing to commit.
+(ruling, 2026-11-24). Skip it when git reports nothing to commit. Then every tab
+the run opened that is still up is closed — the reviewer's, and any builder's or
+fix builder's whose job died — and the orchestrator's own pane last (TSK33,
+amending Q11).
 
 ## From herdr-crew to O2
 
@@ -414,6 +442,10 @@ The shipped skill moves on; the design's words say "stop for the human".
 herdr names the orchestrator, so `s` refuses while its pane is up.
 - (A) **The pane stays up; the human closes the tab to start again.** *Recommended.*
 - (B) The orchestrator closes its own tab at `run stop`; the report is then gone from view.
+
+TSK33 (2026-11-30) amends the ruling: the pane is closed at the stop, after the
+report and the stop record's commit, because the native session id keeps the
+transcript reachable — the report is not lost with the pane.
 
 **Q12 — Is `talita` on PATH?**
 The skills call `talita`. `make install` installs hugo and raul, not talita.

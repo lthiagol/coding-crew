@@ -25,6 +25,9 @@ pub const ORCHESTRATOR: &str = "orchestrator";
 const ENV_ACTOR: &str = "TALITA_ACTOR";
 const ENV_ROLE: &str = "TALITA_ROLE";
 const ENV_SESSION: &str = "TALITA_SESSION";
+/// The harness's own session id, minted here so the orchestrator's first write
+/// records it (ADR 0021).
+const ENV_NATIVE: &str = "TALITA_NATIVE_SESSION";
 
 /// The code herdr answers with when no agent has the name asked for.
 const AGENT_NOT_FOUND: &str = "agent_not_found";
@@ -129,9 +132,10 @@ pub trait Launcher: Send + Sync {
 /// The orchestrator's talita identity, for its tab's environment. hugo mints
 /// the session at `s` (Q7), so the agent never handles it: the actor is the
 /// agent's name in herdr, and the role is the orchestrator's. Each call mints
-/// a fresh session.
-pub fn orchestrator_identity() -> Vec<(String, String)> {
-    vec![
+/// a fresh session. `native` is the harness's own session id, when its harness
+/// takes one: a closed tab then loses no transcript (ADR 0021).
+pub fn orchestrator_identity(native: Option<&str>) -> Vec<(String, String)> {
+    let mut env = vec![
         (ENV_ACTOR.to_string(), ORCHESTRATOR.to_string()),
         (
             ENV_ROLE.to_string(),
@@ -141,7 +145,11 @@ pub fn orchestrator_identity() -> Vec<(String, String)> {
             ENV_SESSION.to_string(),
             mint_session(Role::Orchestrator.as_str(), ORCHESTRATOR),
         ),
-    ]
+    ];
+    if let Some(native) = native {
+        env.push((ENV_NATIVE.to_string(), native.to_string()));
+    }
+    env
 }
 
 /// The launcher hugo uses when it runs inside herdr. `None` outside herdr: the
@@ -620,7 +628,7 @@ mod tests {
     fn the_orchestrator_is_minted_a_session_and_named_in_its_tab() {
         // The env hugo builds: the actor and role talita reads, and a session
         // minted as `talita session new` mints it.
-        let env = orchestrator_identity();
+        let env = orchestrator_identity(None);
         let value = |key: &str| {
             env.iter()
                 .find(|(name, _)| name == key)
@@ -642,6 +650,29 @@ mod tests {
     }
 
     #[test]
+    fn the_orchestrators_native_id_is_in_its_tabs_environment() {
+        // The id the harness starts under, minted before the tab opens: the
+        // orchestrator's first write records it (ADR 0021).
+        let env = orchestrator_identity(Some("ses_0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b"));
+        let native = env
+            .iter()
+            .find(|(key, _)| key == "TALITA_NATIVE_SESSION")
+            .map(|(_, value)| value.clone());
+        assert_eq!(
+            native.as_deref(),
+            Some("ses_0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b")
+        );
+        assert_eq!(env.len(), 4, "{env:?}");
+        // A harness with no session flag names none: its id is read after the
+        // start, not invented here.
+        assert!(
+            orchestrator_identity(None)
+                .iter()
+                .all(|(key, _)| key != "TALITA_NATIVE_SESSION")
+        );
+    }
+
+    #[test]
     fn each_start_mints_a_fresh_orchestrator_session() {
         let session = |env: Vec<(String, String)>| {
             env.into_iter()
@@ -649,8 +680,8 @@ mod tests {
                 .map(|(_, value)| value)
         };
         assert_ne!(
-            session(orchestrator_identity()),
-            session(orchestrator_identity())
+            session(orchestrator_identity(None)),
+            session(orchestrator_identity(None))
         );
     }
 

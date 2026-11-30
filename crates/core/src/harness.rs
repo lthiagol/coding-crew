@@ -10,6 +10,7 @@
 //! read by [`crate::catalog`].
 
 use std::env;
+use std::io;
 
 use serde_json::json;
 
@@ -24,9 +25,23 @@ pub struct Harness {
     pub kind: &'static str,
     /// Where the tool's models are listed, and the levels each one takes.
     pub models: Models,
+    /// How the harness takes its own session id, when it takes one. `None` is
+    /// a harness with no session flag: its id is known only after it starts.
+    pub native: Option<Native>,
     /// The arguments and environment that start an agent: the agent's name,
     /// its model and its effort, when it has one.
     start: fn(&str, &str, Option<&str>) -> Invocation,
+}
+
+/// How a harness names its own session: the flag its start carries the id
+/// after, and what the id starts with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Native {
+    /// The flag the start arguments carry the id after.
+    pub flag: &'static str,
+    /// What the id starts with: opencode refuses an id that is not one of its
+    /// `ses` ids; claude takes the uuid alone.
+    pub prefix: &'static str,
 }
 
 /// Where a harness's models are listed.
@@ -118,6 +133,10 @@ const CLAUDE: Harness = Harness {
             efforts: FIVE,
         },
     ]),
+    native: Some(Native {
+        flag: "--session-id",
+        prefix: "",
+    }),
     start: claude_start,
 };
 
@@ -131,6 +150,11 @@ const OPENCODE: Harness = Harness {
         args: &["api", "--standalone", "model.list"],
         listing: Listing::Opencode,
     },
+    // opencode refuses an id that does not start with `ses`.
+    native: Some(Native {
+        flag: "--session",
+        prefix: "ses_",
+    }),
     start: opencode_start,
 };
 
@@ -142,6 +166,9 @@ const CURSOR: Harness = Harness {
         args: &["--list-models"],
         listing: Listing::Cursor,
     },
+    // cursor-agent takes no session flag: its id is read from herdr after the
+    // start.
+    native: None,
     start: cursor_start,
 };
 
@@ -211,10 +238,41 @@ pub fn names() -> Vec<&'static str> {
 
 impl Harness {
     /// The arguments and environment that start `agent` on `model` at
-    /// `effort`. An agent with no effort starts on the tool's own default, and
-    /// so does one whose effort is empty: the `none` an unlisted model is given.
-    pub fn invocation(&self, agent: &str, model: &str, effort: Option<&str>) -> Invocation {
-        (self.start)(agent, model, effort.filter(|effort| !effort.is_empty()))
+    /// `effort`, with `native` as the harness's own session id when the
+    /// harness takes one. An agent with no effort starts on the tool's own
+    /// default, and so does one whose effort is empty: the `none` an unlisted
+    /// model is given.
+    ///
+    /// A harness with no session flag starts without the id: `native` is not
+    /// known before the start, and is read from herdr after it.
+    pub fn invocation(
+        &self,
+        agent: &str,
+        model: &str,
+        effort: Option<&str>,
+        native: Option<&str>,
+    ) -> Invocation {
+        let mut started = (self.start)(agent, model, effort.filter(|effort| !effort.is_empty()));
+        if let Some((flag, native)) = self.native.zip(native) {
+            started.args.push(flag.flag.to_string());
+            started.args.push(native.to_string());
+        }
+        started
+    }
+
+    /// The harness's own session id for a uuid that names it: its prefix and
+    /// the uuid. `None` is a harness with no session flag.
+    pub fn native_id(&self, uuid: &str) -> Option<String> {
+        self.native.map(|native| format!("{}{uuid}", native.prefix))
+    }
+
+    /// A fresh native id for the harness, minted now. `None` is a harness
+    /// with no session flag: its id is known only after the start.
+    pub fn mint_native(&self) -> io::Result<Option<String>> {
+        match self.native {
+            Some(_) => Ok(self.native_id(&crate::native::uuid_v4()?)),
+            None => Ok(None),
+        }
     }
 
     /// The levels a model the table holds takes, when the table holds it. A
@@ -240,6 +298,18 @@ impl Harness {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A uuid, as the mint and the skill's placeholder stand in for.
+    const UUID: &str = "0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b";
+
+    /// The harness's own session id for [`UUID`], as the mint shapes it.
+    fn native(harness: &Harness) -> Option<String> {
+        harness.native_id(UUID)
+    }
+
+    fn started_on(harness: &Harness, model: &str) -> Invocation {
+        harness.invocation("builder", model, Some("high"), native(harness).as_deref())
+    }
 
     #[test]
     fn the_table_holds_the_three_supported_harnesses_and_no_others() {
@@ -340,10 +410,10 @@ mod tests {
     }
 
     #[test]
-    fn claude_starts_with_its_model_effort_and_auto_permissions() {
+    fn claude_starts_with_its_model_effort_auto_permissions_and_session_id() {
         let claude = find("claude").expect("claude");
         assert_eq!(
-            claude.invocation("builder", "claude-haiku-5-5", Some("high")),
+            started_on(claude, "claude-haiku-5-5"),
             Invocation {
                 args: words(&[
                     "--model",
@@ -352,6 +422,8 @@ mod tests {
                     "high",
                     "--permission-mode",
                     "auto",
+                    "--session-id",
+                    UUID,
                 ]),
                 env: Vec::new(),
             }
@@ -362,8 +434,17 @@ mod tests {
     fn claude_without_an_effort_takes_its_own_default() {
         let claude = find("claude").expect("claude");
         assert_eq!(
-            claude.invocation("builder", "opus", None).args,
-            ["--model", "opus", "--permission-mode", "auto"]
+            claude
+                .invocation("builder", "opus", None, native(claude).as_deref())
+                .args,
+            [
+                "--model",
+                "opus",
+                "--permission-mode",
+                "auto",
+                "--session-id",
+                UUID
+            ]
         );
     }
 
@@ -373,8 +454,13 @@ mod tests {
         // an agent with no effort does, on every harness.
         for harness in HARNESSES {
             assert_eq!(
-                harness.invocation("builder", "some-model", Some("")),
-                harness.invocation("builder", "some-model", None),
+                harness.invocation(
+                    "builder",
+                    "some-model",
+                    Some(""),
+                    native(&harness).as_deref(),
+                ),
+                harness.invocation("builder", "some-model", None, native(&harness).as_deref()),
                 "{}",
                 harness.name
             );
@@ -384,8 +470,16 @@ mod tests {
     #[test]
     fn opencode_reads_its_model_and_effort_from_the_configuration_in_its_environment() {
         let opencode = find("opencode").expect("opencode");
-        let started = opencode.invocation("builder", "opencode-go/glm-5.3", Some("high"));
-        assert_eq!(started.args, ["--standalone", "--auto"]);
+        let started = started_on(opencode, "opencode-go/glm-5.3");
+        assert_eq!(
+            started.args,
+            [
+                "--standalone",
+                "--auto",
+                "--session",
+                "ses_0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b"
+            ]
+        );
         assert_eq!(started.env.len(), 1);
         let (key, value) = &started.env[0];
         assert_eq!(key, "OPENCODE_CONFIG_CONTENT");
@@ -407,10 +501,71 @@ mod tests {
     #[test]
     fn opencode_without_an_effort_names_the_model_alone() {
         let opencode = find("opencode").expect("opencode");
-        let started = opencode.invocation("reviewer", "opencode-go/glm-5.3", None);
+        let started = opencode.invocation(
+            "reviewer",
+            "opencode-go/glm-5.3",
+            None,
+            native(opencode).as_deref(),
+        );
         let config: serde_json::Value =
             serde_json::from_str(&started.env[0].1).expect("the config is JSON");
         assert_eq!(config["agent"]["reviewer"]["model"], "opencode-go/glm-5.3");
+    }
+
+    #[test]
+    fn each_harness_names_its_own_session_id_the_way_it_takes_it() {
+        // claude takes the uuid alone; opencode refuses an id that does not
+        // start with `ses`; cursor-agent takes no session flag, so its id is
+        // read after the start.
+        let claude = find("claude").expect("claude");
+        assert_eq!(claude.native_id(UUID).as_deref(), Some(UUID));
+        let opencode = find("opencode").expect("opencode");
+        assert_eq!(
+            opencode.native_id(UUID).as_deref(),
+            Some("ses_0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b")
+        );
+        assert_eq!(find("cursor-agent").expect("cursor").native_id(UUID), None);
+    }
+
+    #[test]
+    fn a_harness_with_no_session_flag_starts_without_the_id() {
+        // The argument is not known before the start: it is read from herdr
+        // after it, and it is not handed to a harness that has no flag.
+        let cursor = find("cursor-agent").expect("cursor-agent");
+        assert_eq!(
+            cursor
+                .invocation("builder", "auto", None, native(cursor).as_deref())
+                .args,
+            ["--model", "auto", "--force"]
+        );
+        assert_eq!(
+            cursor.invocation("builder", "auto", None, None).args,
+            cursor
+                .invocation("builder", "auto", None, native(cursor).as_deref())
+                .args
+        );
+    }
+
+    #[test]
+    fn minting_a_native_id_shapes_it_for_the_harness() {
+        let opencode = find("opencode").expect("opencode");
+        let native = opencode.mint_native().expect("the OS's random bytes");
+        let native = native.expect("opencode takes a session id");
+        let uuid = native
+            .strip_prefix("ses_")
+            .unwrap_or_else(|| panic!("{native}"));
+        assert_eq!(uuid.len(), 36, "{native}");
+        assert_eq!(opencode.native_id(uuid).as_deref(), Some(native.as_str()));
+        // Two mints are two ids: each agent's transcript is its own.
+        assert_ne!(opencode.mint_native().expect("minted"), Some(native));
+        // A harness with no flag has no id to mint.
+        assert_eq!(
+            find("cursor-agent")
+                .expect("cursor-agent")
+                .mint_native()
+                .expect("minted"),
+            None
+        );
     }
 
     #[test]
@@ -419,7 +574,7 @@ mod tests {
         // the id cursor-agent accepts. A bracketed `[effort=…]` is refused.
         let cursor = find("cursor-agent").expect("cursor-agent");
         assert_eq!(
-            cursor.invocation("builder", "claude-opus-5-5", Some("high")),
+            started_on(cursor, "claude-opus-5-5"),
             Invocation {
                 args: words(&["--model", "claude-opus-5-5-high", "--force"]),
                 env: Vec::new(),
@@ -427,16 +582,25 @@ mod tests {
         );
         assert_eq!(
             cursor
-                .invocation("builder", "gpt-5.3-codex", Some("low"))
+                .invocation(
+                    "builder",
+                    "gpt-5.3-codex",
+                    Some("low"),
+                    native(cursor).as_deref(),
+                )
                 .args,
             ["--model", "gpt-5.3-codex-low", "--force"]
         );
         assert_eq!(
-            cursor.invocation("builder", "auto", None).args,
+            cursor
+                .invocation("builder", "auto", None, native(cursor).as_deref())
+                .args,
             ["--model", "auto", "--force"]
         );
         assert_eq!(
-            cursor.invocation("builder", "gpt-5.3-codex", None).args,
+            cursor
+                .invocation("builder", "gpt-5.3-codex", None, native(cursor).as_deref())
+                .args,
             ["--model", "gpt-5.3-codex", "--force"]
         );
     }
@@ -451,6 +615,7 @@ mod tests {
                 args: &[],
                 listing: Listing::Lines,
             },
+            native: None,
             start: claude_start,
         };
         assert!(!missing.on_path());

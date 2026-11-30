@@ -18,12 +18,13 @@ use std::io::{Stdout, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use crossterm::event::{self, Event, KeyEventKind};
 use ratatui::Terminal;
 use ratatui::backend::{CrosstermBackend, TestBackend};
 
 use app::{Action, App, RENDER_NOW, ReadError, RuntimeRead};
+use coding_crew_core::harness;
 use coding_crew_core::runtime::{Runtime, RuntimeError};
 use coding_crew_core::screen::{plain_text, restore, setup};
 use coding_crew_core::store::RUNTIME_FILE;
@@ -31,7 +32,7 @@ use coding_crew_core::{Store, StoreError};
 use coding_crew_theme::{IconSet, Preset, Theme};
 use skill::SkillRequest;
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--skill [orchestrator|builder|reviewer]]";
+const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--skill [orchestrator|builder|reviewer]] [--native-id --harness claude|opencode|cursor-agent]";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
 /// The rows of a plain render when --height is not given.
@@ -79,6 +80,9 @@ fn someone_works(runtime: &RuntimeRead) -> bool {
 fn main() -> Result<()> {
     let options = parse_args(std::env::args().skip(1))?;
     let home = config::user_home();
+    if let Some(harness) = options.native_id {
+        return print_native_id(&harness);
+    }
     if let Some(request) = options.skill {
         return print_skill(request, home.as_deref());
     }
@@ -117,6 +121,8 @@ struct Options {
     height: u16,
     /// Print a skill as text and exit, instead of opening the window.
     skill: Option<SkillRequest>,
+    /// Print a harness's own session id and exit: the harness whose id it is.
+    native_id: Option<String>,
 }
 
 /// Print a skill as text and exit: the list of roles, or one role's skill
@@ -133,6 +139,25 @@ fn print_skill(request: SkillRequest, home: Option<&Path>) -> Result<()> {
     Ok(())
 }
 
+/// Print the harness's own session id and exit: the id the orchestrator hands
+/// an agent it starts in that harness, and puts in its tab. hugo mints it, so
+/// the skill needs no uuid tool on the machine.
+fn print_native_id(name: &str) -> Result<()> {
+    let harness = harness::find(name).ok_or_else(|| {
+        anyhow!(
+            "unknown harness {name}: the harnesses are {}",
+            harness::names().join(", ")
+        )
+    })?;
+    let native = harness.mint_native()?.ok_or_else(|| {
+        anyhow!(
+            "{name} takes no session flag: read its id with `herdr agent get <agent>` after the start"
+        )
+    })?;
+    println!("{native}");
+    Ok(())
+}
+
 /// The flags of the command line.
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
     let mut args = args.peekable();
@@ -143,6 +168,8 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
     let mut width = DEFAULT_WIDTH;
     let mut height = DEFAULT_HEIGHT;
     let mut skill = None;
+    let mut native_id = false;
+    let mut native_harness: Option<String> = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "-h" | "--help" => {
@@ -191,6 +218,17 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
             other if other.starts_with("--height=") => {
                 height = dimension("--height", &other["--height=".len()..])?;
             }
+            // The harness's own session id: minted, printed, and exited.
+            "--native-id" => native_id = true,
+            "--harness" => {
+                let Some(name) = args.next() else {
+                    bail!("--harness needs a name\n{USAGE}");
+                };
+                native_harness = Some(name);
+            }
+            other if other.starts_with("--harness=") => {
+                native_harness = Some(other["--harness=".len()..].to_string());
+            }
             // The role is the next word when it is not a flag: a bare
             // `--skill` lists the roles.
             "--skill" => {
@@ -219,6 +257,16 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
     if render != plain {
         bail!("--render and --plain go together\n{USAGE}");
     }
+    let native_id = match (native_id, native_harness) {
+        (true, Some(harness)) => Some(harness),
+        (true, None) => bail!("--native-id needs --harness\n{USAGE}"),
+        (false, Some(_)) => bail!("--harness is for --native-id\n{USAGE}"),
+        (false, None) => None,
+    };
+    // An id is text for an agent, like a skill: it is not a render or a skill.
+    if native_id.is_some() && (render || skill.is_some()) {
+        bail!("--native-id prints an id and does not render or print a skill\n{USAGE}");
+    }
     let icons = IconSet::resolve(icons.as_deref(), None)
         .map_err(|error| anyhow::anyhow!("{error}\n{USAGE}"))?;
     Ok(Options {
@@ -228,6 +276,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
         width,
         height,
         skill,
+        native_id,
     })
 }
 
@@ -671,6 +720,39 @@ mod tests {
         )
         .expect_err("a dimension needs a value");
         assert!(error.to_string().contains("--width"), "{error}");
+    }
+
+    #[test]
+    fn the_native_id_flags_name_one_harness_and_go_together() {
+        for args in [
+            vec!["--native-id", "--harness", "opencode"],
+            vec!["--harness=opencode", "--native-id"],
+        ] {
+            let options = parse_args(args.into_iter().map(String::from)).expect("the options");
+            assert_eq!(options.native_id.as_deref(), Some("opencode"));
+        }
+        for (args, why) in [
+            (vec!["--native-id"], "--native-id"),
+            (vec!["--harness", "opencode"], "--native-id"),
+            (vec!["--harness"], "--harness"),
+            (
+                vec!["--native-id", "--harness", "opencode", "--skill", "builder"],
+                "does not render or print a skill",
+            ),
+            (
+                vec![
+                    "--native-id",
+                    "--harness",
+                    "opencode",
+                    "--render",
+                    "--plain",
+                ],
+                "does not render or print a skill",
+            ),
+        ] {
+            let error = parse_args(args.iter().map(|arg| arg.to_string())).expect_err("refused");
+            assert!(error.to_string().contains(why), "{args:?}: {error}");
+        }
     }
 
     #[test]

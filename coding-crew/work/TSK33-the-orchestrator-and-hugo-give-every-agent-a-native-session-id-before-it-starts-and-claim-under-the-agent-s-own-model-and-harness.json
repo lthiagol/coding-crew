@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T15:31:38Z",
-  "updated": "2026-11-30T15:40:32Z",
-  "revision": 18,
-  "status": "approved",
-  "status_since": "2026-11-30T15:40:32Z",
+  "updated": "2026-11-30T20:50:41Z",
+  "revision": 35,
+  "status": "done",
+  "status_since": "2026-11-30T20:50:41Z",
   "overlays": {},
+  "claim": {
+    "by": "ob5d3i-b-tsk33-0",
+    "session": "ses-runner-ob5d3i-b-tsk33-0-hfgwsnq2tpz3",
+    "at": "2026-11-30T20:18:10Z",
+    "lease_expires_at": "2026-11-30T22:18:10Z"
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "high",
@@ -37,32 +43,72 @@
       "id": "ACCEPT-01",
       "description": "hugo's orchestrator start names a native id in args and env for claude and opencode, and records a fallback for a harness without one",
       "verification": "cargo test -p coding-crew-hugo",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T20:42:26Z",
+          "by": "ob5d3i-b-tsk33-0",
+          "session": "ses-runner-ob5d3i-b-tsk33-0-hfgwsnq2tpz3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the orchestrator skill sets TALITA_NATIVE_SESSION and the harness flag for every agent it starts, and closes every tab at stop",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "at": "2026-11-30T20:42:28Z",
+          "by": "ob5d3i-b-tsk33-0",
+          "session": "ses-runner-ob5d3i-b-tsk33-0-hfgwsnq2tpz3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "every claim take and task start the orchestrator skill runs for an agent carries that agent's --model, --harness and --native-session",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+          "at": "2026-11-30T20:42:29Z",
+          "by": "ob5d3i-b-tsk33-0",
+          "session": "ses-runner-ob5d3i-b-tsk33-0-hfgwsnq2tpz3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "docs/hugo/orchestrator.md and flow.md agree; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-d8z7o0u9",
+          "at": "2026-11-30T20:45:40Z",
+          "by": "ob5d3i-b-tsk33-0",
+          "session": "ses-runner-ob5d3i-b-tsk33-0-hfgwsnq2tpz3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -76,7 +122,7 @@
         "crates/core/src/harness.rs",
         "crates/hugo"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -92,7 +138,7 @@
         "crates/hugo/skills/orchestrator.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -111,7 +157,7 @@
         "docs/hugo/orchestrator.md",
         "docs/talita/flow.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -123,12 +169,43 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ob5d3i-b-tsk33-0",
+        "session": "ses-runner-ob5d3i-b-tsk33-0-hfgwsnq2tpz3",
+        "verdict": "ok",
+        "at": "2026-11-30T20:45:57Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ob5d3i-r",
+        "session": "ses-reviewer-ob5d3i-r-pephgrbiuagp",
+        "verdict": "ok",
+        "at": "2026-11-30T20:50:39Z",
+        "notes": "make check exit 0. ACCEPT-01..04 hold: hugo mints the orchestrator's id at s (args + TALITA_NATIVE_SESSION), the crew prints one @native-id@ token in the start args and env, the skill carries --model/--harness/--native-session on every session new, crew join, claim take and task start it runs for an agent, and Stop closes every tab with the own pane last after the stop record's commit. orchestrator.md and flow.md agree with the skill call for call; Q11's amendment is recorded. The ids are real: claude takes --session-id <uuid> (valid UUID), opencode -s/--session creates the session when the id does not exist and its ids start with ses. The new tests pin behavior the pre-change output lacks (the installed hugo's crew prints no placeholder), so they fail without the change. Not provable end to end: talita 0.1.4 on PATH refuses --native-session (usage.invalid); the skill discloses it, commands.md (ADR 0021) documents the flag and D-F13 mandates it, so the gap is the talita release, another unit's work, not a defect here.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ob5d3i-b-tsk33-0",
+      "body": "Native ids live in one place: coding-crew-core native.rs mints the uuid v4 from /dev/urandom (no dependency), harness.rs shapes it per harness (claude: uuid, opencode: ses_+uuid, cursor-agent: none) and appends --session-id/--session to the invocation. hugo mints the orchestrator's id in app.rs's launch_request (the file the brief did not name; the LaunchRequest is built there) and passes it in the args and TALITA_NATIVE_SESSION. The crew prints @native-id@ in both the start args and the start env so one substitution fills both; cursor-agent prints a fallback line instead. The orchestrator skill mints per agent with 'hugo --native-id --harness <h>', carries --model/--harness/--native-session on session new, crew join, claim take and task start, and closes every tab and its own pane at stop. talita on PATH is 0.1.4 without --native-session; the skill names the flag for the next release, as the brief says.",
+      "at": "2026-11-30T20:41:55Z"
+    }
+  ],
   "depends_on": [
     "TSK13",
     "TSK18"

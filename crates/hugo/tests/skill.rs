@@ -79,6 +79,31 @@ fn section<'a>(text: &'a str, from: &str, to: &str) -> &'a str {
         .unwrap_or_else(|| panic!("no {from} section:\n{text}"))
 }
 
+/// One agent's lines in the crew: from its own line to the next agent's.
+fn agent_block<'a>(text: &'a str, role: &str) -> &'a str {
+    let marker = format!("- {role}: harness");
+    let rest = text
+        .split(&marker)
+        .nth(1)
+        .unwrap_or_else(|| panic!("no {role} in:\n{text}"));
+    rest.split("\n- ").next().unwrap_or(rest)
+}
+
+/// Whether `id` is a uuid v4: 36 characters, with the version and variant
+/// seats as RFC 4122 sets them.
+fn is_uuid_v4(id: &str) -> bool {
+    let bytes = id.as_bytes();
+    let hyphens = [8, 13, 18, 23];
+    bytes.len() == 36
+        && hyphens.iter().all(|index| bytes[*index] == b'-')
+        && bytes[14] == b'4'
+        && matches!(bytes[19], b'8' | b'9' | b'a' | b'b')
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(index, byte)| hyphens.contains(&index) || byte.is_ascii_hexdigit())
+}
+
 #[test]
 fn no_role_lists_the_three_roles_and_exits_zero() {
     let home = fresh_home("list");
@@ -132,7 +157,7 @@ fn the_crew_header_reflects_a_configuration_that_is_not_the_default() {
         "{text}"
     );
     assert!(
-        text.contains("  start args: --standalone --auto\n"),
+        text.contains("  start args: --standalone --auto --session @native-id@\n"),
         "{text}"
     );
     assert!(
@@ -394,6 +419,181 @@ fn a_fix_job_does_not_claim_and_checks_remediating_before_its_tab() {
         .find("tab and prompt of Build")
         .unwrap_or_else(|| panic!("no tab:\n{fix}"));
     assert!(check < tab, "the check follows the tab:\n{fix}");
+}
+
+#[test]
+fn the_native_id_is_minted_for_a_harness_and_shaped_as_it_takes_it() {
+    // hugo mints the harness's own session id, so the orchestrator's skill
+    // needs no uuid tool (ADR 0021, TSK33).
+    let home = fresh_home("native-id");
+    let claude = stdout_of(&run(Some(&home), &["--native-id", "--harness", "claude"]));
+    let claude = claude.trim();
+    assert!(is_uuid_v4(claude), "{claude}");
+
+    let opencode = stdout_of(&run(Some(&home), &["--native-id", "--harness", "opencode"]));
+    let opencode = opencode.trim();
+    let uuid = opencode
+        .strip_prefix("ses_")
+        .unwrap_or_else(|| panic!("opencode's id is not a `ses` id: {opencode}"));
+    assert!(is_uuid_v4(uuid), "{opencode}");
+
+    // One mint per call: each agent's transcript is its own.
+    let again = stdout_of(&run(Some(&home), &["--native-id", "--harness", "claude"]));
+    assert_ne!(claude, again.trim());
+}
+
+#[test]
+fn a_harness_with_no_session_flag_is_refused_and_named_where_its_id_comes_from() {
+    // cursor-agent takes no session flag: its id is read from herdr after the
+    // start, and hugo says so rather than inventing one.
+    let home = fresh_home("native-fallback");
+    let output = run(Some(&home), &["--native-id", "--harness", "cursor-agent"]);
+    assert!(!output.status.success(), "an id was minted");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("cursor-agent"), "{stderr}");
+    assert!(stderr.contains("herdr agent get"), "{stderr}");
+    let output = run(Some(&home), &["--native-id", "--harness", "aider"]);
+    assert!(!output.status.success(), "an unknown harness was taken");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    for name in ["aider", "claude", "opencode", "cursor-agent"] {
+        assert!(stderr.contains(name), "{stderr}");
+    }
+}
+
+#[test]
+fn the_crew_prints_the_native_id_placeholder_in_the_start_args_and_env() {
+    // The crew is printed once for the run, so it names the id's place, not an
+    // id: one token in the args and the env, so one substitution fills both.
+    let home = fresh_home("native-crew");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let crew = section(&text, "# Crew", "# Skill: orchestrator");
+    for role in ROLES {
+        let block = agent_block(crew, role);
+        assert!(
+            block.contains("--session-id @native-id@"),
+            "{role}'s start args:\n{block}"
+        );
+        assert!(
+            block.contains("  start env: TALITA_NATIVE_SESSION=@native-id@"),
+            "{role}'s start env:\n{block}"
+        );
+    }
+}
+
+#[test]
+fn a_harness_that_takes_no_session_flag_is_named_in_the_crew() {
+    // A builder on cursor-agent has no id to print: the crew says where the id
+    // comes from instead.
+    let home = fresh_home("native-cursor");
+    let mut config = Config::default();
+    config.agents[1].harness = "cursor-agent".to_string();
+    config.agents[1].model = "auto".to_string();
+    config.write(&config_file(&home)).expect("a configuration");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let crew = section(&text, "# Crew", "# Skill: orchestrator");
+    let builder = agent_block(crew, "builder");
+    assert!(
+        builder.contains("native: no session flag; read it with `herdr agent get` after the start"),
+        "{builder}"
+    );
+    assert!(!builder.contains("@native-id@"), "{builder}");
+    // The reviewer is still on claude: its id is printed.
+    assert!(
+        agent_block(crew, "reviewer").contains("TALITA_NATIVE_SESSION=@native-id@"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_orchestrator_mints_a_native_id_per_agent_and_its_calls_carry_that_agents_identity() {
+    // D-F13: the first write of a session records its identity, so the claim
+    // and the start must name the agent's model, harness and native id.
+    let home = fresh_home("native-skill");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "hugo --native-id --harness <harness>",
+        "@native-id@",
+        "TALITA_NATIVE_SESSION",
+        "herdr agent get",
+        "no session flag",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+
+    let build = section(&text, "### Build", "### Review");
+    for call in [
+        "talita session new",
+        "talita crew join",
+        "talita claim take",
+        "talita task start",
+    ] {
+        let line = build
+            .lines()
+            .find(|line| line.contains(call))
+            .unwrap_or_else(|| panic!("no {call} in § Build:\n{build}"));
+        for flag in ["--model", "--harness", "--native-session"] {
+            assert!(line.contains(flag), "{call} carries no {flag}:\n{line}");
+        }
+    }
+    // The no-builder path acts for the builder under the orchestrator's own
+    // identity, since the job runs in its pane.
+    let own = build
+        .split("With no builder in the crew")
+        .nth(1)
+        .unwrap_or_else(|| panic!("no no-builder path:\n{build}"));
+    for call in ["talita claim take", "talita task start"] {
+        let line = own
+            .lines()
+            .find(|line| line.contains(call))
+            .expect("the line");
+        for flag in [
+            "--model \"$TALITA_MODEL\"",
+            "--harness \"$TALITA_HARNESS\"",
+            "--native-session \"$TALITA_NATIVE_SESSION\"",
+        ] {
+            assert!(line.contains(flag), "{call} carries no {flag}:\n{line}");
+        }
+    }
+
+    let review = section(&text, "### Review", "### Fix");
+    for call in ["talita session new", "talita crew join"] {
+        let line = review
+            .lines()
+            .find(|line| line.contains(call))
+            .unwrap_or_else(|| panic!("no {call} in § Review:\n{review}"));
+        for flag in ["--model", "--harness", "--native-session"] {
+            assert!(line.contains(flag), "{call} carries no {flag}:\n{line}");
+        }
+    }
+    let fix = section(&text, "### Fix", "### Pass and commit");
+    let flat_fix = fix.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat_fix.contains("with its own native id minted for it"),
+        "§ Fix mints no id for the fix builder:\n{fix}"
+    );
+}
+
+#[test]
+fn the_orchestrator_closes_every_tab_at_stop_including_its_own_pane() {
+    let home = fresh_home("native-stop");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "close every tab the run opened that is still up",
+        "the reviewer's",
+        "herdr tab close <each tab the run opened that is still up>",
+        "herdr tab close <your own tab>",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{stop}");
+    }
+    // The own pane goes after the stop record's commit, not before it.
+    let commit = stop
+        .find("git commit -m \"chore: record the run's stop\"")
+        .expect("the stop commit");
+    let own = stop.find("<your own tab>").expect("the own pane");
+    assert!(commit < own, "the pane closes before the commit:\n{stop}");
 }
 
 #[test]

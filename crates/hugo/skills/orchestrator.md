@@ -6,7 +6,9 @@ build; no reviewer, you review.
 
 Your identity is in the env hugo set: `TALITA_ACTOR` (you, `orchestrator`), `TALITA_ROLE`
 (`orchestrator`), `TALITA_SESSION`. Each call carries them. Crew and run
-verbs are yours alone.
+verbs are yours alone. hugo also minted the harness's own session id for your
+pane and put it in `TALITA_NATIVE_SESSION`; every call you make carries it with
+the rest.
 
 ## Preflight
 
@@ -47,6 +49,37 @@ everywhere for it: the herdr label and agent name, `TALITA_ACTOR`,
 
 The examples use the tag `k3f9ds`. Your run's tag is its own: never copy the example's.
 
+## Native ids
+
+Each agent's transcript is named by the harness's own session id, so a closed
+tab loses nothing (ADR 0021). Mint one per agent you start, before its tab
+opens:
+
+```sh
+NATIVE=$(hugo --native-id --harness <harness>)    # ses_<uuid> on opencode, <uuid> on claude
+```
+
+The crew above prints each agent's start args and start env with the token
+`@native-id@` where its id belongs. Substitute the string `hugo --native-id`
+printed for that agent in both — its start args, and its
+`TALITA_NATIVE_SESSION` start env word. One token, so one substitution fills
+both.
+
+Then every call you make on that agent's behalf carries its identity by flag:
+`--model <m> --harness <harness> --native-session "$NATIVE"`, on `session new`,
+`crew join`, `claim take` and `task start` alike. Flags beat env, and the
+agent's tab carries the same three (`TALITA_MODEL`, `TALITA_HARNESS`,
+`TALITA_NATIVE_SESSION`), so the calls it makes itself record them without
+being told. The flags are for the next release of talita; on 0.1.4 they are
+not taken yet.
+
+A harness with no session flag has no id to mint: the crew prints
+`native: no session flag; read it with herdr agent get after the start`.
+Start the agent, read the harness's own id from `herdr agent get <name>`, and
+put it in the agent's brief; the calls it makes to talita carry it by
+`--native-session`, and its first write records it. That is the one case where the id is known
+after the tab opens.
+
 ## Open the run
 
 ```sh
@@ -77,7 +110,8 @@ orchestrator. `talita round show <TSK>` gives its rounds.
 - `executing`: a resumed or reopened task has no claim. `talita claim show <TSK>`:
   a live lease means a builder may still run; wait for it to pass (§ When it goes
   wrong). No claim, or an expired one: take it at Build with a new builder session,
-  under that builder's identity: `--as <builder> --role runner --session <s>` on the
+  under that builder's identity: `--as <builder> --role runner --session <s>` and
+  its own `--model`, `--harness` and `--native-session`, on the
   `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the
   first step not done.
 - `code-review`, no external round filed for this build: Review, next round.
@@ -107,15 +141,16 @@ start are yours to make, under the builder's identity: its tab opens on an
 
 ```sh
 herdr agent list                                            # the name must not be listed
-talita session new --as k3f9ds-b-tsk04-0 --role runner      # prints the session, <s>; writes nothing
-talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>
-talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s>
-talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session <s>
+NATIVE=$(hugo --native-id --harness <harness>)              # the builder's own id
+talita session new --as k3f9ds-b-tsk04-0 --role runner --model <m> --harness <harness> --native-session "$NATIVE"   # prints the session, <s>; writes nothing
+talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <harness> --native-session "$NATIVE"
+talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s> --model <m> --harness <harness> --native-session "$NATIVE"
+talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session <s> --model <m> --harness <harness> --native-session "$NATIVE"
 talita task show <TSK>                                      # must read executing
 R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label k3f9ds-b-tsk04-0 --no-focus \
   --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=runner --env TALITA_SESSION=<s> --env <each start env word>)
 # .result.root_pane.pane_id and .result.tab.tab_id from R
-herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane <pane> -- <start args>
+herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane <pane> -- <start args, @native-id@ replaced by $NATIVE>
 herdr agent prompt k3f9ds-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>." --wait --until working --until blocked --timeout 15000
 ```
 
@@ -123,9 +158,12 @@ A refusal from the claim or the start stops the dispatch: act on its remedy, or
 say why in the report. The builder's own first step is the same check, and it
 stops when the claim does not name it.
 
-Start env and start args are shell words, already quoted: paste them as printed.
-One `--env` per start env line. The env names the agent's model and harness
-(`TALITA_MODEL`, `TALITA_HARNESS`), so its talita events carry them.
+Start env and start args are shell words, already quoted: paste them, with
+`@native-id@` replaced by the builder's `$NATIVE`. One `--env` per start env
+line. The env names the agent's model, harness and native id (`TALITA_MODEL`,
+`TALITA_HARNESS`, `TALITA_NATIVE_SESSION`), so its talita events carry them.
+Close its tab as soon as its job is done, by the wait rule below: the id keeps
+the transcript, not the pane.
 
 **A prompt is taken, not assumed.** `--wait --until working --until blocked`
 returns once the agent is seen `working` or `blocked`; left `idle`, the prompt
@@ -153,15 +191,16 @@ its finish: read REPORT and go to § When it goes wrong. Then close its tab by i
 `herdr tab close <tab-id>`.
 
 With no builder in the crew, you build under `hugo --skill builder`'s rules, with
-the builder's identity by flag, one fresh session per job:
+the builder's identity by flag, one fresh session per job. You start no agent,
+so there is no id to mint: the job runs in your pane, under your own native id.
 
 ```sh
-talita session new --as k3f9ds-b-tsk04-0 --role runner
-talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>
-talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s>
-talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session <s>
+talita session new --as k3f9ds-b-tsk04-0 --role runner --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
+talita crew join k3f9ds-b-tsk04-0 --role builder --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
+talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s> --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
+talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session <s> --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
 talita task show <TSK>                                      # must read executing, before any edit
-# each builder call: --as k3f9ds-b-tsk04-0 --role runner --session <s>
+# each builder call: --as k3f9ds-b-tsk04-0 --role runner --session <s> --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
 ```
 
 The builder skill's first check then passes: the claim names that identity.
@@ -172,15 +211,18 @@ Two kinds of reviewer. Each keeps one session for the run; each round's writes
 come from that one session.
 
 - **Reviewer in the crew** (3-agent): once per run, after `herdr agent list` shows the name free (§ Names),
-  `talita session new --as k3f9ds-r --role reviewer`,
-  `talita crew join k3f9ds-r --role reviewer --model <m>`, then a tab with
+  mint its native id (§ Native ids), then
+  `talita session new --as k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`,
+  `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab with
   `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION=<s>` and each
-  start env line as `--env`, `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
+  start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
   sent as Build sends one (`--wait --until working --until blocked`, once more if left `idle`).
   Before each later task's first review, send it `/clear`; its session stays.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run,
   `talita session new --as orchestrator --role reviewer` prints `<s>`. Every
-  review call carries `--role reviewer --session <s>`; the crew and run verbs keep
+  review call carries `--role reviewer --session <s>` and your own identity —
+  `--model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"`
+  — since your pane is where the review runs; the crew and run verbs keep
   your orchestrator role. Your row is the review row. Review only the diff and the
   task; ignore what you remember of the build. Do not clear your own context.
 
@@ -208,8 +250,10 @@ A fix job does not claim: the claim stays with the execution session, and
 read `remediating` before the tab opens.
 
 Fresh builder, `<tag>-b-<tsk>-<k+1>` (the same pattern in a 1-agent crew): the
-`session new`, `crew join`, tab and prompt of Build, with `brief<n>.md` naming the
-REPORT. The findings are on the task.
+`session new`, `crew join`, tab and prompt of Build, with its own native id
+minted for it, and `brief<n>.md` naming the REPORT. The findings are on the task.
+In a 1-agent crew you run the job in your own pane, under your own
+`TALITA_*`, as § Build's no-builder path says.
 
 ```sh
 talita crew assign <fix-builder> <TSK>
@@ -248,23 +292,31 @@ No claimable task left and nothing in flight:
 talita run stop --why "queue done"    # or the reason
 ```
 
-Report to the human: done, needs-human, and skipped tasks with reasons. Leave the
-pane up.
-
 Stop early, with `talita run stop --why "<reason>"` and a report to the human, when:
 a builder or reviewer is blocked; `make check` fails at Pass and commit; `talita
 project show` finds no project; `run start` refuses an active run; or a second
 orchestrator is named in herdr.
 
-Every stop, normal or early, ends by committing the record the stop wrote, by
-name, as its own commit:
+Either way, report to the human: done, needs-human, and skipped tasks with
+reasons. Then commit the record the stop wrote, by name, as its own commit:
 
 ```sh
 git add -- coding-crew/activity.json coding-crew/runtime.json
 git commit -m "chore: record the run's stop" -- coding-crew/activity.json coding-crew/runtime.json
 ```
 
-Skip the commit when git reports nothing to commit.
+Skip the commit when git reports nothing to commit. Then close every tab the
+run opened that is still up — the reviewer's, and any builder's or fix builder's
+whose job died; Build and Fix close theirs when their job ends — and close your
+own pane last:
+
+```sh
+herdr tab close <each tab the run opened that is still up>
+herdr tab close <your own tab>
+```
+
+Every stop, normal or early, closes them: the report is given, and the native
+id keeps each transcript reachable.
 
 ## When it goes wrong
 
