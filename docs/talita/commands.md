@@ -142,14 +142,20 @@ status: `--status cancelled` is `input.invalid`, and its remedy names
 | `create` | `task create --title <t> [--kind task\|bug\|feature] [--parent <TSK>]` | creator | — | new task in `draft`; id from the scan; with `--parent`, id `TSK03.n` and both `parent` and the parent's `children[]` | `created` |
 | `retitle` | `task retitle <TSK> --title <t>` | creator | draft, groomed | title, slug, file rename (old file removed) | — |
 | `describe` | `task describe <TSK> [--outcome <t>] [--problem <t>]` | creator | draft, groomed | `intent` | — |
-| `prioritize` | `task prioritize <TSK> --priority urgent\|high\|normal\|low` | creator | before `approved` | `meta.priority` | — |
+| `prioritize` | `task prioritize <TSK> --priority urgent\|high\|normal\|low` | creator | draft, groomed; after approval while not done or cancelled | `meta.priority`; after approval also `NOTE-nn {priority <old> -> <new>}` | `commented`, after approval |
 | `estimate` | `task estimate <TSK> --effort S\|M\|L` | creator | before `approved` | `meta.effort` | — |
 | `tag` | `task tag <TSK> [--add <t>…] [--remove <t>…]` | creator | before `approved` | `meta.tags` | — |
 | `depend` | `task depend <TSK> --on <TSK>…` | creator | draft, groomed, approved (unclaimed) | `depends_on`; refuses a missing task or a cycle (`depends.cycle`) | — |
 | `undepend` | `task undepend <TSK> --on <TSK>…` | creator | same | `depends_on` | — |
 
-`meta` is "mutable, pre-approval" (TM:163); talita enforces it. A small task's
-`kind` is set at create and not changed (inv-raul gap 18).
+`meta` is "mutable, pre-approval" (TM:163); talita enforces it. Priority is
+the one exception: it is the human's run order, so it stays open while the
+task is `approved`, `executing`, `code-review`, `remediating` or
+`needs-human`, and a change there is journaled — a `NOTE-nn` in the task and a
+`commented` event, both naming the old and the new value. `done` refuses it,
+and a cancelled task refuses every write. `estimate` and `tag` stay
+pre-approval. A small task's `kind` is set at create and not changed (inv-raul
+gap 18).
 
 ### Lifecycle
 

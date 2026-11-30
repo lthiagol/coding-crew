@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use coding_crew_core::claim::{self, DEFAULT_LEASE};
+use coding_crew_core::task::Priority;
 use coding_crew_core::{
     Activity, ActivityEvent, Actor, EventKind, Evidence, Role, Status, StepStatus, Store, Task,
 };
@@ -680,6 +681,126 @@ fn notes_and_comments_journal_commented() {
     assert_eq!(last.kind, EventKind::Commented);
     assert_eq!(last.by, "reviewer");
     assert!(last.note.is_none());
+}
+
+#[test]
+fn prioritize_changes_after_approval_are_journaled() {
+    let dir = project("priority");
+    let id = create(&dir, "Reorder the work");
+
+    // Before approval it is a content edit: no event.
+    let before = fs::read(journal_path(&dir)).expect("the journal");
+    let done = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "prioritize", &id, "--priority", "high"],
+        ),
+        "task prioritize",
+    );
+    assert_eq!(done["journal"], json!([]), "{done}");
+    assert_eq!(fs::read(journal_path(&dir)).expect("the journal"), before);
+
+    groom(&dir, &id);
+    approve(&dir, &id);
+
+    let done = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "prioritize", &id, "--priority", "urgent"],
+        ),
+        "task prioritize",
+    );
+    assert_eq!(done["journal"], json!(["commented"]), "{done}");
+    assert_eq!(done["data"]["priority"], "urgent", "{done}");
+    let task = read(&dir, &id);
+    assert_eq!(task.meta.priority, Priority::Urgent);
+    assert_eq!(task.notes.len(), 1, "{:?}", task.notes);
+    assert_eq!(task.notes[0].author, "creator-1");
+    assert_eq!(task.notes[0].body, "priority high -> urgent");
+    let last = journal(&dir).events.last().cloned().expect("an event");
+    assert_eq!(last.kind, EventKind::Commented);
+    assert_eq!(last.by, "creator");
+    assert_eq!(last.note.as_deref(), Some("priority high -> urgent"));
+
+    // The same value is not a change: nothing to journal.
+    let done = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "prioritize", &id, "--priority", "urgent"],
+        ),
+        "task prioritize",
+    );
+    assert_eq!(done["journal"], json!([]), "{done}");
+    assert_eq!(read(&dir, &id).notes.len(), 1);
+
+    // Every status before done accepts it, and each move is named.
+    for (status, to) in [
+        (Status::Executing, "high"),
+        (Status::CodeReview, "normal"),
+        (Status::Remediating, "low"),
+        (Status::NeedsHuman, "urgent"),
+    ] {
+        edit(&dir, &id, |task| task.status = status);
+        let was = read(&dir, &id).meta.priority.as_str().to_string();
+        let done = applied(
+            talita(
+                &dir,
+                &CREATOR,
+                &["task", "prioritize", &id, "--priority", to],
+            ),
+            "task prioritize",
+        );
+        assert_eq!(done["journal"], json!(["commented"]), "{status:?}: {done}");
+        let want = format!("priority {was} -> {to}");
+        assert_eq!(
+            journal(&dir).events.last().unwrap().note.as_deref(),
+            Some(want.as_str())
+        );
+    }
+
+    // Done refuses it, and neither the file nor the journal moves.
+    edit(&dir, &id, |task| task.status = Status::Done);
+    let task_before = read(&dir, &id);
+    let journal_before = fs::read(journal_path(&dir)).expect("the journal");
+    refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "prioritize", &id, "--priority", "low"],
+        ),
+        "task prioritize",
+        "status.wrong",
+        4,
+    );
+    assert_eq!(read(&dir, &id).meta.priority, task_before.meta.priority);
+    assert_eq!(
+        fs::read(journal_path(&dir)).expect("the journal"),
+        journal_before
+    );
+
+    // A cancelled task refuses every write, this one included.
+    edit(&dir, &id, |task| task.status = Status::Approved);
+    applied(
+        talita(
+            &dir,
+            &HUMAN,
+            &["task", "cancel", &id, "--reason", "dropped"],
+        ),
+        "task cancel",
+    );
+    refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "prioritize", &id, "--priority", "low"],
+        ),
+        "task prioritize",
+        "task.cancelled",
+        4,
+    );
 }
 
 #[test]

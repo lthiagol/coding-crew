@@ -59,7 +59,7 @@ Kinds, one per act (bold = new; core's enum and raul's reader gain them):
 | `completed` | `task pass-review` |
 | **`resumed`** · **`reopened`** | `task resume`, `task reopen` (note: instructed by, reason) |
 | **`blocked`** · **`unblocked`** · **`deferred`** · **`undeferred`** · **`cancelled`** | the overlay verbs (note: reason) |
-| `commented` | `note add`, `comment add` |
+| `commented` | `note add`, `comment add`, `task prioritize` after approval (note: `priority <old> -> <new>`) |
 
 Every event carries `at`, `kind`, `task` and `by`; a call that names
 `--model` or `--harness` records them on each of its events, and a note when
@@ -69,14 +69,21 @@ An agent's event carries its session (`session`, the acting session of the
 call), so a handoff names the agent that made it. A human's event carries no
 session (ADR 0015).
 
-Not journaled: content edits (intent, scope, criteria, steps, meta), questions,
-evidence, item moves, run/crew/queue verbs. The task file is their record; the
-journal is the feed of moves. `by` stays the role word (`runner`, `reviewer`,
-`creator`, `orchestrator`, `human`); the actor id is in the task file, and
-the session is on the event.
+Not journaled: content edits (intent, scope, criteria, steps, meta — but for a
+post-approval priority change, below), questions, evidence, item moves,
+run/crew/queue verbs. The task file is their record; the journal is the feed of
+moves. `by` stays the role word (`runner`, `reviewer`, `creator`,
+`orchestrator`, `human`); the actor id is in the task file, and the session is
+on the event.
 
 talita writes no "Approved by" notes. The generator's convention should move
 to journal events.
+
+A priority change is the one meta edit the journal carries. Approval freezes
+the task's content, not its place in the run: `task prioritize` works after
+approval up to `done`, and appends a note naming the old and new value
+(`NOTE-nn`, also returned in the call's result) together with a `commented`
+event carrying the same line. Done and cancelled refuse.
 
 ### talita owns `runtime.json`; derived fields are always recomputed
 

@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T00:39:43Z",
-  "updated": "2026-11-30T00:39:43Z",
-  "revision": 12,
-  "status": "approved",
-  "status_since": "2026-11-30T00:39:43Z",
+  "updated": "2026-11-30T13:37:12Z",
+  "revision": 30,
+  "status": "done",
+  "status_since": "2026-11-30T13:37:12Z",
   "overlays": {},
+  "claim": {
+    "by": "tjhmbh-b-tsk09-0",
+    "session": "ses-runner-tjhmbh-b-tsk09-0-6usyplq4kngf",
+    "at": "2026-11-30T12:59:49Z",
+    "lease_expires_at": "2026-11-30T14:59:49Z"
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "high",
@@ -35,16 +41,45 @@
       "id": "ACCEPT-01",
       "description": "an approved task's priority changes and the change is journaled; done and cancelled refuse",
       "verification": "cargo test -p coding-crew-talita prioritize",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita prioritize",
+          "exit_code": 0,
+          "summary": "prioritize tests pass: 1 passed, 0 failed",
+          "at": "2026-11-30T13:11:21Z",
+          "by": "tjhmbh-b-tsk09-0",
+          "session": "ses-runner-tjhmbh-b-tsk09-0-6usyplq4kngf",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "commands.md and task-model.md state the rule; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "make check: exit 0",
+          "at": "2026-11-30T13:14:33Z",
+          "by": "tjhmbh-b-tsk09-0",
+          "session": "ses-runner-tjhmbh-b-tsk09-0-6usyplq4kngf",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "make check after ADR 0018 amendment: exit 0",
+          "at": "2026-11-30T13:32:57Z",
+          "by": "tjhmbh-b-tsk09-1",
+          "session": "ses-runner-tjhmbh-b-tsk09-1-apstnjt4xv4c",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +94,7 @@
         "crates/talita/src",
         "crates/talita/tests"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -75,7 +110,7 @@
         "docs/talita/commands.md",
         "docs/tasks/task-model.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -87,11 +122,73 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "tjhmbh-b-tsk09-0",
+        "session": "ses-runner-tjhmbh-b-tsk09-0-6usyplq4kngf",
+        "verdict": "ok",
+        "at": "2026-11-30T13:14:44Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "tjhmbh-r",
+        "session": "ses-reviewer-tjhmbh-r-hckcoglzhpyf",
+        "verdict": "changes-needed",
+        "at": "2026-11-30T13:22:06Z",
+        "notes": "Done-when met literally: prioritize accepts the five post-approval statuses, refuses done (status.wrong) and cancelled (task.cancelled), journals NOTE-nn plus a commented event naming old and new; estimate/tag/retitle keep the pre-approval gate; both docs state the rule; make check exit 0. The new test would fail without the change and asserts what it claims. The journal choice (note + commented, no new kind) is inside the scope's 'a reprioritized event or a note' and honors decision 24. One low finding: ADR 0018:72 still lists meta as not journaled and ADR 0018:62 lists only note add and comment add as commented writers; the fix needs docs/decisions/0018 granted. The report's question for the human (who runs prioritize after approval; recommendation: leave it the creator's, ADR 0015) is live and should reach the human.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "tjhmbh-r",
+        "session": "ses-reviewer-tjhmbh-r-hckcoglzhpyf",
+        "verdict": "ok",
+        "at": "2026-11-30T13:37:10Z",
+        "notes": "FIND-01 fixed as asked, not papered over: ADR 0018:62 names task prioritize after approval as a commented writer, :72 carves the post-approval priority change out of Not journaled, and the new paragraph states the rule exactly as the code and test behave. Only docs/decisions/0018 changed; the code diff is byte-identical to round 1. Edge cases probed: same-value after approval journals nothing (the re-save and revision bump are talita's behavior for every verb), done and cancelled refuse before the same-value short-circuit, priority parsing stays exact-match with the input.invalid remedy, note id allocation/at/author/unknown-field round-trip match note add, and ownership stays creator-agent-only with the act-as remedy. make check exit 0. Nothing actionable.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/decisions/0018-runtime-and-journal-writers.md:72 and :62; defect: ADR 0018 still lists meta under 'Not journaled: content edits' and only 'note add', 'comment add' as commented writers, but a post-approval task prioritize now journals a commented event whose note records a meta change; scenario: a reader of ADR 0018 predicts no meta edit reaches the journal, yet 'talita task prioritize TSK01 --priority urgent' on an approved task appends commented with note 'priority high -> urgent'; fix: a follow-up granting docs/decisions/0018 — carve the priority exception out of the Not journaled list and add 'task prioritize' (after approval) to the commented row, or land the report's first-class reprioritized kind, which rewrites both lines.",
+        "created": "2026-11-30T13:22:06Z",
+        "resolved": "2026-11-30T13:29:49Z",
+        "resolution": "ADR 0018 amended within its own grant: the commented row now names 'task prioritize' after approval (note 'priority <old> -> <new>'), and the post-approval priority change is carved out of 'Not journaled', with a paragraph stating the note + commented choice and the done/cancelled refusal. No new kind.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-11-30T13:33:00Z",
+        "after_round": 1,
+        "by": "tjhmbh-b-tsk09-1",
+        "session": "ses-runner-tjhmbh-b-tsk09-1-apstnjt4xv4c"
+      }
+    ]
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "tjhmbh-b-tsk09-0",
+      "body": "Priority is the one meta field open after approval (approved..needs-human); done and cancelled refuse. No new journal kind: the change appends NOTE-nn \"priority <old> -> <new>\" and a commented event carrying the same line, so ADR 0018's feed-of-moves rule holds. A same-value call writes nothing.",
+      "at": "2026-11-30T13:14:38Z"
+    }
+  ],
   "depends_on": []
 }

@@ -165,7 +165,7 @@ not plain numbers and are skipped by the scan.
 | `review` | Append-only for rounds and findings; `verdict` moves | reviewer; the runner files its self round in `executing` and `remediating` ([ADR 0017](../decisions/0017-review-record.md)) |
 | `notes` | Append-only | any role |
 | `questions` | Append-only. Asked by any role; answered by the creator (ruling 2026-11-23) | any role asks; creator answers |
-| `meta` | Mutable, pre-approval | creator |
+| `meta` | Mutable. `priority` stays open after approval (not on a done or cancelled task) and is journaled; `effort` and `tags` are pre-approval | creator |
 | `overlays` | Mutable, each with a reason, a `by` and an `at` | any actor |
 
 Who writes each section is the ownership table in
@@ -536,6 +536,10 @@ Once approved, `intent`, `scope` and the acceptance criteria are **frozen**.
 The execution approach stays open: steps, evidence, findings, notes and rounds
 keep changing.
 
+**Priority is not frozen.** It is the human's run order, so
+`task prioritize` changes it after approval while the task is not `done` and
+not cancelled, and the change is journaled with the old and new value.
+
 **A refinement is not a silent edit.** It becomes a child task — `TSK03.1` —
 with its own brief, criteria, evidence and review. The parent keeps the record
 of the intent it was approved against, and the child carries the change.
@@ -650,7 +654,7 @@ talita writes the journal, as a side effect of each verb.
 | `blocked` · `unblocked` | the blocked overlay was set or cleared |
 | `deferred` · `undeferred` | the deferred overlay was set or cleared |
 | `cancelled` | the cancelled overlay was set |
-| `commented` | someone left a note on the task |
+| `commented` | someone left a note on the task, or a priority changed after approval |
 
 Each event names a task and covers a step the lifecycle already has; the kinds
 add no state.

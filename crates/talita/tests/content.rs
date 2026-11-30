@@ -488,10 +488,6 @@ fn a_frozen_section_is_refused_with_the_child_task_remedy() {
             "task retitle",
         ),
         (
-            &["task", "prioritize", "TSK01", "--priority", "low"][..],
-            "task prioritize",
-        ),
-        (
             &["task", "estimate", "TSK01", "--effort", "L"][..],
             "task estimate",
         ),

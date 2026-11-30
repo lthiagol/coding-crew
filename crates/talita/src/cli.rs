@@ -195,7 +195,8 @@ enum TaskVerb {
         #[arg(long)]
         problem: Option<String>,
     },
-    /// urgent, high, normal or low. Before approval.
+    /// urgent, high, normal or low. Before approval, and after it while not
+    /// done or cancelled.
     Prioritize {
         id: String,
         #[arg(long)]

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use coding_crew_core::claim::claim_failures;
 use coding_crew_core::lifecycle::{Lane, TransitionContext, check, needs_you, review_state};
 use coding_crew_core::store::{ACTIVITY_FILE, RUNTIME_FILE, StoreError, by_number};
-use coding_crew_core::task::{Effort, Priority, slugify};
+use coding_crew_core::task::{Effort, Note, Priority, slugify};
 use coding_crew_core::{Actor, ActorKind, Event, EventKind, Role, Section, Status, Task, TaskKind};
 use serde_json::{Value, json};
 
@@ -14,8 +14,8 @@ use crate::error::{Code, Failure, task_remedy};
 use crate::project::Project;
 use crate::runtime;
 use crate::write::{
-    Call, NewEvent, append_journal, own, read_journal, refuse_cancelled, refuse_frozen,
-    require_pre_approval, text, title, work_file,
+    Call, NewEvent, append_journal, next_part_id, own, pre_approval, read_journal,
+    refuse_cancelled, refuse_frozen, require_pre_approval, text, title, work_file,
 };
 
 /// The record's word for an enum value.
@@ -392,6 +392,10 @@ fn meta_write(
     })
 }
 
+/// `task prioritize`: the human's run order. Open before approval, and after
+/// it while the task is not done or cancelled: a change then appends a note
+/// and a `commented` event naming the old and new value, since the journal is
+/// the feed of moves and the note is the task file's record (ADR 0018).
 pub fn prioritize(call: &Call, id: &str, value: &str) -> Result<Done, Failure> {
     let priority: Priority = serde_json::from_value(json!(value)).map_err(|_| {
         Failure::new(
@@ -399,9 +403,38 @@ pub fn prioritize(call: &Call, id: &str, value: &str) -> Result<Done, Failure> {
             format!("priority `{value}` is not one of urgent, high, normal, low"),
         )
     })?;
-    meta_write(call, id, "task prioritize", |task| {
+    call.task_journaled(id, |task, actor| {
+        own(Section::Meta, actor, task)?;
+        if task.status == Status::Done {
+            return Err(Failure::new(
+                Code::StatusWrong,
+                format!(
+                    "task prioritize does not run on a done task; {} is done",
+                    task.id
+                ),
+            ));
+        }
+        let was = task.meta.priority;
         task.meta.priority = priority;
-        json!({ "priority": word(&priority) })
+        if pre_approval(task) || was == priority {
+            return Ok((json!({ "priority": priority.as_str() }), Vec::new()));
+        }
+        let line = format!("priority {} -> {}", was.as_str(), priority.as_str());
+        let nid = next_part_id("NOTE", task.notes.iter().map(|n| n.id.as_str()));
+        task.notes.push(Note {
+            id: nid.clone(),
+            author: actor.id.clone(),
+            body: line.clone(),
+            at: coding_crew_core::now_rfc3339(),
+            ..Note::default()
+        });
+        Ok((
+            json!({
+                "priority": priority.as_str(),
+                "note": task.notes.iter().find(|n| n.id == nid),
+            }),
+            vec![NewEvent::note(EventKind::Commented, line)],
+        ))
     })
 }
 
