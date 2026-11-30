@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "TSK13",
+  "title": "talita records each session's harness session on the task, and the run's on the journal",
+  "slug": "talita-records-each-session-s-harness-session-on-the-task-and-the-run-s-on-the-journal",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T11:02:00Z",
+  "updated": "2026-11-30T11:02:00Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-11-30T11:02:00Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every task names, per session that wrote to it, the actor, role, harness, model and the harness's native session id; the run's start event names the orchestrator's; a closed tab loses nothing.",
+    "problem": "The journal and the task name talita's sessions, not the harness's own: once an agent's tab closes, nothing links a run or a task to the transcript that would let a human resume and inspect it."
+  },
+  "scope": {
+    "in_scope": [
+      "a decision record and docs/tasks/task-model.md: a sessions map on the task keyed by talita session, entries {actor, role, harness, model, native}; schema compatible with existing tasks (absent map reads empty)",
+      "core and talita: the first write of a session on a task records its entry; the native id comes from TALITA_NATIVE_SESSION (and a --native-session flag); a later write with a different native id is refused",
+      "the journal's run start event carries the orchestrator's native id; mock-data regenerated if fixtures need it"
+    ],
+    "out_of_scope": [
+      "the orchestrator skill and hugo setting the ids (next task); hugo's audit view; raul showing the map"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a write under TALITA_NATIVE_SESSION records the session's entry on the task once; a write without it records the entry with native empty; existing tasks load unchanged",
+      "verification": "cargo test -p coding-crew-talita",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "run start records the orchestrator's native id on its journal event",
+      "verification": "cargo test -p coding-crew-talita",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the decision record and task-model.md describe the map; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "write the decision record and the task-model section",
+      "done_when": "the docs name the map, its keys and who writes it",
+      "files": [
+        "docs/decisions",
+        "docs/tasks/task-model.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "add the map to core's task model, write it from talita on a session's first write, add the env and flag",
+      "done_when": "ACCEPT-01's tests pass",
+      "files": [
+        "crates/core",
+        "crates/talita"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "carry the native id on run start's journal event",
+      "done_when": "ACCEPT-02's test passes",
+      "files": [
+        "crates/core",
+        "crates/talita"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

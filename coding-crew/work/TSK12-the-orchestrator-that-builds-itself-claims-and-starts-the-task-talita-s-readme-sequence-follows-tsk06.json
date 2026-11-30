@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "id": "TSK12",
+  "title": "The orchestrator that builds itself claims and starts the task; talita's README sequence follows TSK06",
+  "slug": "the-orchestrator-that-builds-itself-claims-and-starts-the-task-talita-s-readme-sequence-follows-tsk06",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T11:00:55Z",
+  "updated": "2026-11-30T11:05:10Z",
+  "revision": 25,
+  "status": "done",
+  "status_since": "2026-11-30T11:05:10Z",
+  "overlays": {},
+  "claim": {
+    "by": "claude-b-tsk12-0",
+    "session": "ses-runner-claude-b-tsk12-0-tq3azkva47ic",
+    "at": "2026-11-30T11:01:11Z",
+    "lease_expires_at": "2026-11-30T13:01:11Z"
+  },
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every Build path claims and starts the task before any edit, and talita's README shows the sequence the skills follow.",
+    "problem": "TSK06 moved claim and start to the orchestrator under the builder's identity, but the orchestrator skill's no-builder Build path still has no claim take or task start, so the builder skill's first check stops it; docs/talita/README.md's full-unit sequence still shows the builder claiming and starting."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator skill § Build, no-builder path: claim take and task start under the builder identity by flag, and task show reads executing, before any edit",
+      "docs/talita/README.md full-unit sequence: the orchestrator claims and starts under the builder identity; the builder checks"
+    ],
+    "out_of_scope": [
+      "talita code; the audit of agent sessions (its own tasks)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the orchestrator skill's no-builder Build path claims and starts the task under the builder identity before any edit",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "at": "2026-11-30T11:01:39Z",
+          "by": "claude-b-tsk12-0",
+          "session": "ses-runner-claude-b-tsk12-0-tq3azkva47ic",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs/talita/README.md's full-unit sequence matches the skills; the gate passes",
+      "verification": "make check",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-68ptjpq2",
+          "at": "2026-11-30T11:04:37Z",
+          "by": "claude-b-tsk12-0",
+          "session": "ses-runner-claude-b-tsk12-0-tq3azkva47ic",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add claim take, task start and the executing check to the no-builder Build path; pin it in the skill test",
+      "done_when": "the skill test pins it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "done",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "update the README full-unit sequence",
+      "done_when": "make check passes",
+      "files": [
+        "docs/talita/README.md"
+      ],
+      "status": "done",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "claude-b-tsk12-0",
+        "session": "ses-runner-claude-b-tsk12-0-tq3azkva47ic",
+        "verdict": "ok",
+        "at": "2026-11-30T11:04:45Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "claude-r-tsk12",
+        "session": "ses-reviewer-claude-r-tsk12-7ueooeeydfpm",
+        "verdict": "ok",
+        "at": "2026-11-30T11:05:10Z",
+        "notes": "No-builder Build path claims, starts and checks executing under the builder identity before any edit; test pins order and flags; README sequence matches the skills.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude-b-tsk12-0",
+      "body": "Built outside hugo with no run: claim take and task start need no live run. README's state note 'claim take (runner) precedes start' stays true.",
+      "at": "2026-11-30T11:04:45Z"
+    }
+  ],
+  "depends_on": []
+}

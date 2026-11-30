@@ -136,8 +136,13 @@ the builder's identity by flag, one fresh session per job:
 ```sh
 talita session new --as k3f9ds-b-tsk04-0 --role runner
 talita crew join k3f9ds-b-tsk04-0 --role builder --model <m>
+talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s>
+talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session <s>
+talita task show <TSK>                                      # must read executing, before any edit
 # each builder call: --as k3f9ds-b-tsk04-0 --role runner --session <s>
 ```
+
+The builder skill's first check then passes: the claim names that identity.
 
 ### Review
 

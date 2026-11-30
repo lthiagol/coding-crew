@@ -257,6 +257,43 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
 }
 
 #[test]
+fn the_orchestrator_that_builds_itself_claims_and_starts_before_any_edit() {
+    // With no builder in the crew the orchestrator builds; the builder
+    // skill's first check stops a job whose claim does not name the builder.
+    let home = fresh_home("self-build-claim");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let path = text
+        .split("With no builder in the crew")
+        .nth(1)
+        .and_then(|rest| rest.split("### Review").next())
+        .expect("a no-builder Build path");
+    let index = |needle: &str| {
+        path.find(needle)
+            .unwrap_or_else(|| panic!("no {needle:?} in the no-builder path:\n{path}"))
+    };
+    let join = index("talita crew join");
+    let claim = index("talita claim take");
+    let start = index("talita task start");
+    let show = index("must read executing");
+    assert!(
+        join < claim && claim < start && start < show,
+        "the no-builder path does not claim, start and check in order:\n{path}"
+    );
+    for needle in ["talita claim take", "talita task start"] {
+        let line = path
+            .lines()
+            .find(|line| line.contains(needle))
+            .expect("the line");
+        for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session <s>"] {
+            assert!(
+                line.contains(flag),
+                "{needle} does not carry {flag}:\n{path}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_fix_job_does_not_claim_and_checks_remediating_before_its_tab() {
     // The claim stays with the execution session: talita refuses a take on a
     // `remediating` task. The orchestrator checks the status instead.

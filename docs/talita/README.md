@@ -228,13 +228,16 @@ sequenceDiagram
     O->>T: talita crew join builder-1 --role builder --model M1
     O->>T: talita crew join reviewer-1 --role reviewer --model M2
     O->>T: talita session new --as builder-1 --role runner
-    Note over O,B: orchestrator starts the builder with TALITA_SESSION set
+    O->>T: talita claim take TSK04 --lease 2h --as builder-1 --role runner --session S
+    Note right of T: journal claimed, crew builder-1 holds TSK04
+    O->>T: talita task start TSK04 --as builder-1 --role runner --session S
+    O->>T: talita task show TSK04
+    Note over O,B: reads executing; orchestrator starts the builder with TALITA_SESSION=S
 
     Note over B,T: build
+    B->>T: talita claim show TSK04
     B->>T: talita task show TSK04
-    B->>T: talita claim take TSK04 --lease 2h
-    Note right of T: journal claimed, crew builder-1 holds TSK04, executing
-    B->>T: talita task start TSK04
+    Note right of T: the claim names builder-1 and the task is executing, else the builder stops
     B->>T: talita step begin TSK04 STP-01
     B->>T: talita step done TSK04 STP-01
     B->>T: talita step skip TSK04 STP-02 --deviation "..."

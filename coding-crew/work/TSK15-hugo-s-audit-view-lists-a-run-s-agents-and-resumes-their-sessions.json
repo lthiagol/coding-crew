@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "TSK15",
+  "title": "hugo's audit view lists a run's agents and resumes their sessions",
+  "slug": "hugo-s-audit-view-lists-a-run-s-agents-and-resumes-their-sessions",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T11:02:19Z",
+  "updated": "2026-11-30T11:02:23Z",
+  "revision": 15,
+  "status": "groomed",
+  "status_since": "2026-11-30T11:02:20Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo's main pane has an audit mode: past runs from the journal, each expanding to its agents (role, task, harness, model, native id); one key opens a herdr tab that resumes the selected session.",
+    "problem": "After a run, a human who wants to see what an agent did has no list of the run's agents and no way back into their transcripts."
+  },
+  "scope": {
+    "in_scope": [
+      "design first in docs/hugo/: the audit mode of the main pane, within one sidebar and one main pane, no tabs",
+      "read the runs from the journal and the agents from the tasks' sessions maps; resume command per harness (claude --resume <id>, opencode -s <id>, cursor-agent's), opened in a new herdr tab with the project's cwd"
+    ],
+    "out_of_scope": [
+      "raul showing the sessions map; editing or deleting transcripts"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the audit design is in docs/hugo/ and fits the one-sidebar, one-pane rule",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the audit mode lists runs and their agents from fixtures, and the resume key builds the right command per harness",
+      "verification": "cargo test -p coding-crew-hugo",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the audit mode fits every width of the pty sweep; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "design the audit mode in docs/hugo/",
+      "done_when": "the design doc names its layout, keys and data",
+      "files": [
+        "docs/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "build the audit mode and the resume key, with fixtures",
+      "done_when": "ACCEPT-02's tests pass",
+      "files": [
+        "crates/hugo",
+        "mock-data"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "run the sweep at every width",
+      "done_when": "make check passes",
+      "files": [
+        "crates/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK13",
+    "TSK14"
+  ]
+}
