@@ -6,14 +6,14 @@
   "children": [],
   "kind": "task",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-29T22:57:09Z",
-  "revision": 12,
+  "updated": "2026-11-30T16:51:43Z",
+  "revision": 13,
   "status": "approved",
   "status_since": "2026-11-29T22:57:09Z",
   "overlays": {},
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
-    "priority": "normal",
+    "priority": "low",
     "effort": "M",
     "tags": []
   },
@@ -97,6 +97,13 @@
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "creator",
+      "body": "priority normal -> low",
+      "at": "2026-11-30T16:51:43Z"
+    }
+  ],
   "depends_on": []
 }
