@@ -18,3 +18,4 @@ The sandbox runs before this are in `examples/DOGFOOD.md`.
 | 10 | TSK01 run | the orchestrator's commit took the journal events of tasks created meanwhile, not their files | logged; harmless |
 | 11 | TSK01 run | the orchestrator commits but never pushes; the human pushed | TSK11 |
 | 12 | brew upgrade | the formula builds three times with one codegen unit and LTO: 6 minutes on 4 cores | the formula: one build on every core (pending the tap push); bottles are the human's |
+| 13 | creating TSK10, TSK11 | every talita write re-stamps `runtime.json`'s `updated_at`, even a creator's while no run is live, so grooming dirties the tree | open: needs a ruling |
