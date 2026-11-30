@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK30",
+  "title": "raul counts and lists only live work",
+  "slug": "raul-counts-and-lists-only-live-work",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:26Z",
+  "updated": "2026-11-30T15:19:26Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Cancelled tasks leave the live tree and counts; in-flight rows name blocked/deferred overlays; claimed:yes means a live claim; the badge counts open items; list tabs name unreadable files; review state is drawn or dropped from § Derived.",
+    "problem": "Full review FR. B-F3: path.rs:253-287 Running/Review/Escalated set no hold; a cancelled (or blocked/deferred) in-flight task is drawn live and counted (tidewatch TSK06 executing+cancelled in RUNNING 4). B-F4: filter.rs:134 claimed:yes tests claim.is_some(), matching expired claims (6 done tasks on this repo). B-F6: the Backlog badge counts promoted/dismissed items (app.rs:1055): 'Backlog 2' here forever. B-F9: Tasks/Needs/Path/Backlog say 'no tasks yet' over unreadable files (tasks.rs:345 etc.); screens.md § States says name the file. B-F13: screens.md:424 lists 'review state' as derived; raul draws only the rounds suffix, so pending-review looks like clean."
+  },
+  "scope": {
+    "in_scope": [
+      "B-F3 path.rs, data.rs, overview.rs; screens.md § Path",
+      "B-F4 live_claim in filter",
+      "B-F6 badge counts open items and drafts; screens.md § Backlog",
+      "B-F9 list tabs name unreadable files",
+      "B-F13 draw the model's review state on the row, or drop it from § Derived"
+    ],
+    "out_of_scope": [
+      "Path performance (item)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "B-F3, B-F4, B-F6, B-F9, B-F13: renders show only live work, named overlays, open-item badge and unreadable files",
+      "verification": "cargo test -p coding-crew-raul --test render_plain",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "fix each with a render fixture; update screens.md",
+      "done_when": "render tests pass",
+      "files": [
+        "crates/raul/src/path.rs",
+        "crates/raul/src/data.rs",
+        "crates/raul/src/overview.rs",
+        "crates/raul/src/filter.rs",
+        "crates/raul/src/app.rs",
+        "crates/raul/src/tasks.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

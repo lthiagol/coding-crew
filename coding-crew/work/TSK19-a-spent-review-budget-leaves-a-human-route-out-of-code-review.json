@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "id": "TSK19",
+  "title": "A spent review budget leaves a human route out of code-review",
+  "slug": "a-spent-review-budget-leaves-a-human-route-out-of-code-review",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:24Z",
+  "updated": "2026-11-30T15:19:24Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "No remedy points back at the verb that refused; a resume or reopen with the budget spent always leaves a round to file or a human verb; a replacement reviewer files a fresh round that spends budget; rounds are ordered by record, not by second; the budget read by the reviewer is right.",
+    "problem": "Full review FR. A-F1 (+D-F2): once external_rounds >= max_rounds a task that re-enters code-review dead-ends: resume without --grant-rounds (optional, lifecycle.rs:76-87) -> re-review -> round file is review.budget_spent (remedy task escalate), escalate/pass-review/request-changes are review.round_current (remedy round file); reopen takes no grant; only cancel leaves (review.rs:123-138, core lifecycle.rs:663-678,745-756). The skill's Pick skips a task whose max_rounds differs from the round limit (orchestrator.md:63), so a granted resume is skipped. A-F5: no limit on external rounds per code-review entry (review.rs:110-168). A-F7: filed_since_entry compares whole-second stamps with >= (lifecycle.rs:682-686), so a same-second stale round passes. D-F7: a replaced reviewer's row is never crew leave'd; runtime.rs:184-217 counts a round in flight while any row reviews, so the budget reads one high and the reviewer escalates a round early. D-F8: Q9 says a replacement cannot move the task; talita lets it file a fresh round. RULING (human, 2026-11-30): a replacement reviewer may file a fresh round and give the verdict; that round spends budget like any other. The skills and docs/hugo/orchestrator.md Q9 change to match."
+  },
+  "scope": {
+    "in_scope": [
+      "A-F1/D-F2: resume into remediating with the budget spent requires (or implies) --grant-rounds >= 1; reopen takes --grant-rounds; escalate reachable when no round can be filed; remedies never loop; flow.rs gains the no-grant path",
+      "D-F2: the orchestrator skill's max_rounds check applies to a first start only",
+      "A-F5 + ruling: one current external round per entry except a replacement reviewer's fresh round, which spends budget",
+      "A-F7: round currency ordered by the record (sequence/revision at entry), not whole-second stamps",
+      "D-F7: crew leave the dead reviewer before the replacement joins; the reviewer reads the budget from round show against review.max_rounds",
+      "D-F8 ruling written into the orchestrator and reviewer skills, flow.md W19/W25 and docs/hugo/orchestrator.md Q9"
+    ],
+    "out_of_scope": [
+      "other lifecycle gates (A-F2, A-F3, A-F4, A-F6: their own task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A-F1: a resume or reopen with the budget spent never dead-ends in code-review; no remedy loops",
+      "verification": "cargo test -p coding-crew-talita --test review",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "A-F1: the no-grant resume and reopen paths are pinned in the flow test",
+      "verification": "cargo test -p coding-crew-talita --test flow",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "A-F5, A-F7, D-F8: a replacement reviewer's fresh round is accepted and spends a round; a second round in one entry otherwise refused; a same-second stale round is not current",
+      "verification": "cargo test -p coding-crew-talita --test review",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "D-F2, D-F7, D-F8: skills crew leave the dead reviewer, read the budget from round show, check max_rounds at first start only, and state the replacement ruling",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "talita: grant on resume/reopen, escalate route, non-looping remedies, record-ordered currency, per-entry round rule with the replacement exception",
+      "done_when": "review tests pass",
+      "files": [
+        "crates/talita/src/review.rs",
+        "crates/talita/src/lifecycle.rs",
+        "crates/core/src/lifecycle.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "flow test: no-grant resume and reopen paths",
+      "done_when": "flow tests pass",
+      "files": [
+        "crates/talita/tests/flow.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "skills and docs: Pick check at first start only, crew leave dead reviewer, budget from round show, replacement ruling in Q9/W19/W25",
+      "done_when": "skill test pins it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/skills/reviewer.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-05"
+      ],
+      "depends_on": [
+        "STP-03"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

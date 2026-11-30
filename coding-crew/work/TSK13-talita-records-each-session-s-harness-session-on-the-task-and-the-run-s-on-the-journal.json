@@ -6,8 +6,8 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T11:02:00Z",
-  "updated": "2026-11-30T12:42:21Z",
-  "revision": 18,
+  "updated": "2026-11-30T15:19:44Z",
+  "revision": 19,
   "status": "approved",
   "status_since": "2026-11-30T12:42:21Z",
   "overlays": {},
@@ -145,6 +145,13 @@
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "creator",
+      "body": "FR ruling (human, 2026-11-30): a sessions-map entry takes harness, model and native id from the call's flags (--harness, --model, --native-session) over env. The orchestrator passes the builder's when it claims/starts for it (D-F13): otherwise the first write records the orchestrator's harness/model/native id for the builder's session and the builder's own first write is refused. Also: A-F4/A-F6 (TSK23, depends on TSK13) will read the sessions map.",
+      "at": "2026-11-30T15:19:44Z"
+    }
+  ],
   "depends_on": []
 }

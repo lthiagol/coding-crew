@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "TSK27",
+  "title": "talita's docs match its envelope, its verbs and the task model",
+  "slug": "talita-s-docs-match-its-envelope-its-verbs-and-the-task-model",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:25Z",
+  "updated": "2026-11-30T15:19:25Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "low",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "ADR 0014, commands.md, task-model § 3.2, roles.md, talita's README and docs/hugo/orchestrator.md describe what the code and skills do.",
+    "problem": "Full review FR, docs only. A-F15: ADR 0014:50 names a top-level warnings field; envelope.rs has none; round file and evidence run put it in data.warnings. A-F16: commands.md:235-236 says step add/revise 'not done'; code allows draft/groomed (creator) and executing/remediating (working runner); the creator's refusal names a role that is refused too. A-F17: criterion defer --follow-up <missing> is task.not_found (3); commands.md:224 says input.invalid. A-F18: task-model § 3.2 diagram/table lack criteria.verified on groom and overlay.clear on start. D-F18: roles.md:111,137-138 say an escalated task returns to executing (needs-human -> remediating missing); talita README's call order joins/leaves crew differently from the skill; docs/hugo/orchestrator.md § Identity lists 'a review' as a fresh session per act."
+  },
+  "scope": {
+    "in_scope": [
+      "A-F15: amend ADR 0014 and commands.md to data.warnings",
+      "A-F16: commands.md step add/revise When column",
+      "A-F17: commands.md row says task.not_found",
+      "A-F18: task-model § 3.2 diagram and groom row",
+      "D-F18: roles.md, docs/talita/README.md call order, docs/hugo/orchestrator.md § Identity"
+    ],
+    "out_of_scope": [
+      "code changes"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A-F15..A-F18, D-F18: the docs match the code; talita's docs test passes",
+      "verification": "cargo test -p coding-crew-talita --test docs",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "edit the docs",
+      "done_when": "docs test passes",
+      "files": [
+        "docs/decisions/0014-output-and-errors.md",
+        "docs/talita/commands.md",
+        "docs/tasks/task-model.md",
+        "docs/roles/roles.md",
+        "docs/talita/README.md",
+        "docs/hugo/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

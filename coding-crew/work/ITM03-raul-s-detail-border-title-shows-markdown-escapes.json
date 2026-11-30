@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM03",
+  "title": "raul's detail border title shows markdown escapes",
+  "slug": "raul-s-detail-border-title-shows-markdown-escapes",
+  "kind": "bug",
+  "status": "open",
+  "body": "crates/raul/src/detail.rs:456, 460 (and 402, notice_lines) run the id and title through escape_literal before drawing them as plain spans. Scenario: --detail TSK03.1 on tidewatch draws 'TSK03\\.1'; a title 'Fix foo_bar (v2)' draws 'foo\\_bar \\(v2\\)'. Fix: draw id and printable title raw; flip the test the_title_is_escaped (detail.rs:800). FR B-F5.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-11-30T15:19:37Z",
+  "updated": "2026-11-30T15:19:37Z",
+  "dismissed_reason": ""
+}

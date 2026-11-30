@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM04",
+  "title": "A long jump on raul's Path is quadratic in live rows",
+  "slug": "a-long-jump-on-raul-s-path-is-quadratic-in-live-rows",
+  "kind": "bug",
+  "status": "open",
+  "body": "crates/raul/src/view.rs:224 settle walks first one row at a time; crates/raul/src/path.rs:560 window rebuilds every piece and tries 2x(height+1) layouts per call. Scenario: 120x50, 400 tasks (300 live rows), G on Path freezes 1.8 s on release (16 s debug). Fix: build pieces once per draw; settle starts from cursor - page or bisects. FR B-F11.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-11-30T15:19:37Z",
+  "updated": "2026-11-30T15:19:37Z",
+  "dismissed_reason": ""
+}

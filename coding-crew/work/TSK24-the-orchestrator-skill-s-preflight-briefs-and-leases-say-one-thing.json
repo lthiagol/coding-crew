@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "TSK24",
+  "title": "The orchestrator skill's preflight, briefs and leases say one thing",
+  "slug": "the-orchestrator-skill-s-preflight-briefs-and-leases-say-one-thing",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:25Z",
+  "updated": "2026-11-30T15:19:25Z",
+  "revision": 13,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Preflight ignores its own pane, early stops never stop another's run; briefs use separate counters and name the last builder REPORT; the reviewer is prompted each round; the builder renews its lease and § Resume checks the agent before a takeover; run.absent goes on.",
+    "problem": "Full review FR. D-F10: hugo names every orchestrator 'orchestrator', so at Preflight herdr lists only the caller; neither branch is true, and § Stop's early cases ('run start refuses an active run', 'a second orchestrator') run stop and commit someone else's run (orchestrator.md:19-20,230-233). D-F14: one counter n for brief, report and round; the review brief names report<n> instead of the builder's last REPORT; the reviewer's prompt is not re-sent per round or after /clear (orchestrator.md:85-92,152-170,196). D-F15: flow.md:140,346 have the builder renew its lease; builder.md never does; § Resume can take over a live builder. D-F17: run show on a fresh project is run.absent (exit 3), unlisted at Preflight."
+  },
+  "scope": {
+    "in_scope": [
+      "D-F10: 'an agent named orchestrator other than your own pane (HERDR_PANE_ID)' or drop the check; § Stop's early cases stop with no run stop and no commit",
+      "D-F14: review brief names the last builder REPORT; per round: assign, leave, then the full prompt; two counters",
+      "D-F15: builder skill renews its lease on a long job; § Resume checks herdr agent get <claim.by> before a takeover",
+      "D-F17: 'run.absent or runs: false: go on'"
+    ],
+    "out_of_scope": [
+      "talita code"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "D-F10, D-F14, D-F15, D-F17: the orchestrator and builder skills say each rule; the skill test pins them",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "rewrite Preflight, § Stop, the briefs, the reviewer prompt, § Resume; builder lease renew; docs/hugo/orchestrator.md and flow.md follow",
+      "done_when": "skill test pins it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/skills/builder.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

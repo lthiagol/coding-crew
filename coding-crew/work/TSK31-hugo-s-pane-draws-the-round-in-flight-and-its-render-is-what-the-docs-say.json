@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "TSK31",
+  "title": "hugo's pane draws the round in flight, and its render is what the docs say",
+  "slug": "hugo-s-pane-draws-the-round-in-flight-and-its-render-is-what-the-docs-say",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:26Z",
+  "updated": "2026-11-30T15:19:26Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "low",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The timeline shows the build under way until code-review; the plain render is deterministic or the doc says it is not; the two strings match.",
+    "problem": "Full review FR. C-F4: current_round (app.rs:2363-2388) always draws '✓ build', even while the builder is executing or a fix is remediating. C-F6: hugo --render --plain runs PATH talita and the wall clock (main.rs:327-330,501), so it is not the deterministic render screens.md:494-497 states. C-F13: screens.md:373 stamp 'no run is open' vs tasks.rs:22's longer text (cut at 100 cols); orchestrator.md:18 prompt lacks the code's backticks."
+  },
+  "scope": {
+    "in_scope": [
+      "C-F4 build spinner until code-review; screens.md § The round is a timeline; fixture",
+      "C-F6 render draws the record without a talita call, or the doc states the dependency",
+      "C-F13 shorten the stamp; quote the prompt as sent"
+    ],
+    "out_of_scope": [
+      "start behaviour"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "C-F4, C-F6, C-F13: renders match docs and fixtures",
+      "verification": "cargo test -p coding-crew-hugo --test render_plain",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "fix the timeline, the render's dependency and the strings",
+      "done_when": "render tests pass",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/tasks.rs",
+        "docs/hugo/screens.md",
+        "docs/hugo/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

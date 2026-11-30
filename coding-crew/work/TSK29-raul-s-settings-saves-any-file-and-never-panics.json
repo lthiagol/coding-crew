@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "id": "TSK29",
+  "title": "raul's Settings saves any file and never panics",
+  "slug": "raul-s-settings-saves-any-file-and-never-panics",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:25Z",
+  "updated": "2026-11-30T15:19:25Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Settings cuts lines by graphemes and never panics; any file saves when only unrelated rows change and a no-level model needs no effort; esc on a sort pick restores the session's order.",
+    "problem": "Full review FR. B-F1: cut_spans (settings.rs:1600-1616) slices by head.len() bytes while cut_to drops control characters; a config line '<TAB># configuração: ação é não … — fim' panics at widths 40-62 ('end byte index 45 is not a char boundary'), on every start; also the unparsable-file view. B-F2: save re-applies every row (first_reason, settings.rs:858); an absent effort/harness fails, so no save is possible (e.g. opencode model with no effort). B-F10: dropping a sort pick (esc) resets the Tasks order to the file's (app.rs:289-293, settings.rs:621 order_changed)."
+  },
+  "scope": {
+    "in_scope": [
+      "B-F1: cut by the spans' graphemes against a column budget; test a tab + non-ASCII line at every width",
+      "B-F2: first_reason checks only changed values; an empty effort is not a reason; tests",
+      "B-F10: drop_pick restores the order the window opened with"
+    ],
+    "out_of_scope": [
+      "theme presets; other tabs"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "B-F1: a tab + multi-byte config line renders at every width without panic",
+      "verification": "cargo test -p coding-crew-raul --test render_plain",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "B-F2, B-F10: a file with an absent effort saves; esc restores the session's sort",
+      "verification": "cargo test -p coding-crew-raul",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "grapheme cut in cut_spans and the unparsable view",
+      "done_when": "render test passes",
+      "files": [
+        "crates/raul/src/settings.rs",
+        "crates/raul/tests/render_plain.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "save checks changed rows only; drop_pick restores order",
+      "done_when": "raul tests pass",
+      "files": [
+        "crates/raul/src/settings.rs",
+        "crates/raul/src/app.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "TSK22",
+  "title": "The orchestrator leaves a clean tree after every task, and runs the project's gate",
+  "slug": "the-orchestrator-leaves-a-clean-tree-after-every-task-and-runs-the-project-s-gate",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:24Z",
+  "updated": "2026-11-30T15:19:24Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every exit of a task leaves the tree clean: its task file and records committed, its code reverted or committed per a stated rule; the orchestrator runs the gate AGENTS.md names.",
+    "problem": "Full review FR. D-F4: only Pass commits; a task that ends needs-human, cancelled, blocked or failed leaves its code and task file in the tree (confirmed: ' M coding-crew/work/TSK02-task-2.json', '?? f2.txt'); the next task's reviewer reviews it, make check runs over it, Pass's 'only this task's work' check fails with no rule (orchestrator.md:198-217,235-241,263-266). Q10 (continue) is ruled; the dirty tree is not. D-F16: orchestrator.md:204 hard-codes make check; the builder and reviewer run 'the project's gate'."
+  },
+  "scope": {
+    "in_scope": [
+      "D-F4: a rule per exit (needs-human, cancel, block, failure): commit the task file with its records, revert the code (orchestrator does it); Pass's rule when the list holds other work; docs/hugo/orchestrator.md S7",
+      "D-F16: 'the project's gate, as AGENTS.md names it' in the skill and flow.md:245"
+    ],
+    "out_of_scope": [
+      "pushing after pass (TSK11; run after or together, same section)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "D-F4, D-F16: the orchestrator skill commits the task file and reverts code at every non-pass exit, and runs the project's gate",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "rule per exit, Pass's other-work rule, the project's gate",
+      "done_when": "skill test pins it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

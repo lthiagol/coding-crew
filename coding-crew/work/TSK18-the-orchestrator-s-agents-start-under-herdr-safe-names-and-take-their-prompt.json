@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "TSK18",
+  "title": "The orchestrator's agents start under herdr-safe names and take their prompt",
+  "slug": "the-orchestrator-s-agents-start-under-herdr-safe-names-and-take-their-prompt",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:24Z",
+  "updated": "2026-11-30T15:19:24Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "urgent",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every builder and reviewer name the orchestrator forms is herdr-valid by construction, every prompt is confirmed taken, an agent that stops without a REPORT is re-prompted once then treated as dead, and the skill has one rule for a blocked agent.",
+    "problem": "Full review FR (v0.1.4). C-F2: the run tag is the last 6 chars of hugo's minted base32 session (a-z2-7), so ~19% of runs get a digit-led tag (e.g. 2abcde-b-tsk04-0) and herdr refuses the agent name (invalid_agent_name, pattern [a-z][a-z0-9_-]{0,31}) after claim take + task start left the task executing under a 2h claim; a subtask id's '.' (k3f9ds-b-tsk03.1-0) is refused too (crates/core/src/actor.rs:102-127, crates/hugo/src/launch.rs:133-145, orchestrator skill § Names). D-F6: the skill sends herdr agent prompt without --wait and handles only 'blocked' in the wait loop; a TUI not ready, or a builder idle/done with no REPORT, is polled forever (orchestrator.md:114,125-127,249-253; hugo's own launcher re-sends once). D-F12: § Build says 'read and decide' on a blocked agent, § When it goes wrong says stall, stop, never answer (orchestrator.md:126-128 vs 247-248); Q10 A rules: stall and stop."
+  },
+  "scope": {
+    "in_scope": [
+      "C-F2: a letter-led run tag by construction (hugo's minted session/tag or the skill's rule) and '.' in task ids mapped to '-' in agent names; a test pins names against herdr's pattern",
+      "D-F6: orchestrator skill prompts with --wait --until working --until blocked and re-sends once; idle/done with no REPORT re-prompts once, then dead; how dead is seen (herdr agent get fails); docs/hugo/orchestrator.md drops or explains the await.sh exit codes",
+      "D-F12: one rule for a blocked agent in the skill and docs/hugo/orchestrator.md: stall and stop the run, never answer (Q10 A)"
+    ],
+    "out_of_scope": [
+      "native session ids per agent (TSK14); talita code"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "C-F2: a minted session never yields a digit-led run tag, and agent names for task ids with '.' match [a-z][a-z0-9_-]{0,31}",
+      "verification": "cargo test -p coding-crew-hugo",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "D-F6, D-F12: the orchestrator skill prompts with --wait and re-sends once, re-prompts an idle agent with no REPORT once, and has one blocked-agent rule (stall and stop); the skill test pins them",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the run tag letter-led and map '.' to '-' in agent names; pin against herdr's pattern",
+      "done_when": "the name test passes",
+      "files": [
+        "crates/core/src/actor.rs",
+        "crates/hugo/src/launch.rs",
+        "crates/hugo/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "prompt with --wait and re-send once; idle/done-without-REPORT rule; one blocked-agent rule; align docs/hugo/orchestrator.md",
+      "done_when": "the skill test pins them",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

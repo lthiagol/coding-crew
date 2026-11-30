@@ -6,8 +6,8 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T00:34:42Z",
-  "updated": "2026-11-30T00:34:43Z",
-  "revision": 12,
+  "updated": "2026-11-30T15:19:44Z",
+  "revision": 13,
   "status": "approved",
   "status_since": "2026-11-30T00:34:43Z",
   "overlays": {},
@@ -90,6 +90,13 @@
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "creator",
+      "body": "FR B-F12: Tasks sorts created/updated as strings (crates/raul/src/tasks.rs:147-148); 2026-11-02T09:00Z sorts after 09:00:30Z. Compare parse_rfc3339 instants, text as tie-break, while naming the sort.",
+      "at": "2026-11-30T15:19:44Z"
+    }
+  ],
   "depends_on": []
 }

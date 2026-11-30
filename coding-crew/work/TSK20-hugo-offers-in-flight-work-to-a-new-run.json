@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "id": "TSK20",
+  "title": "hugo offers in-flight work to a new run",
+  "slug": "hugo-offers-in-flight-work-to-a-new-run",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:24Z",
+  "updated": "2026-11-30T15:19:24Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A new run is offered resumable in-flight tasks ahead of approved ones; a stopped run's holds do not hide tasks; hugo finds a project created after it launched.",
+    "problem": "Full review FR. C-F1 (+D-F1): s hands over only approved+claimable tasks (crates/hugo/src/tasks.rs:58-75, app.rs:800-805 claimable()), so executing/code-review/remediating tasks never reach a new run's queue, § Resume is unreachable, and with no approved task s says 'the queue is empty' (confirmed on ledgerline: TSK04 remediating, TSK05 code-review, TSK06 executing absent). C-F5: with no live run the record's queue is replaced by talita's, but waiting() still drops ids held by the dead run's crew (main.rs:504-514), hiding an approved claimable task. C-F12: locate_runtime() runs once before the loop (main.rs:253-255,390-408); a project init'd later is never seen."
+  },
+  "scope": {
+    "in_scope": [
+      "C-F1/D-F1: hugo queues resumable in-flight tasks (executing with no live claim, code-review, remediating; no blocking overlay) first and hands them in the prompt; one owner: hugo (the skill does not queue add them); docs/hugo/screens.md § Before a run says so",
+      "C-F5: talita's queue is not filtered by a stale record's holds",
+      "C-F12: while the location is Absent, look again on the tick or on r"
+    ],
+    "out_of_scope": [
+      "the orchestrator's Pick and overlay handling (its own task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "C-F1: in-flight tasks are queued first and handed to the run",
+      "verification": "cargo test -p coding-crew-hugo",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "C-F5, C-F12: a stopped run's holds do not filter the queue; an Absent project is found later",
+      "verification": "cargo test -p coding-crew-hugo",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "queue resumable in-flight tasks first; update screens.md § Before a run",
+      "done_when": "hugo tests pass",
+      "files": [
+        "crates/hugo/src/tasks.rs",
+        "crates/hugo/src/app.rs",
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "drop stale holds from talita's queue; re-locate an Absent project",
+      "done_when": "hugo tests pass",
+      "files": [
+        "crates/hugo/src/main.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "TSK21",
+  "title": "The orchestrator's Pick and waits read overlays and handle a build that stops short",
+  "slug": "the-orchestrator-s-pick-and-waits-read-overlays-and-handle-a-build-that-stops-short",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:24Z",
+  "updated": "2026-11-30T15:19:24Z",
+  "revision": 15,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Pick skips in-flight items with blocked, deferred or cancelled overlays; the waits notice a cancel; a REPORT on an executing task releases the claim and takes over or stops; the reviewer knows what to do on a refusal.",
+    "problem": "Full review FR. D-F3: since TSK06 a refused task is executing+claimed; 'task block; continue' then Pick resumes in-flight first with no overlay check, claim take is claim.not_claimable, the run stops and later tasks are never reached (orchestrator.md:59-61,72-77,261-262). D-F5: a builder that REPORTs while still executing (finish refused) has no row in § When it goes wrong but a 2h lease wait; no skill calls claim release (orchestrator.md:128-130,194-195,245-269). D-F9: queue show carries id/status/claimable only, so a cancel is invisible to Pick and the waits; the reviewer skill has no rule for a refused call (task.cancelled)."
+  },
+  "scope": {
+    "in_scope": [
+      "talita: queue show rows carry overlays",
+      "D-F3: Pick skips blocked/deferred/cancelled in-flight items; the refusal path releases the builder's claim and crew leaves it before task block",
+      "D-F5: row 'REPORT in, still executing': claim release under the builder's identity, crew leave, takeover with the REPORT in the brief or stop; builder skill says what a changes-needed self round is for",
+      "D-F9: wait loops read overlays; reviewer skill rule for a refused call"
+    ],
+    "out_of_scope": [
+      "queueing in-flight tasks (hugo's task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "queue show rows carry overlays",
+      "verification": "cargo test -p coding-crew-talita --test runtime",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "D-F3, D-F5, D-F9: skills skip overlaid items, release on REPORT-while-executing, read overlays in waits, reviewer handles refusals",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add overlays to queue show rows",
+      "done_when": "runtime test passes",
+      "files": [
+        "crates/talita/src/runtime.rs",
+        "crates/core/src/runtime.rs",
+        "docs/talita/commands.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "orchestrator, builder and reviewer skills: Pick skip, release path, overlay-aware waits, refusal rule",
+      "done_when": "skill test pins it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/skills/builder.md",
+        "crates/hugo/skills/reviewer.md",
+        "docs/hugo/orchestrator.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

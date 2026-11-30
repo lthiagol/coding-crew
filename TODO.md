@@ -101,6 +101,12 @@ defects the review found are in the known-issues block of
     TSK17 went this way. After `item promote`, revise the seeded ACCEPT-01's
     verification (DF 15).
   - Open DF findings without a task: 15. Finding 14 is in TSK14.
+  - Full review (Fable, high, 2026-11-30): 63 findings, 60 confirmed, groomed
+    as TSK18–TSK32 and ITM03–ITM04 (not approved; the human approves in
+    batches). Rulings: a replacement reviewer files a fresh round that spends
+    budget (TSK19); TSK13's sessions entry takes harness, model and native id
+    from flags over env (a note on TSK13, which is frozen). TSK18 (urgent)
+    runs before TSK14.
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.

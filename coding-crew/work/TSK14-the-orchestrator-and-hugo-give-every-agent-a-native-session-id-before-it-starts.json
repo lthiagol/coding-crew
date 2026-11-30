@@ -6,8 +6,8 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T11:02:18Z",
-  "updated": "2026-11-30T12:42:21Z",
-  "revision": 16,
+  "updated": "2026-11-30T15:19:44Z",
+  "revision": 18,
   "status": "approved",
   "status_since": "2026-11-30T12:42:21Z",
   "overlays": {},
@@ -118,8 +118,16 @@
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "creator",
+      "body": "FR D-F13: the orchestrator's claim take / task start for a builder must pass the builder's --model, --harness and native id (--native-session), not its own env (journal today shows the orchestrator's claude-opus-5-5/claude for a deepseek/opencode builder). TSK14 now depends on TSK18 (herdr-safe run tag; same § Build/§ Names and the minted-session spot in launch.rs).",
+      "at": "2026-11-30T15:19:44Z"
+    }
+  ],
   "depends_on": [
-    "TSK13"
+    "TSK13",
+    "TSK18"
   ]
 }

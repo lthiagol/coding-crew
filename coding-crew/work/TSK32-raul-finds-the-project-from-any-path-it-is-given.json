@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "id": "TSK32",
+  "title": "raul finds the project from any path it is given",
+  "slug": "raul-finds-the-project-from-any-path-it-is-given",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:26Z",
+  "updated": "2026-11-30T15:19:26Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "low",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "raul given a project root, its coding-crew folder or its work folder, relative or absolute, shows the project and its journal.",
+    "problem": "Full review FR. B-F7: raul's positional path is the work folder with no discovery (main.rs:196,236-242): 'raul /coding/coding-crew' or '.../coding-crew' renders 'no tasks yet'. B-F8: 'raul .' in the work folder looks for ./activity.json (store.rs:70 activity_path, Path::new('.').parent() is ''), so the journal shows 'no activity yet'."
+  },
+  "scope": {
+    "in_scope": [
+      "B-F7 discover the work folder from the given path or refuse it by name",
+      "B-F8 make the positional root absolute"
+    ],
+    "out_of_scope": [
+      "other raul views"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "B-F7, B-F8: raul renders the project and journal from root, coding-crew/ and '.'",
+      "verification": "cargo test -p coding-crew-raul --test render_plain",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "discover and absolutize the positional path",
+      "done_when": "render tests pass",
+      "files": [
+        "crates/raul/src/main.rs",
+        "crates/core/src/store.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

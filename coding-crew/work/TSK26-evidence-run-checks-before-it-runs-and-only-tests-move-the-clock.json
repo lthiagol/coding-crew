@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "id": "TSK26",
+  "title": "evidence run checks before it runs, and only tests move the clock",
+  "slug": "evidence-run-checks-before-it-runs-and-only-tests-move-the-clock",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:25Z",
+  "updated": "2026-11-30T15:19:25Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "low",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The overrides exist only in test/debug builds; evidence run refuses before running when its append would be refused; a signal any time before recording records nothing; the group is killed safely with killpg.",
+    "problem": "Full review FR. A-F12: TALITA_NOW and TALITA_LOCK_WAIT are read in release builds (clock.rs:8-20, store.rs:40-46): an inherited TALITA_NOW=2030 lets a claim take over a live claim and writes 2030 stamps. A-F13: evidence run's plan checks the task only (evidence.rs:135-155); journal/runtime are read after the command, so a run of up to 10 m is lost to store.unreadable. A-F14: guard.check runs only at the wait loop's top, so a signal in the drain window is swallowed and evidence recorded; the group is killed by pid after the leader is reaped, via kill on PATH (bounded.rs:111-142,152-159,256-262)."
+  },
+  "scope": {
+    "in_scope": [
+      "A-F12: overrides under cfg(test)/a test feature or debug builds",
+      "A-F13: plan reads the journal and runtime record first",
+      "A-F14: re-check the flag before returning; kill the group before reaping; libc::killpg or rustix"
+    ],
+    "out_of_scope": [
+      "other input checks (its own task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A-F12: release builds ignore TALITA_NOW and TALITA_LOCK_WAIT",
+      "verification": "cargo test -p coding-crew-core",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "A-F13, A-F14: evidence run refuses before running on an unreadable journal; a late signal records nothing",
+      "verification": "cargo test -p coding-crew-talita --test journal",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "gate the overrides to tests",
+      "done_when": "core tests pass",
+      "files": [
+        "crates/core/src/clock.rs",
+        "crates/core/src/store.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "plan reads journal and record; bounded run signal and group kill",
+      "done_when": "talita tests pass",
+      "files": [
+        "crates/talita/src/evidence.rs",
+        "crates/core/src/bounded.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

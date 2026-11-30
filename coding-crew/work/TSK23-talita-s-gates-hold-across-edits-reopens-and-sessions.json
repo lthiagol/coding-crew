@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "id": "TSK23",
+  "title": "talita's gates hold across edits, reopens and sessions",
+  "slug": "talita-s-gates-hold-across-edits-reopens-and-sessions",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-11-30T15:19:24Z",
+  "updated": "2026-11-30T15:19:37Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-11-30T15:19:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "approve re-runs groom's gates; finish wants a self round and evidence filed since the last entry into executing; a session that remediated cannot review; start requires the claim's session; the takeover brief carries the reopen/resume reason.",
+    "problem": "Full review FR. A-F2: groom's gates (outcome, criteria present/verified, out-of-scope) are checked only on draft->groomed; content verbs still run in groomed and approve (core lifecycle.rs:332-354) does not re-check, so an approved task can prove nothing. A-F3 (+D-F11): Finish gates (lifecycle.rs:381-403) read self round/evidence with no currency; after reopen/resume a takeover finishes at once on the old records; the takeover brief lacks the reopen/resume reason. A-F4: check_independence (625-659) reads planned_by and claim.session only, so the remediating session can review its own fix. A-F6: Start (365-378) checks claim.by + lease, not claim.session. Note TSK13: its sessions map is the natural record for A-F4/A-F6; design with it or after it."
+  },
+  "scope": {
+    "in_scope": [
+      "A-F2: approve runs groom's gates (collect-all)",
+      "A-F3: finish needs self round and evidence since the latest entry into executing",
+      "D-F11: orchestrator skill's takeover brief carries the reopen/resume reason (journal show --kind reopened)",
+      "A-F4: check_independence refuses sessions in review.re_reviews[] and sessions that closed a finding or wrote evidence; task-model § 3.5",
+      "A-F6: start checks the claim's session as Finish does; task-model § 3.3"
+    ],
+    "out_of_scope": [
+      "review budget routes (A-F1, A-F5, A-F7: their own task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A-F2, A-F3, A-F6: approve re-checks groom's gates; finish refuses stale records; start refuses another session",
+      "verification": "cargo test -p coding-crew-talita --test lifecycle",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "A-F4: a remediating session cannot file the external round",
+      "verification": "cargo test -p coding-crew-talita --test review",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "D-F11: the takeover brief carries the reopen/resume reason",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "approve/finish/start gates in core and talita; task-model § 3.3",
+      "done_when": "lifecycle tests pass",
+      "files": [
+        "crates/core/src/lifecycle.rs",
+        "crates/talita/src/lifecycle.rs",
+        "docs/tasks/task-model.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "independence reads re-review sessions; task-model § 3.5",
+      "done_when": "review tests pass",
+      "files": [
+        "crates/core/src/lifecycle.rs",
+        "docs/tasks/task-model.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "takeover brief carries the reason",
+      "done_when": "skill test pins it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-03"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK13"
+  ]
+}
