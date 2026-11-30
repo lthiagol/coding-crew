@@ -1,6 +1,6 @@
 {
   "started_at": "2026-11-30T12:59:38Z",
-  "updated_at": "2026-11-30T13:37:12Z",
+  "updated_at": "2026-11-30T13:40:29Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -28,6 +28,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "queue done"
   }
 }
