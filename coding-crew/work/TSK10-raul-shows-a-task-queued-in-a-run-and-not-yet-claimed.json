@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "TSK10",
+  "title": "raul shows a task queued in a run and not yet claimed",
+  "slug": "raul-shows-a-task-queued-in-a-run-and-not-yet-claimed",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T01:33:13Z",
+  "updated": "2026-11-30T01:33:13Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-11-30T01:33:13Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A task in the live run's queue that no builder holds yet is marked queued in raul's Path and Tasks tabs, so it is told apart from an idle approved task.",
+    "problem": "In dogfooding raul showed TSK01 as plain approved while the run had queued it and the builder was starting; raul reads only the work folder."
+  },
+  "scope": {
+    "in_scope": [
+      "raul reads coding-crew/runtime.json read-only (the queue and its stamp) and marks queued, unclaimed tasks; a missing or unreadable record changes nothing",
+      "docs/tui/screens.md and AGENTS.md's seam line updated (raul may read the runtime record for this mark)"
+    ],
+    "out_of_scope": [
+      "crew, round or budget views in raul (hugo's); writes to runtime.json"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a queued, unclaimed task shows the queued mark on Path and Tasks; no mark without a live record",
+      "verification": "cargo test -p coding-crew-raul queued",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs agree; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "read the runtime record's queue in raul's data load and draw the queued mark",
+      "done_when": "raul tests cover live, stopped, missing and unreadable records",
+      "files": [
+        "crates/raul/src",
+        "crates/raul/tests"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "document the mark in docs/tui/screens.md",
+      "done_when": "make check passes",
+      "files": [
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

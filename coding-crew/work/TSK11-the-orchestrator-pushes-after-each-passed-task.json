@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "TSK11",
+  "title": "The orchestrator pushes after each passed task",
+  "slug": "the-orchestrator-pushes-after-each-passed-task",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T01:33:13Z",
+  "updated": "2026-11-30T01:33:14Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-11-30T01:33:14Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "After a task passes review and is committed, the orchestrator pushes main, so the remote holds every passed task without the human pushing.",
+    "problem": "In dogfooding the orchestrator committed TSK01 and stopped; the push waited on the human."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator skill § Pass and commit: git push after the commit; a refused push is reported and stops the loop for the human, never forced or retried with other credentials",
+      "docs/hugo/orchestrator.md and flow.md say so; the skill test pins it"
+    ],
+    "out_of_scope": [
+      "tags, releases, the tap; pushing branches other than the current one"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the orchestrator skill pushes after each passed task's commit and stops on a refused push",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs agree; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add the push and its failure rule to the skill's Pass and commit section, with a skill test",
+      "done_when": "the skill test pins it",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "update docs/hugo/orchestrator.md and docs/talita/flow.md",
+      "done_when": "make check passes",
+      "files": [
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}

@@ -19,7 +19,7 @@ mkdir -p "${base}"
 
 if [[ ! -d "${dir}/.git" ]]
 then
-  git clone -q "git@github.com:lthiagol/${repo}.git" "${dir}"
+  git clone -q "https://github.com/lthiagol/${repo}.git" "${dir}"
 else
   cd "${dir}"
   if [[ -n "$(git status --porcelain)" ]]
