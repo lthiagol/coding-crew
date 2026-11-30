@@ -1,6 +1,8 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
-use crate::actor::Actor;
+use crate::actor::{Actor, Role};
 use crate::lifecycle::{Overlays, Status};
 
 /// Schema version written into every task file.
@@ -66,6 +68,10 @@ pub struct Task {
     pub notes: Vec<Note>,
     #[serde(default)]
     pub depends_on: Vec<String>,
+    /// Each agent session that has written to the task, by talita session
+    /// (ADR 0021). Absent reads empty, and an empty map is not written.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sessions: BTreeMap<String, SessionEntry>,
     /// Fields this version does not know, carried through a save.
     #[serde(flatten)]
     pub extra: crate::Extra,
@@ -112,6 +118,7 @@ impl Task {
             questions: Vec::new(),
             notes: Vec::new(),
             depends_on: Vec::new(),
+            sessions: BTreeMap::new(),
             extra: crate::Extra::new(),
         }
     }
@@ -238,6 +245,42 @@ pub fn slugify(input: &str) -> String {
         }
     }
     out
+}
+
+/// One agent session that has written to a task: who it was, in what role, and
+/// the harness's own id for it (ADR 0021). The task's `sessions` map keys it by
+/// the talita session. `harness`, `model` and `native` are empty when the
+/// call named none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SessionEntry {
+    /// The actor id the session acted as.
+    pub actor: String,
+    /// The role the session acted in.
+    pub role: Role,
+    #[serde(default)]
+    pub harness: String,
+    #[serde(default)]
+    pub model: String,
+    /// The harness's own session id, empty when the call named none.
+    #[serde(default)]
+    pub native: String,
+    /// Fields this version does not know, carried through a save.
+    #[serde(flatten)]
+    pub extra: crate::Extra,
+}
+
+impl SessionEntry {
+    /// An entry with no harness, model or native id yet.
+    pub fn new(actor: impl Into<String>, role: Role) -> Self {
+        Self {
+            actor: actor.into(),
+            role,
+            harness: String::new(),
+            model: String::new(),
+            native: String::new(),
+            extra: crate::Extra::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -735,6 +778,38 @@ mod tests {
         let old: Task = serde_json::from_str(r#"{"id": "TSK01", "title": "T"}"#).expect("a task");
         assert_eq!(old.schema_version, SCHEMA_VERSION);
         assert!(!old.is_newer());
+    }
+
+    #[test]
+    fn a_sessions_map_reads_and_writes_and_an_absent_one_is_empty() {
+        let text = r#"{
+          "id": "TSK01",
+          "title": "T",
+          "sessions": {
+            "ses-runner-builder-1": {
+              "actor": "builder-1",
+              "role": "runner",
+              "harness": "opencode",
+              "model": "opencode-go/deepseek-v4.1-flash",
+              "native": "ses-oc-native",
+              "future": "entry"
+            }
+          }
+        }"#;
+        let task: Task = serde_json::from_str(text).expect("a task");
+        let entry = task.sessions.get("ses-runner-builder-1").expect("an entry");
+        assert_eq!(entry.actor, "builder-1");
+        assert_eq!(entry.role, Role::Runner);
+        assert_eq!(entry.harness, "opencode");
+        assert_eq!(entry.native, "ses-oc-native");
+        let saved = serde_json::to_value(&task).expect("a task");
+        assert_eq!(saved["sessions"]["ses-runner-builder-1"]["future"], "entry");
+
+        let plain: Task =
+            serde_json::from_str(r#"{"id": "TSK02", "title": "T"}"#).expect("an older task");
+        assert!(plain.sessions.is_empty());
+        let saved = serde_json::to_value(&plain).expect("a task");
+        assert!(saved.get("sessions").is_none(), "{saved}");
     }
 
     #[test]

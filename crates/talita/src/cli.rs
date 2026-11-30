@@ -45,6 +45,10 @@ struct Talita {
     #[arg(long, global = true, value_name = "HARNESS")]
     harness: Option<String>,
 
+    /// The harness's own session id; optional, needs --harness [env: TALITA_NATIVE_SESSION].
+    #[arg(long, global = true, value_name = "ID")]
+    native_session: Option<String>,
+
     /// Refuse with conflict.revision unless the task's revision is N. Only writes of one existing task take it.
     #[arg(long, global = true, value_name = "N")]
     expect_revision: Option<u32>,
@@ -737,13 +741,14 @@ enum ProjectVerb {
 }
 
 /// Global flags that take a value, for naming the command of a usage error.
-const VALUE_FLAGS: [&str; 7] = [
+const VALUE_FLAGS: [&str; 8] = [
     "--project",
     "--as",
     "--role",
     "--session",
     "--model",
     "--harness",
+    "--native-session",
     "--expect-revision",
 ];
 
@@ -816,6 +821,7 @@ fn dispatch(talita: &Talita, caller_role: Option<String>) -> (&'static str, Resu
         session: talita.session.clone(),
         model: talita.model.clone(),
         harness: talita.harness.clone(),
+        native_session: talita.native_session.clone(),
     };
     let identity = Resolved::from_flags(&flags);
     let project_flag = talita.project.as_deref();
@@ -1198,9 +1204,12 @@ fn writer<'a>(
     identity: Result<Resolved, Failure>,
     expect_revision: Option<u32>,
 ) -> impl Fn(Verb) -> Result<Done, Failure> + 'a {
-    let identity = identity.and_then(|id| id.writer().map(|actor| (actor, id.model, id.harness)));
+    let identity = identity.and_then(|id| {
+        id.writer()
+            .map(|actor| (actor, id.model, id.harness, id.native))
+    });
     move |verb| {
-        let (actor, model, harness) = identity.clone()?;
+        let (actor, model, harness, native) = identity.clone()?;
         let project = project::locate(project_flag)?;
         verb(&Call {
             project: &project,
@@ -1208,6 +1217,7 @@ fn writer<'a>(
             ran: Ran {
                 model: model.map(|part| part.value),
                 harness: harness.map(|part| part.value),
+                native: native.map(|part| part.value),
             },
             expect_revision,
         })

@@ -52,6 +52,7 @@ Task
 ├── questions     [Question]
 ├── notes         [Note]
 ├── depends_on[]
+├── sessions      {talita session → SessionEntry}
 ```
 
 Every section has one owner (see
@@ -99,7 +100,16 @@ A role may not write another role's section.
   },
   "questions": [],
   "notes": [],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-runner-builder-1-abcdefghijkl": {
+      "actor": "builder-1",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_abcdefghijkl"
+    }
+  }
 }
 ```
 
@@ -132,6 +142,7 @@ A role may not write another role's section.
 | `depends_on[]` | ids | tasks that must be `done` before this one starts |
 | `questions[]` | `[Question]` | `{id, question, status, answer, raised_by, raised_at, resolved_by, resolved_at, instructed_by}` |
 | `notes[]` | `[Note]` | `{id, author, body, at}` — what the execution learned |
+| `sessions` | `{session → SessionEntry}` | each talita session that has written to the task, keyed by the session id. An entry is `{actor, role, harness, model, native}`: the harness's own session id is what resumes the transcript ([ADR 0021](../decisions/0021-the-sessions-map.md)). Optional: absent reads empty and an empty map is not written |
 
 ### 2.4 Identifiers
 
@@ -164,6 +175,7 @@ not plain numbers and are skipped by the scan.
 | `claim` | Written by the claim operations: `take`, `renew`, `release` (§ 3.6) | runner |
 | `review` | Append-only for rounds and findings; `verdict` moves | reviewer; the runner files its self round in `executing` and `remediating` ([ADR 0017](../decisions/0017-review-record.md)) |
 | `notes` | Append-only | any role |
+| `sessions` | Written once per session, by that session's first write on the task ([ADR 0021](../decisions/0021-the-sessions-map.md)) | any agent in a session |
 | `questions` | Append-only. Asked by any role; answered by the creator (ruling 2026-11-23) | any role asks; creator answers |
 | `meta` | Mutable. `priority` stays open after approval (not on a done or cancelled task) and is journaled; `effort` and `tags` are pre-approval | creator |
 | `overlays` | Mutable, each with a reason, a `by` and an `at` | any actor |
@@ -628,6 +640,7 @@ The file is one object with an `events` array, oldest first.
 | `model` | optional; the model that ran it, when the call named one |
 | `harness` | optional; the harness that ran it, when the call named one |
 | `session` | optional; the acting agent's session, when the actor is an agent. A human's event carries none (ADR 0015) |
+| `native` | optional; the harness's own session id, when the call named one ([ADR 0021](../decisions/0021-the-sessions-map.md)) |
 | `note` | optional, one line of free text |
 
 The kinds are settled by [ADR 0018](../decisions/0018-runtime-and-journal-writers.md).
@@ -1015,4 +1028,4 @@ journal and the runtime record are talita's to write (ADR 0018).
 | the journal and runtime writers | `crates/core/src/store.rs` — `ProjectLock::write_activity`, `write_runtime`; atomic, under the lock |
 | the work folder path | the store reads `coding-crew/work/`, as [ADR 0002](../decisions/0002-work-folder.md) decides; [ADR 0010](../decisions/0010-project-boundary.md) stops discovery at the nearest project's `coding-crew/` folder |
 | smaller tasks (`ITM*`) | `crates/core/src/item.rs` — shaping, dismissal, promotion; `Store::promote_item` writes the item first |
-| the schema additions: `revision`, `review.re_reviews[]`, `Round.session`, `Evidence.manual`, `Question.instructed_by`, crew `actor`, the record's `updated_at`, the journal kinds and its `model` and `harness` | `crates/core/src/task.rs`, `runtime.rs`, `activity.rs`. Optional on read; each is written by the verb that owns it: `revision` by every task write, `review.re_reviews[]` by `task re-review`, `Round.session` by `round file`, `Evidence.manual` by `evidence override`, `Question.instructed_by` by `question answer --instructed-by`, the crew's `actor` by `crew join`, the record's `updated_at` by every runtime write, and the journal's kinds, `model`, `harness` and `session` by the task verb that appends them |
+| the schema additions: `revision`, `review.re_reviews[]`, `Round.session`, `Evidence.manual`, `Question.instructed_by`, crew `actor`, the record's `updated_at`, the journal kinds and its `model`, `harness` and `native`, the task's `sessions` map | `crates/core/src/task.rs`, `runtime.rs`, `activity.rs`. Optional on read; each is written by the verb that owns it: `revision` by every task write, `review.re_reviews[]` by `task re-review`, `Round.session` by `round file`, `Evidence.manual` by `evidence override`, `Question.instructed_by` by `question answer --instructed-by`, the crew's `actor` by `crew join`, the record's `updated_at` by every runtime write, the journal's kinds, `model`, `harness`, `session` and `native` by the task verb that appends them, and `sessions` by every task write, once per session |

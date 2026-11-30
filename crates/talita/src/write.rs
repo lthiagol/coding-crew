@@ -9,7 +9,7 @@ use coding_crew_core::ownership::{authorize, owner};
 use coding_crew_core::store::{ACTIVITY_FILE, RUNTIME_FILE, WORK_DIR};
 use coding_crew_core::{
     Activity, ActivityError, ActivityEvent, Actor, EventKind, OwnershipError, ProjectLock, Section,
-    Status, Store, StoreError, Task,
+    SessionEntry, Status, Store, StoreError, Task,
 };
 use serde_json::{Value, json};
 
@@ -23,6 +23,8 @@ use crate::runtime::{self, SideEffect};
 pub struct Ran {
     pub model: Option<String>,
     pub harness: Option<String>,
+    /// The harness's own session id (ADR 0021).
+    pub native: Option<String>,
 }
 
 /// One write call: the project, the writer, what ran it, and
@@ -105,7 +107,11 @@ impl Call<'_> {
             .remedy(format!("talita task show {id}")));
         }
         refuse_cancelled(&task)?;
+        let entry = self.session_entry(&task)?;
         let (mut data, events) = change(&mut task, &self.actor)?;
+        if let Some((session, entry)) = entry {
+            task.sessions.insert(session, entry);
+        }
         let now = coding_crew_core::now_rfc3339();
         task.updated = now.clone();
         lock.save(&mut task)?;
@@ -134,6 +140,35 @@ impl Call<'_> {
             wrote,
             journal: kinds,
         })
+    }
+
+    /// The entry this call makes for its session on the task, when the actor is
+    /// an agent in a session (ADR 0021). The entry is written once: an existing
+    /// entry is kept, and a call that names a different native id for it is
+    /// refused before anything is written. A human's session is not recorded.
+    fn session_entry(&self, task: &Task) -> Result<Option<(String, SessionEntry)>, Failure> {
+        let (Some(session), Some(role)) = (self.actor.session.as_deref(), self.actor.role) else {
+            return Ok(None);
+        };
+        let native = self.ran.native.clone().unwrap_or_default();
+        if let Some(existing) = task.sessions.get(session) {
+            if !native.is_empty() && native != existing.native {
+                return Err(Failure::new(
+                    Code::IdentityConflict,
+                    format!(
+                        "session {session} on {} is recorded with native id `{}`; this call names `{native}`",
+                        task.id, existing.native
+                    ),
+                )
+                .remedy("a session keeps the native id of its first write"));
+            }
+            return Ok(None);
+        }
+        let mut entry = SessionEntry::new(&self.actor.id, role);
+        entry.harness = self.ran.harness.clone().unwrap_or_default();
+        entry.model = self.ran.model.clone().unwrap_or_default();
+        entry.native = native;
+        Ok(Some((session.to_string(), entry)))
     }
 }
 
@@ -198,7 +233,7 @@ pub fn append_journal(
     let mut kinds = Vec::with_capacity(events.len());
     for event in events {
         kinds.push(event.kind.as_str().to_string());
-        journal.events.push(ActivityEvent {
+        let mut appended = ActivityEvent {
             extra: Default::default(),
             at: at.to_string(),
             kind: event.kind,
@@ -208,7 +243,9 @@ pub fn append_journal(
             harness: ran.harness.clone(),
             session: actor.session.clone(),
             note: event.note,
-        });
+        };
+        appended.set_native(ran.native.as_deref());
+        journal.events.push(appended);
     }
     lock.write_activity(journal)?;
     Ok(kinds)

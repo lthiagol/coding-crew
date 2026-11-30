@@ -13,6 +13,7 @@ pub const ENV_ROLE: &str = "TALITA_ROLE";
 pub const ENV_SESSION: &str = "TALITA_SESSION";
 pub const ENV_MODEL: &str = "TALITA_MODEL";
 pub const ENV_HARNESS: &str = "TALITA_HARNESS";
+pub const ENV_NATIVE_SESSION: &str = "TALITA_NATIVE_SESSION";
 
 /// Where a value came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -90,6 +91,7 @@ pub struct Flags {
     pub session: Option<String>,
     pub model: Option<String>,
     pub harness: Option<String>,
+    pub native_session: Option<String>,
 }
 
 /// What a call resolves to, part by part. Any part may be missing.
@@ -100,6 +102,7 @@ pub struct Resolved {
     pub session: Option<Part>,
     pub model: Option<Part>,
     pub harness: Option<Part>,
+    pub native: Option<Part>,
 }
 
 impl Resolved {
@@ -113,6 +116,7 @@ impl Resolved {
             session: resolve(flags.session.as_deref(), ENV_SESSION),
             model: resolve(flags.model.as_deref(), ENV_MODEL),
             harness: resolve(flags.harness.as_deref(), ENV_HARNESS),
+            native: resolve(flags.native_session.as_deref(), ENV_NATIVE_SESSION),
         })
     }
 
@@ -138,6 +142,24 @@ impl Resolved {
                 format!("a write needs its {}", missing.join(", ")),
             )
             .remedy("talita session new --as <actor> --role <role>"));
+        }
+        // A human has no harness session: their events carry neither a
+        // session nor a native id (ADR 0021).
+        if self.native.is_some() && !agent {
+            return Err(Failure::new(
+                Code::IdentityMissing,
+                "a human's write carries no native session id",
+            )
+            .remedy("drop --native-session, or write as the agent role that ran"));
+        }
+        // A native id is resumable only through its harness: without one the
+        // entry could not be opened again (ADR 0021).
+        if self.native.is_some() && self.harness.is_none() {
+            return Err(Failure::new(
+                Code::IdentityMissing,
+                "a native session id needs its harness (--harness or TALITA_HARNESS)",
+            )
+            .remedy("pass --harness <harness> with --native-session"));
         }
         let (Some(actor), Some((_, word))) = (&self.actor, &self.role) else {
             unreachable!("checked above");

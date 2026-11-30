@@ -92,6 +92,35 @@ pub struct ActivityEvent {
     pub extra: crate::Extra,
 }
 
+impl ActivityEvent {
+    /// The harness's own session id the call named, when it named one
+    /// (ADR 0021). It rides in the event's extra fields, so an event built by a
+    /// reader that predates the field keeps its shape on a save.
+    pub fn native(&self) -> Option<&str> {
+        self.extra
+            .get(NATIVE_FIELD)
+            .and_then(|value| value.as_str())
+    }
+
+    /// Names the harness's own session id, or clears it when `native` is none.
+    pub fn set_native(&mut self, native: Option<&str>) {
+        match native {
+            Some(native) => {
+                self.extra.insert(
+                    NATIVE_FIELD.to_string(),
+                    serde_json::Value::String(native.to_string()),
+                );
+            }
+            None => {
+                self.extra.remove(NATIVE_FIELD);
+            }
+        }
+    }
+}
+
+/// The event field that carries the harness's own session id (ADR 0021).
+pub const NATIVE_FIELD: &str = "native";
+
 /// The journal's schema version this code knows. A journal without one reads
 /// as this version.
 pub const ACTIVITY_SCHEMA_VERSION: u32 = 1;
@@ -255,6 +284,29 @@ mod tests {
             json["session"], "ses-runner-runner-1-abcdefghijkl",
             "{json}"
         );
+    }
+
+    #[test]
+    fn an_event_carries_the_native_id_at_the_top_level() {
+        let mut event = ActivityEvent {
+            extra: Default::default(),
+            at: "2026-11-01T09:00Z".to_string(),
+            kind: EventKind::Started,
+            task: "TSK01".to_string(),
+            by: "orchestrator".to_string(),
+            model: Some("claude-opus-5-5".to_string()),
+            harness: Some("claude".to_string()),
+            session: Some("ses-runner-builder-1".to_string()),
+            note: None,
+        };
+        event.set_native(Some("ses-claude-native"));
+        let json = serde_json::to_value(&event).expect("an event");
+        assert_eq!(json["native"], "ses-claude-native", "{json}");
+        let read: ActivityEvent = serde_json::from_value(json).expect("an event");
+        assert_eq!(read.native(), Some("ses-claude-native"));
+        event.set_native(None);
+        let json = serde_json::to_value(&event).expect("an event");
+        assert!(json.get("native").is_none(), "{json}");
     }
 
     #[test]

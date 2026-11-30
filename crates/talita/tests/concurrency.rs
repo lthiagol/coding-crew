@@ -10,13 +10,14 @@ use std::thread;
 use coding_crew_core::Store;
 use serde_json::Value;
 
-const ENVS: [&str; 6] = [
+const ENVS: [&str; 7] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
     "TALITA_NOW",
     "TALITA_LOCK_WAIT",
+    "TALITA_NATIVE_SESSION",
 ];
 
 const CREATOR: [(&str, &str); 3] = [

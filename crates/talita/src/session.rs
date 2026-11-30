@@ -24,6 +24,7 @@ pub fn show(identity: &Resolved) -> Result<Done, Failure> {
         "session": identity.session,
         "model": identity.model,
         "harness": identity.harness,
+        "native": identity.native,
     })))
 }
 

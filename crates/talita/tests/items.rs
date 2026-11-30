@@ -7,11 +7,12 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 
-const ENVS: [&str; 4] = [
+const ENVS: [&str; 5] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
+    "TALITA_NATIVE_SESSION",
 ];
 
 const CREATOR: [(&str, &str); 3] = [

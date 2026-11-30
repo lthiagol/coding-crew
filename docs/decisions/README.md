@@ -75,3 +75,4 @@ points at it rather than repeating it. The vocabulary of record is
 | [0018](0018-runtime-and-journal-writers.md) | The runtime record and the journal — who writes them, and when | ✅ accepted |
 | [0019](0019-evidence.md) | Evidence — talita runs the verification | ✅ accepted |
 | [0020](0020-claims-and-leases.md) | Claims and leases | ✅ accepted |
+| [0021](0021-the-sessions-map.md) | The sessions map — who wrote, and how to resume them | ✅ accepted |

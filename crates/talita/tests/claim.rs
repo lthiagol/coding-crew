@@ -9,12 +9,13 @@ use std::process::{Command, Stdio};
 use coding_crew_core::{Status, Store, Task};
 use serde_json::{Value, json};
 
-const ENVS: [&str; 5] = [
+const ENVS: [&str; 6] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
     "TALITA_NOW",
+    "TALITA_NATIVE_SESSION",
 ];
 
 /// The instants the lease tests run at: the take, then the lease's end, and

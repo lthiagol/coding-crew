@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T11:02:00Z",
-  "updated": "2026-11-30T15:19:44Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-11-30T12:42:21Z",
+  "updated": "2026-11-30T18:00:17Z",
+  "revision": 49,
+  "status": "done",
+  "status_since": "2026-11-30T18:00:17Z",
   "overlays": {},
+  "claim": {
+    "by": "wxa45z-b-tsk13-0",
+    "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+    "at": "2026-11-30T17:05:21Z",
+    "lease_expires_at": "2026-11-30T19:05:21Z"
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "high",
@@ -37,32 +43,126 @@
       "id": "ACCEPT-01",
       "description": "a write under TALITA_NATIVE_SESSION records the session's entry on the task once; a write without it records the entry with native empty; existing tasks load unchanged",
       "verification": "cargo test -p coding-crew-talita",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:27:39Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:35:12Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:54:47Z",
+          "by": "wxa45z-b-tsk13-1",
+          "session": "ses-runner-wxa45z-b-tsk13-1-k2x6fwejr53i",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "run start records the orchestrator's native id on its journal event",
       "verification": "cargo test -p coding-crew-talita",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:27:44Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:35:17Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the decision record and task-model.md describe the map; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-tdbu2h4s",
+          "at": "2026-11-30T17:30:59Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-1o8n56cg",
+          "at": "2026-11-30T17:38:35Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "a write naming a native id without a harness is refused, and writes nothing",
       "verification": "cargo test -p coding-crew-talita",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:27:48Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:35:21Z",
+          "by": "wxa45z-b-tsk13-0",
+          "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-11-30T17:54:52Z",
+          "by": "wxa45z-b-tsk13-1",
+          "session": "ses-runner-wxa45z-b-tsk13-1-k2x6fwejr53i",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -76,7 +176,7 @@
         "docs/decisions",
         "docs/tasks/task-model.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -92,7 +192,7 @@
         "crates/core",
         "crates/talita"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -110,14 +210,14 @@
         "crates/core",
         "crates/talita"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
       "depends_on": [
         "STP-02"
       ],
-      "deviation": ""
+      "deviation": "run start is a run verb and ADR 0018 keeps run verbs out of the journal; the run's start journal event is the started event of the run's first task, and every journal event now carries native from the call's flags over env. A literal run-start event would need a new EventKind, which raul's exhaustive event match does not read (crates/raul is out of scope)."
     },
     {
       "id": "STP-04",
@@ -128,7 +228,7 @@
         "crates/core",
         "crates/talita"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -140,9 +240,75 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "wxa45z-b-tsk13-0",
+        "session": "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4",
+        "verdict": "ok",
+        "at": "2026-11-30T17:38:46Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "wxa45z-r",
+        "session": "ses-reviewer-wxa45z-r-6ou3gguedwcm",
+        "verdict": "changes-needed",
+        "at": "2026-11-30T17:47:36Z",
+        "notes": "ACCEPT-02 read literally is not met — run start journals nothing (ADR 0018 keeps run verbs out and every event needs a task id); the change instead puts the call's native on every journal event, so the run's first journaled event (the started of its first task) carries the orchestrator's native, as ADR 0021 records and the test proves; a literal run-start event would need a new EventKind and a raul arm, outside scope. Likewise task create records no sessions entry; ADR 0021 carves it out. Post-TSK33 note: once the orchestrator passes the builder's flags on claim take/task start (NOTE-01), the run's start event will carry the builder's native and the orchestrator's own native lands nowhere in the journal — TSK33 should settle that against the task's intent line. Both findings verified on a binary built from the diff. Tests fail without the change; existing task files load unchanged. Also: coding-crew/work/TSK35-*.json is another task's untracked data file — do not commit it with TSK13's change.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "wxa45z-r",
+        "session": "ses-reviewer-wxa45z-r-6ou3gguedwcm",
+        "verdict": "ok",
+        "at": "2026-11-30T18:00:17Z",
+        "notes": "Both findings closed and verified on a binary built from the diff. FIND-01: Resolved::writer refuses a human role naming a native id (identity.missing, 5), before the native-needs-harness check; refusal writes nothing (files and journal byte-for-byte unchanged); Resolved::writer is the only producer of a write Actor and the crew join caller path carries native_session via ..flags.clone(), so no way around; test asserts refusal, snapshot and journal. FIND-02: --native-session is in VALUE_FLAGS (8); talita --native-session ses-x note add --body b answers command \"note add\"; test walks all eight flags. Edge cases probed beyond the suite: first write bare then a later write naming a native is identity.conflict and writes nothing (the kept-first rule on the empty edge); native without harness refused on writes, harmless on reads; a fresh agent session with harness and native records its entry and the journal event carries native; commands.md agrees with the code (the --native-session row and the sessions-map bullet state the human rule). Round 1's spec judgments stand. Other tasks' untracked work files (TSK35-TSK37) are in git status — do not commit them with TSK13's change. Gate: make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/src/write.rs:247 (append_journal); defect: every journal event takes native from the call unconditionally, so a human's event can carry one, which ADR 0021 forbids (\"a human's event carries neither session nor native\"); scenario: `talita note add TSK01 --body x --as luiz --role human --harness claude --native-session ses-x` (verified) appends {\"by\":\"human\",\"harness\":\"claude\",\"native\":\"ses-x\",\"kind\":\"commented\"} — a human act recorded as resumable through a harness session that is not the human's; fix: refuse --native-session for a human role in Resolved::writer, or skip set_native in append_journal when the actor has no session.",
+        "created": "2026-11-30T17:47:36Z",
+        "resolved": "2026-11-30T17:54:57Z",
+        "resolution": "Fixed where the reviewer named first: Resolved::writer refuses a human role that names a native id, identity.missing (5), writing nothing (crates/talita/src/identity.rs). Test a_human_s_write_naming_a_native_id_is_refused_and_writes_nothing in crates/talita/tests/sessions.rs fails without the fix (the note was accepted, ok:true) and passes after it; it also snapshots the data folder and the journal length. docs/talita/commands.md records the rule on --native-session and in the sessions-map bullet.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/src/cli.rs:744 (VALUE_FLAGS); defect: the new global value flag is missing from VALUE_FLAGS, whose stated job is naming the command of a usage error, so the flag's value reads as a positional word; scenario: `talita --native-session ses-x note add --body b` (verified) answers \"command\":\"ses-x note\", while the same call with --session answers \"command\":\"note add\"; fix: add \"--native-session\" to VALUE_FLAGS (the array becomes 8).",
+        "created": "2026-11-30T17:47:36Z",
+        "resolved": "2026-11-30T17:55:01Z",
+        "resolution": "Added \"--native-session\" to VALUE_FLAGS, now 8 entries (crates/talita/src/cli.rs). Test a_usage_error_names_the_command_past_a_global_value_flag in crates/talita/tests/skeleton.rs puts each global value flag before the noun; without the fix --native-session answered command \"x note\", with it the call names \"note add\".",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-11-30T17:55:14Z",
+        "after_round": 1,
+        "by": "wxa45z-b-tsk13-1",
+        "session": "ses-runner-wxa45z-b-tsk13-1-k2x6fwejr53i"
+      }
+    ]
   },
   "questions": [],
   "notes": [
@@ -151,7 +317,29 @@
       "author": "creator",
       "body": "FR ruling (human, 2026-11-30): a sessions-map entry takes harness, model and native id from the call's flags (--harness, --model, --native-session) over env. The orchestrator passes the builder's when it claims/starts for it (D-F13): otherwise the first write records the orchestrator's harness/model/native id for the builder's session and the builder's own first write is refused. Also: A-F4/A-F6 (TSK23, depends on TSK13) will read the sessions map.",
       "at": "2026-11-30T15:19:44Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "wxa45z-b-tsk13-0",
+      "body": "The map is written in the task write path after the verb's change, so a refused verb records nothing. The journal's native rides in ActivityEvent.extra so a reader that builds events literally keeps compiling. run start is not journaled (ADR 0018): the run's start journal event is the started event of the run's first task, and it carries the call's native (flags over env). TSK33 must pass the builder's harness, model and native on claim take and task start, else the builder's first write is identity.conflict.",
+      "at": "2026-11-30T17:38:43Z"
     }
   ],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-reviewer-wxa45z-r-6ou3gguedwcm": {
+      "actor": "wxa45z-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": ""
+    },
+    "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4": {
+      "actor": "wxa45z-b-tsk13-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": ""
+    }
+  }
 }

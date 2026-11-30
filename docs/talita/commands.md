@@ -18,7 +18,8 @@ talita [global flags] <noun> <verb> <ids…> [flags]
 | `--role <role>` | `TALITA_ROLE` | `creator` · `runner` (alias `builder`) · `reviewer` · `orchestrator` · `human` |
 | `--session <id>` | `TALITA_SESSION` | the working session. Required for every agent write |
 | `--model <model>` | `TALITA_MODEL` | optional. The model that runs the call; its journal events carry it |
-| `--harness <harness>` | `TALITA_HARNESS` | optional. The harness that runs the call; its journal events carry it |
+| `--harness <harness>` | `TALITA_HARNESS` | optional. The harness that runs the call; its journal events and the task's sessions map carry it |
+| `--native-session <id>` | `TALITA_NATIVE_SESSION` | optional. The harness's own session id; needs `--harness`, and no human names one. The task's sessions map and the journal's events carry it (ADR 0021) |
 | `--expect-revision <n>` | — | refuse with `conflict.revision` unless the task's revision is `n` (ADR 0016); see below |
 
 - Flags beat env. Read verbs (`show`, `list`, `journal show`) need no identity.
@@ -45,7 +46,15 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   or `{"ok":false,"command":…,"error":{"code","message","gates"?,"remedy"?}}`.
 - **Side effects.** A verb that writes a task also, in the same call, appends
   its journal event (the **J** column) and, when `runtime.json` exists,
-  refreshes its derived fields (ADR 0018).
+  refreshes its derived fields (ADR 0018). The write also records the acting
+  agent session in the task's `sessions` map, once per session (ADR 0021).
+- **The sessions map.** A task's `sessions` is keyed by talita session and
+  holds `{actor, role, harness, model, native}`. The first write of a session
+  records its entry; a later write by the same session keeps it. A native id
+  with no harness is `identity.missing` (5), and so is a human's write that
+  names one — a human's event carries neither a session nor a native id; a later
+  write naming a different native id for the same session is
+  `identity.conflict` (5). All write nothing (ADR 0021).
 - **Who.** `creator`, `runner`, `reviewer`, `orchestrator` are agent roles;
   `any` includes humans. Role-gated verbs refuse a human (`actor.not_agent`).
 - **A human's decision.** A human decides; a creator agent writes it down. The
@@ -77,13 +86,14 @@ Pinned to talita's code enum by a test:
 | 2 | usage or input | `usage.invalid`, `input.invalid` |
 | 3 | not found | `project.not_found`, `task.not_found`, `part.not_found`, `item.not_found`, `run.absent`, `crew.unknown`, `queue.not_queued` |
 | 4 | refused by a rule | `status.wrong`, `gate.refused`, `section.frozen`, `task.cancelled`, `review.verdict_mismatch`, `review.budget_spent`, `finding.closed`, `question.resolved`, `claim.held`, `claim.not_claimable`, `criterion.covered`, `criterion.not_failed`, `criterion.deferred`, `depends.cycle`, `overlay.absent`, `item.not_open`, `item.is_idea`, `item.already_shaped`, `evidence.timeout`, `project.exists`, `run.active`, `crew.exists` |
-| 5 | identity | `identity.missing`, `role.wrong`, `actor.not_agent`, `section.not_owned`, `claim.not_holder` |
+| 5 | identity | `identity.missing`, `identity.conflict`, `role.wrong`, `actor.not_agent`, `section.not_owned`, `claim.not_holder` |
 | 6 | conflict | `conflict.lock`, `conflict.revision` |
 | 7 | damaged store | `store.unreadable` |
 
 Common errors, on every verb: `usage.invalid` (2), `input.invalid` (2),
 `project.not_found` (3), `task.not_found` (3), `part.not_found` (3),
-`identity.missing` (5), `role.wrong` (5), `actor.not_agent` (5),
+`identity.missing` (5), `identity.conflict` (5), `role.wrong` (5),
+`actor.not_agent` (5),
 `task.cancelled` (4), `conflict.lock` (6), `conflict.revision` (6),
 `store.unreadable` (7). Per-verb errors below add to these.
 
@@ -383,7 +393,7 @@ Errors: `item.not_open` (4), `item.is_idea` (4, remedy: shape it first),
 | Verb | Synopsis | Output |
 |---|---|---|
 | `new` | `session new --as <actor> --role <role>` | `{session: "ses-<role>-<actor>-<random>", env: "TALITA_ACTOR=… TALITA_ROLE=… TALITA_SESSION=…"}`. Writes nothing |
-| `show` | `session show` | the identity this call resolves to, and where each part came from (flag or env) |
+| `show` | `session show` | the identity this call resolves to — actor, role, session, model, harness and native session — and where each part came from (flag or env) |
 
 ## run, crew, queue — the runtime record
 
@@ -434,8 +444,9 @@ Written as a side effect of task verbs (ADR 0018); `repair` is its one
 write verb.
 
 An event carries `at`, `kind`, `task`, `by` (the role word) and, when the
-call named them, `model` and `harness`; plus its `note` when the act has one.
-`session` is the acting agent's session, and absent for a human (ADR 0018).
+call named them, `model`, `harness` and `native` (the harness's own session
+id); plus its `note` when the act has one. `session` is the acting agent's
+session, and absent for a human (ADR 0018, ADR 0021).
 
 | Verb | Synopsis | Output |
 |---|---|---|

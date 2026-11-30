@@ -50,6 +50,7 @@ fn minimal(id: &str) -> Task {
         questions: Vec::new(),
         notes: Vec::new(),
         depends_on: Vec::new(),
+        sessions: Default::default(),
         revision: 0,
     }
 }
@@ -309,6 +310,7 @@ fn fixture() -> Task {
             ..Note::default()
         }],
         depends_on: vec!["TSK01".to_string()],
+        sessions: Default::default(),
         revision: 0,
     }
 }

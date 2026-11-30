@@ -10,11 +10,12 @@ use std::process::{Command, Stdio};
 use coding_crew_core::Store;
 use serde_json::{Value, json};
 
-const ENVS: [&str; 4] = [
+const ENVS: [&str; 5] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
+    "TALITA_NATIVE_SESSION",
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];

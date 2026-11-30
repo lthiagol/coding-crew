@@ -14,11 +14,12 @@ use std::process::{Command, Stdio};
 use coding_crew_core::{CriterionStatus, FindingStatus, Status, StepStatus, Store, Task, Verdict};
 use serde_json::Value;
 
-const ENVS: [&str; 4] = [
+const ENVS: [&str; 5] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
+    "TALITA_NATIVE_SESSION",
 ];
 
 const CREATOR: [(&str, &str); 3] = [

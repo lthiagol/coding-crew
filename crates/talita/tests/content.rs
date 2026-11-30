@@ -9,11 +9,12 @@ use coding_crew_core::lifecycle::{TransitionContext, check};
 use coding_crew_core::{Actor, Event, Role, Store};
 use serde_json::{Value, json};
 
-const ENVS: [&str; 4] = [
+const ENVS: [&str; 5] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
+    "TALITA_NATIVE_SESSION",
 ];
 
 const CREATOR: [(&str, &str); 3] = [

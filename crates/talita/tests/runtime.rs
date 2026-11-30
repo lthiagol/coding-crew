@@ -11,13 +11,14 @@ use std::time::{Duration, SystemTime};
 use coding_crew_core::{Evidence, Status, StepStatus, Store, Task};
 use serde_json::{Value, json};
 
-const ENVS: [&str; 6] = [
+const ENVS: [&str; 7] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
     "TALITA_MODEL",
     "TALITA_HARNESS",
+    "TALITA_NATIVE_SESSION",
 ];
 
 const CREATOR: [(&str, &str); 3] = [

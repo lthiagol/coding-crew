@@ -8,13 +8,14 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const ENVS: [&str; 6] = [
+const ENVS: [&str; 7] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
     "TALITA_MODEL",
     "TALITA_HARNESS",
+    "TALITA_NATIVE_SESSION",
 ];
 
 /// A fresh, canonical scratch directory for one test.
@@ -245,6 +246,30 @@ fn usage_errors_print_the_envelope() {
     // The old flat verbs are gone.
     for verb in ["create", "list", "show"] {
         refused(talita(&dir, &[], &[verb]), verb, "usage.invalid", 2);
+    }
+}
+
+/// Every global value flag is skipped with its value, so the command of a
+/// usage error is the call's own words.
+#[test]
+fn a_usage_error_names_the_command_past_a_global_value_flag() {
+    let dir = scratch("usage-flags");
+    for flag in [
+        "--project",
+        "--as",
+        "--role",
+        "--session",
+        "--model",
+        "--harness",
+        "--native-session",
+        "--expect-revision",
+    ] {
+        refused(
+            talita(&dir, &[], &[flag, "x", "note", "add", "--body", "b"]),
+            "note add",
+            "usage.invalid",
+            2,
+        );
     }
 }
 

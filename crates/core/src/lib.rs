@@ -65,7 +65,7 @@ pub use store::{ProjectLock, Store, StoreError};
 pub use task::{
     AcceptanceCriterion, Claim, Comment, CriterionStatus, Deferral, Evidence, Finding,
     FindingStatus, Focus, Intent, Meta, Note, Question, QuestionStatus, ReReview, Review, Round,
-    RoundKind, Scope, Severity, Step, StepStatus, Task, TaskKind, Verdict,
+    RoundKind, Scope, SessionEntry, Severity, Step, StepStatus, Task, TaskKind, Verdict,
 };
 
 #[cfg(test)]
