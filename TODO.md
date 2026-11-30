@@ -107,6 +107,15 @@ defects the review found are in the known-issues block of
     budget (TSK19); TSK13's sessions entry takes harness, model and native id
     from flags over env (a note on TSK13, which is frozen). TSK18 (urgent)
     runs before TSK14.
+  - Task challenge (2026-11-30, the human's picks): TSK14 → TSK33 (D-F13
+    as a criterion); TSK11 merged into TSK22; TSK10 cancelled (obsolete
+    since TSK06); TSK21 depends on TSK20; TSK19, TSK29 → normal; ITM05, the
+    next-action verb idea. After the v0.1.4 upgrade: TSK02, TSK03, TSK04 →
+    low, TSK05 → high (priority after approval needs 0.1.4).
+  - Runs: 1) TSK18, TSK34, TSK13, TSK33 (approved); 2) TSK22, TSK20, TSK21,
+    TSK07; 3) TSK05, TSK19, TSK23, TSK24; 4) display: TSK29, TSK30, TSK08,
+    TSK15, TSK31, TSK32, ITM03, ITM04; 5) TSK02, TSK03, TSK04, TSK25–TSK27.
+    One release per run.
 - 2026-11-27: units A (journal `session`) and B (agent names by a rule)
   closed by the claude-crew subagents; see `DONE.md`. The agent-id follow-up
   is closed by B.

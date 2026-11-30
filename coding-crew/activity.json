@@ -1388,6 +1388,56 @@
       "model": "claude-opus-5-5",
       "harness": "claude",
       "session": "ses-creator-creator-s52nmpmvlqr7"
+    },
+    {
+      "at": "2026-11-30T15:40:25Z",
+      "kind": "cancelled",
+      "task": "TSK11",
+      "by": "creator",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-creator-creator-s52nmpmvlqr7",
+      "note": "merged into TSK22 (same skill section), human 2026-11-30"
+    },
+    {
+      "at": "2026-11-30T15:40:25Z",
+      "kind": "cancelled",
+      "task": "TSK10",
+      "by": "creator",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-creator-creator-s52nmpmvlqr7",
+      "note": "obsolete since TSK06: a queued task is claimed and executing before its builder starts; and raul reading the runtime would break the seam rule. Human 2026-11-30"
+    },
+    {
+      "at": "2026-11-30T15:40:32Z",
+      "kind": "approved",
+      "task": "TSK18",
+      "by": "creator",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-creator-creator-s52nmpmvlqr7",
+      "note": "instructed by luiz"
+    },
+    {
+      "at": "2026-11-30T15:40:32Z",
+      "kind": "approved",
+      "task": "TSK34",
+      "by": "creator",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-creator-creator-s52nmpmvlqr7",
+      "note": "instructed by luiz"
+    },
+    {
+      "at": "2026-11-30T15:40:32Z",
+      "kind": "approved",
+      "task": "TSK33",
+      "by": "creator",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-creator-creator-s52nmpmvlqr7",
+      "note": "instructed by luiz"
     }
   ]
 }

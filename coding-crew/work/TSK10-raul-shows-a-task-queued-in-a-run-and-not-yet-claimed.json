@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T01:33:13Z",
-  "updated": "2026-11-30T01:33:13Z",
-  "revision": 12,
+  "updated": "2026-11-30T15:40:25Z",
+  "revision": 13,
   "status": "approved",
   "status_since": "2026-11-30T01:33:13Z",
-  "overlays": {},
+  "overlays": {
+    "cancelled": {
+      "reason": "obsolete since TSK06: a queued task is claimed and executing before its builder starts; and raul reading the runtime would break the seam rule. Human 2026-11-30",
+      "by": "creator",
+      "at": "2026-11-30T15:40:25Z"
+    }
+  },
   "planned_by": "ses-creator-creator-s52nmpmvlqr7",
   "meta": {
     "priority": "normal",

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM05",
+  "title": "A talita verb answers the orchestrator's next action",
+  "slug": "a-talita-verb-answers-the-orchestrator-s-next-action",
+  "kind": "idea",
+  "status": "open",
+  "body": "The orchestrator skill is ~270 lines of branches an agent must execute exactly; the full review's flow findings (D-F1..F17) all sit in those branches. A verb (e.g. talita run next) that reads the queue, statuses, overlays, claims and leases and returns the next action (resume X, build Y, skip Z blocked, release a dead claim, stop) moves the branching into tested code and shrinks the skill.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-11-30T15:40:25Z",
+  "updated": "2026-11-30T15:40:25Z",
+  "dismissed_reason": ""
+}

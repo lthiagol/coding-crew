@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-11-30T15:19:24Z",
-  "revision": 11,
+  "updated": "2026-11-30T15:40:25Z",
+  "revision": 13,
   "status": "groomed",
   "status_since": "2026-11-30T15:19:24Z",
   "overlays": {},
@@ -23,7 +23,8 @@
   "scope": {
     "in_scope": [
       "D-F4: a rule per exit (needs-human, cancel, block, failure): commit the task file with its records, revert the code (orchestrator does it); Pass's rule when the list holds other work; docs/hugo/orchestrator.md S7",
-      "D-F16: 'the project's gate, as AGENTS.md names it' in the skill and flow.md:245"
+      "D-F16: 'the project's gate, as AGENTS.md names it' in the skill and flow.md:245",
+      "TSK11 merged in: § Pass and commit pushes after the commit; a refused push is reported and stops the loop; docs/hugo/orchestrator.md and flow.md say so"
     ],
     "out_of_scope": [
       "pushing after pass (TSK11; run after or together, same section)"
@@ -42,6 +43,14 @@
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the orchestrator skill pushes after each passed task's commit, and a refused push stops the loop with a report",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""

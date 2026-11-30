@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-11-30T15:19:24Z",
-  "revision": 15,
+  "updated": "2026-11-30T15:40:25Z",
+  "revision": 16,
   "status": "groomed",
   "status_since": "2026-11-30T15:19:24Z",
   "overlays": {},
@@ -120,5 +120,7 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": []
+  "depends_on": [
+    "TSK20"
+  ]
 }
