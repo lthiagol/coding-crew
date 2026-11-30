@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "TSK38",
+  "title": "hugo's queue keeps the run's stack with each task's status",
+  "slug": "hugo-s-queue-keeps-the-run-s-stack-with-each-task-s-status",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T20:08:30Z",
+  "updated": "2026-11-30T20:08:31Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-11-30T20:08:31Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "While a run is on and after it ends, the queue keeps every task marked for the run, in run order, each with a status: queued, running (with its step and 'round n of max'), done, or stuck (needs-human, blocked or deferred), under a one-line tally such as '2 of 4 done · 1 running · 1 stuck'. The stack stays until a new run starts.",
+    "problem": "hugo's queue lists only tasks waiting to be taken; once a run starts, tasks in flight and done leave it, so the human loses sight of the run's progress."
+  },
+  "scope": {
+    "in_scope": [
+      "the queue section of hugo's main pane, from runtime.json's queue and each task's status, overlays and rounds, crates/hugo/src/app.rs",
+      "docs/hugo/screens.md: the queue's statuses, tally and the stack after a run"
+    ],
+    "out_of_scope": [
+      "picking the queue before a run (unchanged); the crew rows (TSK36); the round flow strip (TSK37); new talita verbs"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "with a run of four tasks in queued, executing at round 1 of 5, done and needs-human, the queue lists all four in run order with queued, running · build · round 1 of 5, done and stuck · needs-human, under '1 of 4 done · 1 running · 1 stuck'",
+      "verification": "cargo test -p coding-crew-hugo queue",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "after run stop the stack and statuses stay until a new run starts; docs match; the gate passes",
+      "verification": "cargo test -p coding-crew-hugo queue && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "render the run's stack with per-task status, step, round and the tally; keep it after stop",
+      "done_when": "hugo queue tests cover the four statuses, the tally and the stack after stop",
+      "files": [
+        "crates/hugo/src/app.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "update docs/hugo/screens.md queue section and mock",
+      "done_when": "docs name the four statuses; make check green",
+      "files": [
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": []
+}
