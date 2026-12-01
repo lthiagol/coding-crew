@@ -12,6 +12,22 @@ A task management tool for agents. Three interfaces:
 - **hugo** — the TUI for the flow. Human-facing. **H**uman-guided **U**nified
   **G**overnance **&** **O**rchestration. Configures and watches the crew.
 
+## Screenshots
+
+hugo running a task through the crew:
+
+![hugo during a run](docs/images/hugo-run.png)
+
+raul's Overview, Path and Tasks:
+
+![raul Overview](docs/images/raul-overview.png)
+![raul Path](docs/images/raul-path.png)
+![raul Tasks](docs/images/raul-tasks.png)
+
+Also: [Needs you](docs/images/raul-needs-you.png) ·
+[Backlog](docs/images/raul-backlog.png) ·
+[Settings](docs/images/raul-settings.png).
+
 ## Status
 
 Early, and the two TUIs are built: **raul** shows the work and **hugo**
