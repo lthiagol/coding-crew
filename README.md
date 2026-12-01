@@ -5,14 +5,14 @@ crew member ready to help.
 
 **Meet the crew**
 
-- **talita**
+- `talita` · **TALITA**
   - **T**ask **A**dministration, **L**ifecycle & **I**nteraction **T**erminal
     **A**pplication. The CLI made for agents: with her, agents create, groom
     and move tasks as ordered.
-- **raul**
+- `raul` · **RAUL**
   - **R**eview, **A**ssess, **U**nderstand & **L**earn. The human's dashboard
     for what's going on.
-- **hugo**
+- `hugo` · **HUGO**
   - **H**uman-guided **U**nified **G**overnance **&** **O**rchestration. Where
     the magic happens: pick the crew, set the order, start the run.
 
