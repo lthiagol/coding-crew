@@ -6,11 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-11-30T15:40:25Z",
-  "revision": 15,
-  "status": "groomed",
-  "status_since": "2026-11-30T15:19:25Z",
+  "updated": "2026-12-01T12:40:37Z",
+  "revision": 16,
+  "status": "approved",
+  "status_since": "2026-12-01T12:40:37Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -115,5 +116,14 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }
