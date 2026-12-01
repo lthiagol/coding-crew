@@ -119,7 +119,12 @@ Conventions in the step blocks:
 
 ### W7 Start the builder — orchestrator
 
-- **Calls**: `herdr agent list` (the name is free);
+- **Calls**: `git status --porcelain` (the task's baseline at W16: the paths it
+  lists are not TSK04's), written to
+  `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt` — in the git dir, beside
+  the tree and outside `git status`, because the round folder is scratch and a
+  later run does not reuse it; a takeover reads it (W21), and it is deleted when
+  the task settles; `herdr agent list` (the name is free);
   `talita session new --as k3f9ds-b-tsk04-0 --role runner` (prints `S_b0`), with
   `--model <m> --harness <h> --native-session <N_b0>`, where
   `N_b0=$(hugo --native-id --harness <h>)`;
@@ -232,7 +237,11 @@ which waits for `review1.md` and the status.
 ### W14 Fix job — fresh builder
 
 - **Who**: orchestrator, then builder `k3f9ds-b-tsk04-1`, `S_b1` (≠ `S_b0`).
-- **Orchestrator calls**: `herdr agent list`;
+- **Orchestrator calls**: the baseline — W7's file if it is there, a fresh
+  `git status --porcelain` written to
+  `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt` if the settle at W16
+  removed it (the task's code is reverted by then, so the list is other work
+  alone), taken before the tab opens; `herdr agent list`;
   `talita session new --as k3f9ds-b-tsk04-1 --role runner` with
   `--model <m> --harness <h> --native-session <N_b1>` (`N_b1=$(hugo --native-id --harness <h>)`);
   `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session <N_b1>`;
@@ -267,9 +276,29 @@ which waits for `review1.md` and the status.
 ### W16 Pass and commit — orchestrator
 
 - **Calls**: `talita task show TSK04` reads `done`;
-  `git status --porcelain` (only this task's paths, plus `activity.json` and
-  `runtime.json`); `make check`; `git add -- <paths>`;
-  `git commit -m "<subject>" -m "<body names TSK04>" -- <paths>`.
+  `git status --porcelain` — the task's paths are those the baseline at W7 did
+  not hold, plus its task file `coding-crew/work/TSK04-*.json` and
+  `activity.json` + `runtime.json`; the project's gate, as `AGENTS.md` names it
+  (the commit's claim); `git add -- <paths>`;
+  `git commit -m "<subject>" -m "<body names TSK04>" -- <paths>`; `git push`.
+  Then the baseline file W7 wrote is deleted.
+- Other work in the list, which the baseline held, is not TSK04's: it stays in
+  the tree, uncommitted, and the report names it.
+- An absent baseline is a defect — W7, W14 and W21 take one on every path — and
+  the boundary cannot be drawn without it: settle TSK04's task file and the two
+  records alone, revert nothing, name the other work in the report, and stop for
+  the human.
+- A refused push is reported and stops the run (W17); it is never forced.
+- **Every other exit** — `needs-human`, cancelled, blocked or failed (the gate
+  above): the orchestrator commits TSK04's task file and the two records on
+  their own, as a `chore:` commit naming the exit, and reverts its code by name —
+  `git checkout -- <paths>` for each tracked path it changed or deleted,
+  `rm -r -- <paths>` for each directory it created (`git status --porcelain`
+  marks one with a trailing `/`; `rm` alone refuses a directory), `rm -- <paths>`
+  for each file — then deletes the baseline file, so the next task starts on a
+  clean tree (D-F4). What the baseline held is left untouched. An absent
+  baseline is the same defect: commit the task file and the two records alone,
+  revert nothing, name it in the report, and stop.
 - **Status**: `done` =. **Journal**: —. **Runtime**: —.
 - **Hands to**: orchestrator, W6 for the next task, or W17.
 
@@ -294,8 +323,9 @@ which waits for `review1.md` and the status.
 - **Status**: `code-review` → `needs-human`. **Journal**: `escalated`.
   **Runtime**: every row holding `TSK04` released.
 - **Orchestrator**: names the reason in its report; no `request-changes`;
-  continues at W6 with the next claimable task. `TSK04`'s dependents stay
-  unclaimable. **Hands to**: the human.
+  commits TSK04's task file and the two records, and reverts its code (W16's rule
+  for every other exit); continues at W6 with the next claimable task. `TSK04`'s
+  dependents stay unclaimable. **Hands to**: the human.
 
 ### W19 Resume — human, written by a creator
 
@@ -329,7 +359,13 @@ which waits for `review1.md` and the status.
 - **Orchestrator**: puts the task in a run (`run start --task TSK04` or
   `queue add TSK04`); `queue show` lists it first; `claim show TSK04` shows no
   live claim; W7 with the next builder name and a new session `S_b2`: the claim
-  take runs under that builder's identity, and `task start` is skipped.
+  take runs under that builder's identity, and `task start` is skipped. The
+  baseline is the file W7 wrote
+  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`), not a fresh
+  `git status --porcelain`, which reads the task's own work as other work. No
+  such file — a fresh clone, or a task that settled and its file went with it
+  (the escalation at W18, the reopen at W20) — take a fresh one, since nothing
+  in that tree is TSK04's earlier work.
 - **Builder calls**: W8, then W9 from the first step not done, then W10.
 - **Status**: `executing` =. **Journal**: `claimed`. The note
   `took over from <actor>` is written only when a holder existed (an expired
@@ -346,7 +382,9 @@ which waits for `review1.md` and the status.
   `unblocked`. **Runtime**: `claimable` false while blocked.
 - A blocked task refuses `claim take`, a takeover included. The orchestrator
   skips it in order and names it in its report; a builder that refuses for a
-  reason the docs settle gets `task block` from the orchestrator.
+  reason the docs settle gets `task block` from the orchestrator, which then
+  commits its task file and the two records and reverts its code (W16's rule for
+  every other exit).
 
 ### W23 Defer and undefer — any actor
 
@@ -365,7 +403,9 @@ which waits for `review1.md` and the status.
 - **Orchestrator** (ruled 2026-11-29, Q5): `talita crew leave` each builder the
   orchestrator started for `TSK04`, and closes their tabs. The cancel already
   cleared the holds; the run's reviewer and the orchestrator's own row stay.
-  `talita queue drop TSK04`; continues at W6 with the next task.
+  It commits the task file and the two records and reverts the code (W16's rule
+  for every other exit), `talita queue drop TSK04`, and continues at W6 with the
+  next task.
 
 ### W25 Lease expiry — orchestrator
 

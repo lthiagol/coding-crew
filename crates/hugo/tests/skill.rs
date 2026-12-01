@@ -697,6 +697,243 @@ fn a_skill_is_not_a_render() {
 }
 
 #[test]
+fn the_orchestrator_leaves_a_clean_tree_at_every_exit() {
+    // D-F4: a task that does not pass used to leave its code and task file in
+    // the tree, for the next task's reviewer. The rule is one per exit, and the
+    // orchestrator does the revert: a builder cannot `git checkout`.
+    let home = fresh_home("clean-tree");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    let pass = section(
+        &text,
+        "### Pass and commit",
+        "### Every other exit leaves the tree clean",
+    );
+    let flat = pass.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "Every exit of a task leaves the tree clean",
+        "Other work the baseline held is not this task's",
+        "its task file",
+        "coding-crew/activity.json",
+        "coding-crew/runtime.json",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{pass}");
+    }
+
+    let other = section(
+        &text,
+        "### Every other exit leaves the tree clean",
+        "### Needs a human",
+    );
+    let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`needs-human`, cancelled, blocked",
+        "failed",
+        "Commit the task file",
+        "Revert the task's code",
+        "git checkout -- <paths>",
+        "rm -r -- <paths>",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{other}");
+    }
+
+    // The pass's paths are the build's baseline compared with the tree at the
+    // exit: the task's baseline is taken before its tab opens.
+    let build = section(&text, "### Build", "### Review");
+    let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("The task's baseline comes first"),
+        "§ Build takes no baseline:\n{build}"
+    );
+    assert!(build.contains("git status --porcelain"), "{build}");
+}
+
+#[test]
+fn the_baseline_is_persisted_beside_the_tree_and_a_takeover_reads_it() {
+    // FIND-01: a baseline that lives only in the orchestrator's context is lost
+    // with it, and the fresh one a takeover takes reads the in-flight task's own
+    // work as other work. It is written at Build, where a takeover finds it.
+    let home = fresh_home("baseline");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    let build = section(&text, "### Build", "### Review");
+    let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "git status --porcelain > \"$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt\"",
+        "The round folder is scratch and a later run does not reuse it",
+        "A takeover reads this file",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{build}");
+    }
+    // The baseline is taken before the builder's tab opens.
+    let baseline = build
+        .find("git status --porcelain >")
+        .expect("the baseline file");
+    let tab = build.find("herdr tab create").expect("the tab");
+    assert!(baseline < tab, "the baseline follows the tab:\n{build}");
+
+    // Resume's `executing` path reads that file; a fresh list is the defect.
+    let resume = section(&text, "### Resume", "### Brief");
+    let flat = resume.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "crew-baselines/<TSK>.txt",
+        "not a fresh `git status --porcelain`",
+        "the tree still holds the task's own work",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{resume}");
+    }
+
+    // The file is removed when the task settles, so a later build takes a
+    // fresh one instead of a stale baseline of another tree.
+    let pass = section(
+        &text,
+        "### Pass and commit",
+        "### Every other exit leaves the tree clean",
+    );
+    let flat = pass.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains(
+            "Delete the baseline file (`rm -- \"$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt\"`)"
+        ),
+        "§ Pass keeps the baseline:\n{pass}"
+    );
+    let other = section(
+        &text,
+        "### Every other exit leaves the tree clean",
+        "### Needs a human",
+    );
+    let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("Delete the baseline file"),
+        "the non-pass exit keeps the baseline:\n{other}"
+    );
+}
+
+#[test]
+fn the_revert_removes_a_created_directory_as_a_directory() {
+    // FIND-02: `git status --porcelain` lists a created directory as `?? <dir>/`,
+    // and `rm --` refuses a directory: the revert would error and leave the work.
+    let home = fresh_home("created-dir");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let other = section(
+        &text,
+        "### Every other exit leaves the tree clean",
+        "### Needs a human",
+    );
+    let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`rm -r -- <paths>` for each directory it created",
+        "marks a created directory with a trailing",
+        "`rm` alone refuses one",
+        "`rm -- <paths>` for each file",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{other}");
+    }
+}
+
+#[test]
+fn the_fix_job_takes_a_baseline_when_the_settle_removed_it() {
+    // FIND-03: an escalated task's settle deletes the baseline, and the resumed
+    // fix job used to write no new one, so Pass and Every other exit read a file
+    // that was not there. Fix takes a fresh one before the fix builder's tab.
+    let home = fresh_home("fix-baseline");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    let fix = section(&text, "### Fix", "### Pass and commit");
+    let flat = fix.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "crew-baselines/<TSK>.txt",
+        "Take and write a fresh one",
+        "the fix builder's tab opens",
+        "the list holds other work alone",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{fix}");
+    }
+    // The fresh baseline comes before the fix builder's tab, not after it.
+    let baseline = fix
+        .find("Take and write a fresh one")
+        .expect("the fresh baseline");
+    let tab = fix.find("tab and prompt of Build").expect("the tab");
+    assert!(baseline < tab, "the fix baseline follows the tab:\n{fix}");
+
+    // An absent baseline at either exit is a stated defect, not a guess: the
+    // exits settle the task file alone and stop, so no other agent's work moves.
+    let pass = section(
+        &text,
+        "### Pass and commit",
+        "### Every other exit leaves the tree clean",
+    );
+    let flat = pass.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "An absent baseline is a defect",
+        "revert nothing",
+        "stop the run for the human",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{pass}");
+    }
+    let other = section(
+        &text,
+        "### Every other exit leaves the tree clean",
+        "### Needs a human",
+    );
+    let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "An absent baseline is the same defect",
+        "revert nothing",
+        "stop the run",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{other}");
+    }
+}
+
+#[test]
+fn the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it() {
+    // D-F16: the gate is the project's, read from its `AGENTS.md`, not a
+    // command the skill hard-codes.
+    let home = fresh_home("gate-name");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("the project's gate, as `AGENTS.md` names it"),
+        "the skill does not read the gate's name:\n{text}"
+    );
+    assert!(
+        !text.contains("make check"),
+        "the gate is hard-coded:\n{text}"
+    );
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("the gate fails at Pass and commit"),
+        "§ Stop names another gate:\n{stop}"
+    );
+}
+
+#[test]
+fn the_orchestrator_pushes_after_a_passed_task_and_a_refused_push_stops_the_run() {
+    // TSK11: each passed task's commit goes to the remote. A refused push is
+    // reported and stops the loop; it is never forced.
+    let home = fresh_home("push");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let pass = section(
+        &text,
+        "### Pass and commit",
+        "### Every other exit leaves the tree clean",
+    );
+    let flat = pass.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in ["git push", "refused push", "reported", "stops the run"] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{pass}");
+    }
+    let commit = pass.find("git commit").expect("the commit");
+    let push = pass.find("git push").expect("the push");
+    assert!(commit < push, "the push precedes the commit:\n{pass}");
+    assert!(
+        flat.contains("Never `git add -A` or `git add .`"),
+        "the skill stages the tree wholesale:\n{pass}"
+    );
+}
+
+#[test]
 fn the_skills_leave_the_dead_reviewer_read_the_record_and_check_the_limit_once() {
     // TSK19: the Pick check binds a first start only, the dead reviewer is left
     // before its replacement joins, the budget is the record's and not the

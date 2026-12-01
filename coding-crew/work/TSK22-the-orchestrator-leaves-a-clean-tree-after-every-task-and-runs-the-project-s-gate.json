@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "updated": "2026-12-01T16:04:34Z",
+  "revision": 46,
+  "status": "done",
+  "status_since": "2026-12-01T16:04:34Z",
   "overlays": {},
+  "claim": {
+    "by": "b4ilrr-b-tsk22-0",
+    "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+    "at": "2026-12-01T14:59:47Z",
+    "lease_expires_at": "2026-12-01T16:59:47Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "high",
@@ -36,24 +42,126 @@
       "id": "ACCEPT-01",
       "description": "D-F4, D-F16: the orchestrator skill commits the task file and reverts code at every non-pass exit, and runs the project's gate",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "the skill pins the per-exit rule and the gate's name; the three new tests fail on the old text and pass on the new",
+          "at": "2026-12-01T15:07:56Z",
+          "by": "b4ilrr-b-tsk22-0",
+          "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "the skill pins the baseline's file and the resume that reads it, and rm -r for a created directory; the two new tests fail on the pre-fix text and pass now (28 ok)",
+          "at": "2026-12-01T15:37:55Z",
+          "by": "b4ilrr-b-tsk22-1",
+          "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "post-fix: the skill pins the baseline's file, the resume that reads it and rm -r for a created directory; the two new tests fail on the pre-fix text and pass now (28 ok)",
+          "at": "2026-12-01T15:41:20Z",
+          "by": "b4ilrr-b-tsk22-1",
+          "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+          "at": "2026-12-01T15:56:39Z",
+          "by": "b4ilrr-b-tsk22-2",
+          "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+          "at": "2026-12-01T15:59:54Z",
+          "by": "b4ilrr-b-tsk22-2",
+          "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "make check passed: every suite, the pty sweeps and the install check",
+          "at": "2026-12-01T15:17:36Z",
+          "by": "b4ilrr-b-tsk22-0",
+          "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "make check passed: every suite, the pty sweeps and the install check",
+          "at": "2026-12-01T15:41:15Z",
+          "by": "b4ilrr-b-tsk22-1",
+          "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-_f5qjrvi",
+          "at": "2026-12-01T15:59:50Z",
+          "by": "b4ilrr-b-tsk22-2",
+          "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the orchestrator skill pushes after each passed task's commit, and a refused push stops the loop with a report",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "§ Pass and commit pushes after the commit; a refused push is reported, never forced, and stops the run",
+          "at": "2026-12-01T15:08:00Z",
+          "by": "b4ilrr-b-tsk22-0",
+          "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "post-fix: the skill still commits and pushes after a passed task, and a refused push is reported and stops the run; the skill suite is 28 ok, the push test among them",
+          "at": "2026-12-01T15:41:23Z",
+          "by": "b4ilrr-b-tsk22-1",
+          "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+          "at": "2026-12-01T15:59:57Z",
+          "by": "b4ilrr-b-tsk22-2",
+          "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -69,7 +177,7 @@
         "docs/talita/flow.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -82,7 +190,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -94,12 +202,125 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "b4ilrr-b-tsk22-0",
+        "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+        "verdict": "ok",
+        "at": "2026-12-01T15:18:14Z",
+        "notes": "All three criteria proven: ACCEPT-01 and ACCEPT-03 by the skill tests (3 new, fail on HEAD's text), ACCEPT-02 by make check exiting 0.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "b4ilrr-r-3",
+        "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+        "verdict": "changes-needed",
+        "at": "2026-12-01T15:24:45Z",
+        "notes": "Scope reviewed: the four files' diff against the task's intent and the brief's decisions. The per-exit rule, the other-work rule, the gate's name and the push rule are all present and agree across the skill, docs/hugo/orchestrator.md and docs/talita/flow.md; the three new tests fail on HEAD's text (every asserted string is an added line; section() panics where the new headings do not exist) and pass now, 26 ok. Two defects: the baseline is not persisted anywhere, so a takeover cannot keep it and a resumed task's own work is misread as other work (the tree is left dirty — the defect the task fixes); and rm -- cannot remove a created directory, which git status lists as one path.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "b4ilrr-r-3",
+        "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+        "verdict": "changes-needed",
+        "at": "2026-12-01T15:44:34Z",
+        "notes": "The fix's shape holds: the git dir is the right home for the baseline (never listed by status, stays with the clone, round-folder rejection sound), and the revert now names a working means for tracked paths, created files and created directories; a rename decomposes into kinds the rule covers. Both new tests fail on the pre-fix text and pass now, 28 ok. Walking the brief's edges found the hole: the needs-human exit deletes the baseline, the resumed fix path (W19 to W14) writes no new one, and every exit rule then references a file that does not exist — unsatisfiable, with readings that commit or revert another agent's work. Second, flow.md W21 has no absent-file case though W19 and W20 guarantee one, and it forbids the fresh take the skill permits.",
+        "findings": [
+          "FIND-03",
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "b4ilrr-r-3",
+        "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+        "verdict": "ok",
+        "at": "2026-12-01T16:04:32Z",
+        "notes": "The FIND-03 fix closes the resumed remediation chain: Fix keeps the baseline when it is there and takes and writes a fresh one before the fix builder's tab when the settle removed it (the code is reverted by then, so the fresh list is other work alone), and both exits declare an absent baseline a defect — settle the task file and the two records alone, revert nothing, name the other work, stop — so no reading moves another agent's work. FIND-04: W21 carries the absent case and docs' Resume matches the skill. The security sweep found nothing: no command reaches beyond its named paths (checkout, rm -r, rm, add and the path-limited commit are all by name; no git add -A; push never forced), the baseline file lives outside the worktree in the git dir, never listed, committed or pushed, one file per task, deleted at settle, and the stop-for-the-human path is the safe failure mode. The new test pins the keep-or-take, the ordering before the tab and both absent cases, and fails on the pre-fix text; the suite is 29 ok.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:148-150 (§ Build), docs/hugo/orchestrator.md:185-186 (S4), docs/talita/flow.md:122-123 (W7). defect: the baseline lives only in the orchestrator's context — it is written nowhere — so 'a takeover keeps it' cannot be followed by a new orchestrator, whose fresh baseline classifies the in-flight task's own prior work as other work. scenario: a builder writes half of crates/x.rs, blocks on a dialog, the run stops early with the task executing; the next run resumes it, the fresh baseline lists crates/x.rs as not the task's, so at Pass the commit omits it and it stays uncommitted forever, and at every other exit the revert leaves it — the tree is not clean after the task (D-F4 broken), and the passed commit lacks part of the task's code. fix: persist the baseline at Build (write git status --porcelain to <round>/<TSK>/baseline.txt) and make § Resume's executing path read it instead of taking a fresh list; say where it lives in § Build (S4, W7).",
+        "created": "2026-12-01T15:24:45Z",
+        "resolved": "2026-12-01T15:37:48Z",
+        "resolution": "The baseline is written at Build to $(git rev-parse --git-dir)/crew-baselines/<TSK>.txt, in the git dir and not the round folder (which is per-run scratch, so the next run would not find it); Resume's executing path and the takeover step (W21) read that file instead of a fresh git status --porcelain, and it is deleted when the task settles so a later build takes a fresh one. Skill § Build, § Resume, § Pass and commit, § Every other exit; docs/hugo/orchestrator.md S4, Resume, S7; docs/talita/flow.md W7, W16, W21. Pinned by crates/hugo/tests/skill.rs: the_baseline_is_persisted_beside_the_tree_and_a_takeover_reads_it, which fails on the pre-fix text.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:317-318 (§ Every other exit), docs/hugo/orchestrator.md:312-313 (S7), docs/talita/flow.md:282-283 (W16). defect: git status --porcelain lists a created directory as '?? <dir>/' and rm -- cannot remove a directory, so the prescribed revert errors instead of cleaning. scenario: a task creates crates/theme/presets/ and exits blocked; rm -- crates/theme/presets/ fails ('Is a directory'), leaving the task's work in the tree unless the orchestrator improvises outside the skill's stated means. fix: name rm -r -- <paths> for a created directory, in § Every other exit (S7, W16).",
+        "created": "2026-12-01T15:24:45Z",
+        "resolved": "2026-12-01T15:37:51Z",
+        "resolution": "§ Every other exit names the means by kind of path: git checkout -- for tracked paths, rm -r -- <paths> for a directory the task created (git status --porcelain marks it with a trailing /, and rm alone refuses one), rm -- <paths> for a created file; docs/hugo/orchestrator.md S7 and docs/talita/flow.md W16 say the same. Pinned by crates/hugo/tests/skill.rs: the_revert_removes_a_created_directory_as_a_directory, plus the updated assertion in the_orchestrator_leaves_a_clean_tree_at_every_exit; both fail on the pre-fix text.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:309-311 (Pass and commit), 342-343 (Every other exit), 286-288 (Fix); docs/hugo/orchestrator.md:306-307, 325-327 (S7); docs/talita/flow.md:275, 290-291 (W16), 237-259 (W14), 309-335 (W18 to W19). defect: the needs-human exit deletes the baseline file and the resumed remediation path writes no new one — Fix takes no baseline — so Pass's 'the task's paths: those git status lists now and the baseline file Build wrote did not' and Every other exit's 'the baseline names what is not the task's' reference a file that does not exist, and no reading both commits the fix work and keeps other work out. scenario: TSK04 escalates (code reverted, baseline deleted); the human resumes with findings open to remediating; the next run's fix job writes no baseline; the round passes; at W16 there is no baseline, so 'status now minus the baseline' degenerates to all of git status — the commit sweeps other agents' work in (in this tree the untracked TSK39-46 task files), and at a repeated escalation or failed gate the same reading reverts another agent's tracked work. fix: Fix (S6, W14) takes and writes a fresh baseline before the fix builder's tab opens when the file is absent (the tree then holds only other work, so it is exactly right); or state at Pass and at Every other exit what an absent baseline means.",
+        "created": "2026-12-01T15:44:34Z",
+        "resolved": "2026-12-01T15:56:32Z",
+        "resolution": "§ Fix takes and writes a fresh baseline when the file is absent, before the fix builder's tab opens; the task's code is reverted by then, so the list is other work alone. § Pass and commit and § Every other exit state that an absent baseline is a defect: settle the task file and the two records alone, revert nothing, name the other work, and stop for the human. docs/hugo/orchestrator.md S6/S7 and docs/talita/flow.md W14/W16 carry the same. Pinned by crates/hugo/tests/skill.rs:the_fix_job_takes_a_baseline_when_the_settle_removed_it, which fails on the pre-fix skill text and passes now.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/talita/flow.md:353-355 (W21); entry paths W19 (docs/talita/flow.md:320-335) and W20 (337-343); the settle-delete at docs/talita/flow.md:290 (W16). defect: W21 says the baseline 'is the file W7 wrote ... not a fresh git status --porcelain' with no absent case, but W19 and W20 hand it a task whose settle deleted that file, so the step instructs reading a file its own W16 removed and forbids the fresh take the skill's Resume permits (crates/hugo/skills/orchestrator.md:123-125 names both the fresh-clone and settled cases; docs/hugo/orchestrator.md:171 names only the fresh clone). scenario: a done task is reopened (W20) to W21; the pass deleted crew-baselines/TSK04.txt; W21's rule cannot be followed as written, and the docs and the skill disagree at this edge. fix: carry the skill's absent case into W21, and widen docs' Resume's 'a fresh clone' to the settled case the skill names.",
+        "created": "2026-12-01T15:44:34Z",
+        "resolved": "2026-12-01T15:56:36Z",
+        "resolution": "docs/talita/flow.md W21 now carries the skill's absent case: the baseline is W7's file, and no such file — a fresh clone, or a task that settled and its file went with it (the escalation at W18, the reopen at W20) — a fresh one is taken. docs/hugo/orchestrator.md § Resume widened 'a fresh clone' to 'a fresh clone, or a task that settled and its file went with it'. No test: the change is documentation-only and the skill test reads the embedded skill text, not the docs; the skill's § Resume already named both cases.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-01T15:41:26Z",
+        "after_round": 1,
+        "by": "b4ilrr-b-tsk22-1",
+        "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg"
+      },
+      {
+        "at": "2026-12-01T15:59:59Z",
+        "after_round": 2,
+        "by": "b4ilrr-b-tsk22-2",
+        "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f"
+      }
+    ]
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "b4ilrr-b-tsk22-0",
+      "body": "Every exit leaves the tree clean: the skill and docs give one rule per exit (needs-human, cancelled, blocked, failed): the task file and the two records are committed on their own as a chore: commit, and the orchestrator reverts the task's code by name (git checkout -- for tracked paths, rm -- for created ones). The task's paths are the tree minus the baseline taken before its build's tab opens; other work the baseline held stays uncommitted and is named. The gate is 'the project's gate, as AGENTS.md names it' in the skill, docs/hugo/orchestrator.md and flow.md's W16. Pass pushes after its commit; a refused push is reported, never forced, and stops the run. Three tests in crates/hugo/tests/skill.rs pin this; they fail on HEAD's skill text.",
+      "at": "2026-12-01T15:18:11Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
@@ -108,6 +329,34 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o": {
+      "actor": "b4ilrr-r-3",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv": {
+      "actor": "b4ilrr-b-tsk22-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_822f224c-f71d-4168-9776-2dbb4f8c3c55"
+    },
+    "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg": {
+      "actor": "b4ilrr-b-tsk22-1",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_dc7e1767-43e4-43c5-b47a-abe923c32868"
+    },
+    "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f": {
+      "actor": "b4ilrr-b-tsk22-2",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_ad1e55b1-105e-44cd-a096-5c1322658968"
     }
   }
 }

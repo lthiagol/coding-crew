@@ -21,7 +21,8 @@ the rest.
    - `runs: true`, `stale: false`: a run is live. If herdr names another agent
      `orchestrator`, stop. If none is named, `talita run stop --why "previous orchestrator gone"`.
 5. Keep a round folder outside the repository: `<round>/<TSK>/`. Every brief,
-   report and review is a file there.
+   report and review is a file there. The task's baseline is not: it lives with
+   the tree it describes (§ Build).
 
 ## Names
 
@@ -116,7 +117,12 @@ orchestrator. `talita round show <TSK>` gives its rounds.
   under that builder's identity: `--as <builder> --role runner --session <s>` and
   its own `--model`, `--harness` and `--native-session`, on the
   `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the
-  first step not done.
+  first step not done. The baseline is the file the build wrote
+  (`$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt`, § Build), not a fresh
+  `git status --porcelain`: the tree still holds the task's own work, which a
+  fresh list would read as other work. No such file — a fresh clone, or a task
+  that settled and its file went with it: take a fresh baseline, since nothing
+  in that tree is the task's earlier work.
 - `code-review`, no external round filed for this build: Review, next round.
   An external round filed with no verdict: the session that filed it gives the
   verdict, so re-prompt that reviewer if its pane lives. Else a replacement
@@ -144,6 +150,23 @@ Builder names: `<tag>-b-<tsk>-<k>` (§ Names), `k3f9ds-b-tsk04-0` in the example
 With a builder in the crew, choose the name first (§ Names). The claim and the
 start are yours to make, under the builder's identity: its tab opens on an
 `executing` task.
+
+The task's baseline comes first: `git status --porcelain` lists what is already
+in the tree, and those paths are not this task's work (§ Pass and commit). It is
+taken once per task, before its tab opens, and written down, so a takeover keeps
+it:
+
+```sh
+mkdir -p "$(git rev-parse --git-dir)/crew-baselines"
+git status --porcelain > "$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt"
+```
+
+It lives in the repository's git dir, beside the tree it describes and outside
+it: `git status` never lists it, and it stays with the clone the build ran in.
+The round folder is scratch and a later run does not reuse it, so the baseline
+is not there. A takeover reads this file instead of taking a fresh list (§
+Resume); delete it when the task settles (§ Pass and commit, § Every other
+exit).
 
 ```sh
 herdr agent list                                            # the name must not be listed
@@ -260,6 +283,14 @@ A fix job does not claim: the claim stays with the execution session, and
 `talita claim take` refuses a `remediating` task. So `talita task show <TSK>` must
 read `remediating` before the tab opens.
 
+The task's baseline is there when a review sent it to Fix, and gone when the
+task escalated and § Every other exit settled it. Take and write a fresh one
+then — § Build's commands, at
+`$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt` — before the fix builder's
+tab opens. The task's code is reverted by then, so the list holds other work
+alone and the fresh baseline is exactly right. With the file there, keep it: it
+still names what is not the task's.
+
 Fresh builder, `<tag>-b-<tsk>-<k+1>` (the same pattern in a 1-agent crew): the
 `session new`, `crew join`, tab and prompt of Build, with its own native id
 minted for it, and `brief<n>.md` naming the REPORT. The findings are on the task.
@@ -276,24 +307,65 @@ means a refusal: read REPORT and go to § When it goes wrong. Close the tab; the
 
 ### Pass and commit
 
+Every exit of a task leaves the tree clean. The task's code is committed when it
+passes and reverted when it does not; its task file and the run's two records —
+`coding-crew/activity.json` and `coding-crew/runtime.json` — are committed
+either way. The orchestrator does the revert: a builder cannot `git checkout`
+under auto mode.
+
 - Status `done`. The pass released every row holding the task.
-- List the paths the task changed (`git status --porcelain`). Check the list holds
-  only this task's work, plus the run's two records: `coding-crew/activity.json`
-  and `coding-crew/runtime.json`.
-- Run `make check`. If it fails, stop the run: `talita run stop --why "make check failed after <TSK>"`,
-  and say so in the report.
-- Commit by name, the task's paths and the two records:
+- The task's paths: those `git status --porcelain` lists now and the baseline
+  file § Build wrote did not. Other work the baseline held is not this task's:
+  leave it in the tree, do not commit it, and name it in the report.
+- An absent baseline is a defect — § Build, § Resume and § Fix take one on
+  every path — and the boundary cannot be drawn without it: do not guess.
+  Settle the task file and the two records alone, revert nothing, name the
+  other work in the report, and stop the run for the human.
+- Run the project's gate, as `AGENTS.md` names it. If it fails, settle the task
+  by § Every other exit, then stop the run:
+  `talita run stop --why "the gate failed after <TSK>"`, and say so in the
+  report.
+- Commit by name: the task's paths, its task file
+  `coding-crew/work/<TSK>-*.json`, and the two records:
   `git add -- <paths>`, then
   `git commit -m "<subject>" -m "<body names <TSK>>" -- <paths>`.
   Conventional subject. Never `git add -A` or `git add .`.
+- Push after the commit: `git push`. A refused push is reported and never
+  forced; it stops the run:
+  `talita run stop --why "push refused after <TSK>"`.
+- Delete the baseline file (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt"`)
+  once the task settles, so a later build of it takes a fresh one.
 - Back to Pick.
+
+### Every other exit leaves the tree clean
+
+A task that ends `needs-human`, cancelled, blocked (`talita task block`) or
+failed (the gate fails at Pass and commit) must not leave its code or its task
+file in the tree: the next task's reviewer would review it, and the gate would
+run over it. Before the loop moves on, or the run stops:
+
+- Commit the task file `coding-crew/work/<TSK>-*.json` and the two records on
+  their own, by name, as a `chore:` commit naming the task and its exit. Skip it
+  when git reports nothing to commit.
+- Revert the task's code, by name: `git checkout -- <paths>` for each tracked
+  path the task changed or deleted, `rm -r -- <paths>` for each directory it
+  created — `git status --porcelain` marks a created directory with a trailing
+  `/`, and `rm` alone refuses one — and `rm -- <paths>` for each file. The
+  baseline names what is not the task's; leave that untouched.
+- An absent baseline is the same defect: commit the task file and the two
+  records alone, revert nothing, name it in the report, and stop the run.
+- Delete the baseline file once the code is reverted (§ Build), as Pass does.
+
+Then continue, or stop, as the exit says: `needs-human` → Pick; cancelled or
+blocked → the next task; failed → Stop.
 
 ### Needs a human
 
 Status `needs-human`: the budget is spent and findings stay open. Write the reason
-in the report. Do not request changes. Continue with the next claimable task; the
-escalated task's dependents stay unclaimable. The human resumes or reopens the
-task from a creator session.
+in the report. Do not request changes. Commit the task file and the two records,
+and revert its code (§ Every other exit leaves the tree clean); then continue with
+the next claimable task; the escalated task's dependents stay unclaimable. The
+human resumes or reopens the task from a creator session.
 
 ## Stop
 
@@ -304,7 +376,7 @@ talita run stop --why "queue done"    # or the reason
 ```
 
 Stop early, with `talita run stop --why "<reason>"` and a report to the human, when:
-a builder or reviewer is blocked; `make check` fails at Pass and commit; `talita
+a builder or reviewer is blocked; the gate fails at Pass and commit; `talita
 project show` finds no project; `run start` refuses an active run; or a second
 orchestrator is named in herdr.
 
@@ -352,11 +424,13 @@ id keeps each transcript reachable.
 - **Task not claimable** (blocked, deferred, dependency not done): skip it in
   order; name it in the report.
 - **Builder refuses for a reason the docs settle**: `talita task block <TSK> --reason "…"`;
-  continue.
+  commit the task file and the two records and revert its code (§ Every other
+  exit leaves the tree clean); continue.
 - **Task cancelled mid-run** (a builder's REPORT names `task.cancelled`): `talita crew leave`
   each builder the orchestrator started for it, and close their tabs. The cancel already
-  cleared the holds; the run's reviewer and the orchestrator's own row stay. `talita queue drop <TSK>`;
-  go on to the next task.
+  cleared the holds; the run's reviewer and the orchestrator's own row stay. Commit
+  the task file and the two records and revert its code (§ Every other exit leaves the
+  tree clean), then `talita queue drop <TSK>`; go on to the next task.
 - **Same findings on an unchanged tree after a fix**: stop for the human.
 - **A refusal from talita**: read `error.gates` and `error.remedy`. Act on the remedy if
   it is yours; otherwise stop. Never force it.

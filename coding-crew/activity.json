@@ -2220,6 +2220,314 @@
       "harness": "opencode",
       "session": "ses-reviewer-b4ilrr-r-2-eeg7x4yak7mn",
       "native": "ses_3fab461d-6e53-4e4d-8cb3-bcf41b989168"
+    },
+    {
+      "at": "2026-12-01T14:59:47Z",
+      "kind": "claimed",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+      "native": "ses_822f224c-f71d-4168-9776-2dbb4f8c3c55"
+    },
+    {
+      "at": "2026-12-01T14:59:47Z",
+      "kind": "started",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+      "native": "ses_822f224c-f71d-4168-9776-2dbb4f8c3c55"
+    },
+    {
+      "at": "2026-12-01T15:18:11Z",
+      "kind": "commented",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+      "native": "ses_822f224c-f71d-4168-9776-2dbb4f8c3c55"
+    },
+    {
+      "at": "2026-12-01T15:18:14Z",
+      "kind": "round_filed",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+      "note": "self, spec-compliance, ok",
+      "native": "ses_822f224c-f71d-4168-9776-2dbb4f8c3c55"
+    },
+    {
+      "at": "2026-12-01T15:18:16Z",
+      "kind": "review_requested",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-0-ozyzfjxbziiv",
+      "native": "ses_822f224c-f71d-4168-9776-2dbb4f8c3c55"
+    },
+    {
+      "at": "2026-12-01T15:23:00Z",
+      "kind": "created",
+      "task": "TSK41",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:00Z",
+      "kind": "groomed",
+      "task": "TSK41",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:00Z",
+      "kind": "created",
+      "task": "TSK42",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "groomed",
+      "task": "TSK42",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "created",
+      "task": "TSK43",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "groomed",
+      "task": "TSK43",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "created",
+      "task": "TSK44",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "groomed",
+      "task": "TSK44",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "created",
+      "task": "TSK45",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "groomed",
+      "task": "TSK45",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:01Z",
+      "kind": "created",
+      "task": "TSK46",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:23:02Z",
+      "kind": "groomed",
+      "task": "TSK46",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T15:24:45Z",
+      "kind": "round_filed",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "note": "external 1, spec-compliance, changes-needed",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:24:45Z",
+      "kind": "finding_raised",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "note": "raised FIND-01",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:24:45Z",
+      "kind": "finding_raised",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "note": "raised FIND-02",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:24:47Z",
+      "kind": "changes_requested",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:37:48Z",
+      "kind": "finding_resolved",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg",
+      "note": "fixed FIND-01",
+      "native": "ses_dc7e1767-43e4-43c5-b47a-abe923c32868"
+    },
+    {
+      "at": "2026-12-01T15:37:51Z",
+      "kind": "finding_resolved",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg",
+      "note": "fixed FIND-02",
+      "native": "ses_dc7e1767-43e4-43c5-b47a-abe923c32868"
+    },
+    {
+      "at": "2026-12-01T15:41:26Z",
+      "kind": "remediated",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-1-kfkzkjb3kyvg",
+      "note": "after round 1",
+      "native": "ses_dc7e1767-43e4-43c5-b47a-abe923c32868"
+    },
+    {
+      "at": "2026-12-01T15:44:34Z",
+      "kind": "round_filed",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "note": "external 2, edge-cases, changes-needed",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:44:34Z",
+      "kind": "finding_raised",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "note": "raised FIND-03",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:44:34Z",
+      "kind": "finding_raised",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "note": "raised FIND-04",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:44:36Z",
+      "kind": "changes_requested",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T15:56:32Z",
+      "kind": "finding_resolved",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f",
+      "note": "fixed FIND-03",
+      "native": "ses_ad1e55b1-105e-44cd-a096-5c1322658968"
+    },
+    {
+      "at": "2026-12-01T15:56:36Z",
+      "kind": "finding_resolved",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f",
+      "note": "fixed FIND-04",
+      "native": "ses_ad1e55b1-105e-44cd-a096-5c1322658968"
+    },
+    {
+      "at": "2026-12-01T15:59:59Z",
+      "kind": "remediated",
+      "task": "TSK22",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk22-2-cozhtaksm52f",
+      "note": "after round 2",
+      "native": "ses_ad1e55b1-105e-44cd-a096-5c1322658968"
+    },
+    {
+      "at": "2026-12-01T16:04:32Z",
+      "kind": "round_filed",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "note": "external 3, security, ok",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
+    },
+    {
+      "at": "2026-12-01T16:04:34Z",
+      "kind": "completed",
+      "task": "TSK22",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-3-lxosltyw6b2o",
+      "native": "ses_ffd7f784-cffd-4034-b5f8-052dec87809c"
     }
   ]
 }

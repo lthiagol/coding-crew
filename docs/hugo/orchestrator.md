@@ -164,7 +164,12 @@ rounds filed so far.
   expired: a takeover as S4, with a new builder session and
   `talita claim take TSK07 --lease 2h` under that builder's identity
   (`--as`, `--role runner`, `--session <s>`). Skip `task start`; continue at the
-  first step not done.
+  first step not done. The baseline is the file S4 wrote
+  (`$(git rev-parse --git-dir)/crew-baselines/TSK07.txt`), not a fresh
+  `git status --porcelain`: a fresh list reads the task's own work as other work,
+  and the exit then leaves it in the tree or out of the commit. Absent — a fresh
+  clone, or a task that settled and its file went with it — take a fresh
+  baseline; nothing there is TSK07's earlier work.
 - `code-review`, no external round filed for this build: S5 from the next round.
   An external round filed with no verdict: the session that filed it gives the
   verdict (`review.round_owner`). Re-prompt that reviewer if its pane lives;
@@ -182,6 +187,12 @@ rounds filed so far.
 ### S4 Build — builder
 
 Orchestrator:
+- Take the task's baseline first: `git status --porcelain`, written to
+  `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`. The paths it lists are
+  not TSK04's work (S7). It lives in the git dir, beside the tree and outside
+  `git status`'s list, because the round folder is scratch and a later run does
+  not reuse it; a takeover reads this file (§ Resume), and it is deleted when the
+  task settles (S7).
 - First `herdr agent list`: the name must not be listed, and the crew must not hold it (§ Names).
 - Mint the builder's native id: `NATIVE=$(hugo --native-id --harness <h>)` (§ Identity).
 - `talita session new --as k3f9ds-b-tsk04-0 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
@@ -265,7 +276,12 @@ round reads `self` until the next assignment, while the budget still counts it.
 
 ### S6 Fix — fresh builder
 
-Orchestrator: mint the fix builder's own native id (`NATIVE=$(hugo --native-id --harness <h>)`),
+Orchestrator: the baseline — S4's file when it is there, and a fresh
+`git status --porcelain` written to
+`$(git rev-parse --git-dir)/crew-baselines/TSK04.txt` when the settle at S7
+deleted it (the task's code is reverted by then, so the list is other work
+alone) — taken before the tab opens. Mint the fix builder's own native id
+(`NATIVE=$(hugo --native-id --harness <h>)`),
 `talita session new --as k3f9ds-b-tsk04-1 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env (`@native-id@` replaced by `$NATIVE`), and the prompt
@@ -290,14 +306,36 @@ findings count falls as they close.
 
 ### S7 Pass and commit — orchestrator
 
-- Status `done`. The pass released every row holding TSK04.
-- List the paths the task changed (`git status --porcelain`). Check the list holds
-  only this task's work, plus the run's records: `coding-crew/activity.json` and
-  `coding-crew/runtime.json`. They join the task's commit, so the tree is clean
-  after every task (ruling, 2026-11-24).
-- Run `make check` — the commit's claim (Q13).
-- `git add -- <paths>`, then `git commit -m "<subject>" -m "<body names TSK04>" -- <paths>`,
-  conventional, by name (Q1). No `git add -A`; no `commit.sh`, which the project lacks.
+Every exit leaves the tree clean (D-F4). The orchestrator does it, because a
+builder cannot `git checkout` under auto mode (TODO.md, the lessons).
+
+- The task's paths: those `git status --porcelain` lists now and did not in the
+  baseline file S4 wrote. Other work the baseline held is not TSK04's: it stays
+  in the tree, uncommitted, and the report names it.
+- An absent baseline is a defect — S4, S6 and § Resume take one on every path —
+  and the boundary cannot be drawn without it: settle TSK04's task file and the
+  two records alone, revert nothing, name the other work in the report, and stop
+  for the human.
+- Pass: status `done`; the pass released every row holding TSK04. Run the gate
+  `AGENTS.md` names — the commit's claim (Q13). A failure is the failed exit
+  below, and then the run stops (§ Stopping). `git add -- <paths>`, then `git commit -m
+  "<subject>" -m "<body names TSK04>" -- <paths>`, conventional, by name (Q1):
+  the task's paths, its task file `coding-crew/work/TSK04-*.json` and the two
+  records `coding-crew/activity.json` + `coding-crew/runtime.json`. No
+  `git add -A`; no `commit.sh`, which the project lacks. Then `git push`
+  (TSK11): a refused push is reported, never forced, and stops the run. Delete
+  the baseline file, `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`, once
+  the task settles, so a later build of it takes a fresh one.
+- Every other exit — `needs-human`, cancelled, blocked (`task block`) or failed
+  (the gate above): commit TSK04's task file and the two records on their own,
+  as a `chore:` commit naming the exit, and revert its code by name:
+  `git checkout -- <paths>` for each tracked path it changed or deleted,
+  `rm -r -- <paths>` for each directory it created — `git status --porcelain`
+  marks one with a trailing `/`, and `rm` alone refuses a directory — and
+  `rm -- <paths>` for each file it created. What the baseline held is left
+  untouched. An absent baseline is the same defect: commit the task file and the
+  two records alone, revert nothing, name it in the report, and stop. The
+  baseline file is deleted once the code is reverted, as Pass deletes it.
 - Back to S2.
 
 Pane: the done count rises.
@@ -306,6 +344,8 @@ Pane: the done count rises.
 
 - Status `needs-human`: the budget is spent and the findings stay open. Write the
   reason in the report. Do not request changes; the escalation is the reviewer's.
+- Commit TSK04's task file and the two records, and revert its code: S7's rule
+  for every other exit.
 - Back to S2 for the next claimable task (Q10).
 - The human resumes or reopens from a creator session, not from the orchestrator:
   `talita task resume TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`
@@ -334,16 +374,16 @@ Pane: the done count rises.
 | reviewer gone before `round file` | gone from `herdr agent list`, or `idle`/`done` with no OUTFILE after one re-prompt | `talita crew leave <dead>` first, then a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
 | reviewer gone after `round file`, before its verdict | gone from `herdr agent list` | re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows | code-review; the old round is replaced by the replacement's |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
-| builder refuses for a reason the docs settle | REPORT says so | `talita task block TSK04 --reason "…"` so it is not picked again; continue | blocked overlay |
+| builder refuses for a reason the docs settle | REPORT says so | `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay |
 | orchestrator died: `runs: true`, `stale: false`, no other orchestrator in herdr | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
-| task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
+| task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |
 
 ## Stopping
 
 The run stops (S9) when no task is claimable. It stops early when a builder or a
 reviewer is blocked (the loop does not dispatch past an unanswered dialog, as
-herdr-crew's rule has it), when `make check` fails at S7, when `talita project show`
+herdr-crew's rule has it), when the gate fails at S7, when `talita project show`
 finds no project, when `run start` refuses an active run, or when a second
 orchestrator is named in herdr. `needs-human` does not stop the run (Q10).
 
@@ -378,7 +418,7 @@ is, replaced by a talita call or a hugo action, or dropped.
 | `changed.sh`, `commit.sh` | replaced: the orchestrator lists the paths with `git status` and commits by name with plain git at S7. The project has no `scripts/commit.sh` |
 | `lib.sh` (`crew_tab`, `crew_status`, `crew_owner`, `crew_tree_state`) | kept |
 | `templates/full-review.md` | kept outside the loop: a whole-project review has no task |
-| round folder: `review<n>.md`, `report<n>.md`, `log`, tree digests | kept as scratch. Findings and verdicts live in the task (ADR 0011). The folder does not survive the machine |
+| round folder: `review<n>.md`, `report<n>.md`, `log`, tree digests | kept as scratch. Findings and verdicts live in the task (ADR 0011). The folder does not survive the machine; the task's baseline is not here, it lives in the git dir (§ S4) |
 
 ## Choices made here
 
