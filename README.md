@@ -3,18 +3,18 @@
 An agentic todo list with superpowers. From planning to execution, there's a
 crew member ready to help.
 
-**Meet the crew**
+**Meet the crew**, three interfaces:
 
 - `talita` · **TALITA**
   - **T**ask **A**dministration, **L**ifecycle & **I**nteraction **T**erminal
-    **A**pplication. The CLI made for agents: with her, agents create, groom
-    and move tasks as ordered.
+    **A**pplication. The CLI tool, made for agents: with her, agents create,
+    groom and move tasks as ordered.
 - `raul` · **RAUL**
-  - **R**eview, **A**ssess, **U**nderstand & **L**earn. The human's dashboard
-    for what's going on.
+  - **R**eview, **A**ssess, **U**nderstand & **L**earn. The TUI for the work: the
+    human's dashboard for what's going on.
 - `hugo` · **HUGO**
-  - **H**uman-guided **U**nified **G**overnance **&** **O**rchestration. Where
-    the magic happens: pick the crew, set the order, start the run.
+  - **H**uman-guided **U**nified **G**overnance **&** **O**rchestration. The TUI
+    for the flow, where the magic happens: pick the crew, set the order, start the run.
 
 ## Screenshots
 
