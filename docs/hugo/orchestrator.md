@@ -60,7 +60,7 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 |---|---|---|
 | builder, build job | `session new --as <b> --role runner` | one job |
 | builder, fix job | `session new --as <b> --role runner` | one job; differs from the claim's session by construction |
-| reviewer | `session new --as <r> --role reviewer` | the run; one session files every round and gives every verdict, as `review.round_owner` needs |
+| reviewer | `session new --as <r> --role reviewer` | the run; one session files every round and gives every verdict, until a replacement takes the next suffix |
 | orchestrator, reviewing (2- and 1-agent crews) | `session new --as orchestrator --role reviewer` | the run; its review verbs carry `--role reviewer --session <s>` by flag, as the review verbs need the reviewer role |
 
 ### Names
@@ -147,6 +147,9 @@ Each step names who acts, the talita calls, what the pane shows from
   the first item with `claimable: true`. A task that is not claimable is skipped,
   not waited for. `claimable` is `approved`-only, so an in-flight task never shows it.
 - `talita task show TSK04`: read the criteria (the done-when), the steps and the scope.
+  On a first start, `review.max_rounds` must equal the round limit (Q6). A task
+  found in flight is not skipped for it: `resume` and `reopen` grant the rounds
+  the review needs, so a live task's budget may sit past the limit.
 - None claimable and nothing in flight: stop (see § Stopping).
 
 ### Resume — orchestrator
@@ -163,9 +166,11 @@ rounds filed so far.
   (`--as`, `--role runner`, `--session <s>`). Skip `task start`; continue at the
   first step not done.
 - `code-review`, no external round filed for this build: S5 from the next round.
-  An external round filed with no verdict: only the session that filed it may give
-  the verdict (`review.round_owner`). Re-prompt that reviewer if its pane lives;
-  else Q9.
+  An external round filed with no verdict: the session that filed it gives the
+  verdict (`review.round_owner`). Re-prompt that reviewer if its pane lives;
+  else Q9: a replacement files a fresh round, which spends budget, and gives the
+  verdict on it (the ruling of 2026-11-30). If the dead round was the budget's
+  last, no fresh round can be filed: the replacement escalates, and S8 follows.
 - `remediating`: S6 with a fresh fix builder, then S5 with round `n+1`.
 
 ### S3 Brief — orchestrator
@@ -229,16 +234,25 @@ Orchestrator:
 - Each round: `talita crew assign k3f9ds-r TSK04` (in the 2- and 1-agent crews,
   `talita crew assign orchestrator TSK04 --review`), then `talita crew leave k3f9ds-b-tsk04-0`
   (the build row is no longer needed; the review row now holds the task).
+  A dead reviewer is `talita crew leave`d before its replacement joins: a row
+  that still reviews keeps the runtime counting a round in flight, so the budget
+  reads one high (D-F7).
 
 Reviewer:
 - `talita task show TSK04`, then the diff. Writes `review<n>.md` (the OUTFILE, in
   scratch) and `round<n>.json` (the input).
+- Budget: `talita round show TSK04` (the external rounds filed) against
+  `review.max_rounds` in `task show`; the runtime's `budget` counts the round in
+  flight, so it reads one high while any row reviews.
 - `talita round file TSK04 --input <path>/round<n>.json` — `kind: external`, the
   focus, the verdict, and `findings[]` with a `ref` each.
 - Exactly one verdict:
   - `talita task pass-review TSK04` — `ok`, no open findings → S7.
   - `talita task request-changes TSK04` — `changes-needed`, budget left → S6.
   - `talita task escalate TSK04` — `changes-needed`, budget spent → S8.
+- When the budget is spent no round can be filed. A replacement whose dead
+  predecessor filed the last round escalates too, whatever that round's verdict
+  (`talita task escalate TSK04` → S8); the human decides.
 - Focus: round 1 `spec-compliance`; each later round the first unused of
   `edge-cases`, `security`, `empirical`, `design`.
 
@@ -317,8 +331,8 @@ Pane: the done count rises.
 | builder dies, lease live | gone from `herdr agent list`, or `idle`/`done` with no REPORT after one re-prompt | wait for `talita claim show TSK04` to pass `lease_expires_at`; then the next row | executing, claim held |
 | builder dies, lease passed | `claim show` not live | `talita crew leave <dead>`; S4 with a new session: `talita claim take TSK04 --lease 2h` under that builder's identity, and no `task start` (it is executing). Continue at the first step not done | executing; takeover moves the execution session |
 | reviewer blocks | `herdr agent get` says `blocked` | the one rule, as for the builder: `talita crew stall <r>`; `talita run stop --why "<r> blocked"`; ask the human. Never answer the prompt | no round filed |
-| reviewer gone before `round file` | gone from `herdr agent list`, or `idle`/`done` with no OUTFILE after one re-prompt | a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
-| reviewer gone after `round file`, before its verdict | gone from `herdr agent list` | stop; Q9 | code-review; the round is filed |
+| reviewer gone before `round file` | gone from `herdr agent list`, or `idle`/`done` with no OUTFILE after one re-prompt | `talita crew leave <dead>` first, then a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
+| reviewer gone after `round file`, before its verdict | gone from `herdr agent list` | re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows | code-review; the old round is replaced by the replacement's |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita task block TSK04 --reason "…"` so it is not picked again; continue | blocked overlay |
 | orchestrator died: `runs: true`, `stale: false`, no other orchestrator in herdr | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
@@ -432,6 +446,12 @@ Only the session that filed the round may give the verdict (`review.round_owner`
 - (A) **Re-prompt the same reviewer if its pane lives.** *Recommended first.*
 - (B) **Stop for the human** if it does not. *Recommended second.*
 - (C) A talita verb to re-file under a new session: a talita change, later.
+
+TSK19 (2026-11-30) amends the ruling, on the human's word: a replacement
+reviewer may file a fresh round and give the verdict; that round spends budget
+like any other. (C) is built, as that fresh round. The dead reviewer is
+`talita crew leave`d before the replacement joins, so no row keeps a round in
+flight and the budget does not read one high.
 
 **Q10 — After `needs-human`, stop the run or continue?**
 The shipped skill moves on; the design's words say "stop for the human".

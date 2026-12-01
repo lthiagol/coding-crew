@@ -3,7 +3,9 @@
 //! `block|unblock|defer|undefer|cancel`. Every move runs core's gates and
 //! reports each one that fails.
 
-use coding_crew_core::lifecycle::{Event, TransitionContext, TransitionError, transition};
+use coding_crew_core::lifecycle::{
+    Event, TransitionContext, TransitionError, stranded_reviewer, transition,
+};
 use coding_crew_core::{Actor, EventKind, Status, StepStatus, Task};
 use serde_json::{Value, json};
 
@@ -66,6 +68,7 @@ fn apply(
         {
             return Err(gate_refusal(
                 task,
+                actor,
                 verb,
                 id,
                 vec![GateDetail {
@@ -86,6 +89,14 @@ fn apply(
                         "--grant-rounds overflows the round budget",
                     )
                 })?;
+        } else if matches!(event, Event::ResumeWork | Event::Reopen)
+            && task.external_rounds() as u32 >= task.review.max_rounds
+        {
+            // A resume or a reopen continues the work, and the review it goes
+            // back to needs a round to file: a spent budget gains one round.
+            // A granted resume is not skipped for its raised `max_rounds`
+            // either (TSK19).
+            task.review.max_rounds = task.external_rounds() as u32 + 1;
         }
         // Cancel releases a live claim (ADR 0020); an expired one holds
         // nothing and stays as the record it is. Resume and reopen release
@@ -216,7 +227,7 @@ fn data(
     }
     match event {
         Event::Approve | Event::Unapprove => data["planned_by"] = json!(task.planned_by),
-        Event::ResumeWork => data["max_rounds"] = json!(task.review.max_rounds),
+        Event::ResumeWork | Event::Reopen => data["max_rounds"] = json!(task.review.max_rounds),
         Event::ReReview => {
             data["after_round"] = json!(
                 task.review
@@ -270,6 +281,7 @@ fn refused(
         }
         TransitionError::Gates(failures) => gate_refusal(
             task,
+            actor,
             verb,
             id,
             failures
@@ -307,9 +319,15 @@ fn human_route(id: &str, event: Event) -> String {
     }
 }
 
-fn gate_refusal(task: &Task, verb: &str, id: &str, gates: Vec<GateDetail>) -> Failure {
+fn gate_refusal(
+    task: &Task,
+    actor: &Actor,
+    verb: &str,
+    id: &str,
+    gates: Vec<GateDetail>,
+) -> Failure {
     let count = gates.len();
-    let calls = gate_remedies(task, verb, id, &gates);
+    let calls = gate_remedies(task, actor, verb, id, &gates);
     let remedy = if calls.is_empty() {
         format!("talita task show {id}")
     } else {
@@ -329,13 +347,19 @@ fn gate_refusal(task: &Task, verb: &str, id: &str, gates: Vec<GateDetail>) -> Fa
 
 /// The calls that clear every failing gate, in the gates' order and without
 /// repeats: the remedy is the next calls, one per gate (ADR 0014).
-fn gate_remedies(task: &Task, verb: &str, id: &str, gates: &[GateDetail]) -> Vec<String> {
+fn gate_remedies(
+    task: &Task,
+    actor: &Actor,
+    verb: &str,
+    id: &str,
+    gates: &[GateDetail],
+) -> Vec<String> {
     let mut calls: Vec<String> = Vec::new();
     for gate in gates {
         let found = if gate.gate == "steps.settled" {
             unsettled_step_calls(task, id)
         } else {
-            vec![gate_remedy(verb, id, gate)]
+            vec![gate_remedy(task, actor, verb, id, gate)]
         };
         for call in found {
             if !calls.contains(&call) {
@@ -361,7 +385,7 @@ fn unsettled_step_calls(task: &Task, id: &str) -> Vec<String> {
 
 /// The command that moves a failing gate forward, when one exists. A remedy
 /// names the call that unblocks, never the verb that was just refused.
-fn gate_remedy(verb: &str, id: &str, gate: &GateDetail) -> String {
+fn gate_remedy(task: &Task, actor: &Actor, verb: &str, id: &str, gate: &GateDetail) -> String {
     let criterion = criterion_of(&gate.detail).unwrap_or("<ACCEPT>");
     match gate.gate.as_str() {
         "intent.outcome_present" => format!("talita task describe {id} --outcome <t>"),
@@ -396,6 +420,17 @@ fn gate_remedy(verb: &str, id: &str, gate: &GateDetail) -> String {
         }
         "review.findings_closed" | "review.no_open_findings" => {
             format!("talita finding resolve {id} <FIND> --resolution <t>")
+        }
+        // No round can be filed and the verdict is not this reviewer's to
+        // give: the human's is the only move left (TSK19).
+        "review.verdict_changes_needed"
+        | "review.verdict_ok"
+        | "review.round_current"
+        | "review.round_owner"
+        | "review.budget_left"
+            if stranded_reviewer(task, actor) =>
+        {
+            format!("talita task escalate {id}")
         }
         "review.verdict_changes_needed"
         | "review.budget_exhausted"
@@ -543,6 +578,7 @@ pub fn reopen(
     id: &str,
     instructed_by: Option<&str>,
     reason: &str,
+    grant_rounds: Option<u32>,
 ) -> Result<Done, Failure> {
     // The journal's `reopened` event records the reason (ADR 0018).
     let reason = required_text("--reason", reason)?;
@@ -556,7 +592,7 @@ pub fn reopen(
         Event::Reopen,
         Some(&reason),
         instructed.as_deref(),
-        0,
+        grant_rounds.unwrap_or(0),
     )
 }
 

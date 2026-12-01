@@ -430,8 +430,9 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
     assert_eq!(handed_back["data"]["after_round"], 1);
     assert_eq!(handed_back["data"]["re_reviews"], 1);
 
-    // needs-human: five external rounds, the budget spent.
-    for n in 2..=5 {
+    // needs-human: five external rounds, the budget spent. One round to an
+    // entry: the task is handed back between rounds.
+    for n in 2..=4 {
         file_round(
             &dir,
             &id,
@@ -439,7 +440,17 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
             Verdict::ChangesNeeded,
             Some(&format!("FIND-0{n}")),
         );
+        applied(
+            talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+            "task request-changes",
+        );
+        close_findings(&dir, &id);
+        applied(
+            talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+            "task re-review",
+        );
     }
+    file_round(&dir, &id, 5, Verdict::ChangesNeeded, Some("FIND-05"));
     let escalated = applied(
         talita(&dir, &REVIEWER, &["task", "escalate", &id]),
         "task escalate",
@@ -724,22 +735,9 @@ fn every_refusal_names_its_gates() {
         ]
     );
 
-    // request-changes: an ok round with no finding.
-    file_round(&dir, &id, 1, Verdict::Ok, None);
-    let refusal = refused(
-        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
-        "task request-changes",
-        "gate.refused",
-        4,
-    );
-    assert_eq!(
-        gates(&refusal),
-        vec!["review.verdict_changes_needed", "review.findings_exist"]
-    );
-
-    // re-review from the execution session, with the finding still open.
-    file_round(&dir, &id, 2, Verdict::ChangesNeeded, Some("FIND-01"));
-    // pass-review on a changes-needed verdict with a finding open: both fail.
+    // A changes-needed round with one finding: pass-review fails on both the
+    // verdict and the open finding.
+    file_round(&dir, &id, 1, Verdict::ChangesNeeded, Some("FIND-01"));
     let refusal = refused(
         talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
         "task pass-review",
@@ -750,6 +748,9 @@ fn every_refusal_names_its_gates() {
         gates(&refusal),
         vec!["review.verdict_ok", "review.no_open_findings"]
     );
+
+    // request-changes, then re-review from the execution session, with the
+    // finding still open.
     applied(
         talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
         "task request-changes",
@@ -778,6 +779,24 @@ fn every_refusal_names_its_gates() {
     assert_eq!(
         refusal["error"]["remedy"],
         "talita session new --as <actor> --role runner"
+    );
+
+    // runner-2 hands the task back: a new code-review entry takes a new round,
+    // and an ok round with no finding cannot ask for changes.
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+    file_round(&dir, &id, 2, Verdict::Ok, None);
+    let refusal = refused(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec!["review.verdict_changes_needed", "review.findings_exist"]
     );
 
     // block: the reason gate.

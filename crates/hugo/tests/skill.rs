@@ -695,3 +695,60 @@ fn a_skill_is_not_a_render() {
     assert!(stderr.contains("does not render"), "{stderr}");
     assert!(output.stdout.is_empty(), "the skill printed a screen");
 }
+
+#[test]
+fn the_skills_leave_the_dead_reviewer_read_the_record_and_check_the_limit_once() {
+    // TSK19: the Pick check binds a first start only, the dead reviewer is left
+    // before its replacement joins, the budget is the record's and not the
+    // runtime's, and the replacement files a fresh round that spends it.
+    let home = fresh_home("spent-budget");
+
+    let orchestrator = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let pick = section(&orchestrator, "### Pick", "### Resume")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "On a first start, `review.max_rounds` must equal the round limit",
+        "A task found in flight is not skipped for it",
+    ] {
+        assert!(pick.contains(expected), "{expected} is missing:\n{pick}");
+    }
+
+    let review = section(&orchestrator, "### Review", "### Fix")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        review.contains("A dead reviewer is `talita crew leave`d **before** its replacement joins"),
+        "§ Review does not leave the dead reviewer:\n{review}"
+    );
+
+    let flat = orchestrator
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "files a fresh round",
+        "that round spends budget like any other",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{orchestrator}"
+        );
+    }
+
+    let reviewer = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = reviewer.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "the external rounds the task holds, `talita round show <TSK>`",
+        "`review.max_rounds` in `talita task show <TSK>`",
+        "Do not read it from `run show`",
+        "files a fresh round instead, which spends budget like any other",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{reviewer}"
+        );
+    }
+}

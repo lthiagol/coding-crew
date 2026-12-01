@@ -285,6 +285,11 @@ pub fn transition(
         to
     };
     task.status = to;
+    // The record orders the rounds: a round numbered above the external count
+    // at the entry was filed in this review, whatever the clock's grain.
+    if to == Status::CodeReview {
+        task.review.entry_round = Some(task.external_rounds() as u32);
+    }
     task.status_since = now.to_string();
     task.updated = now.to_string();
     Ok(())
@@ -470,19 +475,31 @@ pub fn check(
             check_remediation(&mut failures, task, actor);
         }
         Event::Escalate => {
-            gate(
-                &mut failures,
-                "review.verdict_changes_needed",
-                task.review.verdict == Some(Verdict::ChangesNeeded),
-                "the review verdict is not changes-needed",
-            );
+            // With the budget spent the task takes no round, and the verdict on
+            // the one filed is its filer's to give. A reviewer that did not
+            // file it — a replacement whose predecessor died before its verdict
+            // — has no move but the human's, so the escalation rests on the
+            // record the task already holds (TSK19).
+            let stranded = stranded_reviewer(task, actor);
+            if !stranded {
+                gate(
+                    &mut failures,
+                    "review.verdict_changes_needed",
+                    task.review.verdict == Some(Verdict::ChangesNeeded),
+                    "the review verdict is not changes-needed",
+                );
+            }
             gate(
                 &mut failures,
                 "review.budget_exhausted",
                 task.external_rounds() as u32 >= task.review.max_rounds,
                 "the review round budget is not exhausted",
             );
-            check_review(&mut failures, task, actor);
+            check_independence(&mut failures, task, actor);
+            if !stranded {
+                check_round_current(&mut failures, task);
+                check_round_owner(&mut failures, task, actor);
+            }
         }
         Event::ResumeWork | Event::Reopen => {}
         Event::Block | Event::Defer | Event::Cancel => gate(
@@ -695,12 +712,42 @@ pub fn check_round_current(failures: &mut Vec<GateFailure>, task: &Task) {
     );
 }
 
-/// Whether `round` was filed at or after the task entered its status. A round
-/// filed before that entry is stale.
+/// Whether a round was filed in the current `code-review`, the entry's record
+/// ordering it: the task counts its external rounds when it enters, so a round
+/// above that count is one filed since. A turn started after `re-review` or
+/// `reopen` is stale whatever the clock's grain, and a round filed in the same
+/// second as the entry is not automatically current.
+///
+/// A task written before the entry was recorded has no count; there the stamps
+/// decide, as they always did.
 fn filed_since_entry(task: &Task, round: &Round) -> bool {
+    if let Some(entry) = task.review.entry_round {
+        return round.n > entry;
+    }
     let entered = crate::parse_rfc3339(&task.status_since);
     let filed = crate::parse_rfc3339(&round.at);
     matches!((entered, filed), (Some(entered), Some(filed)) if filed >= entered)
+}
+
+/// The latest external round is filed in this `code-review`: the verdict the
+/// reviewer's move rests on.
+pub fn round_filed_in_entry(task: &Task) -> bool {
+    latest_external(task).is_some_and(|round| filed_since_entry(task, round))
+}
+
+/// The entry's round is the acting session's to give the verdict on: filed in
+/// this `code-review` and by that session.
+pub fn entry_round_owned_by(task: &Task, actor: &Actor) -> bool {
+    round_filed_in_entry(task)
+        && latest_external(task)
+            .is_some_and(|round| same_session(round.session.as_deref(), actor.session.as_deref()))
+}
+
+/// The budget is spent and this reviewer cannot give the entry's verdict: no
+/// round can be filed, and the one filed is another session's. The escalation
+/// is its only way out of `code-review` (TSK19).
+pub fn stranded_reviewer(task: &Task, actor: &Actor) -> bool {
+    task.external_rounds() as u32 >= task.review.max_rounds && !entry_round_owned_by(task, actor)
 }
 
 /// Why the task waits on a human, if it does: the human lane, minus the tasks
@@ -1082,5 +1129,53 @@ mod tests {
         assert_eq!(ReviewState::OpenFindings.as_str(), "open-findings");
         assert_eq!(ReviewState::PendingReview.as_str(), "pending-review");
         assert_eq!(ReviewState::Clean.as_str(), "clean");
+    }
+
+    #[test]
+    fn the_entry_count_orders_a_round_the_stamp_cannot() {
+        // Both rounds carry the entry's own second: the count at the entry
+        // decides, not the clock.
+        let mut task = task(Status::CodeReview);
+        task.review.entry_round = Some(1);
+        task.review.rounds.push(round(RoundKind::External, ENTERED));
+        assert_eq!(review_state(&task), Some(ReviewState::PendingReview));
+
+        task.review.rounds.push(Round {
+            n: 2,
+            kind: RoundKind::External,
+            at: ENTERED.to_string(),
+            ..Round::default()
+        });
+        assert_eq!(review_state(&task), Some(ReviewState::Clean));
+    }
+
+    #[test]
+    fn an_escalation_is_reachable_when_no_round_can_be_filed() {
+        // The budget is spent and the latest round predates the entry: no round
+        // can be filed to carry a verdict, so the escalation rests on the record.
+        let reviewer = Actor::agent("reviewer", Role::Reviewer).in_session("s-reviewer");
+        let mut spent = task(Status::CodeReview);
+        spent.planned_by = Some("s-creator".to_string());
+        spent.claim = Some(crate::task::Claim {
+            by: "runner".to_string(),
+            session: Some("s-runner".to_string()),
+            ..crate::task::Claim::default()
+        });
+        spent.review.max_rounds = 1;
+        spent.review.entry_round = Some(1);
+        spent.review.rounds.push(Round {
+            n: 1,
+            kind: RoundKind::External,
+            at: BEFORE.to_string(),
+            session: Some("s-old-reviewer".to_string()),
+            ..Round::default()
+        });
+        let ctx = TransitionContext::default();
+        assert!(
+            check(&spent, Event::Escalate, &reviewer, &ctx, AFTER).is_empty(),
+            "the escalation is refused with no round to file"
+        );
+        transition(&mut spent, Event::Escalate, &reviewer, &ctx, AFTER).unwrap();
+        assert_eq!(spent.status, Status::NeedsHuman);
     }
 }

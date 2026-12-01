@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-11-30T20:14:33Z",
-  "updated_at": "2026-12-01T12:40:37Z",
+  "started_at": "2026-12-01T12:45:56Z",
+  "updated_at": "2026-12-01T14:17:34Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,15 +11,25 @@
     {
       "role": "reviewer",
       "model": "opencode-go/glm-5.3",
-      "actor": "ob5d3i-r",
+      "actor": "b4ilrr-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK33",
+      "id": "TSK19",
       "status": "done",
       "claimable": false
+    },
+    {
+      "id": "TSK20",
+      "status": "approved",
+      "claimable": true
+    },
+    {
+      "id": "TSK22",
+      "status": "approved",
+      "claimable": true
     }
   ],
   "budget": {
@@ -28,7 +38,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

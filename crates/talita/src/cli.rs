@@ -278,6 +278,9 @@ enum TaskVerb {
         instructed_by: Option<String>,
         #[arg(long)]
         reason: String,
+        /// Raise review.max_rounds by N.
+        #[arg(long, value_name = "N")]
+        grant_rounds: Option<u32>,
     },
     /// Hold the task; the reason is required.
     Block {
@@ -1333,9 +1336,10 @@ fn task_verb(
             id,
             instructed_by,
             reason,
+            grant_rounds,
         } => (
             "task reopen",
-            run(&|c| lifecycle::reopen(c, id, instructed_by.as_deref(), reason)),
+            run(&|c| lifecycle::reopen(c, id, instructed_by.as_deref(), reason, *grant_rounds)),
         ),
         TaskVerb::Block { id, reason } => (
             "task block",

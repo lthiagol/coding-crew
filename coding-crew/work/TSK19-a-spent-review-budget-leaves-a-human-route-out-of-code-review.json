@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 22,
-  "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "updated": "2026-12-01T14:17:34Z",
+  "revision": 54,
+  "status": "done",
+  "status_since": "2026-12-01T14:17:34Z",
   "overlays": {},
+  "claim": {
+    "by": "b4ilrr-b-tsk19-0",
+    "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+    "at": "2026-12-01T12:46:35Z",
+    "lease_expires_at": "2026-12-01T14:46:35Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -39,40 +45,135 @@
       "id": "ACCEPT-01",
       "description": "A-F1: a resume or reopen with the budget spent never dead-ends in code-review; no remedy loops",
       "verification": "cargo test -p coding-crew-talita --test review",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test review",
+          "exit_code": 0,
+          "summary": "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+          "at": "2026-12-01T13:06:24Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test review",
+          "exit_code": 0,
+          "summary": "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+          "at": "2026-12-01T13:25:04Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A-F1: the no-grant resume and reopen paths are pinned in the flow test",
       "verification": "cargo test -p coding-crew-talita --test flow",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test flow",
+          "exit_code": 0,
+          "summary": "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s",
+          "at": "2026-12-01T13:06:25Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test flow",
+          "exit_code": 0,
+          "summary": "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s",
+          "at": "2026-12-01T13:25:05Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "A-F5, A-F7, D-F8: a replacement reviewer's fresh round is accepted and spends a round; a second round in one entry otherwise refused; a same-second stale round is not current",
       "verification": "cargo test -p coding-crew-talita --test review",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test review",
+          "exit_code": 0,
+          "summary": "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+          "at": "2026-12-01T13:06:25Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test review",
+          "exit_code": 0,
+          "summary": "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s",
+          "at": "2026-12-01T13:25:06Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "D-F2, D-F7, D-F8: skills crew leave the dead reviewer, read the budget from round show, check max_rounds at first start only, and state the replacement ruling",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+          "at": "2026-12-01T13:08:44Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-05",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 2,
+          "summary": "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s",
+          "at": "2026-12-01T13:24:05Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 2,
+          "summary": "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s",
+          "at": "2026-12-01T13:25:14Z",
+          "by": "b4ilrr-b-tsk19-0",
+          "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-dhudglfu",
+          "at": "2026-12-01T14:10:37Z",
+          "by": "b4ilrr-b-tsk19-1",
+          "session": "ses-runner-b4ilrr-b-tsk19-1-s6kt63zakjkr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -87,7 +188,7 @@
         "crates/talita/src/lifecycle.rs",
         "crates/core/src/lifecycle.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-03"
@@ -103,7 +204,7 @@
       "files": [
         "crates/talita/tests/flow.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -124,7 +225,7 @@
         "docs/talita/flow.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -139,24 +240,86 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-05"
       ],
       "depends_on": [
         "STP-03"
       ],
-      "deviation": ""
+      "deviation": "make check is red only outside this job: crates/core/tests/interface_expansions fails because README.md on HEAD (commit 04267d8) no longer names three interfaces. The file is another unit's, unchanged here; the rest of the gate passes."
     }
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "b4ilrr-b-tsk19-0",
+        "session": "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc",
+        "verdict": "changes-needed",
+        "at": "2026-12-01T13:24:23Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "b4ilrr-r",
+        "session": "ses-reviewer-b4ilrr-r-q6lzehxvl6gj",
+        "verdict": "changes-needed",
+        "at": "2026-12-01T13:52:49Z",
+        "notes": "The change delivers the brief: the implied grant on resume/reopen (pinned in the flow test), record-ordered round currency via review.entry_round, one round per entry with the replacement exception, escalate reachable when stranded, and skills/docs that agree with the code on every briefed item. The tests pin the new behaviour and would fail without the change. make check exits 0 now, including the interface_expansions test that was red when the builder ran it (repaired in 6d56206): ACCEPT-05's failed status is stale bookkeeping, not this change's. One defect remains, in the change's own scenario: a replacement reviewer whose dead predecessor filed the budget's last round has no route out of code-review, and the two refusals name each other as remedies.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "b4ilrr-r",
+        "session": "ses-reviewer-b4ilrr-r-q6lzehxvl6gj",
+        "verdict": "ok",
+        "at": "2026-12-01T14:17:32Z",
+        "notes": "FIND-01 is fixed and the property holds: a task in code-review with the budget spent always has a route out, whoever the acting session is. The filer of the entry's round keeps its verdict verbs; every other reviewer session is stranded_reviewer and escalates on the record; planner, executor and sessionless actors are refused independent with a session-new remedy that reaches a session that can act. Every refusal chain walked terminates in a verb that succeeds for its actor. Records predating the change keep the stamp fallback through the same entry_round_owned_by seam. Round 1's dead-end repro against the fixed tree: the replacement's round file refuses with the remedy escalate, and escalate reaches needs-human. The two new tests pin the finding's scenario and its ok-round variant with remedies that do not exist on the pre-fix tree. Docs agree (commands.md escalate row and route-out note, flow.md W13/W25/W26, orchestrator.md S5/Q9/row); the skills needed no change. make check exits 0, 51 suites, no failures.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/core/src/lifecycle.rs:482 (no_round_can_be_filed gates the escalate skip), crates/talita/src/review.rs:190 (verdict_call), crates/talita/src/lifecycle.rs:411 (round_owner remedy); defect: with the budget spent and the entry's round filed by a session that died before its verdict, every reviewer verb refuses and the remedies name each other, so the promised route out of code-review does not exist; scenario: five rounds of a budget of five, round 5 filed in this entry with verdict changes-needed, filer gone before its verdict — a replacement's round file is refused review.budget_spent with the remedy task escalate, its escalate is refused review.round_owner with the remedy round file, request-changes and pass-review refuse too, and no grant verb leaves code-review (reproduced against target/debug/talita; the filer itself escalates fine, and W25/orchestrator docs send the replacement into exactly this state); fix: make escalate the route whenever the acting reviewer cannot file a round — drop review.round_current/review.round_owner from escalate once the budget is spent, or point the round_owner refusal's remedy at the human's move instead of a verb that will refuse — and pin the dead-owner spent-budget path in a test.",
+        "created": "2026-12-01T13:52:49Z",
+        "resolved": "2026-12-01T14:10:46Z",
+        "resolution": "Escalation is the route whenever the acting reviewer cannot carry the entry's round: core's escalate skips review.verdict_changes_needed, review.round_current and review.round_owner once the budget is spent and the entry's round is not the acting session's (crates/core/src/lifecycle.rs: stranded_reviewer, entry_round_owned_by), so a replacement whose dead predecessor filed the last round reaches needs-human; talita names that call as the remedy for review.budget_spent, review.budget_left and the round-owner refusal (crates/talita/src/review.rs verdict_call/gate_refusal, crates/talita/src/lifecycle.rs gate_remedy). Pinned by crates/talita/tests/review.rs: a_replacement_escalates_when_the_dead_reviewer_filed_the_last_round and a_replacement_escalates_when_the_dead_reviewer_filed_a_clean_last_round (both fail on the previous tree).",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-01T14:11:37Z",
+        "after_round": 1,
+        "by": "b4ilrr-b-tsk19-1",
+        "session": "ses-runner-b4ilrr-b-tsk19-1-s6kt63zakjkr"
+      }
+    ]
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "b4ilrr-b-tsk19-0",
+      "body": "The gate is red outside this job: interface_expansions wants README.md to name three interfaces, and commit 04267d8 dropped that phrase. README is another unit's file; TSK19 leaves it alone.",
+      "at": "2026-12-01T13:24:23Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
@@ -165,6 +328,27 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-b4ilrr-r-q6lzehxvl6gj": {
+      "actor": "b4ilrr-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_3e0513c3-2f75-43f2-ab04-27ef825447b9"
+    },
+    "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc": {
+      "actor": "b4ilrr-b-tsk19-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_de934846-6a52-48b8-b643-2b9805ed3208"
+    },
+    "ses-runner-b4ilrr-b-tsk19-1-s6kt63zakjkr": {
+      "actor": "b4ilrr-b-tsk19-1",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_0bbbf430-f533-4c81-a484-f952150e0270"
     }
   }
 }

@@ -24,6 +24,7 @@ pub enum Code {
     TaskCancelled,
     ReviewVerdictMismatch,
     ReviewBudgetSpent,
+    ReviewRoundFiled,
     FindingClosed,
     QuestionResolved,
     ClaimHeld,
@@ -54,7 +55,7 @@ pub enum Code {
 
 impl Code {
     #[cfg(test)]
-    pub const ALL: [Code; 41] = [
+    pub const ALL: [Code; 42] = [
         Code::Internal,
         Code::UsageInvalid,
         Code::InputInvalid,
@@ -70,6 +71,7 @@ impl Code {
         Code::TaskCancelled,
         Code::ReviewVerdictMismatch,
         Code::ReviewBudgetSpent,
+        Code::ReviewRoundFiled,
         Code::FindingClosed,
         Code::QuestionResolved,
         Code::ClaimHeld,
@@ -115,6 +117,7 @@ impl Code {
             Code::TaskCancelled => "task.cancelled",
             Code::ReviewVerdictMismatch => "review.verdict_mismatch",
             Code::ReviewBudgetSpent => "review.budget_spent",
+            Code::ReviewRoundFiled => "review.round_filed",
             Code::FindingClosed => "finding.closed",
             Code::QuestionResolved => "question.resolved",
             Code::ClaimHeld => "claim.held",
@@ -162,6 +165,7 @@ impl Code {
             | Code::TaskCancelled
             | Code::ReviewVerdictMismatch
             | Code::ReviewBudgetSpent
+            | Code::ReviewRoundFiled
             | Code::FindingClosed
             | Code::QuestionResolved
             | Code::ClaimHeld

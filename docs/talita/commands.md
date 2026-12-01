@@ -87,7 +87,7 @@ Pinned to talita's code enum by a test:
 | 1 | internal | `internal` |
 | 2 | usage or input | `usage.invalid`, `input.invalid` |
 | 3 | not found | `project.not_found`, `task.not_found`, `part.not_found`, `item.not_found`, `run.absent`, `crew.unknown`, `queue.not_queued` |
-| 4 | refused by a rule | `status.wrong`, `gate.refused`, `section.frozen`, `task.cancelled`, `review.verdict_mismatch`, `review.budget_spent`, `finding.closed`, `question.resolved`, `claim.held`, `claim.not_claimable`, `criterion.covered`, `criterion.not_failed`, `criterion.deferred`, `depends.cycle`, `overlay.absent`, `item.not_open`, `item.is_idea`, `item.already_shaped`, `evidence.timeout`, `project.exists`, `run.active`, `crew.exists` |
+| 4 | refused by a rule | `status.wrong`, `gate.refused`, `section.frozen`, `task.cancelled`, `review.verdict_mismatch`, `review.budget_spent`, `review.round_filed`, `finding.closed`, `question.resolved`, `claim.held`, `claim.not_claimable`, `criterion.covered`, `criterion.not_failed`, `criterion.deferred`, `depends.cycle`, `overlay.absent`, `item.not_open`, `item.is_idea`, `item.already_shaped`, `evidence.timeout`, `project.exists`, `run.active`, `crew.exists` |
 | 5 | identity | `identity.missing`, `identity.conflict`, `role.wrong`, `actor.not_agent`, `section.not_owned`, `claim.not_holder` |
 | 6 | conflict | `conflict.lock`, `conflict.revision` |
 | 7 | damaged store | `store.unreadable` |
@@ -184,14 +184,23 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 | `pass-review` | `task pass-review <TSK>` | code-review → done | reviewer | `review.verdict_ok` · `review.no_open_findings` · `review.within_budget` · `review.independent` · `review.round_current` (new) · `review.round_owner` (new) | crew: holds cleared; queue: done | `completed` |
 | `request-changes` | `task request-changes <TSK>` | code-review → remediating | reviewer | `review.verdict_changes_needed` · `review.findings_exist` · `review.budget_left` · `review.independent` · `review.round_current` · `review.round_owner` | — | `changes_requested` |
 | `re-review` | `task re-review <TSK>` | remediating → code-review | runner | `review.findings_closed` · `remediation.session_distinct` | appends `review.re_reviews[] {at, after_round, by, session}`; crew: builder idle | `remediated` |
-| `escalate` | `task escalate <TSK>` | code-review → needs-human | reviewer | `review.verdict_changes_needed` · `review.budget_exhausted` · `review.independent` · `review.round_current` · `review.round_owner` | crew: holds cleared | `escalated` |
-| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing; → remediating when a finding is open | creator | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); to executing, removes any claim; to remediating, keeps it; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
-| `reopen` | `task reopen <TSK> --instructed-by <human> --reason <t>` | done → executing | creator | `human.instructed` | removes any claim; crew rows holding the task released | `reopened`, then `released` if a claim was removed |
+| `escalate` | `task escalate <TSK>` | code-review → needs-human | reviewer | `review.budget_exhausted` · `review.independent` · `review.verdict_changes_needed` · `review.round_current` · `review.round_owner` (the last three skipped when the budget is spent and the entry's round is not the acting session's) | crew: holds cleared | `escalated` |
+| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing; → remediating when a finding is open | creator | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); with the budget spent and no grant, `max_rounds` rises to one past the rounds filed, so the next review has a round to file; to executing, removes any claim; to remediating, keeps it; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
+| `reopen` | `task reopen <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | done → executing | creator | `human.instructed` | as `resume`'s grant, on the same terms; removes any claim; crew rows holding the task released | `reopened`, then `released` if a claim was removed |
 
 `review.round_current` and `review.round_owner` are defined in
 [ADR 0017](../decisions/0017-review-record.md): the latest external round was
 filed at or after the task's last entry into `code-review`, and by the acting
 session.
+
+With the budget spent no round can be filed by anyone, and the entry's round
+belongs to the session that filed it. A reviewer that did not file it — a
+replacement whose predecessor died before its verdict — has no verdict to give,
+so `escalate` skips `review.verdict_changes_needed`, `review.round_current` and
+`review.round_owner` and rests on the record: the human decides at
+`needs-human`. A task in `code-review` with the budget spent thus always has a
+route out — the entry round's verdict for its filer (`pass-review` or
+`escalate`), the escalation for anyone else.
 `task.claimed` on `finish` is defined in
 [ADR 0020](../decisions/0020-claims-and-leases.md); `resume` and `reopen` release
 the claim whatever its lease (ADR 0020, amended 2026-11-24), except a `resume`
@@ -327,8 +336,13 @@ talita round file <TSK> --input <path|->
 | Status | executing, remediating | code-review |
 | `n` | `0` | external rounds filed + 1 |
 | Findings | none | via `--input` only |
-| Budget | not counted | counted; refused past `max_rounds` (`review.budget_spent`); the last round escalates with its findings open (the human's ruling, 2026-11-23) |
+| Budget | not counted | counted; refused past `max_rounds` (`review.budget_spent`, remedy `task escalate`); the last round escalates with its findings open (the human's ruling, 2026-11-23); a replacement whose dead predecessor filed that last round escalates too, since no round can be filed |
+| One round an entry | — | the session that filed a round in this `code-review` gives its verdict instead of filing another (`review.round_filed`); a replacement reviewer in a new session files a fresh round, which spends budget (the human's ruling, 2026-11-30) |
 | Session check | — | acting session ≠ `planned_by` (`review.independent`, checked at filing too) and ≠ `claim.session` |
+
+A task counts its external rounds when it enters `code-review` (`review.entry_round`):
+a round numbered above that count was filed in this review, one at or below it
+is a verdict on an earlier one and is stale, whatever the clock's grain.
 
 Writes the round `{n, kind, focus, reviewer: actor id, session, verdict, at,
 notes, findings[]}`, allocates `FIND-nn` for each input finding with status

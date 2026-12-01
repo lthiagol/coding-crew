@@ -50,9 +50,17 @@ talita task escalate <TSK>          # changes-needed, budget spent
 talita task pass-review <TSK>       # ok, no open findings
 ```
 
-Choose the verdict verb from the round's verdict and the budget. `talita run show`
-gives `budget` as `spent` of `total`, with the round just filed counted: `spent`
-below `total` is budget left; equal is spent.
+Choose the verdict verb from the round's verdict and the budget. The budget is
+the external rounds the task holds, `talita round show <TSK>`, against
+`review.max_rounds` in `talita task show <TSK>`: fewer than the limit is budget
+left, equal is spent. Do not read it from `run show`: the runtime counts a round
+in flight while any crew row reviews, a dead row's included, so it reads one
+high and the verdict comes a round early.
+
+One round to a `code-review` entry: the session that filed it gives its verdict,
+and that is your call. A replacement reviewer, in a session of its own, files a
+fresh round instead, which spends budget like any other, and gives the verdict
+on it (the human's ruling of 2026-11-30).
 
 The round's input is closed JSON: unknown keys are refused. Use the `focus` the
 brief names. Its `findings[].description` carries the four lines of the `OUTFILE`

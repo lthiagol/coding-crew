@@ -571,6 +571,12 @@ pub struct Review {
     /// Each hand-back to review, oldest first. Append-only.
     #[serde(default)]
     pub re_reviews: Vec<ReReview>,
+    /// The external rounds filed when the task last entered `code-review`. A
+    /// round numbered above it was filed in this review; one at or below it is
+    /// a verdict on an earlier one. Absent in a task written before the entry
+    /// was counted, where the stamps order the rounds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_round: Option<u32>,
     /// Fields this version does not know, carried through a save.
     #[serde(flatten)]
     pub extra: crate::Extra,
@@ -588,6 +594,7 @@ impl Default for Review {
             verdict: None,
             findings: Vec::new(),
             re_reviews: Vec::new(),
+            entry_round: None,
             extra: crate::Extra::new(),
         }
     }

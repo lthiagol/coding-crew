@@ -49,6 +49,9 @@ Conventions in the step blocks:
 - Names: `<tag>` is the last 6 characters of `S_o` (orchestrator.md § Names).
   It names only the agents the orchestrator starts; the orchestrator's own
   actor stays `orchestrator`. The examples use `k3f9ds`.
+- A reviewer replaced mid-run is `crew leave`d before its replacement joins.
+  The replacement is a new actor and session (`k3f9ds-r-2`, `S_r2`) with the
+  next suffix; it files fresh rounds and gives their verdicts (W25).
 
 ## 2. The main path
 
@@ -107,7 +110,9 @@ Conventions in the step blocks:
 
 - **Calls**: `talita queue show` (first `executing`, `code-review` or
   `remediating` item, else first `claimable: true`); `talita task show TSK04`
-  (criteria, steps, scope; `review.max_rounds` must equal the round limit).
+  (criteria, steps, scope; on a first start `review.max_rounds` must equal the
+  round limit — an in-flight task is not skipped for it, since a resume or a
+  reopen raises its budget).
 - **Status**: `approved` =. **Journal**: —. **Runtime**: —.
 - **Files**: writes `<round>/brief0.md` (task id, files it may touch,
   decisions, `REPORT=<round>/report0.md`). **Hands to**: orchestrator (W7).
@@ -196,8 +201,9 @@ Conventions in the step blocks:
 - **Calls**: `talita task show TSK04`; `git diff`, `git status`; the gate;
   then `talita round file TSK04 --input <round>/round1.json`. Optional:
   `finding open TSK04 --severity <s> --description "…"`,
-  `comment add TSK04 FIND-01 --body "…"`. Budget: `talita run show`
-  (`spent` of `total`, this round counted).
+  `comment add TSK04 FIND-01 --body "…"`. Budget: `talita round show TSK04`
+  (the external rounds filed) against `review.max_rounds` in `task show`, not
+  `run show`, whose `spent` counts the round in flight while any row reviews.
 - **Status**: `code-review` =. **Journal**: `round_filed` (note
   `external 1`, focus, verdict), `finding_raised` per finding.
 - **Runtime**: reviewer row `idle`, keeps the hold; `round`, `budget`,
@@ -217,8 +223,11 @@ One of three, by the round's verdict and the budget:
 | `changes-needed`, budget spent | `talita task escalate TSK04` | `code-review` → `needs-human` | `escalated` | rows released | W18 |
 
 Gates on all three: `review.independent`, `review.round_current`,
-`review.round_owner`. **Hands to**: orchestrator, which waits for `review1.md`
-and the status.
+`review.round_owner`. With the budget spent no round can be filed and the
+entry's round is its filer's to give; a replacement whose dead predecessor
+filed it escalates instead (`talita task escalate TSK04` → W18), and that
+escalation rests on the record it holds (W25). **Hands to**: orchestrator,
+which waits for `review1.md` and the status.
 
 ### W14 Fix job — fresh builder
 
@@ -297,7 +306,8 @@ and the status.
   `released` if a claim was removed.
 - **Runtime**: rows holding `TSK04` released. **Files**: the task: claim
   removed (kept into `remediating`); `review.max_rounds` raised by `n` when
-  given.
+  given, and raised to one past the rounds filed when the budget is spent and
+  no grant is given: a resume keeps a round to file (TSK19).
 - **Open findings** (ruled 2026-11-29, A7): when the escalation left findings
   open, `resume` returns the task to `remediating` instead and keeps the
   claim; the next job is a fix job (W14), not a takeover.
@@ -306,10 +316,11 @@ and the status.
 
 ### W20 Reopen — human, written by a creator
 
-- **Calls**: `talita task reopen TSK04 --instructed-by <human> --reason "…"`.
+- **Calls**: `talita task reopen TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`.
 - **Status**: `done` → `executing`. **Journal**: `reopened`, then `released`
   if a claim was removed. **Runtime** and **Files**: as W19, without the
-  round grant. **Hands to**: W21.
+  claim's rules: the grant is the same, `--grant-rounds <n>` or the one round
+  a spent budget implies (TSK19). **Hands to**: W21.
 
 ### W21 Takeover — builder, new session
 
@@ -365,10 +376,18 @@ and the status.
 - **Builder dead, lease passed**: `talita crew leave <dead>`; W21.
 - **Builder alive, job long**: it calls `talita claim renew TSK04 --lease 2h`
   itself (W9).
-- **Reviewer gone before `round file`**: re-prompt it, or a new reviewer
-  `k3f9ds-r-2` with a new session, `crew join`, W12.
+- **Reviewer gone before `round file`**: re-prompt it; else `talita crew leave`
+  the dead reviewer first, then a new reviewer `k3f9ds-r-2` with a new session,
+  `crew join`, W12: a row that still reviews would keep a round in flight and
+  the budget would read one high.
 - **Reviewer gone after `round file`, before its verdict**: re-prompt the same
-  pane; else stop for the human. `review.round_owner` refuses any other session.
+  pane; else `talita crew leave` it, and a replacement `k3f9ds-r-2` with a new
+  session, `crew join`, W12: it files a fresh round and gives the verdict, and
+  that round spends budget like any other (ruled 2026-11-30; `review.round_owner`
+  holds, because the fresh round is the replacement's). When the dead reviewer
+  filed the budget's last round, no round can be filed: the replacement
+  escalates instead (`talita task escalate TSK04`), and the human decides at
+  `needs-human` (W18).
 
 ### W26 A refused call
 
@@ -384,7 +403,8 @@ else stop and report. Never edit the task file.
 | a human calls `talita task unapprove TSK04 --role human` | `actor.not_agent` (5) | a creator: `task unapprove TSK04 --instructed-by <human> --reason <t>` |
 | `task finish` from a session that is not the claim's | `claim.not_holder` (5) | `talita claim show TSK04` |
 | `task re-review` from `S_b0` | `gate.refused` (4), `remediation.session_distinct` | a fix job with a new session (W14) |
-| the verdict from a session other than the round's | `gate.refused` (4), `review.round_owner` | the reviewer that filed the round (W25) |
+| the verdict from a session other than the round's, budget left | `gate.refused` (4), `review.round_owner` | `talita round file TSK04 --input <round>` (W25) |
+| the verdict from a session other than the round's, budget spent | `gate.refused` (4), `review.round_owner` | `talita task escalate TSK04` (W25) |
 | `task finish` with a step unsettled | `gate.refused` (4), `steps.settled` (every failing gate listed) | settle each gate, then `finish` again |
 | a content write after approval | `section.frozen` (4) | a child task: `task create --parent TSK04` |
 | a write while `runtime.json` does not parse | `store.unreadable` (7) | `talita run refresh --rebuild` (orchestrator or human): the record moves to `runtime.json.bad-<stamp>`, a fresh one is written with no run active |

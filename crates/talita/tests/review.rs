@@ -54,6 +54,36 @@ const REVIEWER2: [(&str, &str); 3] = [
     ("TALITA_SESSION", "ses-reviewer2"),
 ];
 
+/// Five replacement reviewers, a session each: one round an entry allows a
+/// fresh session after the one that filed before it (ruling, 2026-11-30).
+const REPLACEMENTS: [[(&str, &str); 3]; 5] = [
+    [
+        ("TALITA_ACTOR", "reviewer-1"),
+        ("TALITA_ROLE", "reviewer"),
+        ("TALITA_SESSION", "ses-reviewer-1"),
+    ],
+    [
+        ("TALITA_ACTOR", "reviewer-2"),
+        ("TALITA_ROLE", "reviewer"),
+        ("TALITA_SESSION", "ses-reviewer-2"),
+    ],
+    [
+        ("TALITA_ACTOR", "reviewer-3"),
+        ("TALITA_ROLE", "reviewer"),
+        ("TALITA_SESSION", "ses-reviewer-3"),
+    ],
+    [
+        ("TALITA_ACTOR", "reviewer-4"),
+        ("TALITA_ROLE", "reviewer"),
+        ("TALITA_SESSION", "ses-reviewer-4"),
+    ],
+    [
+        ("TALITA_ACTOR", "reviewer-5"),
+        ("TALITA_ROLE", "reviewer"),
+        ("TALITA_SESSION", "ses-reviewer-5"),
+    ],
+];
+
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
@@ -292,6 +322,18 @@ fn write_round(dir: &Path, name: &str, round: &Value) -> String {
 
 /// An external round through `--input`, filed by `reviewer-1`.
 fn input_round(dir: &Path, id: &str, focus: &str, verdict: &str, findings: Value) -> Value {
+    input_round_as(dir, &REVIEWER, id, focus, verdict, findings)
+}
+
+/// The same, filed by `who`.
+fn input_round_as(
+    dir: &Path,
+    who: &[(&str, &str)],
+    id: &str,
+    focus: &str,
+    verdict: &str,
+    findings: Value,
+) -> Value {
     let round = json!({
         "kind": "external",
         "focus": focus,
@@ -301,7 +343,7 @@ fn input_round(dir: &Path, id: &str, focus: &str, verdict: &str, findings: Value
     });
     let path = write_round(dir, "round.json", &round);
     applied(
-        talita(dir, &REVIEWER, &["round", "file", id, "--input", &path]),
+        talita(dir, who, &["round", "file", id, "--input", &path]),
         "round file",
     )
 }
@@ -513,7 +555,8 @@ fn the_verdict_rules_refuse_both_mismatches() {
     );
     assert_eq!(read(&dir, &id).revision, revision, "nothing was written");
 
-    // ok while a finding stays open.
+    // ok while a finding stays open: a replacement reviewer's fresh round is
+    // allowed in the entry, and its verdict contradicts the finding.
     input_round(
         &dir,
         &id,
@@ -524,7 +567,7 @@ fn the_verdict_rules_refuse_both_mismatches() {
     let refusal = refused(
         talita(
             &dir,
-            &REVIEWER,
+            &REVIEWER2,
             &[
                 "round",
                 "file",
@@ -649,18 +692,20 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
     );
     assert_eq!(gates(&refusal), vec!["review.independent"]);
 
-    // Five external rounds filed: the budget is spent.
-    for focus in [
+    // Five external rounds filed: the budget is spent. Each round comes from
+    // a replacement reviewer of its own, the session an entry allows after the
+    // one that filed before it (the human's ruling, 2026-11-30).
+    for (who, focus) in REPLACEMENTS.iter().zip([
         "security",
         "design",
         "edge-cases",
         "empirical",
         "spec-compliance",
-    ] {
+    ]) {
         applied(
             talita(
                 &dir,
-                &REVIEWER,
+                who,
                 &[
                     "round",
                     "file",
@@ -714,7 +759,7 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
     let filed = applied(
         talita(
             &dir,
-            &REVIEWER,
+            &REVIEWER2,
             &[
                 "round",
                 "file",
@@ -1242,4 +1287,489 @@ fn finding_open_refuses_a_round_from_before_the_re_review() {
         format!("talita round file {id} --input <round>")
     );
     assert_eq!(read(&dir, &id).review.findings.len(), 1);
+}
+
+#[test]
+fn a_replacement_reviewer_files_a_fresh_round_and_the_filer_gives_its_verdict() {
+    let dir = project("replacement");
+    let id = to_review(&dir);
+
+    let first = input_round(
+        &dir,
+        &id,
+        "security",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+    );
+    assert_eq!(first["data"]["round"]["n"], 1, "{first}");
+
+    // The session that filed this entry's round gives its verdict; it does not
+    // file a second one. The remedy is that move, not the call just refused.
+    let revision = read(&dir, &id).revision;
+    let refusal = refused(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "design",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+        "review.round_filed",
+        4,
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task request-changes {id}")
+    );
+    assert_eq!(read(&dir, &id).revision, revision, "nothing was written");
+
+    // A replacement reviewer, in a session of its own, files a fresh round, and
+    // that round spends budget like any other.
+    let second = input_round_as(
+        &dir,
+        &REVIEWER2,
+        &id,
+        "design",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "medium", "description": "another defect"}]),
+    );
+    assert_eq!(second["data"]["round"]["n"], 2, "{second}");
+    assert_eq!(second["data"]["round"]["session"], "ses-reviewer2");
+    let task = read(&dir, &id);
+    assert_eq!(task.external_rounds(), 2, "{task:?}");
+    assert_eq!(task.review.findings.len(), 2, "{task:?}");
+
+    // The replacement owns the round now: the verdict is its call.
+    let refusal = refused(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.round_owner"]);
+    let changes = applied(
+        talita(&dir, &REVIEWER2, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    assert_eq!(changes["data"]["status"], "remediating", "{changes}");
+}
+
+#[test]
+fn a_stale_round_in_the_same_second_as_the_entry_is_not_current() {
+    let dir = project("same-second");
+    let id = to_review(&dir);
+    input_round(
+        &dir,
+        &id,
+        "security",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+    );
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-01",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+
+    // The round carries the very stamp the task entered with: the record orders
+    // the two, and the round is one of the entry's past.
+    let entry = read(&dir, &id).status_since;
+    edit(&dir, &id, |task| {
+        task.review.rounds.last_mut().expect("the round").at = entry.clone();
+    });
+    let refusal = refused(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "finding",
+                "open",
+                &id,
+                "--severity",
+                "low",
+                "--description",
+                "late",
+            ],
+        ),
+        "finding open",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.round_current"], "{refusal}");
+
+    // A round filed after the entry in that same second is current: the record
+    // says it came after, whatever the clock's grain.
+    let filed = input_round(
+        &dir,
+        &id,
+        "design",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "low", "description": "a defect"}]),
+    );
+    assert_eq!(filed["data"]["round"]["n"], 2, "{filed}");
+    let opened = applied(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "finding",
+                "open",
+                &id,
+                "--severity",
+                "medium",
+                "--description",
+                "another",
+            ],
+        ),
+        "finding open",
+    );
+    assert_eq!(opened["data"]["finding"]["id"], "FIND-03");
+}
+
+#[test]
+fn a_spent_budget_leaves_a_round_to_file_and_the_escalation_route() {
+    let dir = project("spent");
+    let id = to_review(&dir);
+
+    // A record written before the entry was counted: five rounds, the budget
+    // spent, each by a replacement reviewer of its own.
+    for (n, (who, focus)) in REPLACEMENTS
+        .iter()
+        .zip([
+            "security",
+            "design",
+            "edge-cases",
+            "empirical",
+            "spec-compliance",
+        ])
+        .enumerate()
+    {
+        let filed = input_round_as(
+            &dir,
+            who,
+            &id,
+            focus,
+            "changes-needed",
+            json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+        );
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 1, "{filed}");
+    }
+    edit(&dir, &id, |task| {
+        task.review.entry_round = None;
+        for round in &mut task.review.rounds {
+            round.at = "2000-01-01T00:00:00Z".to_string();
+        }
+    });
+
+    // No round can be filed: the way out is the escalation, and the refusal
+    // names it instead of the call it just refused.
+    let refusal = refused(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "design",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+        "review.budget_spent",
+        4,
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task escalate {id}")
+    );
+    let escalated = applied(
+        talita(&dir, &REVIEWER, &["task", "escalate", &id]),
+        "task escalate",
+    );
+    assert_eq!(escalated["data"]["status"], "needs-human", "{escalated}");
+
+    // W19 with no grant: the resume grants the round it needs, so the review
+    // after it has one to file.
+    let resumed = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "resume",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "one more look",
+            ],
+        ),
+        "task resume",
+    );
+    assert_eq!(resumed["data"]["status"], "remediating", "{resumed}");
+    assert_eq!(resumed["data"]["max_rounds"], 6);
+    let task = read(&dir, &id);
+    for finding in &task.review.findings {
+        applied(
+            talita(
+                &dir,
+                &RUNNER2,
+                &[
+                    "finding",
+                    "resolve",
+                    &id,
+                    finding.id.as_str(),
+                    "--resolution",
+                    "fixed",
+                ],
+            ),
+            "finding resolve",
+        );
+    }
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+    let filed = input_round(&dir, &id, "edge-cases", "ok", json!([]));
+    assert_eq!(filed["data"]["round"]["n"], 6, "{filed}");
+    applied(
+        talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
+        "task pass-review",
+    );
+
+    // W20 with no grant: the reopen grants a round too, so the build it starts
+    // is reviewed instead of leaving code-review without a round to file.
+    let reopened = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "reopen",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "a regression",
+            ],
+        ),
+        "task reopen",
+    );
+    assert_eq!(reopened["data"]["status"], "executing", "{reopened}");
+    assert_eq!(reopened["data"]["max_rounds"], 7);
+    claim(&dir, &id);
+    settle(&dir, &id);
+    self_round(&dir, &id);
+    let finished = applied(
+        talita(&dir, &RUNNER, &["task", "finish", &id]),
+        "task finish",
+    );
+    assert_eq!(finished["data"]["status"], "code-review", "{finished}");
+    let filed = input_round(&dir, &id, "design", "ok", json!([]));
+    assert_eq!(filed["data"]["round"]["n"], 7, "{filed}");
+    let passed = applied(
+        talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
+        "task pass-review",
+    );
+    assert_eq!(passed["data"]["status"], "done", "{passed}");
+}
+
+#[test]
+fn a_replacement_escalates_when_the_dead_reviewer_filed_the_last_round() {
+    let dir = project("dead-owner-spent");
+    let id = to_review(&dir);
+
+    // Five rounds, the budget of five, each changes-needed: the fifth is the
+    // entry's and the filer dies before its verdict.
+    for (n, (who, focus)) in REPLACEMENTS
+        .iter()
+        .zip([
+            "security",
+            "design",
+            "edge-cases",
+            "empirical",
+            "spec-compliance",
+        ])
+        .enumerate()
+    {
+        let filed = input_round_as(
+            &dir,
+            who,
+            &id,
+            focus,
+            "changes-needed",
+            json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+        );
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 1, "{filed}");
+    }
+
+    // A replacement in a session of its own cannot file a round, and the
+    // verdict is not its to give: the escalation is the only way out, and
+    // every refusal names it.
+    let refusal = refused(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "design",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+        "review.budget_spent",
+        4,
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task escalate {id}")
+    );
+    let refusal = refused(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec!["review.budget_left", "review.round_owner"],
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task escalate {id}"),
+        "{refusal}"
+    );
+    let escalated = applied(
+        talita(&dir, &REVIEWER, &["task", "escalate", &id]),
+        "task escalate",
+    );
+    assert_eq!(escalated["data"]["status"], "needs-human", "{escalated}");
+    assert_eq!(read(&dir, &id).external_rounds(), 5, "no round was filed");
+}
+
+#[test]
+fn a_replacement_escalates_when_the_dead_reviewer_filed_a_clean_last_round() {
+    let dir = project("dead-owner-clean");
+    let id = to_review(&dir);
+
+    // Round 1 asks for changes; the fix lands and the re-review follows.
+    input_round(
+        &dir,
+        &id,
+        "security",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+    );
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-01",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+
+    // Rounds 2 to 5 are clean, each by a replacement of its own: the last is
+    // the entry's, and its filer dies before the verdict.
+    for (n, (who, focus)) in REPLACEMENTS[1..]
+        .iter()
+        .zip(["design", "edge-cases", "empirical", "spec-compliance"])
+        .enumerate()
+    {
+        let filed = input_round_as(&dir, who, &id, focus, "ok", json!([]));
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 2, "{filed}");
+    }
+
+    // A replacement cannot file the budget's next round and cannot give the
+    // clean verdict: the escalation is its route, named by both refusals.
+    let refusal = refused(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "design",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+        "review.budget_spent",
+        4,
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task escalate {id}")
+    );
+    let refusal = refused(
+        talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
+        "task pass-review",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.round_owner"], "{refusal}");
+    let escalated = applied(
+        talita(&dir, &REVIEWER, &["task", "escalate", &id]),
+        "task escalate",
+    );
+    assert_eq!(escalated["data"]["status"], "needs-human", "{escalated}");
 }

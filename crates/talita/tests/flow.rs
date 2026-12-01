@@ -599,3 +599,102 @@ fn overlays_hold_a_task_in_review_and_remediation_while_a_run_lives() {
         "task.cancelled",
     );
 }
+
+/// W19 and W20 with no grant: the budget spent, a resume and a reopen each
+/// leave the review a round to file, and neither dead-ends in code-review
+/// (TSK19).
+#[test]
+fn a_spent_budget_resume_and_reopen_leave_a_round_to_file() {
+    let dir = project("spent");
+    let creator = Who::new(&dir, "creator-1", "creator");
+    let orchestrator = Who::new(&dir, "orchestrator", "orchestrator");
+    let builder = Who::new(&dir, "builder-1", "builder");
+    let reviewer = Who::new(&dir, "reviewer-1", "reviewer");
+
+    let id = planned(&dir, &creator);
+    run_started(&dir, &orchestrator, &id);
+    builder.run(&dir, &["claim", "take", &id], "claim take");
+    orchestrator.run(&dir, &["crew", "assign", "builder-1", &id], "crew assign");
+    work(&dir, &builder, &id);
+    builder.run(&dir, &["task", "finish", &id], "task finish");
+
+    // W12–W13 five times: each round in an entry of its own, the budget spent
+    // on the fifth. W18 then escalates.
+    let focuses = [
+        "security",
+        "design",
+        "edge-cases",
+        "empirical",
+        "spec-compliance",
+    ];
+    for (n, focus) in focuses.iter().enumerate() {
+        orchestrator.run(&dir, &["crew", "assign", "reviewer-1", &id], "crew assign");
+        let filed = review(&dir, &reviewer, &id, focus, true);
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 1, "{filed}");
+        if n + 1 < focuses.len() {
+            reviewer.run(
+                &dir,
+                &["task", "request-changes", &id],
+                "task request-changes",
+            );
+            let fixer = Who::new(&dir, &format!("fixer-{}", n + 1), "builder");
+            remediate(&dir, &fixer, &id);
+        }
+    }
+    let escalated = reviewer.run(&dir, &["task", "escalate", &id], "task escalate");
+    assert_eq!(escalated["data"]["status"], "needs-human", "{escalated}");
+
+    // W19 without the grant: the resume grants the round it needs, the fix job
+    // hands the task back, and round six is filed and passes.
+    let creator2 = Who::new(&dir, "creator-1", "creator");
+    let resumed = creator2.run(
+        &dir,
+        &[
+            "task",
+            "resume",
+            &id,
+            "--instructed-by",
+            "luiz",
+            "--reason",
+            "one more look",
+        ],
+        "task resume",
+    );
+    assert_eq!(resumed["data"]["status"], "remediating", "{resumed}");
+    assert_eq!(resumed["data"]["max_rounds"], 6, "{resumed}");
+    let fixer = Who::new(&dir, "fixer-5", "builder");
+    remediate(&dir, &fixer, &id);
+    orchestrator.run(&dir, &["crew", "assign", "reviewer-1", &id], "crew assign");
+    let filed = review(&dir, &reviewer, &id, "spec-compliance", false);
+    assert_eq!(filed["data"]["round"]["n"], 6, "{filed}");
+    let passed = reviewer.run(&dir, &["task", "pass-review", &id], "task pass-review");
+    assert_eq!(passed["data"]["status"], "done");
+
+    // W20 without the grant: the reopen grants its round too, the next build
+    // hands the task back, and round seven is filed and passes.
+    let reopened = creator2.run(
+        &dir,
+        &[
+            "task",
+            "reopen",
+            &id,
+            "--instructed-by",
+            "luiz",
+            "--reason",
+            "a regression",
+        ],
+        "task reopen",
+    );
+    assert_eq!(reopened["data"]["status"], "executing", "{reopened}");
+    assert_eq!(reopened["data"]["max_rounds"], 7, "{reopened}");
+    let builder2 = Who::new(&dir, "builder-2", "builder");
+    let taken = builder2.run(&dir, &["claim", "take", &id], "claim take");
+    assert_eq!(taken["journal"], json!(["claimed"]), "{taken}");
+    work(&dir, &builder2, &id);
+    builder2.run(&dir, &["task", "finish", &id], "task finish");
+    orchestrator.run(&dir, &["crew", "assign", "reviewer-1", &id], "crew assign");
+    let filed = review(&dir, &reviewer, &id, "edge-cases", false);
+    assert_eq!(filed["data"]["round"]["n"], 7, "{filed}");
+    let passed = reviewer.run(&dir, &["task", "pass-review", &id], "task pass-review");
+    assert_eq!(passed["data"]["status"], "done");
+}

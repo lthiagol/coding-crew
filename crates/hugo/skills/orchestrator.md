@@ -98,8 +98,11 @@ or build, if the crew leaves that role to you.
   first, in queue order: resume it (§ Resume). Otherwise take the first item with
   `claimable: true`. Skip one that is not claimable; name it in the report.
 - `talita task show <TSK>`: read the done-when criteria, steps and scope.
-- If `review.max_rounds` differs from the round limit above, skip the task and
-  name both values in the report.
+- On a first start, `review.max_rounds` must equal the round limit above;
+  otherwise skip the task and name both values in the report. A task found in
+  flight is not skipped for it: a granted resume raises its budget past the
+  limit, and a task whose budget is spent gives the round it needs back on
+  `resume` or `reopen`.
 - Nothing claimable and nothing in flight: § Stop.
 
 ### Resume
@@ -115,8 +118,11 @@ orchestrator. `talita round show <TSK>` gives its rounds.
   `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the
   first step not done.
 - `code-review`, no external round filed for this build: Review, next round.
-  An external round filed with no verdict: only the session that filed it may give
-  the verdict. Re-prompt that reviewer if its pane lives; else stop for the human.
+  An external round filed with no verdict: the session that filed it gives the
+  verdict, so re-prompt that reviewer if its pane lives. Else a replacement
+  reviewer takes the next suffix (`<tag>-r-2`, § Names), `crew join`s, and
+  files a fresh round: that round spends budget like any other, and the
+  replacement gives the verdict (the human's ruling of 2026-11-30).
 - `remediating`: Fix, then Review with the next round.
 
 ### Brief
@@ -234,10 +240,15 @@ talita crew assign orchestrator <TSK> --review       # 2- and 1-agent: your row 
 talita crew leave <builder>                          # the build row is done; the review row holds the task
 ```
 
-Skip the last line when the builder's row is already gone. The reviewer does the
-rest under its skill (`talita task show`, the diff, OUTFILE, `round file`, one
-verdict verb). With no reviewer in the crew, you do the same under the reviewer
-skill's calls.
+Skip the last line when the builder's row is already gone. A dead reviewer is
+`talita crew leave`d **before** its replacement joins: a row that still reviews
+keeps the runtime counting a round in flight, so the budget reads one high.
+The reviewer reads its budget from `talita round show <TSK>` against the task's
+`review.max_rounds`, not from `run show`.
+
+The reviewer does the rest under its skill (`talita task show`, the diff,
+OUTFILE, `round file`, one verdict verb). With no reviewer in the crew, you do
+the same under the reviewer skill's calls.
 
 Wait for OUTFILE and for the status to move to `done`, `remediating` or
 `needs-human` (3-agent), by the wait rule in § Build. In the 2- and 1-agent
@@ -330,11 +341,14 @@ id keeps each transcript reachable.
   session, whose claim take runs under that builder's identity; skip `task start`;
   continue at the first step not done.
 - **Reviewer gone before `round file`** (gone from `herdr agent list`, or
-  `idle`/`done` with no OUTFILE after one re-prompt): a new reviewer session under
-  the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and Review.
+  `idle`/`done` with no OUTFILE after one re-prompt): `talita crew leave <dead>`
+  first, then a new reviewer session under the next suffix (`k3f9ds-r-2`,
+  § Names), `crew join`, and Review.
 - **Reviewer gone after `round file`, before its verdict**: re-prompt the same
-  reviewer if its pane lives; else stop for the human. A replacement cannot give
-  the verdict.
+  reviewer if its pane lives. Else `talita crew leave <dead>`, a replacement
+  under the next suffix, `crew join`, and Review: it files a fresh round and
+  gives the verdict, and that round spends budget like any other (Q9, the
+  ruling of 2026-11-30).
 - **Task not claimable** (blocked, deferred, dependency not done): skip it in
   order; name it in the report.
 - **Builder refuses for a reason the docs settle**: `talita task block <TSK> --reason "…"`;

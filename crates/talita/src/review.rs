@@ -6,7 +6,7 @@ use std::io::Read;
 
 use coding_crew_core::lifecycle::{
     GateFailure, check_independence, check_remediation, check_round_current, check_round_owner,
-    latest_external,
+    entry_round_owned_by, latest_external, round_filed_in_entry,
 };
 use coding_crew_core::{
     Actor, Comment, EventKind, Finding, FindingStatus, Focus, Round, RoundKind, Section, Severity,
@@ -118,15 +118,10 @@ fn check_filing(task: &Task, actor: &Actor, spec: &RoundSpec, id: &str) -> Resul
             owned(Section::Review, task, actor, "round file")?;
             let failures = independence_failures(task, actor);
             if !failures.is_empty() {
-                return Err(gate_refusal("round file", id, failures));
+                return Err(gate_refusal(task, "round file", id, failures));
             }
             let filed = task.external_rounds() as u32;
             if filed >= task.review.max_rounds {
-                let next = if task.review.verdict == Some(Verdict::Ok) {
-                    format!("talita task pass-review {id}")
-                } else {
-                    format!("talita task escalate {id}")
-                };
                 return Err(Failure::new(
                     Code::ReviewBudgetSpent,
                     format!(
@@ -134,7 +129,24 @@ fn check_filing(task: &Task, actor: &Actor, spec: &RoundSpec, id: &str) -> Resul
                         task.review.max_rounds
                     ),
                 )
-                .remedy(next));
+                .remedy(verdict_call(task, actor, id)));
+            }
+            // One external round to a code-review entry: the reviewer that
+            // filed it gives its verdict. A replacement reviewer, in a session
+            // of its own, files a fresh round, which spends budget like any
+            // other (human's ruling, 2026-11-30).
+            if let Some(round) = latest_external(task)
+                && round_filed_in_entry(task)
+                && round.session == actor.session
+            {
+                return Err(Failure::new(
+                    Code::ReviewRoundFiled,
+                    format!(
+                        "round {} of this code-review is filed by this session; give its verdict instead of filing another",
+                        round.n
+                    ),
+                )
+                .remedy(verdict_call(task, actor, id)));
             }
             match spec.verdict {
                 Verdict::Ok if task.open_findings() > 0 || !spec.findings.is_empty() => {
@@ -168,6 +180,27 @@ fn check_filing(task: &Task, actor: &Actor, spec: &RoundSpec, id: &str) -> Resul
         }
     }
     Ok(())
+}
+
+/// The verdict verb the round filed for this entry waits on: the only move
+/// left once a round holds the review (TSK19). The budget and the round's
+/// verdict choose it, as the reviewer's ruling does, for the session that
+/// filed the round alone. With no round of this entry, or one that is another
+/// session's, no verdict is the caller's to give and no round can be filed:
+/// the escalation is the route out of code-review.
+fn verdict_call(task: &Task, actor: &Actor, id: &str) -> String {
+    if !entry_round_owned_by(task, actor) {
+        return format!("talita task escalate {id}");
+    }
+    match task.review.verdict {
+        Some(Verdict::Ok) => format!("talita task pass-review {id}"),
+        Some(Verdict::ChangesNeeded)
+            if (task.external_rounds() as u32) < task.review.max_rounds =>
+        {
+            format!("talita task request-changes {id}")
+        }
+        _ => format!("talita task escalate {id}"),
+    }
 }
 
 /// The one write: the findings, the round and `review.verdict`, and the
@@ -306,7 +339,7 @@ pub fn finding_open(
             check_round_current(&mut failures, task);
         }
         if !failures.is_empty() {
-            return Err(gate_refusal("finding open", id, failures));
+            return Err(gate_refusal(task, "finding open", id, failures));
         }
         let Some(round) = latest_external(task) else {
             unreachable!("the round-owner check names the missing round");
@@ -409,7 +442,7 @@ fn close(
         }
         let failures = remediation_failures(task, actor);
         if !failures.is_empty() {
-            return Err(gate_refusal(verb, id, failures));
+            return Err(gate_refusal(task, verb, id, failures));
         }
         let Some(finding) = task.finding_mut(finding_id) else {
             unreachable!("the finding was checked");
@@ -513,9 +546,12 @@ fn status_wrong(id: &str, when: &str, status: Status) -> Failure {
     .remedy(format!("talita task show {id}"))
 }
 
-/// A refused check, with every failing gate core reported.
-fn gate_refusal(verb: &str, id: &str, failures: Vec<GateFailure>) -> Failure {
+/// A refused check, with every failing gate core reported. The remedy is the
+/// call that clears the gate; when the budget is spent, no round can be filed
+/// and the route out of code-review is the escalation.
+fn gate_refusal(task: &Task, verb: &str, id: &str, failures: Vec<GateFailure>) -> Failure {
     let count = failures.len();
+    let spent = task.external_rounds() as u32 >= task.review.max_rounds;
     let gates: Vec<GateDetail> = failures
         .into_iter()
         .map(|failure| GateDetail {
@@ -527,6 +563,9 @@ fn gate_refusal(verb: &str, id: &str, failures: Vec<GateFailure>) -> Failure {
         .first()
         .map(|gate| match gate.gate.as_str() {
             "review.independent" => "talita session new --as <actor> --role reviewer".to_string(),
+            "review.round_owner" | "review.round_current" | "review.budget_left" if spent => {
+                format!("talita task escalate {id}")
+            }
             "review.round_owner" | "review.round_current" => {
                 format!("talita round file {id} --input <round>")
             }
