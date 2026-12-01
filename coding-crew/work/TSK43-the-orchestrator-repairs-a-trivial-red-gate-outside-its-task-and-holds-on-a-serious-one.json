@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "TSK43",
+  "title": "The orchestrator repairs a trivial red gate outside its task and holds on a serious one",
+  "slug": "the-orchestrator-repairs-a-trivial-red-gate-outside-its-task-and-holds-on-a-serious-one",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-01T15:23:01Z",
+  "updated": "2026-12-01T15:23:01Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-01T15:23:01Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Before a task's commit, a gate failure is attributed: if it fails on HEAD without the task's diff, it is outside the task. Trivial (docs or test-pinned text only, no code under crates/*/src, a few lines): the orchestrator re-checks HEAD for a fix already landed, then commits its repair alone as a docs:/chore: commit naming the breaking commit, and journals a note. Serious (anything else): the run holds with a question naming the failing check and the breaking commit; nothing outside the task is committed.",
+    "problem": "On 2026-12-01 a README commit outside the run broke a docs test; the orchestrator stopped with an ad-hoc question, then committed its own repair on top of the human's, duplicating it. The skill has no rule for a gate red on HEAD for a cause outside the task (human ruling 2026-12-01: repair if trivial, hold and ask if serious)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/orchestrator.md gate section; docs/hugo/orchestrator.md; the skill test pinning the rule"
+    ],
+    "out_of_scope": [
+      "a talita verb for it; repairing failures caused by the task itself"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the skill states the attribution step, the trivial/serious line, the re-check of HEAD before repairing, the separate commit and the hold; a skill test pins those sentences",
+      "verification": "cargo test -p coding-crew-hugo skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs match; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "TSK42",
+  "title": "A changes-needed self round holds the task in executing",
+  "slug": "a-changes-needed-self-round-holds-the-task-in-executing",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-01T15:23:00Z",
+  "updated": "2026-12-01T15:23:01Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-01T15:23:01Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A self round with verdict changes-needed must carry at least one finding, and finish refuses while the latest self round is changes-needed with findings open; a later ok self round, or the findings resolved, lets finish through.",
+    "problem": "TSK19's builder filed self round 0 with verdict changes-needed and no findings, then finished into code-review a minute later; talita allowed it, so a self pre-screen that fails means nothing."
+  },
+  "scope": {
+    "in_scope": [
+      "round file and task finish checks in crates/core/src/lifecycle.rs and crates/talita; the builder skill's self-round wording; docs/talita/flow.md"
+    ],
+    "out_of_scope": [
+      "external rounds; the review budget"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "self round changes-needed without findings is refused; finish after a changes-needed self round with an open finding is refused naming it; after resolving it or an ok self round, finish passes",
+      "verification": "cargo test -p coding-crew-talita review",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "builder skill and flow docs match; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

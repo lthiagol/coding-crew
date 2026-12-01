@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "id": "TSK40",
+  "title": "hugo's queue sets the run order before start with + and -",
+  "slug": "hugo-s-queue-sets-the-run-order-before-start-with-and",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-01T12:50:14Z",
+  "updated": "2026-12-01T12:50:27Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-12-01T12:50:27Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Before a run, with the queue focused, + moves the task under the cursor up one place and - moves it down one; the order holds for the session, marked and unmarked tasks alike, and s hands over the marked tasks in that order (HUGO_CREW and the prompt carry it). The footer names '+ - order' when the queue has two or more tasks. A task's place never moves it ahead of a task it depends on.",
+    "problem": "hugo hands the marked tasks to the orchestrator in queue order (id order, or TSK07's sort); the human cannot choose which runs first, e.g. a fix before the task that depends on its behaviour."
+  },
+  "scope": {
+    "in_scope": [
+      "the queue's cursor and + / - in crates/hugo/src/app.rs; the order s hands over",
+      "docs/hugo/screens.md: the keys, the footer and the order s starts",
+      "the test that asserts + and - do nothing, updated"
+    ],
+    "out_of_scope": [
+      "reordering during a run; writing the order to the config file or to talita; a confirmation dialog after s"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "with three tasks a, b, c queued and b, c marked, pressing - on b then s hands over c, b in that order; + on the first row and - on the last do nothing; a task cannot be moved above one it depends on",
+      "verification": "cargo test -p coding-crew-hugo order",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the footer names '+ - order' only before a run with two or more queued tasks; docs match; the gate passes",
+      "verification": "cargo test -p coding-crew-hugo && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK38",
+    "TSK07",
+    "TSK39"
+  ],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "TSK44",
+  "title": "The orchestrator's waits re-arm while the agent is alive",
+  "slug": "the-orchestrator-s-waits-re-arm-while-the-agent-is-alive",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-01T15:23:01Z",
+  "updated": "2026-12-01T15:23:01Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-01T15:23:01Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every orchestrator wait for a report or review file re-arms on expiry while the agent's pane is alive and its task unchanged, and escalates (journal note plus question) only when the pane is gone or idle without the file.",
+    "problem": "The orchestrator waits for a report with a capped polling loop (60, then 240 tries of 15s); a build longer than the cap ends the loop and the orchestrator's turn with nothing left to wake it."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/orchestrator.md waits; docs/hugo/orchestrator.md; skill test"
+    ],
+    "out_of_scope": [
+      "stop-short detection inside the builder (TSK21); herdr changes"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the skill's wait re-arms on expiry while the pane lives and names the escalation when it does not; a skill test pins it",
+      "verification": "cargo test -p coding-crew-hugo skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs match; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

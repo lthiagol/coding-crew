@@ -22,3 +22,11 @@ The sandbox runs before this are in `examples/DOGFOOD.md`.
 | 14 | starting TSK06 | after a normal stop the orchestrator leaves its pane up, and hugo refuses `s` while herdr names it; the human closed the tab by hand | open: a task |
 | 15 | promoting ITM01, ITM02 | `item promote` seeds ACCEPT-01 from the item's title with no verification, so `task groom` refuses until it is revised | open |
 | 16 | folding the full review into TSK14 | approval freezes content and nothing sends an unstarted task back: a change found after approval needs cancel-and-recreate | TSK14 replaced by TSK33; TSK34 |
+| 17 | run b4ilrr (TSK19, 20, 22) | TSK20 was claimed under the literal session `…-REPLACE`; talita accepted it | TSK41 |
+| 18 | TSK19 run | a self round said changes-needed with no findings, and finish went through | TSK42 |
+| 19 | TSK19 run | a README commit outside the run broke the gate; the orchestrator asked, then committed a duplicate repair | TSK43 (the human: repair if trivial, hold if serious) |
+| 20 | every run | the orchestrator waits on a capped polling loop; a build longer than the cap leaves it idle with nothing to wake it | TSK44 |
+| 21 | raul screenshots | Tasks shows cancelled tasks as approved; Path files a dependency wait under BLOCKED | TSK45 |
+| 22 | hugo queue | a task that depends on another queued task (TSK21 on TSK20) cannot be marked | TSK46 |
+| 23 | herdr | a just-started agent loses its name for a moment (`gone`, then back), so watchers by name see false exits | logged; herdr |
+| 24 | TSK20, TSK22 reviews | reviewers end their turn with `make check` in a background shell, or write their round file before filing it | TSK21 |

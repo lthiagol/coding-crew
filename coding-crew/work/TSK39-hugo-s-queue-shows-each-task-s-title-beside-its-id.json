@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "TSK39",
+  "title": "hugo's queue shows each task's title beside its id",
+  "slug": "hugo-s-queue-shows-each-task-s-title-beside-its-id",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-01T12:50:14Z",
+  "updated": "2026-12-01T12:50:27Z",
+  "revision": 10,
+  "status": "groomed",
+  "status_since": "2026-12-01T12:50:27Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every queue row shows the task's id and its title, truncated with an ellipsis to the row's width; the id and status never truncate. screens.md drops the 'never a title' rule and says the title is read from talita's task list.",
+    "problem": "hugo's queue shows only task ids (screens.md: 'never a title'), so the human cannot tell at a glance what a run will do or is doing."
+  },
+  "scope": {
+    "in_scope": [
+      "the queue rows in crates/hugo/src/app.rs, before and during a run, titles from talita task list (hugo still reads no task file)",
+      "docs/hugo/screens.md: the queue row's mock and rule"
+    ],
+    "out_of_scope": [
+      "titles in the crew or round panels; notes or intents in the queue; raul"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "before a run and during one, each queue row reads id, status and title; a long title ends in an ellipsis at 80 and 120 columns without wrapping and without cutting the id or status",
+      "verification": "cargo test -p coding-crew-hugo queue",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "screens.md's queue mock and rule show the title; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK38",
+    "TSK07"
+  ],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

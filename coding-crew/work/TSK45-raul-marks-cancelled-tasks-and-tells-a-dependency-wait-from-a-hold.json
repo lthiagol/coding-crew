@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "TSK45",
+  "title": "raul marks cancelled tasks and tells a dependency wait from a hold",
+  "slug": "raul-marks-cancelled-tasks-and-tells-a-dependency-wait-from-a-hold",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-01T15:23:01Z",
+  "updated": "2026-12-01T15:23:01Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-01T15:23:01Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The Tasks tab shows a cancelled task's status with the overlay ('approved · cancelled') dimmed; Path names a dependency wait 'waiting' apart from the blocked overlay.",
+    "problem": "raul's Tasks tab lists cancelled TSK10, TSK11, TSK14 as plain 'approved'; Path draws a task waiting on a dependency (TSK21) under BLOCKED, the same word as a blocked overlay (screenshots 2026-12-01)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/raul Tasks rows and Path grouping; docs/tui/screens.md"
+    ],
+    "out_of_scope": [
+      "what TSK30 covers: cancelled tasks leaving counts and the live tree"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Tasks shows 'approved · cancelled' dimmed for a cancelled task; Path groups a task with unmet dependencies under 'waiting on TSKnn', not BLOCKED",
+      "verification": "cargo test -p coding-crew-raul",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs match; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

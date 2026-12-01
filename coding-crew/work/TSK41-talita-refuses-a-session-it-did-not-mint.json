@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "TSK41",
+  "title": "talita refuses a session it did not mint",
+  "slug": "talita-refuses-a-session-it-did-not-mint",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-01T15:23:00Z",
+  "updated": "2026-12-01T15:23:00Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-01T15:23:00Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every agent write checks --session against the sessions talita minted for the project; an unknown session is refused with a named error and remedy ('talita session new'), and nothing is written.",
+    "problem": "On 2026-12-01 the orchestrator claimed TSK20 under the literal session 'ses-runner-b4ilrr-b-tsk20-0-REPLACE' (a template placeholder); talita accepted it, journaled it and the claim held until the orchestrator noticed and re-claimed."
+  },
+  "scope": {
+    "in_scope": [
+      "session lookup on every agent write in crates/talita (claim, task verbs, rounds, findings, evidence); the error code and docs/talita/commands.md"
+    ],
+    "out_of_scope": [
+      "human-role writes; changing the session id format; migrating old journals"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a claim, a start and a round filed under an unminted session are refused with the session error, the task file and journal untouched; a minted session still writes",
+      "verification": "cargo test -p coding-crew-talita session",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs name the error and remedy; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
