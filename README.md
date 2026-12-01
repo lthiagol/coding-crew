@@ -1,16 +1,18 @@
 # coding-crew
 
-An agentic todo list with superpowers.
+An agentic todo list with superpowers. From planning to execution, there's a
+crew member ready to help.
 
-A task management tool for agents. Three interfaces:
+**Meet the crew**
 
-- **talita** — the CLI tool. Agent-facing. **T**ask **A**dministration,
-  **L**ifecycle & **I**nteraction **T**erminal **A**pplication. Writes and
-  manages tasks.
-- **raul** — the TUI for the work. Human-facing. **R**eview, **A**ssess,
-  **U**nderstand & **L**earn. Shows them.
-- **hugo** — the TUI for the flow. Human-facing. **H**uman-guided **U**nified
-  **G**overnance **&** **O**rchestration. Configures and watches the crew.
+- **talita** — **T**ask **A**dministration, **L**ifecycle & **I**nteraction
+  **T**erminal **A**pplication. The CLI made for agents: with her, agents
+  create, groom and move tasks as ordered.
+- **raul** — **R**eview, **A**ssess, **U**nderstand & **L**earn. The human's
+  dashboard for what's going on.
+- **hugo** — **H**uman-guided **U**nified **G**overnance **&**
+  **O**rchestration. Where the magic happens: pick the crew, set the order,
+  start the run.
 
 ## Screenshots
 
@@ -58,6 +60,14 @@ Tasks live in a managed project's own `coding-crew/` folder:
 <project>/coding-crew/work/TSK01-<slug>.json
 ```
 
+## Install
+
+```sh
+brew install lthiagol/tap/coding-crew
+```
+
+This puts `talita`, `raul` and `hugo` on PATH.
+
 ## Build from source
 
 ```sh
@@ -66,8 +76,7 @@ make install
 
 `make install` installs `hugo` and `raul` with `cargo install`, then prints the
 folder to add to PATH. Agents run `hugo --skill <role>`, so `hugo` must resolve
-to this build; hugo's `s` refuses to start the orchestrator otherwise. Homebrew
-is the intended install and is not yet published.
+to this build; hugo's `s` refuses to start the orchestrator otherwise.
 
 ## Develop
 
