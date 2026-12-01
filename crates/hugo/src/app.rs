@@ -6659,6 +6659,25 @@ mod tests {
     }
 
     #[test]
+    fn a_start_hands_the_resumable_in_flight_tasks_ahead_of_the_approved_ones() {
+        // The queue hugo builds before a run puts the in-flight work first:
+        // `s` hands it over in that same order.
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = in_herdr(&fake);
+        let mut record = runtime();
+        record.queue = vec![
+            queue_item("TSK04", Status::Remediating),
+            queue_item("TSK05", Status::CodeReview),
+            queue_item("TSK07", Status::Approved),
+        ];
+        screen_of(&mut window, &record);
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK04", "TSK05", "TSK07"]
+        );
+    }
+
+    #[test]
     fn marks_drive_what_s_starts_and_keep_the_queue_order() {
         // One marked task: that one.
         let fake = Arc::new(FakeLauncher::default());

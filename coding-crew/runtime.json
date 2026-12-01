@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-01T12:45:56Z",
-  "updated_at": "2026-12-01T14:17:34Z",
+  "updated_at": "2026-12-01T14:56:07Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,7 +11,7 @@
     {
       "role": "reviewer",
       "model": "opencode-go/glm-5.3",
-      "actor": "b4ilrr-r",
+      "actor": "b4ilrr-r-2",
       "state": "idle"
     }
   ],
@@ -23,8 +23,8 @@
     },
     {
       "id": "TSK20",
-      "status": "approved",
-      "claimable": true
+      "status": "done",
+      "claimable": false
     },
     {
       "id": "TSK22",

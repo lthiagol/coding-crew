@@ -299,18 +299,24 @@ fn preset_of(name: &str) -> Result<Preset> {
 /// The window loop. The runtime is read again on every redraw, and every
 /// redraw happens at least once a tick, so the screen keeps up without a key.
 fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Result<()> {
-    let located = locate_runtime();
+    let mut located = locate_runtime();
     app.project = located.label(std::env::current_dir().ok().as_deref());
     app.root = located.root();
     // The frame counter drives the spinner: every redraw is the next frame.
     let mut tick: usize = 0;
     let mut talita = Talita::new(tasks::TALITA);
     loop {
-        let runtime = read_flow(&located, &mut talita);
+        // A project created after hugo opened is found while hugo has none:
+        // the tick and every key give the search another look.
+        if look_again(&mut located) {
+            app.project = located.label(std::env::current_dir().ok().as_deref());
+            app.root = located.root();
+        }
         // One clock read per frame, as in raul: the crews' holds and every
         // key that answers the draw see the instant the screen was measured
         // at. No other module under `src/` reads a clock.
         let now = coding_crew_core::now_rfc3339();
+        let runtime = read_flow(&located, &mut talita, &now);
         terminal.draw(|frame| app.draw(frame, &runtime, &now, tick))?;
         tick = tick.wrapping_add(1);
         // The catalogue is a harness's, so it is read beside the window: while
@@ -376,7 +382,7 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
 fn render_plain(options: Options, mut app: App) -> Result<()> {
     let located = locate_runtime();
     app.project = located.label(std::env::current_dir().ok().as_deref());
-    let runtime = read_flow(&located, &mut Talita::new(tasks::TALITA));
+    let runtime = read_flow(&located, &mut Talita::new(tasks::TALITA), RENDER_NOW);
     let mut terminal = Terminal::new(TestBackend::new(options.width, options.height))?;
     // A render is the first frame of the spinner, so a pinned screen is the
     // same bytes on every run.
@@ -446,7 +452,14 @@ fn locate_runtime() -> Located {
             });
         }
     };
-    match Store::discover(&current) {
+    locate_runtime_at(&current)
+}
+
+/// The nearest project's runtime record, discovered from `current`. The
+/// loop looks again here while no project is found, so a project created
+/// after hugo opened is found later.
+fn locate_runtime_at(current: &Path) -> Located {
+    match Store::discover(current) {
         Ok(store) => Located::Found(store.runtime_path()),
         Err(StoreError::NoDataFolder | StoreError::NoWorkFolder(_)) => Located::Absent,
         Err(error) => Located::Unreadable(ReadError {
@@ -454,6 +467,21 @@ fn locate_runtime() -> Located {
             error: error.to_string(),
         }),
     }
+}
+
+/// Look for the project again while it is absent: one created after hugo
+/// opened is found on the tick, or on `r`. Returns whether it looked: a
+/// project already found is not looked for twice.
+fn look_again(located: &mut Located) -> bool {
+    look_again_with(located, locate_runtime)
+}
+
+fn look_again_with(located: &mut Located, look: impl FnOnce() -> Located) -> bool {
+    if !matches!(located, Located::Absent) {
+        return false;
+    }
+    *located = look();
+    true
 }
 
 /// Read the record, when there is one.
@@ -501,14 +529,19 @@ impl Talita {
         }
     }
 
-    /// The approved, claimable tasks, asked again once the last answer is old.
-    fn queue(&mut self, root: &Path) -> Result<Vec<coding_crew_core::QueueItem>, String> {
+    /// talita's queue, asked again once the last answer is old: the resumable
+    /// in-flight tasks first, then the approved, claimable ones.
+    fn queue(
+        &mut self,
+        root: &Path,
+        now: &str,
+    ) -> Result<Vec<coding_crew_core::QueueItem>, String> {
         if self
             .queue
             .as_ref()
             .is_none_or(|(at, _)| at.elapsed() >= TALITA_EVERY)
         {
-            self.queue = Some((Instant::now(), tasks::approved(&self.program, root)));
+            self.queue = Some((Instant::now(), tasks::queue(&self.program, root, now)));
         }
         self.queue
             .as_ref()
@@ -532,10 +565,11 @@ impl Talita {
 
 /// What the main pane draws. A live run is its record: the stamp runs and
 /// talita does not call the record stale. With no live run the queue is
-/// talita's: the approved, claimable tasks. A stopped or stale record keeps
-/// its crew and stamp under that queue; no record and no task to queue is the
-/// empty state. A talita that cannot answer is named, and nothing is queued.
-fn read_flow(located: &Located, talita: &mut Talita) -> RuntimeRead {
+/// talita's: the resumable in-flight tasks first, then the approved, claimable
+/// ones. A stopped or stale record keeps its crew and stamp under that queue;
+/// no record and no task to queue is the empty state. A talita that cannot
+/// answer is named, and nothing is queued.
+fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
     let read = read_runtime(located);
     let Some(root) = located.root() else {
         return read;
@@ -550,26 +584,36 @@ fn read_flow(located: &Located, talita: &mut Talita) -> RuntimeRead {
         RuntimeRead::Record(record) if record.stamp.runs && !talita.stale(&root) => {
             RuntimeRead::Record(record)
         }
-        RuntimeRead::Record(mut record) => match talita.queue(&root) {
-            Ok(queue) => {
-                record.queue = queue;
-                if record.stamp.runs {
-                    record.stamp = coding_crew_core::Stamp {
-                        runs: false,
-                        why: Some(tasks::STALE.to_string()),
-                    };
-                }
-                RuntimeRead::Record(record)
-            }
+        RuntimeRead::Record(record) => match talita.queue(&root, now) {
+            Ok(queue) => RuntimeRead::Record(under_talitas_queue(record, queue)),
             Err(error) => failed(error),
         },
-        RuntimeRead::Absent => match talita.queue(&root) {
+        RuntimeRead::Absent => match talita.queue(&root, now) {
             Ok(queue) if queue.is_empty() => RuntimeRead::Absent,
             Ok(queue) => RuntimeRead::Record(tasks::queue_record(queue)),
             Err(error) => failed(error),
         },
         unreadable => unreadable,
     }
+}
+
+/// A record that does not run, with talita's queue under it.
+///
+/// The crew stays, and its stamp; the holds do not. A run that is over holds
+/// nothing, and a dead run's hold must not hide a task talita offers the next
+/// run.
+fn under_talitas_queue(mut record: Runtime, queue: Vec<coding_crew_core::QueueItem>) -> Runtime {
+    for member in &mut record.crew {
+        member.holds = None;
+    }
+    record.queue = queue;
+    if record.stamp.runs {
+        record.stamp = coding_crew_core::Stamp {
+            runs: false,
+            why: Some(tasks::STALE.to_string()),
+        };
+    }
+    record
 }
 
 /// The configuration home's path, for the tests that hand hugo a home.
@@ -820,6 +864,103 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_project_created_after_hugo_opened_is_found_on_the_next_look() {
+        // The location is not resolved once before the loop: while it is
+        // absent, the tick and every key look again.
+        let dir = scratch("runtime-later");
+        assert!(matches!(locate_runtime_at(&dir), Located::Absent));
+        std::fs::create_dir_all(dir.join("coding-crew")).expect("a project");
+        let found = locate_runtime_at(&dir);
+        assert!(
+            matches!(&found, Located::Found(path) if path.ends_with("coding-crew/runtime.json")),
+            "the project is not found after it was created"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn it_looks_again_only_while_no_project_is_found() {
+        let path = PathBuf::from("/work/project/coding-crew/runtime.json");
+        let found = || Located::Found(path.clone());
+        let mut located = Located::Absent;
+        assert!(look_again_with(&mut located, found));
+        assert!(matches!(located, Located::Found(_)));
+        // A project already found is not looked for twice.
+        assert!(!look_again_with(&mut located, || panic!("looked again")));
+    }
+
+    #[test]
+    fn a_stopped_records_holds_do_not_hide_talitas_queue() {
+        let record = Runtime {
+            extra: Default::default(),
+            schema_version: None,
+            started_at: "2026-11-09T08:30Z".to_string(),
+            updated_at: None,
+            crew: vec![CrewMember {
+                extra: Default::default(),
+                role: FlowRole::Builder,
+                model: "m".to_string(),
+                actor: None,
+                holds: Some("TSK29".to_string()),
+                since: None,
+                state: AgentState::Idle,
+            }],
+            queue: Vec::new(),
+            round: None,
+            budget: Default::default(),
+            findings: 0,
+            severities: None,
+            stamp: Default::default(),
+        };
+        let queue = vec![coding_crew_core::QueueItem {
+            extra: Default::default(),
+            id: "TSK29".to_string(),
+            status: coding_crew_core::Status::Approved,
+            claimable: true,
+        }];
+        let record = under_talitas_queue(record, queue);
+        assert_eq!(record.crew.len(), 1, "the crew stays");
+        let offered: Vec<&str> = record.claimable().map(|item| item.id.as_str()).collect();
+        assert_eq!(offered, ["TSK29"]);
+    }
+
+    #[test]
+    fn a_stopped_record_does_not_hold_a_task_talita_offers_the_next_run() {
+        // The record's crew still holds TSK29 from the run that stopped; the
+        // queue under it is talita's, and its approved task is offered.
+        use std::os::unix::fs::PermissionsExt;
+        let dir = scratch("stopped-holds");
+        let project = dir.join("coding-crew");
+        std::fs::create_dir_all(&project).expect("a project");
+        std::fs::write(
+            project.join("runtime.json"),
+            r#"{"started_at":"2026-11-09T08:30Z","crew":[
+                {"role":"builder","model":"m","holds":"TSK29","state":"idle"}],
+                "queue":[],"stamp":{"runs":false,"why":"stopped"}}"#,
+        )
+        .expect("a stopped record");
+        let script = dir.join("talita");
+        std::fs::write(
+            &script,
+            "#!/bin/sh\ncat <<'EOF'\n{\"ok\":true,\"data\":{\"tasks\":[{\"id\":\"TSK29\",\"status\":\"approved\",\"claimable\":true}]}}\nEOF\n",
+        )
+        .expect("a fake talita");
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
+            .expect("executable");
+        let read = read_flow(
+            &Located::Found(project.join("runtime.json")),
+            &mut Talita::new(&script.display().to_string()),
+            "2026-12-01T15:00:00Z",
+        );
+        let RuntimeRead::Record(record) = read else {
+            panic!("the stopped record is not drawn");
+        };
+        let offered: Vec<&str> = record.claimable().map(|item| item.id.as_str()).collect();
+        assert_eq!(offered, ["TSK29"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

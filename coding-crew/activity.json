@@ -2137,6 +2137,89 @@
       "harness": "opencode",
       "session": "ses-reviewer-b4ilrr-r-q6lzehxvl6gj",
       "native": "ses_3e0513c3-2f75-43f2-ab04-27ef825447b9"
+    },
+    {
+      "at": "2026-12-01T14:21:39Z",
+      "kind": "claimed",
+      "task": "TSK20",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk20-0-REPLACE",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
+    },
+    {
+      "at": "2026-12-01T14:21:53Z",
+      "kind": "released",
+      "task": "TSK20",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk20-0-REPLACE",
+      "note": "the claim was taken under a placeholder session; taking it again under the builder's own session",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
+    },
+    {
+      "at": "2026-12-01T14:21:53Z",
+      "kind": "claimed",
+      "task": "TSK20",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
+    },
+    {
+      "at": "2026-12-01T14:21:53Z",
+      "kind": "started",
+      "task": "TSK20",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
+    },
+    {
+      "at": "2026-12-01T14:45:02Z",
+      "kind": "round_filed",
+      "task": "TSK20",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+      "note": "self, spec-compliance, ok",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
+    },
+    {
+      "at": "2026-12-01T14:45:05Z",
+      "kind": "review_requested",
+      "task": "TSK20",
+      "by": "runner",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
+    },
+    {
+      "at": "2026-12-01T14:56:05Z",
+      "kind": "round_filed",
+      "task": "TSK20",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-2-eeg7x4yak7mn",
+      "note": "external 1, spec-compliance, ok",
+      "native": "ses_3fab461d-6e53-4e4d-8cb3-bcf41b989168"
+    },
+    {
+      "at": "2026-12-01T14:56:07Z",
+      "kind": "completed",
+      "task": "TSK20",
+      "by": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "harness": "opencode",
+      "session": "ses-reviewer-b4ilrr-r-2-eeg7x4yak7mn",
+      "native": "ses_3fab461d-6e53-4e4d-8cb3-bcf41b989168"
     }
   ]
 }

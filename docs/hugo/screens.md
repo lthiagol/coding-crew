@@ -367,14 +367,23 @@ the error on the failure slot, as raul names a file it cannot read.
 A run is live when the record's stamp runs and `talita run show` does not call
 it stale. With no live run — no record, a stopped one or a stale one — the
 queue is talita's: hugo runs `talita --project <root> task list` through the
-bounded runner and queues the approved tasks it calls claimable, in id order.
-hugo still reads no task file. A stopped record keeps its crew and stamp under
-that queue; a stale one is stamped `not running: the run's record is stale`;
-with no record the stamp says `no run is open`. No record and no task to queue
-is `nothing is running`. A talita that is not on PATH or fails is named:
-`talita cannot list the tasks to queue`, then `talita task list:` and the
-error, and nothing is queued, so `tab` and `s` stay off. talita is asked at
-most every two seconds. Once a live run exists, its record is the queue again.
+bounded runner and queues the **resumable in-flight tasks first**, then the
+approved tasks it calls claimable, each set in id order. The resumable work is
+a task `executing` with no live claim, a task in `code-review`, or one in
+`remediating`, and none of them carrying a blocking overlay. hugo owns that
+queue: it hands the in-flight tasks to the new run in the prompt, ahead of the
+approved ones, so the skill does not queue them itself. hugo still reads no
+task file. A stopped record keeps its crew and stamp under that queue, but not
+its holds: a run that is over holds nothing, and a dead run's hold must not
+hide a task talita offers. A stale one is stamped
+`not running: the run's record is stale`; with no record the stamp says
+`no run is open`. No record and no task to queue is `nothing is running`.
+While hugo has no project it looks for one again on the tick and on `r`, so a
+project created after hugo opened is found. A talita that is not on PATH or
+fails is named: `talita cannot list the tasks to queue`, then `talita task
+list:` and the error, and nothing is queued, so `tab` and `s` stay off. talita
+is asked at most every two seconds. Once a live run exists, its record is the
+queue again.
 
 ## Starting the orchestrator
 
@@ -394,7 +403,8 @@ crew, and the skill reads the file instead. The variable is named for what it
 holds: the crew, not an actor's session (ADR 0015).
 
 The queue `s` starts is the claimable waiting work, in queue order — before a
-run, talita's approved tasks; the orchestrator opens the run with them (S1).
+run, talita's resumable in-flight tasks and then its approved ones; the
+orchestrator opens the run with them (S1).
 When some of it is marked, `s` hands over the marked tasks alone, still in queue
 order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`

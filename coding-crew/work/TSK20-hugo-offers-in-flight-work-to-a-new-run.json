@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 15,
-  "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "updated": "2026-12-01T14:56:07Z",
+  "revision": 35,
+  "status": "done",
+  "status_since": "2026-12-01T14:56:07Z",
   "overlays": {},
+  "claim": {
+    "by": "b4ilrr-b-tsk20-0",
+    "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+    "at": "2026-12-01T14:21:53Z",
+    "lease_expires_at": "2026-12-01T16:21:53Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "high",
@@ -36,24 +42,81 @@
       "id": "ACCEPT-01",
       "description": "C-F1: in-flight tasks are queued first and handed to the run",
       "verification": "cargo test -p coding-crew-hugo",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-12-01T14:33:05Z",
+          "by": "b4ilrr-b-tsk20-0",
+          "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-12-01T14:41:27Z",
+          "by": "b4ilrr-b-tsk20-0",
+          "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "C-F5, C-F12: a stopped run's holds do not filter the queue; an Absent project is found later",
       "verification": "cargo test -p coding-crew-hugo",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-12-01T14:33:33Z",
+          "by": "b4ilrr-b-tsk20-0",
+          "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-12-01T14:41:51Z",
+          "by": "b4ilrr-b-tsk20-0",
+          "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-ekl0qzyr",
+          "at": "2026-12-01T14:36:40Z",
+          "by": "b4ilrr-b-tsk20-0",
+          "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-s0vok1lh",
+          "at": "2026-12-01T14:44:59Z",
+          "by": "b4ilrr-b-tsk20-0",
+          "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -68,7 +131,7 @@
         "crates/hugo/src/app.rs",
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -83,7 +146,7 @@
       "files": [
         "crates/hugo/src/main.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -98,7 +161,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -110,7 +173,31 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "b4ilrr-b-tsk20-0",
+        "session": "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45",
+        "verdict": "ok",
+        "at": "2026-12-01T14:45:02Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "b4ilrr-r-2",
+        "session": "ses-reviewer-b4ilrr-r-2-eeg7x4yak7mn",
+        "verdict": "ok",
+        "at": "2026-12-01T14:56:05Z",
+        "notes": "The queue is hugo's: resumable in-flight work first (executing with no live claim, code-review, remediating, none carrying an overlay), then the approved claimable ones, each set in talita's id order; s hands them over in that order and the prompt lists the ids in it. Claim liveness compares instants against the frame's now; an unparseable claim is treated live. A stopped or stale record keeps its crew and stamp but not its holds; a live run's record is untouched. look_again re-discovers only while Absent, on the tick and on r. The pane draws each item's real status, so claimable: true stays honest. screens.md matches the code. The tests the report names fail on the old behaviour (old approved() returned only TSK07; the old read_flow kept the hold waiting() filters on). make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
     "re_reviews": []
   },
@@ -124,6 +211,27 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-b4ilrr-r-2-eeg7x4yak7mn": {
+      "actor": "b4ilrr-r-2",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_3fab461d-6e53-4e4d-8cb3-bcf41b989168"
+    },
+    "ses-runner-b4ilrr-b-tsk20-0-REPLACE": {
+      "actor": "b4ilrr-b-tsk20-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
+    },
+    "ses-runner-b4ilrr-b-tsk20-0-rq4lxvtbxw45": {
+      "actor": "b4ilrr-b-tsk20-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_29b4b51a-41a1-4ee6-9590-47a3111d1621"
     }
   }
 }
