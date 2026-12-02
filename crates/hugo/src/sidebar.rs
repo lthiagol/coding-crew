@@ -1447,14 +1447,14 @@ mod tests {
             agents: vec![
                 Agent {
                     role: coding_crew_core::FlowRole::Builder,
-                    harness: "cursor-agent".to_string(),
-                    model: "auto".to_string(),
+                    harness: "opencode".to_string(),
+                    model: "opencode-go/glm-5.3".to_string(),
                     effort: Some("low".to_string()),
                 },
                 Agent {
                     role: coding_crew_core::FlowRole::Reviewer,
-                    harness: "cursor-agent".to_string(),
-                    model: "auto".to_string(),
+                    harness: "opencode".to_string(),
+                    model: "opencode-go/glm-5.3".to_string(),
                     effort: None,
                 },
             ],
@@ -1473,7 +1473,7 @@ mod tests {
         let text = rows.join("\n");
         for fact in [
             "2 build-and-fix rounds",
-            "harness cursor-agent",
+            "harness opencode",
             "effort  low",
             "1 plan · creator",
             "draft → groomed",

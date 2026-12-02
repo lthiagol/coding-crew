@@ -157,6 +157,10 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## DECISIONS OF RECORD
 
+- **Two harnesses: claude and opencode** (2026-12-02, the human). The third
+  harness, renamed Grok Build, is dropped: a config that names it is refused
+  at load, naming the two that remain. ADR 0023 records it. Grok Build returns
+  as its own task when herdr's support for it is checked.
 - **Harden talita before DF** (2026-11-29, the human). talita is the blocker
   if it breaks; hugo and raul can be worked around. Units TH1–TH6 in
   `docs/plan.md` § Before dogfooding, with the audit's rulings (A7, A1, A2,
@@ -303,7 +307,7 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
   - A typed model's `none` is stored as `effort = ""`.
   - A bare base with levels starts bare only by typing its id and `none`.
   - Model and effort reads run on the screen (5 s bound, cached); background only if it bites.
-  - cursor-agent and opencode efforts are checked late.
+  - opencode efforts are checked late.
   - Haiku's curated levels for the `claude` harness: `low`, `medium`, `high`.
   - opencode's levels from `opencode api --standalone model.list`; parsers pinned on captured output.
   - The detail pane's scroll keys are in the `?` overlay.
@@ -349,6 +353,8 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## THE FOLLOW-UPS
 
+- 2026-12-02 · Grok Build as a harness: herdr's detection and a session flag
+  are unchecked. It returns as its own task (ADR 0023).
 - 2026-11-29 · unknown fields nested inside a task (criteria, steps, …) are
   still dropped on save; only top-level fields and journal/runtime rows keep
   theirs (TH5b). A newer schema bumps `schema_version`, which is refused.

@@ -498,14 +498,14 @@ fn a_configuration_that_is_there_is_read_and_never_overwritten() {
         round_limit: 2,
         ..coding_crew_core::Config::default()
     };
-    mine.agents[0].harness = "cursor-agent".to_string();
-    mine.agents[0].model = "auto".to_string();
+    mine.agents[0].harness = "opencode".to_string();
+    mine.agents[0].model = "opencode-go/glm-5.3".to_string();
     mine.write(&config).expect("a configuration");
     let before = fs::read_to_string(&config).expect("the configuration");
 
     let text = screen_in(&mock_project(), &home);
     assert!(text.contains("2 build-and-fix rounds"), "{text}");
-    assert!(text.contains("harness cursor-agent"), "{text}");
+    assert!(text.contains("harness opencode"), "{text}");
     assert!(!text.contains("5 build-and-fix rounds"), "{text}");
     assert_eq!(
         fs::read_to_string(&config).expect("the configuration"),

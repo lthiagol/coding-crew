@@ -41,8 +41,8 @@ Conventions in the step blocks:
   `crew join`, `claim take` and `task start` it runs for that agent, with
   `--model` and `--harness`. The first write of a session records the three
   (ADR 0021), so the builder's claim must name the builder's, not the
-  orchestrator's. A harness with no session flag (`cursor-agent`) has its id
-  read from `herdr agent get` after the start, and the agent's brief names it.
+  orchestrator's. A harness with no session flag has its id read from
+  `herdr agent get` after the start, and the agent's brief names it.
 - The gates need `S_r` ≠ `S_c` (`planned_by`) and ≠ the claim's session, and a
   fix session ≠ the claim's session. A fresh session per job makes them hold by
   construction.

@@ -169,7 +169,7 @@ impl Config {
                      # a builder and a reviewer are optional. With no reviewer the\n\
                      # orchestrator reviews, and with no builder it builds too. Each table\n\
                      # names the harness it runs in, the model and the effort. The\n\
-                     # harnesses are claude, opencode and cursor-agent.\n",
+                     # harnesses are claude and opencode.\n",
                 );
             }
             out.push_str(&format!("[agents.{}]\n", agent.role.as_str()));
@@ -2183,7 +2183,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
     fn an_agent_that_names_its_harness_is_not_the_old_global_one() {
         let text = HAND_WRITTEN.replacen(
             "model = \"opencode-go/glm-5.3#high\" # the orchestrator's lens",
-            "harness = \"cursor-agent\"\nmodel = \"auto\"\neffort = \"low\"",
+            "harness = \"opencode\"\nmodel = \"opencode-go/kimi-k3\"\neffort = \"low\"",
             1,
         );
         let config = Config::from_toml(&text).expect("a mixed configuration");
@@ -2192,8 +2192,8 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
             .iter()
             .find(|agent| agent.role == FlowRole::Orchestrator)
             .expect("the orchestrator");
-        assert_eq!(orchestrator.harness, "cursor-agent");
-        assert_eq!(orchestrator.model, "auto");
+        assert_eq!(orchestrator.harness, "opencode");
+        assert_eq!(orchestrator.model, "opencode-go/kimi-k3");
         assert_eq!(orchestrator.effort.as_deref(), Some("low"));
     }
 
@@ -2350,7 +2350,26 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         );
         let error = Config::from_toml(&text).expect_err("aider is not a harness");
         assert!(error.to_string().contains("aider"), "{error}");
+        assert!(error.to_string().contains("claude, opencode"), "{error}");
+    }
+
+    #[test]
+    fn a_config_naming_the_dropped_cursor_agent_harness_is_refused_and_names_the_two_left() {
+        // cursor-agent is no longer a harness: the file is refused at load, and
+        // the error names the harnesses that remain.
+        let text = Config::default().to_toml().replacen(
+            "harness = \"claude\"\nmodel = \"claude-haiku-5-5\"",
+            "harness = \"cursor-agent\"\nmodel = \"claude-haiku-5-5\"",
+            1,
+        );
+        let error = Config::from_toml(&text).expect_err("cursor-agent is not a harness");
         assert!(error.to_string().contains("cursor-agent"), "{error}");
+        assert!(
+            error
+                .to_string()
+                .contains("the harnesses are claude, opencode"),
+            "{error}"
+        );
     }
 
     #[test]
@@ -2371,7 +2390,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         // not known from the file: the file reads, and the listing decides.
         let text = Config::default().to_toml().replacen(
             "harness = \"claude\"\nmodel = \"claude-haiku-5-5\"\neffort = \"high\"",
-            "harness = \"cursor-agent\"\nmodel = \"claude-haiku-5-5\"\neffort = \"xhigh\"",
+            "harness = \"opencode\"\nmodel = \"claude-haiku-5-5\"\neffort = \"xhigh\"",
             1,
         );
         let config = Config::from_toml(&text).expect("the file reads");

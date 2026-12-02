@@ -206,8 +206,7 @@ absent, hugo writes the defaults — the project's own flow: the builder on
 `claude-opus-5-5` at `medium`, every agent in the `claude` harness; five
 build-and-fix cycles; and the order [roles/roles.md](../roles/roles.md#the-order)
 records. Each agent names its own harness, model and effort; the harnesses
-are the table's three, `claude`, `opencode` and `cursor-agent`, and nothing
-else is one.
+are the table's two, `claude` and `opencode`, and nothing else is one.
 
 The old `config.json` is **not read** any more, and it is never converted: the
 format is provisional and a conversion would guess. When one sits beside the
@@ -265,7 +264,7 @@ with them; a role the session never had comes with the file's values, else the
 defaults'. The crew's composition is still the one the main pane states: one
 per role, the orchestrator reviews, or the orchestrator alone.
 
-**The harness choice.** The list is the table's three harnesses. A harness the
+**The harness choice.** The list is the table's two harnesses. A harness the
 machine does not have is listed dim as `not installed` and cannot be picked.
 Picking another harness reads that harness's catalogue first, bounded as below,
 and then switches the agent. The model stays only when the new harness lists
@@ -275,8 +274,8 @@ an effort is a level of a model. Nothing is carried over silently. A catalogue
 that cannot be read refuses the switch, and the choice names why.
 
 **The model choice.** The list is the harness's own list: `claude` lists its models
-from the table, `opencode` reads its server's `model.list`, and `cursor-agent`
-runs `cursor-agent --list-models`. It is derived when the harness is first read,
+from the table, and `opencode` reads its server's `model.list`. It is derived
+when the harness is first read,
 never written out by hand. A pick that takes a model the new level list lacks
 clears the effort: a model change keeps only the levels the new model takes. The last entry, `type an id…`, opens an inline
 input. A typed id is checked by its shape — one word or `provider/model`, no
@@ -295,7 +294,7 @@ can be typed in by hand.
 **The effort choice.** The list is the levels of the agent's model, lowest
 first, with the level in force under the cursor. The levels come from the model,
 not the harness: `claude`'s Opus, Sonnet and Fable take five, Haiku three;
-`opencode`'s are its variants; `cursor-agent`'s are the level ending each id.
+`opencode`'s are its variants.
 An agent with no effort says `pick an effort` on the warning slot, and `s`
 refuses until one is picked. An effort its model does not take shows in the
 warning colour, and `s` refuses it too. A model that takes no level shows `—`

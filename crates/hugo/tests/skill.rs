@@ -465,19 +465,12 @@ fn the_native_id_is_minted_for_a_harness_and_shaped_as_it_takes_it() {
 }
 
 #[test]
-fn a_harness_with_no_session_flag_is_refused_and_named_where_its_id_comes_from() {
-    // cursor-agent takes no session flag: its id is read from herdr after the
-    // start, and hugo says so rather than inventing one.
-    let home = fresh_home("native-fallback");
-    let output = run(Some(&home), &["--native-id", "--harness", "cursor-agent"]);
-    assert!(!output.status.success(), "an id was minted");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("cursor-agent"), "{stderr}");
-    assert!(stderr.contains("herdr agent get"), "{stderr}");
+fn an_unknown_harness_is_refused_and_the_harnesses_are_named() {
+    let home = fresh_home("native-unknown");
     let output = run(Some(&home), &["--native-id", "--harness", "aider"]);
     assert!(!output.status.success(), "an unknown harness was taken");
     let stderr = String::from_utf8_lossy(&output.stderr);
-    for name in ["aider", "claude", "opencode", "cursor-agent"] {
+    for name in ["aider", "claude", "opencode"] {
         assert!(stderr.contains(name), "{stderr}");
     }
 }
@@ -500,30 +493,6 @@ fn the_crew_prints_the_native_id_placeholder_in_the_start_args_and_env() {
             "{role}'s start env:\n{block}"
         );
     }
-}
-
-#[test]
-fn a_harness_that_takes_no_session_flag_is_named_in_the_crew() {
-    // A builder on cursor-agent has no id to print: the crew says where the id
-    // comes from instead.
-    let home = fresh_home("native-cursor");
-    let mut config = Config::default();
-    config.agents[1].harness = "cursor-agent".to_string();
-    config.agents[1].model = "auto".to_string();
-    config.write(&config_file(&home)).expect("a configuration");
-    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
-    let crew = section(&text, "# Crew", "# Skill: orchestrator");
-    let builder = agent_block(crew, "builder");
-    assert!(
-        builder.contains("native: no session flag; read it with `herdr agent get` after the start"),
-        "{builder}"
-    );
-    assert!(!builder.contains("@native-id@"), "{builder}");
-    // The reviewer is still on claude: its id is printed.
-    assert!(
-        agent_block(crew, "reviewer").contains("TALITA_NATIVE_SESSION=@native-id@"),
-        "{text}"
-    );
 }
 
 #[test]

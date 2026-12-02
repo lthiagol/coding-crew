@@ -325,28 +325,6 @@ mod tests {
     }
 
     #[test]
-    fn a_harness_with_no_session_flag_names_none_and_reads_it_after_the_start() {
-        let mut config = Config::default();
-        config.agents[1].harness = "cursor-agent".to_string();
-        config.agents[1].model = "auto".to_string();
-        let text = crew(&config, None);
-        let builder = agent_block(&text, "builder");
-        assert!(
-            builder.contains(
-                "  native: no session flag; read it with `herdr agent get` after the start"
-            ),
-            "{builder}"
-        );
-        assert!(!builder.contains("TALITA_NATIVE_SESSION"), "{builder}");
-        assert!(!builder.contains("@native-id@"), "{builder}");
-        // The agents whose harness takes a flag still name theirs.
-        assert!(
-            agent_block(&text, "reviewer").contains("TALITA_NATIVE_SESSION=@native-id@"),
-            "{text}"
-        );
-    }
-
-    #[test]
     fn a_harness_that_reads_its_model_names_the_environment_it_starts_with() {
         let mut config = Config::default();
         config.agents[2].harness = "opencode".to_string();

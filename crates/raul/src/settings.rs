@@ -2554,7 +2554,7 @@ mod tests {
         panel.begin("agents.builder.harness");
         panel.step_pick(9);
         panel.keep_pick();
-        assert_eq!(panel.draft.agents[1].harness, "cursor-agent");
+        assert_eq!(panel.draft.agents[1].harness, "opencode");
     }
 
     #[test]
@@ -2828,9 +2828,9 @@ mod tests {
     fn an_effort_the_model_does_not_take_is_refused_on_save() {
         let (mut panel, path) = panel("refused-effort");
         panel.reader = listing;
-        // cursor-agent lists haiku at three levels: a draft that names xhigh
+        // The listing holds haiku at three levels: a draft that names xhigh
         // for it is one the file cannot hold.
-        panel.draft.agents[1].harness = "cursor-agent".to_string();
+        panel.draft.agents[1].harness = "opencode".to_string();
         panel.begin("agents.builder.model");
         panel.keep_pick();
         assert_eq!(panel.draft.agents[1].model, "claude-haiku-5-5");

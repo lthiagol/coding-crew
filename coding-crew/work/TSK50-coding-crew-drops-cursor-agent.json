@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T09:52:18Z",
-  "updated": "2026-12-02T09:59:48Z",
-  "revision": 17,
-  "status": "approved",
-  "status_since": "2026-12-02T09:59:48Z",
+  "updated": "2026-12-02T10:27:50Z",
+  "revision": 34,
+  "status": "done",
+  "status_since": "2026-12-02T10:27:50Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk50-0",
+    "session": "ses-runner-crew-b-tsk50-0-nk7mnvhdu6ys",
+    "at": "2026-12-02T10:03:09Z",
+    "lease_expires_at": "2026-12-02T12:03:09Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -39,24 +45,54 @@
       "id": "ACCEPT-01",
       "description": "no cursor-agent or cursor harness remains in crates/ or the live docs; DONE.md untouched",
       "verification": "grep -rniE 'cursor-agent|cursor_start|\"cursor\"' crates docs TODO.md returns only the ADR",
-      "status": "pending",
-      "evidence": [],
-      "failure_reason": ""
+      "status": "failed",
+      "evidence": [
+        {
+          "command": "grep -rniE 'cursor-agent|cursor_start|\"cursor\"' crates docs TODO.md returns only the ADR",
+          "exit_code": 2,
+          "summary": "hits: docs/decisions/0023-two-harnesses.md and the config refusal test only",
+          "at": "2026-12-02T10:12:43Z",
+          "by": "crew-b-tsk50-0",
+          "session": "ses-runner-crew-b-tsk50-0-nk7mnvhdu6ys",
+          "manual": false
+        }
+      ],
+      "failure_reason": "the verification was groomed as prose ('… returns only the ADR'), so it exits 2 as a command. Run by hand: the only hits are ADR 0023, the config refusal test (must name cursor-agent) and an unrelated raul test name ('the_cursor_starts')."
     },
     {
       "id": "ACCEPT-02",
       "description": "a config with harness = \"cursor-agent\" is refused at load naming claude and opencode",
       "verification": "cargo test -p coding-crew-core config",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-core config",
+          "exit_code": 0,
+          "summary": "core config tests incl. the cursor-agent refusal",
+          "at": "2026-12-02T10:12:46Z",
+          "by": "crew-b-tsk50-0",
+          "session": "ses-runner-crew-b-tsk50-0-nk7mnvhdu6ys",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "hugo and raul offer two harnesses; the pty sweep fits; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "make check",
+          "at": "2026-12-02T10:16:03Z",
+          "by": "crew-b-tsk50-0",
+          "session": "ses-runner-crew-b-tsk50-0-nk7mnvhdu6ys",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -69,7 +105,7 @@
       "files": [
         "crates/core"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -87,20 +123,87 @@
         "docs",
         "TODO.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-03"
       ],
       "depends_on": [],
-      "deviation": ""
+      "deviation": "plan.md history rows 64/71 reworded for ACCEPT-01; the config refusal test names cursor-agent by necessity"
     }
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk50-0",
+        "session": "ses-runner-crew-b-tsk50-0-nk7mnvhdu6ys",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T10:12:33Z",
+        "notes": "found ACCEPT-01's grep also hits the refusal test that must name cursor-agent; kept it and reported",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "crew-r-tsk50",
+        "session": "ses-reviewer-crew-r-tsk50-inqe5ozpd7la",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T10:20:10Z",
+        "notes": "criteria hold; make check green; open items 1 and 2 ruled keep",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk50-1",
+        "session": "ses-runner-crew-b-tsk50-1-3zntcgeogwze",
+        "verdict": "ok",
+        "at": "2026-12-02T10:24:12Z",
+        "notes": "rename only; make check green",
+        "findings": []
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk50",
+        "session": "ses-reviewer-crew-r-tsk50-inqe5ozpd7la",
+        "verdict": "ok",
+        "at": "2026-12-02T10:27:50Z",
+        "notes": "D1 fixed; gate green",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "crates/core/src/harness.rs:279: test still named the_table_holds_the_three_supported_harnesses_and_no_others but checks two; rename to ..._two_supported_harnesses_...",
+        "created": "2026-12-02T10:20:10Z",
+        "resolved": "2026-12-02T10:24:12Z",
+        "resolution": "test renamed to the_table_holds_the_two_supported_harnesses_and_no_others",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T10:24:12Z",
+        "after_round": 1,
+        "by": "crew-b-tsk50-1",
+        "session": "ses-runner-crew-b-tsk50-1-3zntcgeogwze"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [],
@@ -111,6 +214,27 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk50-inqe5ozpd7la": {
+      "actor": "crew-r-tsk50",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk50-0-nk7mnvhdu6ys": {
+      "actor": "crew-b-tsk50-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk50-1-3zntcgeogwze": {
+      "actor": "crew-b-tsk50-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
       "native": ""
     }
   }

@@ -77,3 +77,4 @@ points at it rather than repeating it. The vocabulary of record is
 | [0020](0020-claims-and-leases.md) | Claims and leases | ✅ accepted |
 | [0021](0021-the-sessions-map.md) | The sessions map — who wrote, and how to resume them | ✅ accepted |
 | [0022](0022-unapprove-before-work.md) | Unapprove — an approved task returns to grooming before work starts | ✅ accepted |
+| [0023](0023-two-harnesses.md) | Two harnesses — claude and opencode; the third is dropped | ✅ accepted |

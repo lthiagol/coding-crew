@@ -19,7 +19,7 @@
 │ # a builder and a reviewer are optional. With no reviewer the                                    │
 │ # orchestrator reviews, and with no builder it builds too. Each table                            │
 │ # names the harness it runs in, the model and the effort. The                                    │
-│ # harnesses are claude, opencode and cursor-agent.                                               │
+│ # harnesses are claude and opencode.                                                             │
 │ [agents.orchestrator]                                                                            │
 │ harness = "claude"                                                                               │
 │ model = "claude-opus-5-5"                                                                        │

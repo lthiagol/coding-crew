@@ -201,9 +201,9 @@ mod tests {
         assert_eq!(levels.of(&haiku).map(<[String]>::len), Some(3));
         assert!(!levels.takes_none(&haiku));
         // A harness nothing has read yet knows no levels.
-        let cursor = agent("cursor-agent", "auto", None);
-        assert_eq!(levels.of(&cursor), None);
-        assert!(!levels.takes_none(&cursor));
+        let unread = agent("opencode", "opencode-go/glm-5.3", None);
+        assert_eq!(levels.of(&unread), None);
+        assert!(!levels.takes_none(&unread));
     }
 
     #[test]
@@ -264,30 +264,6 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_effort_passes_only_on_a_model_that_runs_bare() {
-        // cursor-agent names gpt-5.3-codex bare as well as at its levels, so
-        // it takes no effort flag; an empty effort is taken. Its levels are
-        // known, so a non-empty effort it does not list is still a gap.
-        let mut levels = Levels::default();
-        levels.insert(
-            "cursor-agent",
-            coding_crew_core::harness::Listing::Cursor
-                .parse("gpt-5.3-codex-low\ngpt-5.3-codex\n")
-                .expect("a list"),
-        );
-        let mut config = Config::default();
-        config.agents[1].harness = "cursor-agent".to_string();
-        config.agents[1].model = "gpt-5.3-codex".to_string();
-        config.agents[1].effort = Some(String::new());
-        assert!(gaps(&config, &levels).is_empty());
-        config.agents[1].effort = Some("max".to_string());
-        assert_eq!(
-            gaps(&config, &levels),
-            ["builder has an effort its model does not take"]
-        );
-    }
-
-    #[test]
     fn a_model_that_takes_no_level_needs_no_effort() {
         // The effort is absent, and the model's listing says it takes none:
         // the agent is not a gap.
@@ -296,24 +272,6 @@ mod tests {
         let mut config = Config::default();
         config.agents[1].harness = "opencode".to_string();
         config.agents[1].model = "opencode-go/kimi-k3".to_string();
-        config.agents[1].effort = None;
-        assert!(gaps(&config, &levels).is_empty());
-    }
-
-    #[test]
-    fn a_model_the_listing_names_bare_needs_no_effort() {
-        // cursor-agent names gpt-5.3-codex bare as well as at its levels: with
-        // no effort it runs on the bare id, so it is not a gap.
-        let mut levels = Levels::default();
-        levels.insert(
-            "cursor-agent",
-            coding_crew_core::harness::Listing::Cursor
-                .parse("gpt-5.3-codex-low\ngpt-5.3-codex\n")
-                .expect("a list"),
-        );
-        let mut config = Config::default();
-        config.agents[1].harness = "cursor-agent".to_string();
-        config.agents[1].model = "gpt-5.3-codex".to_string();
         config.agents[1].effort = None;
         assert!(gaps(&config, &levels).is_empty());
     }

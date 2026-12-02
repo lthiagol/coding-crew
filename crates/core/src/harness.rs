@@ -17,7 +17,7 @@ use serde_json::json;
 /// One harness: a tool an agent runs in.
 #[derive(Debug, Clone, Copy)]
 pub struct Harness {
-    /// The name the configuration holds: `claude`, `opencode`, `cursor-agent`.
+    /// The name the configuration holds: `claude` or `opencode`.
     pub name: &'static str,
     /// The program: found on `PATH`, and run to list its models.
     pub binary: &'static str,
@@ -70,10 +70,6 @@ pub struct CuratedModel {
 pub enum Listing {
     /// One model id per line, with an optional ` - label`. No levels.
     Lines,
-    /// `cursor-agent --list-models`: one id per line. An id ending in a level
-    /// (`claude-opus-5-5-high`) is that model at that level, so the model is
-    /// the id without it.
-    Cursor,
     /// `opencode api --standalone model.list`: JSON, one entry per model, with
     /// its `variants` as the levels.
     Opencode,
@@ -88,7 +84,7 @@ pub struct Invocation {
 }
 
 /// The supported harnesses. Nothing else is a harness.
-pub const HARNESSES: [Harness; 3] = [CLAUDE, OPENCODE, CURSOR];
+pub const HARNESSES: [Harness; 2] = [CLAUDE, OPENCODE];
 
 /// Claude's levels, for the models that take all five.
 const FIVE: &[&str] = &["low", "medium", "high", "xhigh", "max"];
@@ -158,20 +154,6 @@ const OPENCODE: Harness = Harness {
     start: opencode_start,
 };
 
-const CURSOR: Harness = Harness {
-    name: "cursor-agent",
-    binary: "cursor-agent",
-    kind: "cursor",
-    models: Models::Command {
-        args: &["--list-models"],
-        listing: Listing::Cursor,
-    },
-    // cursor-agent takes no session flag: its id is read from herdr after the
-    // start.
-    native: None,
-    start: cursor_start,
-};
-
 /// claude takes the model and the effort as flags, and runs unattended in
 /// its auto permission mode.
 fn claude_start(_agent: &str, model: &str, effort: Option<&str>) -> Invocation {
@@ -201,24 +183,6 @@ fn opencode_start(agent: &str, model: &str, effort: Option<&str>) -> Invocation 
     Invocation {
         args: words(&["--standalone", "--auto"]),
         env: vec![("OPENCODE_CONFIG_CONTENT".to_string(), config.to_string())],
-    }
-}
-
-/// cursor-agent lists a parameterised model as its id ending in the level, so
-/// the effort is joined back on with a dash: `claude-opus-5-5` at `high` is
-/// `claude-opus-5-5-high`. With no effort it is the bare id. It runs unattended
-/// with its force flag.
-fn cursor_start(_agent: &str, model: &str, effort: Option<&str>) -> Invocation {
-    let model = match effort {
-        Some(effort) => format!("{model}-{effort}"),
-        None => model.to_string(),
-    };
-    let mut args = words(&["--model"]);
-    args.push(model);
-    args.extend(words(&["--force"]));
-    Invocation {
-        args,
-        env: Vec::new(),
     }
 }
 
@@ -312,8 +276,8 @@ mod tests {
     }
 
     #[test]
-    fn the_table_holds_the_three_supported_harnesses_and_no_others() {
-        assert_eq!(names(), ["claude", "opencode", "cursor-agent"]);
+    fn the_table_holds_the_two_supported_harnesses_and_no_others() {
+        assert_eq!(names(), ["claude", "opencode"]);
         assert!(find("aider").is_none());
         assert!(find("claude").is_some());
     }
@@ -333,7 +297,7 @@ mod tests {
     #[test]
     fn every_harness_is_started_as_its_own_herdr_kind() {
         let kinds: Vec<&str> = HARNESSES.iter().map(|harness| harness.kind).collect();
-        assert_eq!(kinds, ["claude", "opencode", "cursor"]);
+        assert_eq!(kinds, ["claude", "opencode"]);
     }
 
     #[test]
@@ -381,19 +345,12 @@ mod tests {
     }
 
     #[test]
-    fn opencode_and_cursor_list_their_models_from_their_own_command() {
+    fn opencode_lists_its_models_from_its_own_command() {
         assert_eq!(
             find("opencode").expect("opencode").models,
             Models::Command {
                 args: &["api", "--standalone", "model.list"],
                 listing: Listing::Opencode,
-            }
-        );
-        assert_eq!(
-            find("cursor-agent").expect("cursor-agent").models,
-            Models::Command {
-                args: &["--list-models"],
-                listing: Listing::Cursor,
             }
         );
     }
@@ -515,8 +472,7 @@ mod tests {
     #[test]
     fn each_harness_names_its_own_session_id_the_way_it_takes_it() {
         // claude takes the uuid alone; opencode refuses an id that does not
-        // start with `ses`; cursor-agent takes no session flag, so its id is
-        // read after the start.
+        // start with `ses`.
         let claude = find("claude").expect("claude");
         assert_eq!(claude.native_id(UUID).as_deref(), Some(UUID));
         let opencode = find("opencode").expect("opencode");
@@ -524,24 +480,35 @@ mod tests {
             opencode.native_id(UUID).as_deref(),
             Some("ses_0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b")
         );
-        assert_eq!(find("cursor-agent").expect("cursor").native_id(UUID), None);
+    }
+
+    /// A harness with no session flag, of the kind the table no longer holds.
+    fn without_a_flag() -> Harness {
+        Harness {
+            name: "flagless",
+            binary: "flagless",
+            kind: "flagless",
+            models: Models::Curated(&[]),
+            native: None,
+            start: claude_start,
+        }
     }
 
     #[test]
     fn a_harness_with_no_session_flag_starts_without_the_id() {
         // The argument is not known before the start: it is read from herdr
         // after it, and it is not handed to a harness that has no flag.
-        let cursor = find("cursor-agent").expect("cursor-agent");
+        let flagless = without_a_flag();
         assert_eq!(
-            cursor
-                .invocation("builder", "auto", None, native(cursor).as_deref())
+            flagless
+                .invocation("builder", "auto", None, Some(UUID))
                 .args,
-            ["--model", "auto", "--force"]
+            ["--model", "auto", "--permission-mode", "auto"]
         );
         assert_eq!(
-            cursor.invocation("builder", "auto", None, None).args,
-            cursor
-                .invocation("builder", "auto", None, native(cursor).as_deref())
+            flagless.invocation("builder", "auto", None, None).args,
+            flagless
+                .invocation("builder", "auto", None, Some(UUID))
                 .args
         );
     }
@@ -559,50 +526,7 @@ mod tests {
         // Two mints are two ids: each agent's transcript is its own.
         assert_ne!(opencode.mint_native().expect("minted"), Some(native));
         // A harness with no flag has no id to mint.
-        assert_eq!(
-            find("cursor-agent")
-                .expect("cursor-agent")
-                .mint_native()
-                .expect("minted"),
-            None
-        );
-    }
-
-    #[test]
-    fn cursor_starts_a_model_at_the_id_its_listing_names_for_the_level() {
-        // The listed id is the model and its level joined by a dash: that is
-        // the id cursor-agent accepts. A bracketed `[effort=…]` is refused.
-        let cursor = find("cursor-agent").expect("cursor-agent");
-        assert_eq!(
-            started_on(cursor, "claude-opus-5-5"),
-            Invocation {
-                args: words(&["--model", "claude-opus-5-5-high", "--force"]),
-                env: Vec::new(),
-            }
-        );
-        assert_eq!(
-            cursor
-                .invocation(
-                    "builder",
-                    "gpt-5.3-codex",
-                    Some("low"),
-                    native(cursor).as_deref(),
-                )
-                .args,
-            ["--model", "gpt-5.3-codex-low", "--force"]
-        );
-        assert_eq!(
-            cursor
-                .invocation("builder", "auto", None, native(cursor).as_deref())
-                .args,
-            ["--model", "auto", "--force"]
-        );
-        assert_eq!(
-            cursor
-                .invocation("builder", "gpt-5.3-codex", None, native(cursor).as_deref())
-                .args,
-            ["--model", "gpt-5.3-codex", "--force"]
-        );
+        assert_eq!(without_a_flag().mint_native().expect("minted"), None);
     }
 
     #[test]

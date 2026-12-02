@@ -33,8 +33,6 @@ pub struct Model {
     pub id: String,
     /// The levels the model takes. Empty: the model takes none.
     pub efforts: Vec<String>,
-    /// The listing names the model with no level as well, so it runs with none.
-    pub bare: bool,
 }
 
 /// The models a harness lists, in the order the list gives them.
@@ -70,7 +68,6 @@ impl Catalog {
                         .iter()
                         .map(|level| level.to_string())
                         .collect(),
-                    bare: false,
                 })
                 .collect(),
         }
@@ -168,12 +165,11 @@ impl Catalog {
             .is_some_and(|levels| levels.iter().any(|level| level == effort))
     }
 
-    /// Whether the model runs with no level: it lists none, or the listing
-    /// names it bare as well as at its levels. A model the catalogue does not
-    /// list is not known to take none.
+    /// Whether the model runs with no level: it lists none. A model the
+    /// catalogue does not list is not known to take none.
     pub fn takes_none(&self, model: &str) -> bool {
         self.index_of(model)
-            .is_some_and(|index| self.models[index].efforts.is_empty() || self.models[index].bare)
+            .is_some_and(|index| self.models[index].efforts.is_empty())
     }
 
     /// The entries an effort list offers for a model the catalogue does not
@@ -204,7 +200,6 @@ impl Catalog {
                 self.models.push(Model {
                     id: id.to_string(),
                     efforts: Vec::new(),
-                    bare: false,
                 });
                 self.models.len() - 1
             }
@@ -350,50 +345,9 @@ impl Listing {
     pub fn parse(self, text: &str) -> Result<Catalog, String> {
         match self {
             Listing::Lines => Ok(Catalog::from_lines(text)),
-            Listing::Cursor => Ok(from_cursor(text)),
             Listing::Opencode => from_opencode(text),
         }
     }
-}
-
-/// The catalogue `cursor-agent --list-models` printed.
-///
-/// A parameterised model is listed once per level, as its id with the level
-/// ending it: `claude-opus-5-5-high` is `claude-opus-5-5` at `high`, and
-/// `claude-opus-5-5` itself is not listed. A base the listing also names bare
-/// (`gpt-5.3-codex`) runs with no level as well, so it is marked `bare`.
-/// `-fast` variants are the same models at a faster speed, not a level, so they
-/// are skipped. `extra-high` is not split: `gpt-5.5-extra-high` stays whole, as
-/// the id the tool knows it by.
-fn from_cursor(text: &str) -> Catalog {
-    let mut catalog = Catalog::default();
-    for line in text.lines() {
-        let Some(id) = model_of(line) else {
-            continue;
-        };
-        if id.ends_with("-fast") {
-            continue;
-        }
-        match split_level(id) {
-            Some((base, level)) => catalog.add(base, Some(level)),
-            None => {
-                catalog.add(id, None);
-                if let Some(model) = catalog.models.iter_mut().find(|model| model.id == id) {
-                    model.bare = true;
-                }
-            }
-        }
-    }
-    catalog.sort_levels();
-    catalog
-}
-
-/// Split a cursor id into its model and its level, when it ends in one.
-fn split_level(id: &str) -> Option<(&str, &str)> {
-    LEVELS.iter().copied().find_map(|level| {
-        let base = id.strip_suffix(level)?.strip_suffix('-')?;
-        (!base.is_empty() && !base.ends_with("-extra")).then_some((base, level))
-    })
 }
 
 /// The catalogue `opencode api --standalone model.list` printed: JSON with a
@@ -475,7 +429,6 @@ mod tests {
     use crate::harness;
     use std::time::Instant;
 
-    const CURSOR_LIST: &str = include_str!("../tests/listings/cursor-agent-list-models.txt");
     const OPENCODE_LIST: &str = include_str!("../tests/listings/opencode-model-list.json");
 
     /// A scratch folder holding an executable tool that answers with the
@@ -528,7 +481,7 @@ mod tests {
 
     #[test]
     fn a_label_after_the_id_is_not_part_of_the_model() {
-        // cursor-agent prints `id - Label`; the id is the model.
+        // A tool prints `id - Label`; the id is the model.
         let catalog =
             Catalog::from_lines("Available models\n\nauto - Auto (default)\ngpt-5 - GPT-5\n");
         assert_eq!(catalog.ids(), ["auto", "gpt-5"]);
@@ -686,67 +639,20 @@ mod tests {
     }
 
     #[test]
-    fn cursor_lists_each_parameterised_model_once_with_its_levels() {
-        let catalog = from_cursor(CURSOR_LIST);
-        assert_eq!(
-            levels(&catalog, "claude-opus-5-5"),
-            ["low", "medium", "high", "xhigh", "max"]
-        );
-        assert_eq!(levels(&catalog, "gpt-5.3-codex"), ["low", "high", "xhigh"]);
-        assert_eq!(
-            levels(&catalog, "deepseek-v41-flash-1017"),
-            ["none", "low", "medium", "high", "max"]
-        );
-        // The id a level ends is not a model of its own.
-        assert!(!catalog.knows("claude-opus-5-5-high"));
-        assert!(!catalog.knows("claude-opus-5-5-high-fast"));
-    }
-
-    #[test]
-    fn cursor_keeps_a_model_with_no_level_and_no_split_extra_high() {
-        let catalog = from_cursor(CURSOR_LIST);
-        assert!(catalog.knows("auto"));
-        assert!(levels(&catalog, "auto").is_empty());
-        assert!(levels(&catalog, "composer-2.5").is_empty());
-        // `gpt-5.5-extra-high` is the id the tool knows, so it stays whole.
-        assert!(catalog.knows("gpt-5.5-extra-high"));
-        assert!(!catalog.knows("gpt-5.5-extra"));
-    }
-
-    #[test]
-    fn cursor_ignores_its_banner_and_tip() {
-        let catalog = from_cursor(CURSOR_LIST);
-        assert!(!catalog.ids().iter().any(|id| id.contains(' ')));
-        assert!(!catalog.knows("Available"));
-        assert!(!catalog.knows("Tip:"));
-    }
-
-    #[test]
-    fn cursor_levels_are_named_in_their_order() {
-        let catalog = from_cursor("muse-x-high\nmuse-x-none\nmuse-x-max\nmuse-x-low\n");
-        assert_eq!(levels(&catalog, "muse-x"), ["none", "low", "high", "max"]);
-    }
-
-    #[test]
-    fn cursor_names_a_base_bare_as_well_as_at_its_levels() {
-        // `gpt-5.3-codex` is listed bare and at its levels: it runs with none.
-        let catalog = from_cursor("gpt-5.3-codex-low\ngpt-5.3-codex\ngpt-5.3-codex-high\n");
-        assert_eq!(levels(&catalog, "gpt-5.3-codex"), ["low", "high"]);
-        assert!(catalog.takes_none("gpt-5.3-codex"));
-        // A base listed only at its levels runs with one of them.
-        let only_levels = from_cursor("muse-x-low\nmuse-x-high\n");
-        assert!(!only_levels.takes_none("muse-x"));
-        // A model with no level at all takes none, and an unlisted one is not
-        // known to.
-        assert!(from_cursor("auto\n").takes_none("auto"));
+    fn a_model_that_lists_no_level_takes_none_and_an_unlisted_one_is_not_known_to() {
+        let catalog = Catalog::from_curated(&[
+            CuratedModel {
+                id: "muse",
+                efforts: &["low", "high"],
+            },
+            CuratedModel {
+                id: "auto",
+                efforts: &[],
+            },
+        ]);
+        assert!(catalog.takes_none("auto"));
+        assert!(!catalog.takes_none("muse"));
         assert!(!catalog.takes_none("nothing"));
-    }
-
-    #[test]
-    fn cursor_lists_gpt_5_3_codex_bare_and_claude_opus_only_at_levels() {
-        let catalog = from_cursor(CURSOR_LIST);
-        assert!(catalog.takes_none("gpt-5.3-codex"));
-        assert!(!catalog.takes_none("claude-opus-5-5"));
     }
 
     #[test]

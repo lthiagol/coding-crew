@@ -51,7 +51,7 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
   write of a session records its identity, so the builder's claim must name the
   builder's model, harness and id, not the orchestrator's, or the builder's own
   first write is refused `identity.conflict`. A harness with no session flag
-  (`cursor-agent`) has no id to mint: its id is read from `herdr agent get`
+  has no id to mint: its id is read from `herdr agent get`
   after the start and put in the agent's brief, whose calls carry it by flag.
 - Actor ids: the herdr agent's name, by the rule in § Names (`k3f9ds-b-tsk04-0`,
   `k3f9ds-r`). A builder job is a new actor, because `crew join` refuses an id it already holds.

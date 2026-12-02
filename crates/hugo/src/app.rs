@@ -1266,23 +1266,12 @@ impl App {
             Ok(catalog) => {
                 // A model the catalogue does not list has no levels of its own:
                 // it is offered the harness's, then `none` and a typed level. A
-                // listed model is offered its levels, and `none` when it also
-                // runs bare.
+                // listed model is offered its levels.
                 let offered = match catalog.efforts_of(&model) {
                     _ if model.is_empty() => Vec::new(),
                     // A model that takes no level is offered none to pick.
                     Some([]) => Vec::new(),
-                    Some(levels) => {
-                        let mut offered = levels.to_vec();
-                        if catalog.takes_none(&model)
-                            && !offered
-                                .iter()
-                                .any(|level| level == coding_crew_core::catalog::NONE_ENTRY)
-                        {
-                            offered.push(coding_crew_core::catalog::NONE_ENTRY.to_string());
-                        }
-                        offered
-                    }
+                    Some(levels) => levels.to_vec(),
                     None => catalog.unlisted_choices(),
                 };
                 self.levels.insert(&harness, catalog);
@@ -1429,8 +1418,8 @@ impl App {
             self.open_typing();
             return;
         }
-        // A model that also runs bare stores `none` as no level, as an
-        // unlisted model does: its listing names the bare start.
+        // A model that takes no level stores `none` as no level, as an
+        // unlisted model does.
         let listed = self.effort_listed(agent) && !self.takes_none_of(agent);
         self.store_effort(agent, &entry, listed);
         self.close_choice();
@@ -5827,35 +5816,6 @@ mod tests {
     }
 
     #[test]
-    fn a_harness_with_no_session_flag_is_started_without_a_native_id() {
-        // cursor-agent takes no flag: there is no id to mint before its tab
-        // opens, and none is invented.
-        let home = scratch("native-cursor");
-        let mut window = on_orchestrator(Some(home.clone()));
-        window.queued = vec!["TSK29".to_string()];
-        window.root = Some(PathBuf::from("/work/project"));
-        let mut config = Config::default();
-        config.agents[0].harness = "cursor-agent".to_string();
-        config.agents[0].model = "auto".to_string();
-        config.agents[0].effort = None;
-        window.session = Some(config);
-        let request = window.launch_request().expect("a request");
-        assert!(
-            !request.args.iter().any(|arg| arg == "--session"),
-            "{request:?}"
-        );
-        assert!(
-            request
-                .env
-                .iter()
-                .all(|(key, _)| key != "TALITA_NATIVE_SESSION"),
-            "{:?}",
-            request.env
-        );
-        let _ = fs::remove_dir_all(&home);
-    }
-
-    #[test]
     fn each_crew_size_sets_the_roles_the_sidebar_draws_and_the_roles_s_starts() {
         // Sizes 1, 2 and 3 take the session's crew to their roles. The sidebar
         // draws those roles' heads and no others, and `s` hands the
@@ -5951,7 +5911,7 @@ mod tests {
         let mut window = on_builder(&home, Field::Harness);
         window.config = config::load_at(&home);
         window.session = Some(mine);
-        window.present = Some(all_but_cursor_agent);
+        window.present = Some(all_present);
         window.catalog_tool = Some(tool.clone());
 
         // A harness pick: the builder moves from claude to opencode.
@@ -6819,9 +6779,14 @@ mod tests {
         assert_eq!(requests[0].tasks, ["TSK29", "TSK07", "TSK08"]);
     }
 
-    /// The harnesses the test machine has: every one but cursor-agent.
-    fn all_but_cursor_agent(harness: &Harness) -> bool {
-        harness.name != "cursor-agent"
+    /// The harnesses the test machine has: every one.
+    fn all_present(_harness: &Harness) -> bool {
+        true
+    }
+
+    /// The harnesses the test machine has: every one but opencode.
+    fn all_but_opencode(harness: &Harness) -> bool {
+        harness.name != "opencode"
     }
 
     /// The entries of the open choice, and whether enter picks each.
@@ -6853,25 +6818,23 @@ mod tests {
     fn the_harness_choice_lists_the_table_and_a_missing_harness_cannot_be_picked() {
         let home = scratch("harness-choice");
         let mut window = on_builder(&home, Field::Harness);
-        window.present = Some(all_but_cursor_agent);
+        window.present = Some(all_but_opencode);
         window.on_key(press(KeyCode::Enter));
         assert_eq!(
             entries_of(&window),
             [
                 ("claude".to_string(), true),
-                ("opencode".to_string(), true),
-                ("cursor-agent".to_string(), false),
+                ("opencode".to_string(), false),
             ]
         );
         let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
         assert!(
-            text_of(&rows).contains("cursor-agent not installed"),
+            text_of(&rows).contains("opencode not installed"),
             "{}",
             text_of(&rows)
         );
         // On the missing harness the cursor is on a row enter does not pick:
         // the footer does not name it, and enter saves nothing.
-        window.on_key(press(KeyCode::Down));
         window.on_key(press(KeyCode::Down));
         let footer: String = window
             .footer_lines(100, 1)
@@ -6896,7 +6859,7 @@ mod tests {
         let home = scratch("switch-clears");
         let tool = crate::catalog::scratch_tool("switch-clears", "#!/bin/sh\necho p/m0\n");
         let mut window = on_builder(&home, Field::Harness);
-        window.present = Some(all_but_cursor_agent);
+        window.present = Some(all_present);
         window.catalog_tool = Some(tool.clone());
         window.on_key(press(KeyCode::Enter));
         window.on_key(press(KeyCode::Down));
@@ -6943,7 +6906,7 @@ mod tests {
             "#!/bin/sh\necho claude-haiku-5-5\necho p/m0\n",
         );
         let mut window = on_builder(&home, Field::Harness);
-        window.present = Some(all_but_cursor_agent);
+        window.present = Some(all_present);
         window.catalog_tool = Some(tool.clone());
         let file = {
             let mut config = Config::default();
@@ -6979,7 +6942,7 @@ mod tests {
         // reason is named in the choice, and the configuration stays.
         let home = scratch("switch-refused");
         let mut window = on_builder(&home, Field::Harness);
-        window.present = Some(all_but_cursor_agent);
+        window.present = Some(all_present);
         window.catalog_tool = Some(PathBuf::from("/nonexistent/coding-crew-tool"));
         window.on_key(press(KeyCode::Enter));
         window.on_key(press(KeyCode::Down));
@@ -7238,7 +7201,7 @@ mod tests {
             for field in [Field::Harness, Field::Model, Field::Effort] {
                 let home = scratch("picker-width");
                 let mut window = on_builder(&home, field);
-                window.present = Some(all_but_cursor_agent);
+                window.present = Some(all_present);
                 if field == Field::Model {
                     answer_choice_for(&mut window, 1, Ok(Catalog::from_lines("p/m0\n")));
                 } else {
@@ -7400,53 +7363,6 @@ mod tests {
                 .and_then(|agent| agent.effort.clone()),
             Some("ultra".to_string())
         );
-        let _ = fs::remove_dir_all(&home);
-    }
-
-    #[test]
-    fn a_listed_model_that_also_runs_bare_offers_none_after_its_levels() {
-        // gpt-5.3-codex is listed bare and at its levels. Once a level is
-        // picked the list still offers `none`, and picking it stores no level,
-        // so the bare start is reachable without `r`.
-        let home = scratch("effort-bare-listed");
-        let mut window = on_unlisted_builder_effort(&home);
-        let mut config = window.session().cloned().expect("the session");
-        config.agents[1].harness = "cursor-agent".to_string();
-        config.agents[1].model = "gpt-5.3-codex".to_string();
-        config.agents[1].effort = Some("high".to_string());
-        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
-        window.session = Some(config);
-        window.show(1, Field::Effort, Vec::new(), 0, ChoiceState::Reading);
-        let listing = coding_crew_core::harness::Listing::Cursor;
-        let catalog = listing
-            .parse("gpt-5.3-codex-low\ngpt-5.3-codex\ngpt-5.3-codex-high\n")
-            .expect("the listing");
-        window.fill_effort(Ok(catalog));
-        assert_eq!(
-            entries_of(&window),
-            [
-                ("low".to_string(), true),
-                ("high".to_string(), true),
-                ("none".to_string(), true),
-            ]
-        );
-        assert_eq!(
-            window.choice.as_ref().expect("the choice").cursor,
-            1,
-            "the cursor is not on the level in force"
-        );
-        window.on_key(press(KeyCode::Down));
-        window.on_key(press(KeyCode::Enter));
-        assert!(window.choice.is_none(), "enter did not pick none");
-        let builder = window
-            .session()
-            .and_then(|config| config.agents.get(1))
-            .expect("the builder");
-        assert_eq!(
-            builder.effort.as_deref(),
-            Some(coding_crew_core::catalog::NO_EFFORT)
-        );
-        assert!(pick::gaps(window.session().expect("the session"), &window.levels).is_empty());
         let _ = fs::remove_dir_all(&home);
     }
 
