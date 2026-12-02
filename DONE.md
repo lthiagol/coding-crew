@@ -2210,6 +2210,16 @@ talita's lifecycle. Started after a conflict audit cancelled TSK41 and TSK42
   test that groomed TSK60.
 - TSK54 `5387d1f`: the reviewer's herdr session checked. Three rounds.
 
+### 2026-12-02 · macOS CI fixed, without a task
+
+CI had been red on macOS since `d14db89`, v0.1.7 included; nobody looked.
+macOS ships `/usr/bin/read`, so TSK53's check took `read both files` for a
+command, and its tests used `/bin/true`. `401c58b`: `read` is never a
+command, the tests use a temp executable, and CI drops the release build
+(`make ci` only, checkout@v5, setup-python@v6). TSK61 cancelled; TSK65 makes
+the orchestrator and the homebrew skill watch CI; `docs/release.md` tags only
+after both CI jobs are green.
+
 ---
 
 ## Lessons
