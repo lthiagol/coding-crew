@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-02T00:12:47Z",
-  "updated_at": "2026-12-02T00:54:17Z",
+  "updated_at": "2026-12-02T00:58:47Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -28,8 +28,8 @@
     },
     {
       "id": "TSK42",
-      "status": "approved",
-      "claimable": true
+      "status": "executing",
+      "claimable": false
     },
     {
       "id": "TSK43",

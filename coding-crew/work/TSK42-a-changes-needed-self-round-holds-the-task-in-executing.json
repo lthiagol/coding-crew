@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-01T15:23:00Z",
-  "updated": "2026-12-01T19:58:35Z",
-  "revision": 10,
-  "status": "approved",
-  "status_since": "2026-12-01T19:58:35Z",
-  "overlays": {},
+  "updated": "2026-12-02T00:58:47Z",
+  "revision": 15,
+  "status": "executing",
+  "status_since": "2026-12-02T00:54:31Z",
+  "overlays": {
+    "blocked": {
+      "reason": "Self-round findings contradict ADR 0017 and talita decision 19. Human to choose: keep ADR 0017 and only gate finish on a changes-needed self round (builder's recommendation; reword ACCEPT-01), or amend the ADR. See builder report.",
+      "by": "orchestrator",
+      "at": "2026-12-02T00:58:47Z"
+    }
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -50,7 +56,20 @@
   "steps": [],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "bgg3d2-b-tsk42-0",
+        "session": "ses-runner-bgg3d2-b-tsk42-0-7jvxyqnbcedb",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T00:58:27Z",
+        "notes": "Stopped short: ACCEPT-01 contradicts ADR 0017 (self rounds carry no findings; rejected alternative 'Self rounds may carry findings'). See REPORT.",
+        "findings": []
+      }
+    ],
+    "verdict": "changes-needed",
     "findings": [],
     "re_reviews": []
   },
@@ -64,6 +83,20 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-zxucahbgg3d2": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "sonnet",
+      "native": "79fe6a86-9f47-4be6-bf12-dacbb915b2a8"
+    },
+    "ses-runner-bgg3d2-b-tsk42-0-7jvxyqnbcedb": {
+      "actor": "bgg3d2-b-tsk42-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "50c7f2d6-808f-431a-9005-51b6fb4161b4"
     }
   }
 }

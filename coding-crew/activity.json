@@ -2774,6 +2774,59 @@
       "session": "ses-runner-bgg3d2-b-tsk41-0-w4ni46x2mkth",
       "note": "builder refused; task blocked",
       "native": "ffc7df83-9979-4f03-b0aa-73a6b14be257"
+    },
+    {
+      "at": "2026-12-02T00:54:31Z",
+      "kind": "claimed",
+      "task": "TSK42",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk42-0-7jvxyqnbcedb",
+      "native": "50c7f2d6-808f-431a-9005-51b6fb4161b4"
+    },
+    {
+      "at": "2026-12-02T00:54:31Z",
+      "kind": "started",
+      "task": "TSK42",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk42-0-7jvxyqnbcedb",
+      "native": "50c7f2d6-808f-431a-9005-51b6fb4161b4"
+    },
+    {
+      "at": "2026-12-02T00:58:27Z",
+      "kind": "round_filed",
+      "task": "TSK42",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk42-0-7jvxyqnbcedb",
+      "note": "self, spec-compliance, changes-needed",
+      "native": "50c7f2d6-808f-431a-9005-51b6fb4161b4"
+    },
+    {
+      "at": "2026-12-02T00:58:47Z",
+      "kind": "released",
+      "task": "TSK42",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk42-0-7jvxyqnbcedb",
+      "note": "builder refused; task blocked",
+      "native": "50c7f2d6-808f-431a-9005-51b6fb4161b4"
+    },
+    {
+      "at": "2026-12-02T00:58:47Z",
+      "kind": "blocked",
+      "task": "TSK42",
+      "by": "orchestrator",
+      "model": "sonnet",
+      "harness": "claude",
+      "session": "ses-orchestrator-orchestrator-zxucahbgg3d2",
+      "note": "Self-round findings contradict ADR 0017 and talita decision 19. Human to choose: keep ADR 0017 and only gate finish on a changes-needed self round (builder's recommendation; reword ACCEPT-01), or amend the ADR. See builder report.",
+      "native": "79fe6a86-9f47-4be6-bf12-dacbb915b2a8"
     }
   ]
 }
