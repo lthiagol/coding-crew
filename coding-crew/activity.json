@@ -2732,6 +2732,48 @@
       "harness": "claude",
       "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
       "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    {
+      "at": "2026-12-02T00:50:11Z",
+      "kind": "claimed",
+      "task": "TSK41",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk41-0-w4ni46x2mkth",
+      "native": "ffc7df83-9979-4f03-b0aa-73a6b14be257"
+    },
+    {
+      "at": "2026-12-02T00:50:11Z",
+      "kind": "started",
+      "task": "TSK41",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk41-0-w4ni46x2mkth",
+      "native": "ffc7df83-9979-4f03-b0aa-73a6b14be257"
+    },
+    {
+      "at": "2026-12-02T00:54:10Z",
+      "kind": "blocked",
+      "task": "TSK41",
+      "by": "orchestrator",
+      "model": "sonnet",
+      "harness": "claude",
+      "session": "ses-orchestrator-orchestrator-zxucahbgg3d2",
+      "note": "Needs a session registry; ADR 0015 and docs/talita/decisions.md say talita keeps none. Human to choose: format-only check (builder's recommendation, reword ACCEPT-01), amend ADR 0015, or drop. See builder report.",
+      "native": "79fe6a86-9f47-4be6-bf12-dacbb915b2a8"
+    },
+    {
+      "at": "2026-12-02T00:54:17Z",
+      "kind": "released",
+      "task": "TSK41",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk41-0-w4ni46x2mkth",
+      "note": "builder refused; task blocked",
+      "native": "ffc7df83-9979-4f03-b0aa-73a6b14be257"
     }
   ]
 }
