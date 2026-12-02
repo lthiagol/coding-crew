@@ -568,11 +568,12 @@ still open — the task's own fixture holds that finding.
 
 ```sh
 hugo --skill
-hugo --skill orchestrator|builder|reviewer
+hugo --skill orchestrator|builder|reviewer|planner
 ```
 
 `--skill` prints text and exits; no window is set up. A bare `--skill` lists
-the three roles. A role prints that role's skill, opened by a **crew** section
+the four roles. The planner prints its text alone, with no crew: it plans
+before any run. Every other role prints that role's skill, opened by a **crew** section
 built from the crew in force: the session's, when the orchestrator's tab sets
 `HUGO_CREW`, else the file's. Each agent's role, harness, model and effort
 with the arguments and environment that start it, and the review-round limit,

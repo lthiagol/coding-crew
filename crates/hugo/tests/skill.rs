@@ -115,6 +115,10 @@ fn no_role_lists_the_three_roles_and_exits_zero() {
             "{role} is not listed:\n{text}"
         );
     }
+    assert!(
+        text.lines().any(|line| line.starts_with("planner")),
+        "the planner is not listed:\n{text}"
+    );
     assert!(!text.contains("# Crew"), "the list carries a crew:\n{text}");
 }
 
@@ -758,7 +762,7 @@ fn an_unknown_role_fails_and_names_the_three() {
         assert!(!output.status.success(), "{args:?} succeeded");
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains("runner"), "{stderr}");
-        for role in ROLES {
+        for role in ROLES.into_iter().chain(["planner"]) {
             assert!(stderr.contains(role), "{stderr}");
         }
     }
@@ -1301,4 +1305,218 @@ fn the_reviewer_handles_a_refused_call() {
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{text}");
     }
+}
+
+/// The planner's text, its whitespace folded so a rule reads on one line.
+fn planner_flat() -> String {
+    skill_text("planner")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[test]
+fn planner_prints_its_text_alone_for_the_creator_role() {
+    let home = fresh_home("planner");
+    let spaced = stdout_of(&run(Some(&home), &["--skill", "planner"]));
+    let joined = stdout_of(&run(Some(&home), &["--skill=planner"]));
+    assert_eq!(spaced, joined);
+    assert_eq!(spaced, skill_text("planner"));
+    assert!(!spaced.contains("# Crew"), "{spaced}");
+    assert!(spaced.contains("--role creator"), "{spaced}");
+}
+
+#[test]
+fn planner_keeps_its_session_in_a_file_and_never_types_one() {
+    // D1: agent shells keep no variables between calls, so the captured id
+    // lives in a file each block reads back, minting only when it is absent.
+    let text = skill_text("planner");
+    for line in [
+        "F=\"${TMPDIR:-/tmp}/talita-planner-<actor>.session\"",
+        "[ -s \"$F\" ] || { S=$(talita session new --as <actor> --role creator | jq -er .data.session) || { echo \"session new refused\"; exit 1; }; printf '%s\\n' \"$S\" > \"$F\" || { echo \"cannot write $F\"; exit 1; }; }",
+        "S=$(cat \"$F\")",
+    ] {
+        assert!(text.contains(line), "{line} is missing:\n{text}");
+    }
+    let flat = planner_flat();
+    assert!(
+        flat.contains("Open every block of writes with its first three lines"),
+        "{text}"
+    );
+    // E1: one session per conversation (ADR 0015); a bad file is dropped.
+    assert!(
+        flat.contains("Run `rm -f \"${TMPDIR:-/tmp}/talita-planner-<actor>.session\"` at the start of a conversation, and when a write is refused with `identity.missing` or `identity.invalid`"),
+        "{flat}"
+    );
+    for placeholder in ["<s>", "REPLACE", "ses-"] {
+        assert!(!text.contains(placeholder), "planner carries {placeholder}");
+    }
+}
+
+#[test]
+fn planner_writes_runnable_verifications_that_print() {
+    let flat = planner_flat();
+    assert!(flat.contains("### Verifications are commands"), "{flat}");
+    assert!(
+        flat.contains(
+            "exits 0 when the criterion holds and prints a line saying what held. Never prose."
+        ),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("Exit 0 with no output is a failed criterion."),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("`read both files`"),
+        "the TSK47 example is gone:\n{flat}"
+    );
+    assert!(flat.contains("&& echo \"both name OpenMono\""), "{flat}");
+    // D5: a filter that matches no test passes with `0 passed`; prose after a
+    // real first word passes talita's check.
+    assert!(
+        flat.contains("A `cargo test` filter that matches no test exits 0 with `0 passed`"),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("-- --exact 2>&1 | grep -q 'ok. 1 passed'"),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("The whole verification is a command. Prose after a real first word"),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("`warnings` not empty: treat it as an error."),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("`criterion.verification_not_command`"),
+        "{flat}"
+    );
+}
+
+#[test]
+fn planner_covers_every_criterion_with_a_step() {
+    let flat = planner_flat();
+    assert!(
+        flat.contains("Every criterion is covered by a step, on a small task too."),
+        "{flat}"
+    );
+}
+
+#[test]
+fn planner_checks_decisions_of_record_before_grooming() {
+    let text = skill_text("planner");
+    let check = section(&text, "## Check, before you write", "## Capture");
+    let check = check.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "`AGENTS.md`",
+        "`docs/decisions/`",
+        "talita task list",
+        "Read the code",
+        "as a question first",
+    ] {
+        assert!(check.contains(needle), "the check lacks {needle}:\n{check}");
+    }
+    let flat = planner_flat();
+    for example in [
+        "TSK41",
+        "ADR 0015",
+        "TSK42",
+        "ADR 0017",
+        "TSK39",
+        "seam rule",
+    ] {
+        assert!(flat.contains(example), "the lesson lacks {example}");
+    }
+    let hand_off = section(&text, "## Hand off", "## Approval");
+    assert!(hand_off.contains("Re-run § Check"), "{hand_off}");
+}
+
+#[test]
+fn planner_refines_a_started_task_with_a_child_and_replaces_only_a_wrong_brief() {
+    // D2: ADR 0022/0013 route a refinement to a child; cancel-and-replace is
+    // for a wrong brief, on the human's word, dependents repointed first.
+    let text = skill_text("planner");
+    let maintain = section(&text, "## Maintain", "## Hand off");
+    let flat = maintain.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "a started task cannot be regroomed. A refinement is a child task: `talita task create --title <t> --parent <TSK>`.",
+        "Cancel and replace only when the brief itself is wrong, on the human's word",
+        "`task depend <DEP> --on <NEW>`",
+        "`task undepend <DEP> --on <TSK>`",
+        "--reason \"replaced by <NEW>: <why>\"",
+        "Cancelling releases a running claim.",
+        "TSK48",
+        "`talita task unapprove <TSK> --instructed-by <human> --reason <t>`",
+    ] {
+        assert!(flat.contains(needle), "{needle} is missing:\n{flat}");
+    }
+    let depend = flat.find("task depend <DEP>").unwrap();
+    let cancel = flat.find("talita task cancel <TSK>").unwrap();
+    assert!(depend < cancel, "dependents are repointed after the cancel");
+}
+
+#[test]
+fn planner_s_stale_example_is_the_half_done_finding() {
+    // D6: TSK11 and TSK14 were cancelled by the human's picks, not found done.
+    // E3: TSK24's D-F15 was never in builder.md; the rule stays generic.
+    let flat = planner_flat();
+    for id in ["TSK11", "TSK14", "TSK24", "D-F15"] {
+        assert!(!flat.contains(id), "{id}: {flat}");
+    }
+    assert!(
+        flat.contains("Before grooming, check the code and docs for work already done."),
+        "{flat}"
+    );
+}
+
+#[test]
+fn planner_never_approves_claims_or_dispatches() {
+    let flat = planner_flat();
+    assert!(
+        flat.contains("Never approve on your own judgment."),
+        "{flat}"
+    );
+    assert!(
+        flat.contains(
+            "Never approve unless the human, in this session, told you to approve the named task."
+        ),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("`talita task approve <TSK> --instructed-by <human>`"),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("Never claim, start, dispatch, run evidence, review"),
+        "{flat}"
+    );
+    for verb in [
+        "claim take",
+        "task start",
+        "evidence run",
+        "run start",
+        "queue add",
+        "crew join",
+    ] {
+        assert!(!flat.contains(verb), "the planner calls {verb}");
+    }
+}
+
+#[test]
+fn planner_proposes_a_run_order_hugo_can_queue() {
+    let text = skill_text("planner");
+    let plan = section(&text, "## Plan", "## Maintain");
+    let flat = plan.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("every task comes after each task it depends on"),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("a dependency outside the queue is `done`"),
+        "{flat}"
+    );
+    assert!(flat.contains("TSK46"), "{flat}");
 }

@@ -8,6 +8,9 @@ description: Author a task in coding-crew through talita, the CLI tool. Use when
 You are the **creator**. You write the task; you never execute it and never
 review it. The output of a session is one task file, written by talita.
 
+An agent planning work follows `hugo --skill planner`: the planner skill, this
+doc's rules as instructions, with the checks to run before grooming.
+
 ## What a task is
 
 One unit of work. One JSON file. One lifecycle.
@@ -283,12 +286,14 @@ A refusal is not a dead end: the envelope's `error` carries the code, the
 3. **Write the scope.** At least one `out_of_scope` entry. If you cannot name
    one, the task is not understood yet.
 4. **Write the criteria.** One per observable outcome. `verification` is a
-   command or a reproducible procedure.
+   command that exits 0 when the criterion holds and prints a line saying what
+   held; never prose or a manual procedure.
 5. **Write the steps.** One way of making each criterion true. `covers[]` ties
    each step to its criteria; `done_when` is observable.
 6. **Close the questions.** Resolve or delete every `QST-nn`. An open question
    refuses approval.
-7. **Approve.** After this, `intent`, `scope` and the criteria are frozen.
+7. **Approve, on the human's word.** Never on your own judgment:
+   `talita task approve <TSK> --instructed-by <human>`. After this, `intent`, `scope` and the criteria are frozen.
 
 ## Not yours
 

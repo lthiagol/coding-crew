@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-02T12:40:24Z",
-  "updated": "2026-12-02T12:44:43Z",
-  "revision": 21,
-  "status": "approved",
-  "status_since": "2026-12-02T12:44:43Z",
+  "updated": "2026-12-02T16:12:15Z",
+  "revision": 56,
+  "status": "done",
+  "status_since": "2026-12-02T16:12:15Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk55-0",
+    "session": "ses-runner-crew-b-tsk55-0-hp4ifjjilssi",
+    "at": "2026-12-02T15:20:09Z",
+    "lease_expires_at": "2026-12-02T17:20:09Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "high",
@@ -40,32 +46,72 @@
       "id": "ACCEPT-01",
       "description": "hugo --skill planner prints the skill and names the creator role",
       "verification": "cargo run -q -p coding-crew-hugo -- --skill planner | grep -q -- '--role creator'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo run -q -p coding-crew-hugo -- --skill planner | grep -q -- '--role creator'",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T15:32:55Z",
+          "by": "crew-b-tsk55-0",
+          "session": "ses-runner-crew-b-tsk55-0-hp4ifjjilssi",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the skill test pins the rules: runnable verifications, steps covering criteria, the pre-groom check, cancel-and-replace once started, never approve",
       "verification": "cargo test -p coding-crew-hugo --test skill planner",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill planner",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T15:32:55Z",
+          "by": "crew-b-tsk55-0",
+          "session": "ses-runner-crew-b-tsk55-0-hp4ifjjilssi",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the docs list the planner skill and the authoring doc points to it",
       "verification": "grep -q 'planner' docs/skills/task-authoring.md && grep -rq 'skill planner' docs/hugo",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'planner' docs/skills/task-authoring.md && grep -rq 'skill planner' docs/hugo",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T15:32:55Z",
+          "by": "crew-b-tsk55-0",
+          "session": "ses-runner-crew-b-tsk55-0-hp4ifjjilssi",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T15:36:06Z",
+          "by": "crew-b-tsk55-0",
+          "session": "ses-runner-crew-b-tsk55-0-hp4ifjjilssi",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -78,7 +124,7 @@
       "files": [
         "crates/hugo/skills"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -94,7 +140,7 @@
       "files": [
         "crates/hugo"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -111,7 +157,7 @@
         "docs",
         "TODO.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03",
         "ACCEPT-04"
@@ -122,9 +168,233 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk55-0",
+        "session": "ses-runner-crew-b-tsk55-0-hp4ifjjilssi",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T15:36:06Z",
+        "notes": "found a Capture/Maintain contradiction, a missing identity line and a Lessons line misread as a call; fixed",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "crew-r-tsk55",
+        "session": "ses-reviewer-crew-r-tsk55-rs5p4bgznevr",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T15:44:06Z",
+        "notes": "see review1",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03",
+          "FIND-04",
+          "FIND-05",
+          "FIND-06"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk55-1",
+        "session": "ses-runner-crew-b-tsk55-1-lwvmltboadxc",
+        "verdict": "ok",
+        "at": "2026-12-02T15:50:02Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "crew-r-tsk55",
+        "session": "ses-reviewer-crew-r-tsk55-rs5p4bgznevr",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T15:55:22Z",
+        "notes": "see review2",
+        "findings": [
+          "FIND-07",
+          "FIND-08",
+          "FIND-09"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk55-2",
+        "session": "ses-runner-crew-b-tsk55-2-lcdug4g6wvph",
+        "verdict": "ok",
+        "at": "2026-12-02T15:59:45Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "crew-r-tsk55",
+        "session": "ses-reviewer-crew-r-tsk55-rs5p4bgznevr",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T16:03:56Z",
+        "notes": "see review3",
+        "findings": [
+          "FIND-10"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk55-3",
+        "session": "ses-runner-crew-b-tsk55-3-ad2r5mhnfh7g",
+        "verdict": "ok",
+        "at": "2026-12-02T16:08:26Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "crew-r-tsk55",
+        "session": "ses-reviewer-crew-r-tsk55-rs5p4bgznevr",
+        "verdict": "ok",
+        "at": "2026-12-02T16:12:15Z",
+        "notes": "clean",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "planner.md:16-26 mints S once and forbids copying it, but agent shells keep no variables between calls: the second write gets identity.missing. Ruled: write the captured id to a session file (e.g. ${TMPDIR:-/tmp}/talita-planner-<actor>.session) and read it back at the start of each block (S=$(cat …) || mint again), as the orchestrator does with reviewer-session; still never typed.",
+        "created": "2026-12-02T15:44:06Z",
+        "resolved": "2026-12-02T15:50:01Z",
+        "resolution": "D1-D6 fixed as ruled; session kept in a file; child task for refinements; docs aligned",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "planner.md:127-131 prescribes cancel-and-replace for any change after start; ADR 0022/0013 make a child task the route for a refinement, cancelling releases a running claim, and dependents are not repointed. Ruled: a child task for a refinement; cancel-and-replace only when the brief itself is wrong, on the human word, after repointing dependents (depend/undepend) to the replacement.",
+        "created": "2026-12-02T15:44:06Z",
+        "resolved": "2026-12-02T15:50:01Z",
+        "resolution": "D1-D6 fixed as ruled; session kept in a file; child task for refinements; docs aligned",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "docs/skills/task-authoring.md:289 allows a reproducible procedure as a verification and :294 says Approve. unconditionally; both contradict the planner. Make them agree with the planner (command that exits 0 and prints a line; approve only on the human word).",
+        "created": "2026-12-02T15:44:06Z",
+        "resolved": "2026-12-02T15:50:01Z",
+        "resolution": "D1-D6 fixed as ruled; session kept in a file; child task for refinements; docs aligned",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "docs/hugo/screens.md:569-581 lists three roles and says every role prints a crew; add the planner and that it prints no crew.",
+        "created": "2026-12-02T15:44:06Z",
+        "resolved": "2026-12-02T15:50:01Z",
+        "resolution": "D1-D6 fixed as ruled; session kept in a file; child task for refinements; docs aligned",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "two verifications that prove nothing: a cargo test name filter matching no test exits 0 with 0 passed; prose after a real first word passes the TSK53 check. Add both as rules with examples (name the test exactly and check it ran; the whole verification is a command, not a command plus prose).",
+        "created": "2026-12-02T15:44:06Z",
+        "resolved": "2026-12-02T15:50:01Z",
+        "resolution": "D1-D6 fixed as ruled; session kept in a file; child task for refinements; docs aligned",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "low",
+        "status": "fixed",
+        "description": "the stale-task example is wrong: TSK11 and TSK14 were cancelled on 2026-11-30 by the human picks (TSK11 merged into TSK22; TSK14 replaced by TSK33 because approval froze it), not found done in code by the 2026-12-02 audit. Ruled: correct it to those facts or drop it; the audit lesson is better shown by TSK24 D-F15 (half already done in builder.md).",
+        "created": "2026-12-02T15:44:06Z",
+        "resolved": "2026-12-02T15:50:01Z",
+        "resolution": "D1-D6 fixed as ruled; session kept in a file; child task for refinements; docs aligned",
+        "comments": []
+      },
+      {
+        "id": "FIND-07",
+        "severity": "low",
+        "status": "fixed",
+        "description": "planner.md:20-28 session file: an empty or bad file is never replaced (identity.missing / identity.invalid on every block, pushing the agent to type an id); a missing folder prints session new refused; the file outlives the conversation (ADR 0015: one session per conversation). Fix: mint unless [ -s \"$F\" ]; give a failed write its own message; rule: rm -f \"$F\" at the start of a conversation and on identity.missing or identity.invalid; no ses- literal in any check.",
+        "created": "2026-12-02T15:55:22Z",
+        "resolved": "2026-12-02T15:59:45Z",
+        "resolution": "E1-E3 fixed: session file recovers or stops clearly; task-model verification rule; generic stale rule",
+        "comments": []
+      },
+      {
+        "id": "FIND-08",
+        "severity": "low",
+        "status": "fixed",
+        "description": "docs/tasks/task-model.md:498 still allows a reproducible procedure as a verification; one-line edit: a shell command that exits 0 and prints a line when the criterion holds.",
+        "created": "2026-12-02T15:55:22Z",
+        "resolved": "2026-12-02T15:59:45Z",
+        "resolution": "E1-E3 fixed: session file recovers or stops clearly; task-model verification rule; generic stale rule",
+        "comments": []
+      },
+      {
+        "id": "FIND-09",
+        "severity": "low",
+        "status": "fixed",
+        "description": "planner.md:146-147, :176: the stale-task example (TSK24 D-F15 lease renewal already in builder.md) is false; builder.md never had claim renew. Ruled (the orchestrator relayed an unverified audit claim): drop the specific example and keep the rule generic (check the code and docs for work already done before grooming); update the pinned test planner_s_stale_example_is_the_half_done_finding accordingly. The builder-skill lease gap is recorded in TODO.md by the orchestrator.",
+        "created": "2026-12-02T15:55:22Z",
+        "resolved": "2026-12-02T15:59:45Z",
+        "resolution": "E1-E3 fixed: session file recovers or stops clearly; task-model verification rule; generic stale rule",
+        "comments": []
+      },
+      {
+        "id": "FIND-10",
+        "severity": "low",
+        "status": "fixed",
+        "description": "planner.md:27-28: the recovery line rm -f \"$F\" runs in a new shell where F is unset, so it removes nothing and the agent loops or types an id. Write the path in full: rm -f \"${TMPDIR:-/tmp}/talita-planner-<actor>.session\"; update the pinned sentence in planner_keeps_its_session_in_a_file_and_never_types_one.",
+        "created": "2026-12-02T16:03:56Z",
+        "resolved": "2026-12-02T16:08:26Z",
+        "resolution": "recovery line names the full session file path",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T15:50:02Z",
+        "after_round": 1,
+        "by": "crew-b-tsk55-1",
+        "session": "ses-runner-crew-b-tsk55-1-lwvmltboadxc"
+      },
+      {
+        "at": "2026-12-02T15:59:45Z",
+        "after_round": 2,
+        "by": "crew-b-tsk55-2",
+        "session": "ses-runner-crew-b-tsk55-2-lcdug4g6wvph"
+      },
+      {
+        "at": "2026-12-02T16:08:26Z",
+        "after_round": 3,
+        "by": "crew-b-tsk55-3",
+        "session": "ses-runner-crew-b-tsk55-3-ad2r5mhnfh7g"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
   "notes": [],
@@ -135,6 +405,41 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk55-rs5p4bgznevr": {
+      "actor": "crew-r-tsk55",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk55-0-hp4ifjjilssi": {
+      "actor": "crew-b-tsk55-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk55-1-lwvmltboadxc": {
+      "actor": "crew-b-tsk55-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk55-2-lcdug4g6wvph": {
+      "actor": "crew-b-tsk55-2",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk55-3-ad2r5mhnfh7g": {
+      "actor": "crew-b-tsk55-3",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
       "native": ""
     }
   }

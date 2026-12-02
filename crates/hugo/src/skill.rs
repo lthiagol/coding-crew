@@ -22,14 +22,16 @@ pub enum SkillName {
     Orchestrator,
     Builder,
     Reviewer,
+    Planner,
 }
 
 impl SkillName {
     /// Every role, in the order the list prints them.
-    pub const ALL: [SkillName; 3] = [
+    pub const ALL: [SkillName; 4] = [
         SkillName::Orchestrator,
         SkillName::Builder,
         SkillName::Reviewer,
+        SkillName::Planner,
     ];
 
     /// The role's name on the command line.
@@ -38,6 +40,7 @@ impl SkillName {
             SkillName::Orchestrator => "orchestrator",
             SkillName::Builder => "builder",
             SkillName::Reviewer => "reviewer",
+            SkillName::Planner => "planner",
         }
     }
 
@@ -47,6 +50,7 @@ impl SkillName {
             SkillName::Orchestrator => "runs the build, review and fix loop",
             SkillName::Builder => "builds one job, and fixes what a review found",
             SkillName::Reviewer => "reviews the change and reports its actionable defects",
+            SkillName::Planner => "plans the work with the human, before it starts",
         }
     }
 
@@ -56,6 +60,7 @@ impl SkillName {
             SkillName::Orchestrator => include_str!("../skills/orchestrator.md"),
             SkillName::Builder => include_str!("../skills/builder.md"),
             SkillName::Reviewer => include_str!("../skills/reviewer.md"),
+            SkillName::Planner => include_str!("../skills/planner.md"),
         }
     }
 }
@@ -92,10 +97,14 @@ pub fn list() -> String {
 }
 
 /// One role's skill, opened by the crew the configuration in force names.
+/// The planner starts no agent and runs no round: its skill is its text alone.
 ///
 /// A configuration that cannot be read, or a machine with no home, is not a
 /// reason to fail: the defaults are in force, and one line says so.
 pub fn for_role(role: SkillName, read: ConfigRead) -> String {
+    if role == SkillName::Planner {
+        return role.text().to_string();
+    }
     let (config, note) = match read.state {
         ConfigState::Config(config) => (config, None),
         ConfigState::Absent => (
@@ -217,7 +226,7 @@ mod tests {
     #[test]
     fn the_list_names_the_three_roles_with_a_line_each() {
         let text = list();
-        for role in ["orchestrator", "builder", "reviewer"] {
+        for role in ["orchestrator", "builder", "reviewer", "planner"] {
             let line = text
                 .lines()
                 .find(|line| line.starts_with(role))
@@ -235,6 +244,16 @@ mod tests {
         for role in ["orchestrator", "builder", "reviewer"] {
             assert!(error.to_string().contains(role), "{error}");
         }
+    }
+
+    #[test]
+    fn the_planner_is_its_text_alone_with_no_crew() {
+        let text = for_role(
+            SkillName::Planner,
+            ConfigRead::of(ConfigState::Config(Config::default())),
+        );
+        assert_eq!(text, SkillName::Planner.text());
+        assert!(!text.contains("# Crew"), "{text}");
     }
 
     #[test]
@@ -290,7 +309,10 @@ mod tests {
 
     #[test]
     fn each_role_opens_with_the_crew_and_then_its_own_text() {
-        for role in SkillName::ALL {
+        for role in SkillName::ALL
+            .into_iter()
+            .filter(|role| *role != SkillName::Planner)
+        {
             let text = for_role(role, ConfigRead::of(ConfigState::Config(Config::default())));
             assert!(text.starts_with("# Crew\n"), "{text}");
             assert!(text.ends_with(role.text()), "{}", role.name());

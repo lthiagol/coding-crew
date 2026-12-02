@@ -495,7 +495,7 @@ verified.
 |---|---|
 | `id` | `ACCEPT-01` |
 | `description` | what must be true |
-| `verification` | a command, or a reproducible procedure. **Not prose** |
+| `verification` | a shell command that exits 0 and prints a line when the criterion holds. **Not prose** |
 | `status` | derived: `pending` \| `passed` \| `failed` \| `unproven` \| `deferred` |
 | `evidence[]` | append-only |
 | `deferral` | `{reason, follow_up}` — required when the criterion is deferred |

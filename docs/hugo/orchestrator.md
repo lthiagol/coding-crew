@@ -26,6 +26,17 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 - hugo claims nothing, runs no round and writes no record. The loop below is the
   orchestrator's.
 
+## The skills
+
+`hugo --skill` lists them; `hugo --skill <role>` prints one.
+
+| skill | for |
+|---|---|
+| `hugo --skill orchestrator` | runs the build, review and fix loop |
+| `hugo --skill builder` | builds one job, and fixes what a review found |
+| `hugo --skill reviewer` | reviews the change |
+| `hugo --skill planner` | plans the work with the human, before it starts; talita role `creator`. Prints no crew: it never approves, claims or dispatches |
+
 ## Identity
 
 - hugo mints the orchestrator's session at `s` (Q7, built in O2b) and puts

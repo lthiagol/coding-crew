@@ -144,7 +144,7 @@ fn every_talita_call_in_a_skill_is_in_the_grammar() {
         fs::read_to_string(root.join("docs/talita/commands.md")).expect("the command reference");
     let mut skills = Vec::new();
     markdown_files(&root.join("crates/hugo/skills"), &mut skills);
-    assert_eq!(skills.len(), 3, "the skills were not found: {skills:?}");
+    assert_eq!(skills.len(), 4, "the skills were not found: {skills:?}");
 
     let mut hits = Vec::new();
     for file in &skills {
