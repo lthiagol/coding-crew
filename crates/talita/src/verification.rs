@@ -70,8 +70,17 @@ fn is_assignment(word: &str) -> bool {
         && chars.all(|c| c == '_' || c.is_ascii_alphanumeric())
 }
 
+/// Words that are never a verification, whatever PATH holds: macOS ships
+/// `/usr/bin/read`, but `evidence run` closes stdin, so `read` cannot exit 0.
+const NEVER: &[&str] = &["read"];
+
 fn is_command(word: &str) -> bool {
-    KEYWORDS.contains(&word) || BUILTINS.contains(&word) || on_path(word)
+    is_command_on(word, std::env::var_os("PATH").as_deref())
+}
+
+fn is_command_on(word: &str, path: Option<&std::ffi::OsStr>) -> bool {
+    !NEVER.contains(&word)
+        && (KEYWORDS.contains(&word) || BUILTINS.contains(&word) || on_path(word, path))
 }
 
 /// Whether `path` is a file `sh -c` can run: a file with an execute bit set.
@@ -87,10 +96,9 @@ fn is_executable(path: &Path) -> bool {
     path.is_file()
 }
 
-/// Whether a file named `word` sits in a folder on PATH.
-fn on_path(word: &str) -> bool {
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(word).is_file()))
+/// Whether a file named `word` sits in a folder on `path`.
+fn on_path(word: &str, path: Option<&std::ffi::OsStr>) -> bool {
+    path.is_some_and(|path| std::env::split_paths(path).any(|dir| dir.join(word).is_file()))
 }
 
 #[cfg(test)]
@@ -116,7 +124,7 @@ mod tests {
         assert!(warnings(root(), "NO_COLOR=1 cargo test -p x").is_empty());
         assert!(warnings(root(), "FOO=1 make check").is_empty());
         assert!(warnings(root(), "(FOO=1 make check)").is_empty());
-        assert!(warnings(root(), "FOO=/bin/true").is_empty());
+        assert!(warnings(root(), "FOO=/x/y true").is_empty());
         let prose = warnings(root(), "FOO=1 read both files");
         assert!(prose[0].message.contains("'read'"), "{}", prose[0].message);
     }
@@ -128,9 +136,39 @@ mod tests {
         assert!(prose[0].message.contains("'read'"), "{}", prose[0].message);
     }
 
+    /// A scratch folder holding an executable file named `name`.
+    #[cfg(unix)]
+    fn executable(name: &str) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let dir =
+            std::env::temp_dir().join(format!("talita-verification-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a scratch folder");
+        let file = dir.join(name);
+        std::fs::write(&file, "#!/bin/sh\nexit 0\n").expect("the file");
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755))
+            .expect("an executable mode");
+        dir
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn read_is_warned_even_when_on_path() {
+        let dir = executable("read");
+        assert!(!is_command_on("read", Some(dir.as_os_str())));
+        assert!(
+            on_path("read", Some(dir.as_os_str())),
+            "the scratch read is on PATH"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
     #[test]
     fn a_path_is_warned_unless_it_is_an_executable_file() {
-        assert!(warnings(root(), "/bin/true").is_empty());
+        let dir = executable("ok.sh");
+        let ok = dir.join("ok.sh");
+        assert!(warnings(root(), ok.to_str().expect("a utf-8 path")).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
 
         let missing = warnings(root(), "./check.sh");
         assert_eq!(missing[0].code, "criterion.verification_not_command");
