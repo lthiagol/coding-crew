@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "TSK66",
+  "title": "core's config lock test passes every time on macOS",
+  "slug": "core-s-config-lock-test-passes-every-time-on-macos",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-02T19:33:36Z",
+  "updated": "2026-12-02T19:33:36Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-12-02T19:33:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "core",
+      "ci"
+    ]
+  },
+  "intent": {
+    "outcome": "config::tests::a_write_waits_for_the_lock_and_writes_nothing_while_it_is_held passes on every run on macOS and Linux.",
+    "problem": "It failed once on macOS CI (7d3b97b, config.rs:1252, the write after the lock is dropped) and passed on the next run."
+  },
+  "scope": {
+    "in_scope": [
+      "Find why the write after drop(held) can fail on macOS and fix the cause in the test or in store's lock release"
+    ],
+    "out_of_scope": [
+      "retries or sleeps that hide the race"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The lock test passes 200 runs in a row",
+      "verification": "for i in $(seq 200); do cargo test -q -p coding-crew-core --lib config::tests::a_write_waits_for_the_lock_and_writes_nothing_while_it_is_held -- --exact >/dev/null 2>&1 || exit 1; done && echo 'lock test passed 200 runs'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate is green",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Diagnose the release path (store::acquire's guard drop on macOS), fix the cause, and note it on the task",
+      "done_when": "The 200-run loop passes and make check is green",
+      "files": [
+        "crates/core/src/config.rs",
+        "crates/core/src/store.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

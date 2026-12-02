@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "TSK61",
+  "title": "talita's verification check catches prose on macOS, and its tests pass there",
+  "slug": "talita-s-verification-check-catches-prose-on-macos-and-its-tests-pass-there",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-02T19:24:10Z",
+  "updated": "2026-12-02T19:43:37Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-12-02T19:24:16Z",
+  "overlays": {
+    "cancelled": {
+      "reason": "Fixed directly on the human's word, without a task: verification.rs rejects read before the PATH lookup; tests use a temp executable",
+      "by": "creator",
+      "at": "2026-12-02T19:43:37Z"
+    }
+  },
+  "meta": {
+    "priority": "urgent",
+    "effort": "S",
+    "tags": [
+      "talita",
+      "ci"
+    ]
+  },
+  "intent": {
+    "outcome": "CI is green on macOS and Ubuntu: criterion add warns on 'read both files' on both, and the verification tests run on both.",
+    "problem": "Since TSK53 (db503f3) CI fails on macOS: macOS ships /usr/bin/read, so on_path accepts 'read' as a command, and the tests assume /bin/true, which macOS lacks."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita/src/verification.rs: 'read' is never a command (checked before the PATH lookup), and the tests use no path that only Linux has"
+    ],
+    "out_of_scope": [
+      "the flaky macOS lock test in crates/core config.rs",
+      "changing the warning's code or message"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Prose that starts with read is warned even when a read executable is on PATH",
+      "verification": "cargo test -p coding-crew-talita --lib verification::tests::read_is_warned_even_when_on_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'read_is_warned_even_when_on_path passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "No verification test relies on /bin/true",
+      "verification": "! grep -q '\"/bin/true\"' crates/talita/src/verification.rs && echo 'no /bin/true in verification.rs'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate is green",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "In verification.rs, reject read (and any other word evidence run cannot run usefully) before the PATH lookup; let the PATH lookup take the PATH value as an argument so a test can pass a temp dir holding an executable 'read'; add the test read_is_warned_even_when_on_path; replace /bin/true in the tests with a temp executable file",
+      "done_when": "The new test passes, verification.rs has no /bin/true, and make check is green",
+      "files": [
+        "crates/talita/src/verification.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "TSK62",
+  "title": "talita's evidence run and round file put their warnings at the top level",
+  "slug": "talita-s-evidence-run-and-round-file-put-their-warnings-at-the-top-level",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-02T19:33:35Z",
+  "updated": "2026-12-02T19:33:36Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-02T19:33:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "talita"
+    ]
+  },
+  "intent": {
+    "outcome": "evidence.summary_empty and review.focus_repeated come back in the envelope's top-level warnings, as ADR 0014 and criterion add do.",
+    "problem": "evidence run and round file still put them in data.warnings, so a caller reading the top-level warnings misses them."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita/src/evidence.rs and review.rs: move the two warnings to the top-level warnings"
+    ],
+    "out_of_scope": [
+      "new warning codes or changed messages"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "evidence run with an empty summary returns evidence.summary_empty in the top-level warnings",
+      "verification": "cargo test -p coding-crew-talita summary_empty_is_a_top_level_warning 2>&1 | grep -q 'summary_empty_is_a_top_level_warning ... ok' && echo 'summary_empty_is_a_top_level_warning passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "round file with a repeated focus returns review.focus_repeated in the top-level warnings",
+      "verification": "cargo test -p coding-crew-talita focus_repeated_is_a_top_level_warning 2>&1 | grep -q 'focus_repeated_is_a_top_level_warning ... ok' && echo 'focus_repeated_is_a_top_level_warning passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate is green",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Move both warnings from data.warnings to the envelope's warnings; add the two named tests; update any doc that shows them under data",
+      "done_when": "Both tests pass and make check is green",
+      "files": [
+        "crates/talita/src/evidence.rs",
+        "crates/talita/src/review.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

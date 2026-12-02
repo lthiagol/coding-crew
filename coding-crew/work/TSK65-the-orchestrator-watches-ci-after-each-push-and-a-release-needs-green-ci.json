@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "TSK65",
+  "title": "The orchestrator watches CI after each push, and a release needs green CI",
+  "slug": "the-orchestrator-watches-ci-after-each-push-and-a-release-needs-green-ci",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T19:33:35Z",
+  "updated": "2026-12-02T19:33:36Z",
+  "revision": 15,
+  "status": "groomed",
+  "status_since": "2026-12-02T19:33:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "ci"
+    ]
+  },
+  "intent": {
+    "outcome": "After each push the orchestrator waits for the commit's GitHub run and stops the run on a red result; the homebrew skill refuses a release whose tag commit has no green run.",
+    "problem": "On 2026-12-02 five red commits and the v0.1.7 tag were pushed; nobody looked at CI, which failed on macOS."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/orchestrator.md: after git push, gh run watch the commit's run; red stops the run with talita run stop --why",
+      ".claude/skills/homebrew/SKILL.md: a release checks gh run list for the tag commit and stops unless it is green"
+    ],
+    "out_of_scope": [
+      "the global claude-crew and herdr-crew skills (outside this repository)",
+      "changing .github/workflows/ci.yml"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The orchestrator skill watches the commit's CI run after the push and stops on red",
+      "verification": "grep -q 'gh run watch' crates/hugo/skills/orchestrator.md && grep -q 'CI red' crates/hugo/skills/orchestrator.md && echo 'orchestrator.md watches CI and stops on red'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The homebrew skill refuses a release without a green CI run on the tag commit",
+      "verification": "grep -q 'gh run list' .claude/skills/homebrew/SKILL.md && grep -qi 'green CI' .claude/skills/homebrew/SKILL.md && echo 'homebrew skill checks green CI'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate is green",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "After the push in orchestrator.md: find the run for the pushed sha, gh run watch --exit-status; on failure stop with --why \"CI red after <TSK>\"",
+      "done_when": "orchestrator.md holds the watch and the stop",
+      "files": [
+        "crates/hugo/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "In the homebrew skill's release section, require a green CI run on the tag commit before the bump",
+      "done_when": "SKILL.md names the check",
+      "files": [
+        ".claude/skills/homebrew/SKILL.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

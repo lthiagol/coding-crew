@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "TSK63",
+  "title": "hugo's builder skill renews its lease on a long job",
+  "slug": "hugo-s-builder-skill-renews-its-lease-on-a-long-job",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-02T19:33:35Z",
+  "updated": "2026-12-02T19:33:36Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-12-02T19:33:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "skills"
+    ]
+  },
+  "intent": {
+    "outcome": "The builder skill tells the builder to run talita claim renew <TSK> --lease 2h when its job runs long, as docs/talita/flow.md says.",
+    "problem": "Only flow.md describes the renewal; a builder past 2 h loses its claim."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/builder.md: one rule for claim renew"
+    ],
+    "out_of_scope": [
+      "talita's lease length or the renew verb itself"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The builder skill names claim renew with a 2h lease",
+      "verification": "grep -q 'claim renew' crates/hugo/skills/builder.md && grep -q -- '--lease 2h' crates/hugo/skills/builder.md && echo 'builder.md names claim renew --lease 2h'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate is green",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the renew rule to builder.md, matching flow.md's wording on when to renew",
+      "done_when": "builder.md names claim renew --lease 2h and make check is green",
+      "files": [
+        "crates/hugo/skills/builder.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

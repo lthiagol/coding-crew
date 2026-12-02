@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "TSK64",
+  "title": "The orchestrator records a reused reviewer's current native id each task",
+  "slug": "the-orchestrator-records-a-reused-reviewer-s-current-native-id-each-task",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-02T19:33:35Z",
+  "updated": "2026-12-02T19:33:36Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-02T19:33:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "orchestrator"
+    ]
+  },
+  "intent": {
+    "outcome": "Every review a reused reviewer does is recorded with the native id herdr reports for its pane at that moment, so resume opens the right transcript.",
+    "problem": "The reviewer is reused across tasks with /clear, which may give Claude Code a new session id while TALITA_NATIVE_SESSION keeps the old one."
+  },
+  "scope": {
+    "in_scope": [
+      "Check herdr's agent_session before and after a /clear and record the result in the task's note",
+      "crates/hugo/skills/orchestrator.md: before each task's review, read the reviewer pane's agent_session and pass it as --native-session on that task's calls"
+    ],
+    "out_of_scope": [
+      "minting a new reviewer per task"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The orchestrator skill reads the reviewer's agent_session before each review and passes it as --native-session",
+      "verification": "grep -q 'agent_session' crates/hugo/skills/orchestrator.md && grep -qi 'before each review' crates/hugo/skills/orchestrator.md && echo 'orchestrator.md re-reads the reviewer id before each review'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate is green",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Confirm with herdr whether /clear changes agent_session; note it on the task; then write the re-read into orchestrator.md's review section",
+      "done_when": "The note records the herdr check and orchestrator.md holds the re-read",
+      "files": [
+        "crates/hugo/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

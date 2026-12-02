@@ -5864,6 +5864,98 @@
       "model": "opus",
       "harness": "claude",
       "session": "ses-reviewer-crew-r-tsk54-5iemjadci7no"
+    },
+    {
+      "at": "2026-12-02T19:24:10Z",
+      "kind": "created",
+      "task": "TSK61",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:24:16Z",
+      "kind": "groomed",
+      "task": "TSK61",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:35Z",
+      "kind": "created",
+      "task": "TSK62",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:35Z",
+      "kind": "created",
+      "task": "TSK63",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:35Z",
+      "kind": "created",
+      "task": "TSK64",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:35Z",
+      "kind": "created",
+      "task": "TSK65",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:36Z",
+      "kind": "created",
+      "task": "TSK66",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:36Z",
+      "kind": "groomed",
+      "task": "TSK62",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:36Z",
+      "kind": "groomed",
+      "task": "TSK63",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:36Z",
+      "kind": "groomed",
+      "task": "TSK64",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:36Z",
+      "kind": "groomed",
+      "task": "TSK65",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:33:36Z",
+      "kind": "groomed",
+      "task": "TSK66",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T19:43:37Z",
+      "kind": "cancelled",
+      "task": "TSK61",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "Fixed directly on the human's word, without a task: verification.rs rejects read before the PATH lookup; tests use a temp executable"
     }
   ]
 }
