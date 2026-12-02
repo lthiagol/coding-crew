@@ -196,10 +196,10 @@ talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session "$S" --mod
 talita task show <TSK>                                      # must read executing
 R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label k3f9ds-b-tsk04-0 --no-focus \
   --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=runner --env TALITA_SESSION="$S" --env <each start env word>)
-PANE=$(jq -r .result.root_pane.pane_id <<< "$R")            # the tab's root pane; .result.tab.tab_id is the tab
+PANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no builder pane"; exit 1; }   # the tab's root pane; .result.tab.tab_id is the tab
 herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
-HERDR=$(herdr agent list | jq -r --arg p "$PANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value')
-RECORD=$(talita task show <TSK> | jq -r --arg s "$S" '.data.task.sessions[$s].native')
+HERDR=$(herdr agent list | jq -er --arg p "$PANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value') || { HERDR=""; talita note add <TSK> --body "herdr reports no session for $PANE ($S)"; }
+RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { RECORD=""; talita note add <TSK> --body "the record holds no native id for $S"; }
 herdr agent prompt k3f9ds-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>." --wait --until working --until blocked --timeout 15000
 ```
 
@@ -209,9 +209,10 @@ stops when the claim does not name it.
 
 **The herdr check.** `$HERDR` is the session herdr reports for the builder's pane;
 `$RECORD` is the native id the task's sessions map holds for `$S`, which the claim
-wrote. They must be equal and non-empty. If not, write neither id: journal it,
+wrote. They must be equal and non-empty. A capture that finds nothing notes it in
+its own branch and the block goes on. If both are found and differ, write neither id: journal it,
 `talita note add <TSK> --body "herdr session $HERDR is not the record's $RECORD for $S"`,
-name the mismatch to the human in the report, and go on with the prompt.
+name the mismatch to the human in the report (a noted empty capture too), and go on with the prompt.
 
 Start env and start args are shell words, already quoted: paste them, with
 `@native-id@` replaced by the builder's `$NATIVE`. One `--env` per start env
@@ -280,9 +281,10 @@ come from that one session.
 - **Reviewer in the crew** (3-agent): once per run, after `herdr agent list` shows the name free (§ Names),
   mint its native id (§ Native ids), then, in one shell block with the tab (as Build does, so `$S` reaches it),
   `S=$(talita session new --as k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
-  `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab with
-  `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
-  start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
+  `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab as Build opens one
+  (`R=$(herdr tab create …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
+  start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
+  `printf '%s\n' "$RPANE" > <round>/reviewer-pane`, `printf '%s\n' "$S" > <round>/reviewer-session`, `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
   sent as Build sends one (`--wait --until working --until blocked`, once more if left `idle`).
   Before each later task's first review, send it `/clear`; its session stays.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run, keep
@@ -317,6 +319,28 @@ Wait for OUTFILE and for the status to move to `done`, `remediating` or
 `needs-human` (3-agent), by the wait rule in § Build. In the 2- and 1-agent
 crews your review is synchronous. An OUTFILE with no `VERDICT` line is a reviewer
 that refused a call: go to § When it goes wrong.
+
+**The herdr check (3-agent).** Its record is written at the reviewer session's
+first round file, so the check runs after the first wait of the run that finds a
+round `$S` filed: `talita task show <TSK>` lists it in `.data.task.review.rounds`
+with `session` equal to `$S`. Once per reviewer session, not per task: the `/clear`
+before a later task keeps `$S` but may move herdr's session. A replacement reviewer
+(§ When it goes wrong) is a new session: its tab's pane and session are written to
+`<round>/reviewer-pane` and `<round>/reviewer-session` as the first one's were, and it
+is checked after its own first round file. As the Build check does, matched by the
+reviewer pane's `pane_id`:
+
+```sh
+RPANE=$(cat <round>/reviewer-pane)
+S=$(cat <round>/reviewer-session)
+HERDR=$(herdr agent list | jq -er --arg p "$RPANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value') || { talita note add <TSK> --body "herdr reports no session for $RPANE ($S)"; echo "no herdr session for $RPANE: tell the human"; exit 1; }
+RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { talita note add <TSK> --body "the record holds no native id for $S"; echo "no native id for $S on <TSK>: tell the human"; exit 1; }
+```
+
+A stopped check is a mismatch, already noted: name it to the human in the
+report and go on with the review. Otherwise `$HERDR` and `$RECORD` must be equal and non-empty. If not, write neither id:
+`talita note add <TSK> --body "herdr session $HERDR is not the record's $RECORD for $S"`,
+name the mismatch to the human in the report, and go on with the review.
 
 ### Fix
 

@@ -279,7 +279,7 @@ Orchestrator:
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`; start the reviewer agent
   with its env (`@native-id@` replaced by `$NATIVE`) and prompt it with `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <path>.`,
   sent as S4's prompt is (`--wait --until working --until blocked`, once more if
-  left `idle`).
+  left `idle`). Its tab's root pane goes in `<round>/reviewer-pane`, its session in `<round>/reviewer-session`.
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
   under the reviewer role by flag, with its own review session (see Identity),
@@ -312,6 +312,15 @@ Reviewer:
 
 Orchestrator: wait for the OUTFILE and for the status to move (`done`,
 `remediating` or `needs-human`), by S4's wait rule.
+- The herdr check, 3-agent, once per reviewer session (the `/clear` before a later
+  task keeps `$S` but may move herdr's session), after the run's first wait that finds a round the reviewer session filed: herdr's `agent_session` for the reviewer's pane
+  (`herdr agent list`, the row whose `pane_id` is `<round>/reviewer-pane`) against
+  `.data.task.sessions[$S].native` (written at that first round file). They must be
+  equal and non-empty. A capture that finds nothing is a mismatch too. A mismatch is never written: it is journaled (`talita note add`),
+  named to the human in the report, and the review goes on.
+- A replacement reviewer is a new session: its tab's pane and session are written to
+  `<round>/reviewer-pane` and `<round>/reviewer-session` as the first one's were, and it
+  is checked after its own first round file.
 
 Pane: `crew assign` → reviewer reviewing, round external `n`, budget `n of 5`
 (the round in flight counts). After `round file`, the reviewer is idle and the

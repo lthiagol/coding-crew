@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "TSK60",
+  "title": "The planner skill handles done and duplicate requests, finds the ADRs, and checks its verifications run",
+  "slug": "the-planner-skill-handles-done-and-duplicate-requests-finds-the-adrs-and-checks-its-verifications-run",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T17:36:15Z",
+  "updated": "2026-12-02T17:36:15Z",
+  "revision": 10,
+  "status": "groomed",
+  "status_since": "2026-12-02T17:36:15Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "crates/hugo/skills/planner.md says: a request already done or already a task is reported and nothing is created; a decision on work with no task yet is asked in the conversation, or kept as an item; ADRs are found from docs/decisions/README.md; read-only work mints no session; a verification is run once before it is written, to see it exit 0 and print; changing a groomed task's intent or scope needs the human's word, a wording fix does not; on a conflict docs/tasks/task-model.md wins, then docs/skills/task-authoring.md, then the skill; --instructed-by takes the human's name as given in the conversation; the TSK39 lesson says the clash was resolved by the human's ruling.",
+    "problem": "A hands-on test on 2026-12-02 (a fresh agent with only hugo --skill planner, three trap requests) caught every trap but had to guess in places, and a read of the skill found stale or vague lines."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/planner.md and crates/hugo/tests/skill.rs (pin each new rule)"
+    ],
+    "out_of_scope": [
+      "talita and hugo code; the exit-0-with-no-output line (TSK56 owns it)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the skill states the nine rules in the outcome",
+      "verification": "cargo test -p coding-crew-hugo planner_states_the_hands_on_rules 2>&1 | grep -q 'planner_states_the_hands_on_rules ... ok' && echo 'planner_states_the_hands_on_rules passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add the nine rules to planner.md in their sections; pin them in tests/skill.rs as planner_states_the_hands_on_rules",
+      "done_when": "make check passes",
+      "files": [
+        "crates/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

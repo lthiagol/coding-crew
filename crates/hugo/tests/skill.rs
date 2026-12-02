@@ -351,6 +351,10 @@ fn the_orchestrator_checks_herdr_s_session_against_the_record_after_the_start() 
     let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
         "--pane \"$PANE\"",
+        "PANE=$(jq -er .result.root_pane.pane_id <<< \"$R\") || { echo \"no builder pane\"; exit 1; }",
+        "|| { HERDR=\"\"; talita note add <TSK>",
+        "|| { RECORD=\"\"; talita note add <TSK>",
+        "A capture that finds nothing notes it in its own branch and the block goes on.",
         "`$HERDR` is the session herdr reports for the builder's pane",
         "`$RECORD` is the native id the task's sessions map holds for `$S`",
         "They must be equal and non-empty.",
@@ -360,6 +364,68 @@ fn the_orchestrator_checks_herdr_s_session_against_the_record_after_the_start() 
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{build}");
     }
+    // The captures fail closed: `jq -r` would print "null" and two nulls compare equal.
+    for call in ["root_pane.pane_id", "agent_session", "sessions[$s].native"] {
+        let line = build
+            .lines()
+            .find(|line| line.contains(call) && line.contains("jq"))
+            .unwrap_or_else(|| panic!("no {call} capture:\n{build}"));
+        assert!(line.contains("jq -er") && line.contains("|| {"), "{line}");
+        // A failed herdr or record capture does not end the block: the prompt still goes.
+        if call != "root_pane.pane_id" {
+            assert!(!line.contains("exit"), "{line}");
+        }
+    }
+}
+
+#[test]
+fn the_orchestrator_checks_a_reviewers_herdr_session_after_its_first_round() {
+    // TSK54: after the reviewer session's first round of the run, the same check
+    // runs against its record. A mismatch is noted and told to the human; neither
+    // id is written. Its pane is kept in the round folder when its tab opens.
+    let home = fresh_home("herdr-reviewer-record");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let review = section(&text, "### Review", "### Fix");
+    let wait = review.find("Wait for OUTFILE").expect("the wait");
+    let check = review.find("agent_session").expect("the herdr check");
+    assert!(
+        wait < check,
+        "the check is not after the review wait:\n{review}"
+    );
+    let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`RPANE=$(jq -er .result.root_pane.pane_id <<< \"$R\")",
+        "`printf '%s\\n' \"$RPANE\" > <round>/reviewer-pane`",
+        "`printf '%s\\n' \"$S\" > <round>/reviewer-session`",
+        "S=$(cat <round>/reviewer-session)",
+        "Once per reviewer session, not per task",
+        "A replacement reviewer (§ When it goes wrong) is a new session: its tab's pane and session are written to `<round>/reviewer-pane` and `<round>/reviewer-session`",
+        "A stopped check is a mismatch, already noted: name it to the human in the report and go on with the review.",
+        "`.data.task.review.rounds` with `session` equal to `$S`",
+        "herdr agent list | jq -er --arg p \"$RPANE\"",
+        "talita task show <TSK> | jq -er --arg s \"$S\" '.data.task.sessions[$s].native'",
+        "`$HERDR` and `$RECORD` must be equal and non-empty.",
+        "write neither id",
+        "talita note add <TSK> --body \"herdr session $HERDR is not the record's $RECORD for $S\"",
+        "name the mismatch to the human in the report",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{review}");
+    }
+    // The captures of the check fail closed: a null or refused read stops it.
+    for call in ["agent_session", "sessions[$s].native"] {
+        let line = review
+            .lines()
+            .find(|line| line.contains(call) && line.contains("| jq"))
+            .unwrap_or_else(|| panic!("no {call} capture:\n{review}"));
+        assert!(line.contains("jq -er") && line.contains("|| {"), "{line}");
+        assert!(line.contains("talita note add <TSK>"), "{line}");
+    }
+    // The check's block stands alone: it reads $S and the pane back from the round folder.
+    let block = review.find("RPANE=$(cat").expect("the check block");
+    let read_s = review
+        .find("S=$(cat <round>/reviewer-session)")
+        .expect("S read back");
+    assert!(block < read_s && read_s < check, "{review}");
 }
 
 #[test]

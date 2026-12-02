@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:15Z",
-  "updated": "2026-12-02T13:55:15Z",
-  "revision": 9,
+  "updated": "2026-12-02T17:36:15Z",
+  "revision": 11,
   "status": "groomed",
   "status_since": "2026-12-02T13:55:15Z",
   "overlays": {},
@@ -22,7 +22,8 @@
   },
   "scope": {
     "in_scope": [
-      "crates/hugo/src/main.rs / app.rs: refresh stack rows' status and overlays from task list; the titled() comment; docs/hugo/screens.md if it describes stale rows"
+      "crates/hugo/src/main.rs / app.rs: refresh stack rows' status and overlays from task list; the titled() comment; docs/hugo/screens.md if it describes stale rows",
+      "the test is named stack_refresh_takes_task_list_status"
     ],
     "out_of_scope": [
       "a live run's rows (the runtime record stays the source); talita code"
@@ -32,7 +33,7 @@
     {
       "id": "ACCEPT-01",
       "description": "a stopped stack row whose task is now done or blocked in task list reads done or stuck; an unlisted row keeps its saved status",
-      "verification": "cargo test -p coding-crew-hugo stack_refresh",
+      "verification": "cargo test -p coding-crew-hugo stack_refresh_takes_task_list_status 2>&1 | grep -q 'stack_refresh_takes_task_list_status ... ok' && echo 'stack_refresh_takes_task_list_status passed'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""

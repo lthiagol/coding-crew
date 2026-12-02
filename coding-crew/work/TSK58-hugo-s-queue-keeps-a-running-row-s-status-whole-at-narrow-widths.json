@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:15Z",
-  "updated": "2026-12-02T13:55:16Z",
-  "revision": 10,
+  "updated": "2026-12-02T17:36:15Z",
+  "revision": 12,
   "status": "groomed",
   "status_since": "2026-12-02T13:55:16Z",
   "overlays": {},
@@ -22,7 +22,8 @@
   },
   "scope": {
     "in_scope": [
-      "crates/hugo/src/app.rs row status words and fitting; snapshots; docs/hugo/screens.md cut rule"
+      "crates/hugo/src/app.rs row status words and fitting; snapshots; docs/hugo/screens.md cut rule",
+      "the test is named narrow_status_keeps_stage_and_round"
     ],
     "out_of_scope": [
       "the crew rows and the round panel; sidebar widths"
@@ -32,7 +33,7 @@
     {
       "id": "ACCEPT-01",
       "description": "at 40 columns the running row reads a whole short status; at 80 and 120 the long form is unchanged",
-      "verification": "cargo test -p coding-crew-hugo narrow_status",
+      "verification": "cargo test -p coding-crew-hugo narrow_status_keeps_stage_and_round 2>&1 | grep -q 'narrow_status_keeps_stage_and_round ... ok' && echo 'narrow_status_keeps_stage_and_round passed'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""

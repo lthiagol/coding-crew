@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T12:26:45Z",
-  "updated": "2026-12-02T12:44:43Z",
-  "revision": 11,
-  "status": "approved",
-  "status_since": "2026-12-02T12:44:43Z",
+  "updated": "2026-12-02T18:05:15Z",
+  "revision": 33,
+  "status": "done",
+  "status_since": "2026-12-02T18:05:15Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk54-0",
+    "session": "ses-runner-crew-b-tsk54-0-swsrxuy6purg",
+    "at": "2026-12-02T16:12:18Z",
+    "lease_expires_at": "2026-12-02T18:12:18Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -34,16 +40,36 @@
       "id": "ACCEPT-01",
       "description": "the orchestrator skill checks the reviewer's herdr session after its first round and reports a mismatch without writing",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T17:32:39Z",
+          "by": "crew-b-tsk54-0",
+          "session": "ses-runner-crew-b-tsk54-0-swsrxuy6purg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T17:35:56Z",
+          "by": "crew-b-tsk54-0",
+          "session": "ses-runner-crew-b-tsk54-0-swsrxuy6purg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -57,7 +83,7 @@
         "crates/hugo",
         "docs/hugo"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -68,9 +94,149 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk54-0",
+        "session": "ses-runner-crew-b-tsk54-0-swsrxuy6purg",
+        "verdict": "ok",
+        "at": "2026-12-02T17:35:56Z",
+        "notes": "nothing found on own review",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "crew-r-tsk54",
+        "session": "ses-reviewer-crew-r-tsk54-5iemjadci7no",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T17:41:05Z",
+        "notes": "see review1",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03",
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk54-1",
+        "session": "ses-runner-crew-b-tsk54-1-ezschtdpoub4",
+        "verdict": "ok",
+        "at": "2026-12-02T17:51:54Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk54",
+        "session": "ses-reviewer-crew-r-tsk54-5iemjadci7no",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T17:56:32Z",
+        "notes": "see review2",
+        "findings": [
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk54-2",
+        "session": "ses-runner-crew-b-tsk54-2-6kiz4uqzn6t5",
+        "verdict": "ok",
+        "at": "2026-12-02T18:01:03Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk54",
+        "session": "ses-reviewer-crew-r-tsk54-5iemjadci7no",
+        "verdict": "ok",
+        "at": "2026-12-02T18:05:15Z",
+        "notes": "clean",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "orchestrator.md:281, 322-331: the check reads $S, set only in the tab-opening block; in the later block $S is empty, so the check always stops. Write $S to <round>/reviewer-session in the tab block and read it back in the check block; pin both in the test.",
+        "created": "2026-12-02T17:41:05Z",
+        "resolved": "2026-12-02T17:51:54Z",
+        "resolution": "D1-D4 fixed as ruled: session file, noted stops, jq -er in Build, once per run",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "the stop branch for a null herdr session or missing native id only echoes and exits. Ruled: keep jq -er, but inside that branch talita note add and tell the human (it is the mismatch the spec wants noted); the review goes on.",
+        "created": "2026-12-02T17:41:05Z",
+        "resolved": "2026-12-02T17:51:54Z",
+        "resolution": "D1-D4 fixed as ruled: session file, noted stops, jq -er in Build, once per run",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "orchestrator.md:200-202 TSK48 builder check uses plain jq -r: null == null passes, a missing PANE reaches agent start --pane null. Ruled: fold in here. PANE jq -er with exit 1; HERDR and RECORD jq -er with a branch that notes the mismatch and does not exit (the herdr agent prompt after it must still run).",
+        "created": "2026-12-02T17:41:05Z",
+        "resolved": "2026-12-02T17:51:54Z",
+        "resolution": "D1-D4 fixed as ruled: session file, noted stops, jq -er in Build, once per run",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "the reviewer gets /clear before each later task and (likely) a new Claude session id, so the check would report a mismatch on every later task. Ruled: check the reviewer once per run, on its first round of the run, not per task; the recorded-id problem after /clear is a TODO.md follow-up (orchestrator).",
+        "created": "2026-12-02T17:41:05Z",
+        "resolved": "2026-12-02T17:51:54Z",
+        "resolution": "D1-D4 fixed as ruled: session file, noted stops, jq -er in Build, once per run",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "once per run means a replacement reviewer (<tag>-r-2, new session and pane) is never checked. Check once per reviewer session instead (/clear keeps $S, so the D4 reason holds); the replacement path also writes <round>/reviewer-pane and <round>/reviewer-session; one sentence in the skill, one in the doc, one string in the test.",
+        "created": "2026-12-02T17:56:32Z",
+        "resolved": "2026-12-02T18:01:03Z",
+        "resolution": "checked once per reviewer session; a replacement reviewer is checked too",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T17:51:54Z",
+        "after_round": 1,
+        "by": "crew-b-tsk54-1",
+        "session": "ses-runner-crew-b-tsk54-1-ezschtdpoub4"
+      },
+      {
+        "at": "2026-12-02T18:01:04Z",
+        "after_round": 2,
+        "by": "crew-b-tsk54-2",
+        "session": "ses-runner-crew-b-tsk54-2-6kiz4uqzn6t5"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
   "notes": [],
@@ -83,6 +249,34 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk54-5iemjadci7no": {
+      "actor": "crew-r-tsk54",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk54-0-swsrxuy6purg": {
+      "actor": "crew-b-tsk54-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk54-1-ezschtdpoub4": {
+      "actor": "crew-b-tsk54-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk54-2-6kiz4uqzn6t5": {
+      "actor": "crew-b-tsk54-2",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
       "native": ""
     }
   }

@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:14Z",
-  "updated": "2026-12-02T13:55:15Z",
-  "revision": 9,
+  "updated": "2026-12-02T17:36:15Z",
+  "revision": 11,
   "status": "groomed",
   "status_since": "2026-12-02T13:55:15Z",
   "overlays": {},
@@ -22,7 +22,8 @@
   },
   "scope": {
     "in_scope": [
-      "crates/talita evidence run: the summary fallback; docs/talita/commands.md"
+      "crates/talita evidence run: the summary fallback; docs/talita/commands.md",
+      "crates/hugo/skills/planner.md § Verifications: the line 'Exit 0 with no output is a failed criterion' changes to say talita now fills the summary; the test is named evidence_run_fills_an_empty_summary"
     ],
     "out_of_scope": [
       "changing Evidence::outcome in core; evidence override"
@@ -32,7 +33,7 @@
     {
       "id": "ACCEPT-01",
       "description": "evidence run on a verification that exits 0 and prints nothing records summary 'exit 0' and the criterion reads passed; --summary still wins",
-      "verification": "cargo test -p coding-crew-talita evidence",
+      "verification": "cargo test -p coding-crew-talita evidence_run_fills_an_empty_summary 2>&1 | grep -q 'evidence_run_fills_an_empty_summary ... ok' && echo 'evidence_run_fills_an_empty_summary passed'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
