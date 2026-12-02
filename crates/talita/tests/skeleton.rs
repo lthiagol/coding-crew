@@ -82,7 +82,7 @@ const AGENT: [&str; 6] = [
     "--role",
     "creator",
     "--session",
-    "ses-1",
+    "ses-creator-creator-1-hc3d6ygafk2m",
 ];
 
 fn init(dir: &Path) {

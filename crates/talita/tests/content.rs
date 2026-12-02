@@ -20,13 +20,13 @@ const ENVS: [&str; 5] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
@@ -397,7 +397,8 @@ fn a_task_is_groomed_end_to_end_through_talita() {
     // The groom and approve gates pass on what talita wrote.
     let store = Store::for_project(&dir);
     let task = store.load("TSK01").unwrap();
-    let creator = Actor::agent("creator-1", Role::Creator).in_session("ses-creator");
+    let creator =
+        Actor::agent("creator-1", Role::Creator).in_session("ses-creator-creator-1-hc3d6ygafk2m");
     let ctx = TransitionContext::default();
     let now = coding_crew_core::now_rfc3339();
     assert!(check(&task, Event::Groom, &creator, &ctx, &now).is_empty());
@@ -704,7 +705,7 @@ fn steps_after_approval_need_the_working_runner_and_a_deviation() {
     set(&dir, "TSK01", |t| {
         t["status"] = "executing".into();
         t["claim"] = serde_json::json!({
-            "by": "runner-1", "session": "ses-runner", "at": "2026-11-23T00:00:00Z",
+            "by": "runner-1", "session": "ses-runner-runner-1-vt4ybmqe7zja", "at": "2026-11-23T00:00:00Z",
             "lease_expires_at": "2999-01-01T00:00:00Z"
         });
     });
@@ -721,7 +722,7 @@ fn steps_after_approval_need_the_working_runner_and_a_deviation() {
     let other = [
         ("TALITA_ACTOR", "runner-1"),
         ("TALITA_ROLE", "runner"),
-        ("TALITA_SESSION", "ses-other"),
+        ("TALITA_SESSION", "ses-runner-runner-1-p4wq7ejx2cvh"),
     ];
     refused(
         talita(&dir, &other, &add),

@@ -166,9 +166,86 @@ impl Resolved {
         };
         Ok(match (word, &self.session) {
             (RoleWord::Agent(role), Some(session)) => {
+                if !is_minted(&session.value, role.as_str(), &actor.value) {
+                    return Err(Failure::new(
+                        Code::IdentityInvalid,
+                        format!(
+                            "session `{}` is not one talita mints for actor `{}` in role `{}`",
+                            session.value,
+                            actor.value,
+                            role.as_str()
+                        ),
+                    )
+                    .remedy("talita session new --as <actor> --role <role>"));
+                }
                 Actor::agent(&actor.value, *role).in_session(&session.value)
             }
             _ => Actor::human(&actor.value),
         })
+    }
+}
+
+/// Whether `session` has the shape `talita session new` mints for this actor
+/// and role: `ses-<role>-<actor>-<12 lowercase base32>` (ADR 0015). The actor
+/// may hold hyphens, so the prefix is fixed by the call and the tail by length.
+/// Format only: nothing checks that talita minted the id.
+fn is_minted(session: &str, role: &str, actor: &str) -> bool {
+    let prefix = format!("ses-{role}-{actor}-");
+    let Some(tail) = session.strip_prefix(prefix.as_str()) else {
+        return false;
+    };
+    tail.len() == 12
+        && tail
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || (b'2'..=b'7').contains(&b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_minted;
+
+    #[test]
+    fn identity_accepts_a_minted_shape() {
+        assert!(is_minted(
+            "ses-creator-creator-5zxmybsvzgaf",
+            "creator",
+            "creator"
+        ));
+        assert!(is_minted(
+            "ses-runner-crew-b-tsk52-0-7vqtn2rvkxsv",
+            "runner",
+            "crew-b-tsk52-0"
+        ));
+    }
+
+    #[test]
+    fn identity_refuses_a_placeholder_or_a_foreign_session() {
+        // The literal `null` a failed capture yields, a `-REPLACE` stub, and
+        // a session that belongs to another actor or role.
+        assert!(!is_minted("null", "runner", "crew-b-tsk20-0"));
+        assert!(!is_minted(
+            "ses-runner-crew-b-tsk20-0-REPLACE",
+            "runner",
+            "crew-b-tsk20-0"
+        ));
+        assert!(!is_minted(
+            "ses-creator-creator-5zxmybsvzgaf",
+            "runner",
+            "creator"
+        ));
+        assert!(!is_minted(
+            "ses-runner-crew-b-tsk52-1-7vqtn2rvkxsv",
+            "runner",
+            "crew-b-tsk52-0"
+        ));
+    }
+
+    #[test]
+    fn identity_refuses_a_tail_of_the_wrong_length_or_alphabet() {
+        assert!(!is_minted("ses-runner-r-7vqtn2rvkxs", "runner", "r"));
+        assert!(!is_minted("ses-runner-r-7vqtn2rvkxsvq", "runner", "r"));
+        assert!(!is_minted("ses-runner-r-7VQTN2RVKXSV", "runner", "r"));
+        assert!(!is_minted("ses-runner-r-7vqtn2rvkxs1", "runner", "r"));
+        assert!(!is_minted("ses-runner-r-", "runner", "r"));
     }
 }

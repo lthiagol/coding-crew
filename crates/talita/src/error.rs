@@ -43,6 +43,7 @@ pub enum Code {
     RunActive,
     CrewExists,
     IdentityMissing,
+    IdentityInvalid,
     IdentityConflict,
     RoleWrong,
     ActorNotAgent,
@@ -55,7 +56,7 @@ pub enum Code {
 
 impl Code {
     #[cfg(test)]
-    pub const ALL: [Code; 42] = [
+    pub const ALL: [Code; 43] = [
         Code::Internal,
         Code::UsageInvalid,
         Code::InputInvalid,
@@ -90,6 +91,7 @@ impl Code {
         Code::RunActive,
         Code::CrewExists,
         Code::IdentityMissing,
+        Code::IdentityInvalid,
         Code::IdentityConflict,
         Code::RoleWrong,
         Code::ActorNotAgent,
@@ -136,6 +138,7 @@ impl Code {
             Code::RunActive => "run.active",
             Code::CrewExists => "crew.exists",
             Code::IdentityMissing => "identity.missing",
+            Code::IdentityInvalid => "identity.invalid",
             Code::IdentityConflict => "identity.conflict",
             Code::RoleWrong => "role.wrong",
             Code::ActorNotAgent => "actor.not_agent",
@@ -183,6 +186,7 @@ impl Code {
             | Code::RunActive
             | Code::CrewExists => 4,
             Code::IdentityMissing
+            | Code::IdentityInvalid
             | Code::IdentityConflict
             | Code::RoleWrong
             | Code::ActorNotAgent

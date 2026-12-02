@@ -28,25 +28,25 @@ const THREE_SECONDS_IN: &str = "2026-11-07T13:00:03Z";
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner2"),
+    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "reviewer-1"),
     ("TALITA_ROLE", "reviewer"),
-    ("TALITA_SESSION", "ses-reviewer"),
+    ("TALITA_SESSION", "ses-reviewer-reviewer-1-md7rtz3pcyhs"),
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
@@ -217,12 +217,18 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
         "claim take",
     );
     assert_eq!(taken["data"]["claim"]["by"], "runner-1", "{taken}");
-    assert_eq!(taken["data"]["claim"]["session"], "ses-runner");
+    assert_eq!(
+        taken["data"]["claim"]["session"],
+        "ses-runner-runner-1-vt4ybmqe7zja"
+    );
     assert_eq!(taken["data"]["live"], true);
     assert_eq!(taken["journal"], json!(["claimed"]));
     let claim = read(&dir, &id).claim.expect("the claim");
     assert_eq!(claim.by, "runner-1");
-    assert_eq!(claim.session.as_deref(), Some("ses-runner"));
+    assert_eq!(
+        claim.session.as_deref(),
+        Some("ses-runner-runner-1-vt4ybmqe7zja")
+    );
     assert_eq!(claim.lease_expires_at, TWO_SECONDS_IN, "{claim:?}");
 
     // Live at the take: the start passes the lease gate.
@@ -249,14 +255,17 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
         "claim take",
     );
     assert_eq!(taken["data"]["claim"]["by"], "runner-2", "{taken}");
-    assert_eq!(taken["data"]["claim"]["session"], "ses-runner2");
+    assert_eq!(
+        taken["data"]["claim"]["session"],
+        "ses-runner-runner-2-xq5kdl2nwbte"
+    );
     assert_eq!(taken["data"]["live"], true);
     let task = read(&dir, &id);
     assert_eq!(task.status, Status::Executing, "a take changes no status");
     let claim = task.claim.expect("the claim");
     assert_eq!(
         (claim.by.as_str(), claim.session.as_deref()),
-        ("runner-2", Some("ses-runner2"))
+        ("runner-2", Some("ses-runner-runner-2-xq5kdl2nwbte"))
     );
 
     let shown = applied(
@@ -546,7 +555,10 @@ fn claim_show_reads_the_claim_and_its_liveness() {
         "claim show",
     );
     assert_eq!(shown["data"]["claim"]["by"], "runner-1", "{shown}");
-    assert_eq!(shown["data"]["claim"]["session"], "ses-runner");
+    assert_eq!(
+        shown["data"]["claim"]["session"],
+        "ses-runner-runner-1-vt4ybmqe7zja"
+    );
     assert_eq!(shown["data"]["live"], true);
 
     // The lease ends one second in; two seconds in, it has run out.

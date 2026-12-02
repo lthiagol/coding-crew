@@ -21,7 +21,7 @@ const ENVS: [&str; 7] = [
 
 /// A creator's identity, with a harness, a model and a native id.
 fn creator(native: Option<&str>) -> Vec<(String, String)> {
-    let mut env = env("creator-1", "creator", "ses-creator");
+    let mut env = env("creator-1", "creator", "ses-creator-creator-1-hc3d6ygafk2m");
     env.push(("TALITA_HARNESS".into(), "claude".into()));
     env.push(("TALITA_MODEL".into(), "claude-opus-5-5".into()));
     if let Some(native) = native {
@@ -242,7 +242,7 @@ fn a_write_records_its_sessions_entry_once() {
     describe(&dir, &id);
     let task = read_task(&dir, &id);
     assert_eq!(
-        task["sessions"]["ses-creator"],
+        task["sessions"]["ses-creator-creator-1-hc3d6ygafk2m"],
         json!({
             "actor": "creator-1",
             "role": "creator",
@@ -260,16 +260,16 @@ fn a_write_records_its_sessions_entry_once() {
         1
     );
     assert_eq!(
-        read_task(&dir, &id)["sessions"]["ses-creator"]["native"],
+        read_task(&dir, &id)["sessions"]["ses-creator-creator-1-hc3d6ygafk2m"]["native"],
         "ses-claude-native"
     );
 
     // A later write by a session without a native id records it empty.
-    let runner = env("builder-1", "runner", "ses-builder");
+    let runner = env("builder-1", "runner", "ses-runner-builder-1-bq7tkyzv3ndl");
     note(&dir, &runner, &id, "no native");
     let task = read_task(&dir, &id);
     assert_eq!(
-        task["sessions"]["ses-builder"],
+        task["sessions"]["ses-runner-builder-1-bq7tkyzv3ndl"],
         json!({
             "actor": "builder-1",
             "role": "runner",
@@ -289,7 +289,7 @@ fn a_write_records_its_sessions_entry_once() {
         "task show",
     );
     assert_eq!(
-        shown["data"]["task"]["sessions"]["ses-builder"]["actor"],
+        shown["data"]["task"]["sessions"]["ses-runner-builder-1-bq7tkyzv3ndl"]["actor"],
         "builder-1"
     );
 }
@@ -315,7 +315,10 @@ fn an_existing_task_without_a_map_loads_and_its_file_keeps_the_old_shape_until_a
 
     describe(&dir, &id);
     task = read_task(&dir, &id);
-    assert_eq!(task["sessions"]["ses-creator"]["actor"], "creator-1");
+    assert_eq!(
+        task["sessions"]["ses-creator-creator-1-hc3d6ygafk2m"]["actor"],
+        "creator-1"
+    );
 }
 
 #[test]
@@ -340,7 +343,7 @@ fn the_native_session_flag_beats_the_environment() {
         ),
         "task describe",
     );
-    let entry = &read_task(&dir, &id)["sessions"]["ses-creator"];
+    let entry = &read_task(&dir, &id)["sessions"]["ses-creator-creator-1-hc3d6ygafk2m"];
     assert_eq!(entry["harness"], "opencode");
     assert_eq!(entry["native"], "ses-flag-native");
 }
@@ -373,7 +376,7 @@ fn a_later_write_with_a_different_native_id_is_refused_and_writes_nothing() {
     assert_eq!(snapshot(&dir), before, "a refused write wrote something");
     assert_eq!(journal(&dir, &id).len(), events);
     assert_eq!(
-        read_task(&dir, &id)["sessions"]["ses-creator"]["native"],
+        read_task(&dir, &id)["sessions"]["ses-creator-creator-1-hc3d6ygafk2m"]["native"],
         "ses-claude-native"
     );
 }
@@ -382,7 +385,7 @@ fn a_later_write_with_a_different_native_id_is_refused_and_writes_nothing() {
 fn a_native_id_without_a_harness_is_refused_and_writes_nothing() {
     let dir = project("bare-native");
     let before = snapshot(&dir);
-    let mut identity = env("creator-1", "creator", "ses-creator");
+    let mut identity = env("creator-1", "creator", "ses-creator-creator-1-hc3d6ygafk2m");
     identity.push(("TALITA_NATIVE_SESSION".into(), "ses-claude-native".into()));
 
     let refusal = refused(
@@ -440,7 +443,11 @@ fn the_run_s_start_event_carries_the_orchestrator_s_native_id() {
     let dir = project("run");
     let id = approved(&dir);
 
-    let mut orchestrator = env("orchestrator", "orchestrator", "ses-orchestrator");
+    let mut orchestrator = env(
+        "orchestrator",
+        "orchestrator",
+        "ses-orchestrator-orchestrator-tk2ufc5wz7ea",
+    );
     orchestrator.push(("TALITA_HARNESS".into(), "claude".into()));
     orchestrator.push(("TALITA_MODEL".into(), "claude-opus-5-5".into()));
     orchestrator.push((
@@ -464,7 +471,7 @@ fn the_run_s_start_event_carries_the_orchestrator_s_native_id() {
                 "--role",
                 "runner",
                 "--session",
-                "ses-builder-1",
+                "ses-runner-builder-1-bq7tkyzv3ndl",
             ],
         ),
         "claim take",
@@ -482,7 +489,7 @@ fn the_run_s_start_event_carries_the_orchestrator_s_native_id() {
                 "--role",
                 "runner",
                 "--session",
-                "ses-builder-1",
+                "ses-runner-builder-1-bq7tkyzv3ndl",
             ],
         ),
         "task start",
@@ -492,12 +499,67 @@ fn the_run_s_start_event_carries_the_orchestrator_s_native_id() {
         .into_iter()
         .find(|event| event["kind"] == "started")
         .expect("the run's start event");
-    assert_eq!(started["session"], "ses-builder-1");
+    assert_eq!(started["session"], "ses-runner-builder-1-bq7tkyzv3ndl");
     assert_eq!(started["harness"], "claude", "{started}");
     assert_eq!(started["model"], "claude-opus-5-5", "{started}");
     assert_eq!(started["native"], "ses-claude-orchestrator", "{started}");
     assert_eq!(
-        read_task(&dir, &id)["sessions"]["ses-builder-1"]["native"],
+        read_task(&dir, &id)["sessions"]["ses-runner-builder-1-bq7tkyzv3ndl"]["native"],
         "ses-claude-orchestrator"
+    );
+}
+
+/// ACCEPT-01 (TSK52): an agent write whose session is not one `session new`
+/// mints for its `--as` and `--role` is refused with `identity.invalid` and
+/// writes nothing. A minted session still writes, and a human's session is
+/// not checked (a human's session is not recorded).
+#[test]
+fn identity_refuses_a_session_talita_would_not_mint_and_writes_nothing() {
+    let dir = project("identity");
+    let id = approved(&dir);
+    let before = snapshot(&dir);
+
+    let stubs = [
+        "null",
+        "ses-runner-builder-1-bq7tkyzv3ndl-REPLACE",
+        "ses-runner-builder-1-bq7tkyzv3nd",
+        "ses-runner-runner-2-xq5kdl2nwbte",
+        "ses-reviewer-builder-1-bq7tkyzv3ndl",
+    ];
+    for session in stubs {
+        let refusal = refused(
+            talita(
+                &dir,
+                &env("builder-1", "runner", session),
+                &["claim", "take", &id],
+            ),
+            "claim take",
+            "identity.invalid",
+            5,
+        );
+        assert!(
+            refusal["error"]["remedy"]
+                .as_str()
+                .is_some_and(|remedy| remedy.contains("talita session new")),
+            "{refusal}"
+        );
+    }
+    assert_eq!(snapshot(&dir), before, "a refused write writes nothing");
+
+    applied(
+        talita(
+            &dir,
+            &env("builder-1", "runner", "ses-runner-builder-1-bq7tkyzv3ndl"),
+            &["claim", "take", &id],
+        ),
+        "claim take",
+    );
+    assert_ne!(snapshot(&dir), before, "a minted session writes");
+
+    note(
+        &dir,
+        &env("luiz", "human", "null"),
+        &id,
+        "a human's note is not checked",
     );
 }

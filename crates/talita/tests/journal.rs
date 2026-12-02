@@ -29,25 +29,25 @@ const ENVS: [&str; 7] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner2"),
+    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "reviewer-1"),
     ("TALITA_ROLE", "reviewer"),
-    ("TALITA_SESSION", "ses-reviewer"),
+    ("TALITA_SESSION", "ses-reviewer-reviewer-1-md7rtz3pcyhs"),
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
@@ -113,7 +113,7 @@ fn edit(dir: &Path, id: &str, change: impl FnOnce(&mut Task)) {
 }
 
 fn runner_actor() -> Actor {
-    Actor::agent("runner-1", Role::Runner).in_session("ses-runner")
+    Actor::agent("runner-1", Role::Runner).in_session("ses-runner-runner-1-vt4ybmqe7zja")
 }
 
 /// `claim take` is T8: the claim reaches the task through core's operation.
@@ -238,7 +238,7 @@ fn settle(dir: &Path, id: &str) {
             summary: "it works".to_string(),
             at: now.clone(),
             by: "runner-1".to_string(),
-            session: Some("ses-runner".to_string()),
+            session: Some("ses-runner-runner-1-vt4ybmqe7zja".to_string()),
             manual: false,
             ..Evidence::default()
         });
@@ -1398,7 +1398,7 @@ fn a_journal_event_carries_the_model_and_the_harness_the_call_named() {
     let env = [
         ("TALITA_ACTOR", "creator-1"),
         ("TALITA_ROLE", "creator"),
-        ("TALITA_SESSION", "ses-creator"),
+        ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
         ("TALITA_MODEL", "env-model"),
         ("TALITA_HARNESS", "env-harness"),
     ];
@@ -1460,8 +1460,8 @@ fn a_journal_event_carries_the_acting_agents_session() {
     let id = to_review(&dir);
     for event in journal(&dir).events {
         let expected = match event.by.as_str() {
-            "creator" => "ses-creator",
-            "runner" => "ses-runner",
+            "creator" => "ses-creator-creator-1-hc3d6ygafk2m",
+            "runner" => "ses-runner-runner-1-vt4ybmqe7zja",
             other => panic!("{:?} by {other} has no agent session here", event.kind),
         };
         assert_eq!(event.session.as_deref(), Some(expected), "{:?}", event.kind);
@@ -1483,7 +1483,10 @@ fn a_journal_event_carries_the_acting_agents_session() {
     let last = events.last().expect("an event");
     assert_eq!(last.kind, EventKind::ChangesRequested);
     assert_eq!(last.by, "reviewer");
-    assert_eq!(last.session.as_deref(), Some("ses-reviewer"));
+    assert_eq!(
+        last.session.as_deref(),
+        Some("ses-reviewer-reviewer-1-md7rtz3pcyhs")
+    );
 
     // A human's overlay journals its event with no session.
     applied(
@@ -1502,7 +1505,7 @@ fn a_journal_event_carries_the_acting_agents_session() {
     // `journal show` reads the field back.
     let shown = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
     assert_eq!(
-        shown["data"]["events"][0]["session"], "ses-creator",
+        shown["data"]["events"][0]["session"], "ses-creator-creator-1-hc3d6ygafk2m",
         "{shown}"
     );
     assert!(shown["data"]["events"].as_array().unwrap().last().unwrap()["session"].is_null());

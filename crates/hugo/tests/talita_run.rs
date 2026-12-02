@@ -22,22 +22,22 @@ struct Who {
 const CREATOR: Who = Who {
     actor: "creator-1",
     role: "creator",
-    session: "ses-creator",
+    session: "ses-creator-creator-1-hc3d6ygafk2m",
 };
 const ORCHESTRATOR: Who = Who {
     actor: "orchestrator",
     role: "orchestrator",
-    session: "ses-orchestrator",
+    session: "ses-orchestrator-orchestrator-tk2ufc5wz7ea",
 };
 const BUILDER: Who = Who {
     actor: "b-tsk01-0",
     role: "runner",
-    session: "ses-builder",
+    session: "ses-runner-b-tsk01-0-vt4ybmqe7zja",
 };
 const REVIEWER: Who = Who {
     actor: "rev-1",
     role: "reviewer",
-    session: "ses-reviewer",
+    session: "ses-reviewer-rev-1-md7rtz3pcyhs",
 };
 
 /// A fresh scratch folder for one test, and its home.

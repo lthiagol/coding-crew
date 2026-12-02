@@ -23,19 +23,19 @@ const ENVS: [&str; 7] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner2"),
+    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
 /// A fresh scratch project for one test.

@@ -5052,6 +5052,62 @@
       "model": "opus",
       "harness": "claude",
       "session": "ses-reviewer-crew-r-tsk40-ixsa6ilof2rr"
+    },
+    {
+      "at": "2026-12-02T14:30:18Z",
+      "kind": "claimed",
+      "task": "TSK52",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-crew-b-tsk52-0-7vqtn2rvkxsv"
+    },
+    {
+      "at": "2026-12-02T14:30:18Z",
+      "kind": "started",
+      "task": "TSK52",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-crew-b-tsk52-0-7vqtn2rvkxsv"
+    },
+    {
+      "at": "2026-12-02T14:44:46Z",
+      "kind": "round_filed",
+      "task": "TSK52",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-crew-b-tsk52-0-7vqtn2rvkxsv",
+      "note": "self, spec-compliance, ok"
+    },
+    {
+      "at": "2026-12-02T14:44:46Z",
+      "kind": "review_requested",
+      "task": "TSK52",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-crew-b-tsk52-0-7vqtn2rvkxsv"
+    },
+    {
+      "at": "2026-12-02T14:50:33Z",
+      "kind": "round_filed",
+      "task": "TSK52",
+      "by": "reviewer",
+      "model": "opus",
+      "harness": "claude",
+      "session": "ses-reviewer-crew-r-tsk52-pmuvzhsnkd5t",
+      "note": "external 1, security, ok"
+    },
+    {
+      "at": "2026-12-02T14:50:33Z",
+      "kind": "completed",
+      "task": "TSK52",
+      "by": "reviewer",
+      "model": "opus",
+      "harness": "claude",
+      "session": "ses-reviewer-crew-r-tsk52-pmuvzhsnkd5t"
     }
   ]
 }

@@ -22,19 +22,19 @@ const ENVS: [&str; 5] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner2"),
+    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
@@ -250,7 +250,10 @@ fn evidence_run_records_the_real_exit_code_and_summary() {
     assert_eq!(evidence.exit_code, Some(0));
     assert_eq!(evidence.summary, "all good");
     assert_eq!(evidence.by, "runner-1");
-    assert_eq!(evidence.session.as_deref(), Some("ses-runner"));
+    assert_eq!(
+        evidence.session.as_deref(),
+        Some("ses-runner-runner-1-vt4ybmqe7zja")
+    );
     assert!(!evidence.at.is_empty());
     assert!(!evidence.manual);
 

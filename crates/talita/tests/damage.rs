@@ -21,19 +21,22 @@ const ENVS: [&str; 7] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const ORCH: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "orchestrator-1"),
     ("TALITA_ROLE", "orchestrator"),
-    ("TALITA_SESSION", "ses-orchestrator"),
+    (
+        "TALITA_SESSION",
+        "ses-orchestrator-orchestrator-1-tk2ufc5wz7ea",
+    ),
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];

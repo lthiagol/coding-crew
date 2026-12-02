@@ -24,31 +24,34 @@ const ENVS: [&str; 7] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner2"),
+    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "reviewer-1"),
     ("TALITA_ROLE", "reviewer"),
-    ("TALITA_SESSION", "ses-reviewer"),
+    ("TALITA_SESSION", "ses-reviewer-reviewer-1-md7rtz3pcyhs"),
 ];
 
 const ORCH: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "orchestrator-1"),
     ("TALITA_ROLE", "orchestrator"),
-    ("TALITA_SESSION", "ses-orchestrator"),
+    (
+        "TALITA_SESSION",
+        "ses-orchestrator-orchestrator-1-tk2ufc5wz7ea",
+    ),
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
@@ -251,7 +254,7 @@ fn settle(dir: &Path, id: &str) {
             summary: "it works".to_string(),
             at: now.clone(),
             by: "runner-1".to_string(),
-            session: Some("ses-runner".to_string()),
+            session: Some("ses-runner-runner-1-vt4ybmqe7zja".to_string()),
             manual: false,
             ..Evidence::default()
         });
@@ -1918,7 +1921,7 @@ fn crew_join_resolves_the_callers_role_from_the_flag_before_the_noun() {
                 "--role",
                 "orchestrator",
                 "--session",
-                "ses-orchestrator-9",
+                "ses-orchestrator-orchestrator-9-ut7fkn2yqc4e",
                 "crew",
                 "join",
                 "builder-1",
@@ -1945,7 +1948,7 @@ fn crew_join_resolves_the_callers_role_from_the_flag_before_the_noun() {
                 "--as",
                 "orchestrator-8",
                 "--session",
-                "ses-orchestrator-8",
+                "ses-orchestrator-orchestrator-8-zd3lbw6mhp5i",
                 "crew",
                 "join",
                 "builder-2",
@@ -1968,7 +1971,7 @@ fn crew_join_resolves_the_callers_role_from_the_flag_before_the_noun() {
                 "--role",
                 "builder",
                 "--session",
-                "ses-runner-9",
+                "ses-runner-runner-9-ic4vgq7rsx2o",
                 "crew",
                 "join",
                 "builder-3",

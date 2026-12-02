@@ -67,6 +67,13 @@ Who mints, by context:
 | subagent flow (no persistent env) | the orchestrator, per job | in the brief; the agent passes `--session` on every call |
 | interactive grooming | the creator agent, once per conversation | the agent passes it, or exports it in a shell that persists |
 
+The format of `--session` is checked on every agent write:
+`ses-<role>-<actor>-<12 lowercase base32>`, with the role and actor equal to
+the call's `--role` and `--as`. Anything else is `identity.invalid` (5), with
+the remedy `talita session new`, and writes nothing. The check is format only;
+talita still keeps no registry and cannot prove who minted an id. Human writes
+are unchanged.
+
 A fresh builder job is a fresh session. That is what makes
 `remediation.session_distinct` hold by construction in the flow.
 
@@ -146,6 +153,9 @@ talita never reads `HUGO_SESSION`. hugo renames it `HUGO_CREW` so
   human's ruling): the tab's environment carries `TALITA_ACTOR` (the agent's
   name in herdr), `TALITA_ROLE=orchestrator` and `TALITA_SESSION`, so the
   agent never handles its session. `session new` still writes nothing.
+- Settled 2026-12-02: an agent write's `--session` must have the shape
+  `session new` mints for its `--as` and `--role` (`identity.invalid`, TSK52).
+  Format only: no registry.
 
 ## Consequences
 

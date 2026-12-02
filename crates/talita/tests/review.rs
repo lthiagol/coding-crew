@@ -27,31 +27,31 @@ const ENVS: [&str; 5] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner2"),
+    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "reviewer-1"),
     ("TALITA_ROLE", "reviewer"),
-    ("TALITA_SESSION", "ses-reviewer"),
+    ("TALITA_SESSION", "ses-reviewer-reviewer-1-md7rtz3pcyhs"),
 ];
 
 const REVIEWER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "reviewer-2"),
     ("TALITA_ROLE", "reviewer"),
-    ("TALITA_SESSION", "ses-reviewer2"),
+    ("TALITA_SESSION", "ses-reviewer-reviewer-2-bn6wl4jqgu3a"),
 ];
 
 /// Five replacement reviewers, a session each: one round an entry allows a
@@ -60,27 +60,27 @@ const REPLACEMENTS: [[(&str, &str); 3]; 5] = [
     [
         ("TALITA_ACTOR", "reviewer-1"),
         ("TALITA_ROLE", "reviewer"),
-        ("TALITA_SESSION", "ses-reviewer-1"),
+        ("TALITA_SESSION", "ses-reviewer-reviewer-1-ayn4hc2dqo6r"),
     ],
     [
         ("TALITA_ACTOR", "reviewer-2"),
         ("TALITA_ROLE", "reviewer"),
-        ("TALITA_SESSION", "ses-reviewer-2"),
+        ("TALITA_SESSION", "ses-reviewer-reviewer-2-ewk7sb5lj3pu"),
     ],
     [
         ("TALITA_ACTOR", "reviewer-3"),
         ("TALITA_ROLE", "reviewer"),
-        ("TALITA_SESSION", "ses-reviewer-3"),
+        ("TALITA_SESSION", "ses-reviewer-reviewer-3-gt6xdm4vqa2z"),
     ],
     [
         ("TALITA_ACTOR", "reviewer-4"),
         ("TALITA_ROLE", "reviewer"),
-        ("TALITA_SESSION", "ses-reviewer-4"),
+        ("TALITA_SESSION", "ses-reviewer-reviewer-4-jr3nwp7ckt5y"),
     ],
     [
         ("TALITA_ACTOR", "reviewer-5"),
         ("TALITA_ROLE", "reviewer"),
-        ("TALITA_SESSION", "ses-reviewer-5"),
+        ("TALITA_SESSION", "ses-reviewer-reviewer-5-lo2cvf6hs4bd"),
     ],
 ];
 
@@ -157,7 +157,7 @@ fn edit(dir: &Path, id: &str, change: impl FnOnce(&mut Task)) {
 }
 
 fn runner_actor() -> Actor {
-    Actor::agent("runner-1", Role::Runner).in_session("ses-runner")
+    Actor::agent("runner-1", Role::Runner).in_session("ses-runner-runner-1-vt4ybmqe7zja")
 }
 
 /// `claim take` is T8: the claim reaches the task through core's operation.
@@ -271,7 +271,7 @@ fn settle(dir: &Path, id: &str) {
             summary: "it works".to_string(),
             at: now.clone(),
             by: "runner-1".to_string(),
-            session: Some("ses-runner".to_string()),
+            session: Some("ses-runner-runner-1-vt4ybmqe7zja".to_string()),
             manual: false,
             ..Evidence::default()
         });
@@ -356,7 +356,10 @@ fn the_readme_unit_runs_through_talita() {
     let filed = self_round(&dir, &id);
     assert_eq!(filed["data"]["round"]["kind"], "self", "{filed}");
     assert_eq!(filed["data"]["round"]["reviewer"], "runner-1");
-    assert_eq!(filed["data"]["round"]["session"], "ses-runner");
+    assert_eq!(
+        filed["data"]["round"]["session"],
+        "ses-runner-runner-1-vt4ybmqe7zja"
+    );
     assert_eq!(filed["data"]["round"]["verdict"], "ok");
     assert!(filed["data"]["warnings"].as_array().unwrap().is_empty());
 
@@ -379,7 +382,10 @@ fn the_readme_unit_runs_through_talita() {
         ]),
     );
     assert_eq!(filed["data"]["round"]["n"], 1, "{filed}");
-    assert_eq!(filed["data"]["round"]["session"], "ses-reviewer");
+    assert_eq!(
+        filed["data"]["round"]["session"],
+        "ses-reviewer-reviewer-1-md7rtz3pcyhs"
+    );
     assert_eq!(
         filed["data"]["round"]["findings"],
         json!(["FIND-01", "FIND-02"])
@@ -458,7 +464,10 @@ fn the_readme_unit_runs_through_talita() {
     let back = &task.review.re_reviews[0];
     assert_eq!(back.after_round, 1);
     assert_eq!(back.by, "runner-2");
-    assert_eq!(back.session.as_deref(), Some("ses-runner2"));
+    assert_eq!(
+        back.session.as_deref(),
+        Some("ses-runner-runner-2-xq5kdl2nwbte")
+    );
     assert!(!back.at.is_empty());
 
     let second = applied(
@@ -663,14 +672,15 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
         5,
     );
 
-    // An external round from the claim's own session: independence.
+    // An external round under the claim's runner session: the session names
+    // the runner's role, so identity refuses it before the independence gate.
     let id = to_review(&dir);
     let own_session = [
         ("TALITA_ACTOR", "runner-1"),
         ("TALITA_ROLE", "reviewer"),
-        ("TALITA_SESSION", "ses-runner"),
+        ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
     ];
-    let refusal = refused(
+    refused(
         talita(
             &dir,
             &own_session,
@@ -687,10 +697,9 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
             ],
         ),
         "round file",
-        "gate.refused",
-        4,
+        "identity.invalid",
+        5,
     );
-    assert_eq!(gates(&refusal), vec!["review.independent"]);
 
     // Five external rounds filed: the budget is spent. Each round comes from
     // a replacement reviewer of its own, the session an entry allows after the
@@ -750,7 +759,7 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
             kind: RoundKind::External,
             focus: Focus::EdgeCases,
             reviewer: "reviewer-1".to_string(),
-            session: Some("ses-reviewer".to_string()),
+            session: Some("ses-reviewer-reviewer-1-md7rtz3pcyhs".to_string()),
             verdict: Verdict::Ok,
             at: task.status_since.clone(),
             ..Round::default()
@@ -1343,7 +1352,10 @@ fn a_replacement_reviewer_files_a_fresh_round_and_the_filer_gives_its_verdict() 
         json!([{"ref": "D1", "severity": "medium", "description": "another defect"}]),
     );
     assert_eq!(second["data"]["round"]["n"], 2, "{second}");
-    assert_eq!(second["data"]["round"]["session"], "ses-reviewer2");
+    assert_eq!(
+        second["data"]["round"]["session"],
+        "ses-reviewer-reviewer-2-bn6wl4jqgu3a"
+    );
     let task = read(&dir, &id);
     assert_eq!(task.external_rounds(), 2, "{task:?}");
     assert_eq!(task.review.findings.len(), 2, "{task:?}");

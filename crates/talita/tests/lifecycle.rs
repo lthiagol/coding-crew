@@ -27,25 +27,25 @@ const ENVS: [&str; 5] = [
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
     ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator"),
+    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner"),
+    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
     ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner2"),
+    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "reviewer-1"),
     ("TALITA_ROLE", "reviewer"),
-    ("TALITA_SESSION", "ses-reviewer"),
+    ("TALITA_SESSION", "ses-reviewer-reviewer-1-md7rtz3pcyhs"),
 ];
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
@@ -218,8 +218,14 @@ fn approve(dir: &Path, id: &str) {
         "task approve",
     );
     assert_eq!(done["data"]["status"], "approved", "{done}");
-    assert_eq!(done["data"]["planned_by"], "ses-creator", "{done}");
-    assert_eq!(read(dir, id).planned_by.as_deref(), Some("ses-creator"));
+    assert_eq!(
+        done["data"]["planned_by"], "ses-creator-creator-1-hc3d6ygafk2m",
+        "{done}"
+    );
+    assert_eq!(
+        read(dir, id).planned_by.as_deref(),
+        Some("ses-creator-creator-1-hc3d6ygafk2m")
+    );
 }
 
 /// `approved` → `executing`: the claim, then the start.
@@ -1304,7 +1310,7 @@ fn a_non_holders_finish_is_the_holders_refusal_not_the_gates() {
             &[
                 ("TALITA_ACTOR", "runner-1"),
                 ("TALITA_ROLE", "runner"),
-                ("TALITA_SESSION", "ses-elsewhere"),
+                ("TALITA_SESSION", "ses-runner-runner-1-n5a3ymkr6tgl"),
             ],
             &["task", "finish", &id],
         ),
@@ -1523,7 +1529,10 @@ fn unapprove_returns_an_approved_unclaimed_task_to_grooming() {
         .find(|event| event.task == id && event.kind == EventKind::Groomed)
         .expect("the unapprove event");
     assert_eq!(event.by, "creator");
-    assert_eq!(event.session.as_deref(), Some("ses-creator"));
+    assert_eq!(
+        event.session.as_deref(),
+        Some("ses-creator-creator-1-hc3d6ygafk2m")
+    );
     assert_eq!(
         event.note.as_deref(),
         Some("instructed by luiz: the verification moved")

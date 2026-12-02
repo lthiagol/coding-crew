@@ -16,7 +16,7 @@ talita [global flags] <noun> <verb> <ids…> [flags]
 | `--project <path>` | `TALITA_PROJECT` | project root. Default: walk up to the nearest `coding-crew/` (ADR 0010) |
 | `--as <actor>` | `TALITA_ACTOR` | actor id, e.g. `builder-1`, `luiz` |
 | `--role <role>` | `TALITA_ROLE` | `creator` · `runner` (alias `builder`) · `reviewer` · `orchestrator` · `human` |
-| `--session <id>` | `TALITA_SESSION` | the working session. Required for every agent write |
+| `--session <id>` | `TALITA_SESSION` | the working session. Required for every agent write, and checked to have the shape `session new` mints for that call's `--as` and `--role`: otherwise `identity.invalid` (5) |
 | `--model <model>` | `TALITA_MODEL` | optional. The model that runs the call; its journal events carry it |
 | `--harness <harness>` | `TALITA_HARNESS` | optional. The harness that runs the call; its journal events and the task's sessions map carry it |
 | `--native-session <id>` | `TALITA_NATIVE_SESSION` | optional. The harness's own session id; needs `--harness`, and no human names one. The task's sessions map and the journal's events carry it (ADR 0021) |
@@ -88,13 +88,13 @@ Pinned to talita's code enum by a test:
 | 2 | usage or input | `usage.invalid`, `input.invalid` |
 | 3 | not found | `project.not_found`, `task.not_found`, `part.not_found`, `item.not_found`, `run.absent`, `crew.unknown`, `queue.not_queued` |
 | 4 | refused by a rule | `status.wrong`, `gate.refused`, `section.frozen`, `task.cancelled`, `review.verdict_mismatch`, `review.budget_spent`, `review.round_filed`, `finding.closed`, `question.resolved`, `claim.held`, `claim.not_claimable`, `criterion.covered`, `criterion.not_failed`, `criterion.deferred`, `depends.cycle`, `overlay.absent`, `item.not_open`, `item.is_idea`, `item.already_shaped`, `evidence.timeout`, `project.exists`, `run.active`, `crew.exists` |
-| 5 | identity | `identity.missing`, `identity.conflict`, `role.wrong`, `actor.not_agent`, `section.not_owned`, `claim.not_holder` |
+| 5 | identity | `identity.missing`, `identity.invalid`, `identity.conflict`, `role.wrong`, `actor.not_agent`, `section.not_owned`, `claim.not_holder` |
 | 6 | conflict | `conflict.lock`, `conflict.revision` |
 | 7 | damaged store | `store.unreadable` |
 
 Common errors, on every verb: `usage.invalid` (2), `input.invalid` (2),
 `project.not_found` (3), `task.not_found` (3), `part.not_found` (3),
-`identity.missing` (5), `identity.conflict` (5), `role.wrong` (5),
+`identity.missing` (5), `identity.invalid` (5), `identity.conflict` (5), `role.wrong` (5),
 `actor.not_agent` (5),
 `task.cancelled` (4), `conflict.lock` (6), `conflict.revision` (6),
 `store.unreadable` (7). Per-verb errors below add to these.
