@@ -199,7 +199,7 @@ fn the_crew_leads_the_main_pane_the_shell_has_content() {
     // The runtime record is read from the mock project's coding-crew folder,
     // discovered from the current directory like the store is.
     let text = screen(100, 40);
-    assert!(text.contains("the automation's queue"), "{text}");
+    assert!(text.contains("2 of 5 done · 1 running"), "{text}");
     let runtime = coding_crew_core::Runtime::read(&mock_project().join("coding-crew/runtime.json"))
         .expect("the runtime record");
     let mut facts = vec![
@@ -702,7 +702,7 @@ fn a_talita_not_on_path_is_named() {
 }
 
 #[test]
-fn a_stopped_or_stale_run_queues_talitas_tasks() {
+fn a_stopped_or_stale_run_keeps_its_stack_and_queues_talitas_tasks() {
     let stopped = r#"{"started_at":"2026-11-19T09:00:00Z","crew":[],
         "queue":[{"id":"TSK99","status":"approved","claimable":true}],
         "stamp":{"runs":false,"why":"the queue is done"}}"#;
@@ -722,11 +722,18 @@ fn a_stopped_or_stale_run_queues_talitas_tasks() {
             &format!(r#"{{"ok":true,"data":{{"stale":{stale}}}}}"#),
         );
         let text = render_with_talita(&dir, &fake);
-        assert!(text.contains("TSK01"), "{name}: {text}");
+        // The record's stack stays, and talita's offer follows it.
         assert!(
-            !text.contains("TSK99"),
-            "{name}: the record's queue is not offered: {text}"
+            text.contains("TSK99"),
+            "{name}: the stack is not drawn: {text}"
         );
+        // talita no longer offers TSK99, so it is drawn and never picked.
+        let row = text
+            .lines()
+            .find(|line| line.contains("TSK99"))
+            .unwrap_or_default();
+        assert!(row.contains("not claimable"), "{name}: {row}");
+        assert!(text.contains("TSK01"), "{name}: {text}");
         assert!(text.contains(why), "{name}: {text}");
         let _ = fs::remove_dir_all(&dir);
     }

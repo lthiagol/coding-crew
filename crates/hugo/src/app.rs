@@ -134,7 +134,7 @@ pub const MARK_ALL_KEY: &str = "a";
 /// The captions the main pane's blocks open with: one dim line each, saying
 /// what the block counts.
 pub const CREW_CAPTION: &str = "the session's crew, and what each agent holds";
-pub const QUEUE_CAPTION: &str = "tasks waiting, in order";
+pub const QUEUE_CAPTION: &str = "the run's tasks, in order";
 pub const ROUND_CAPTION: &str = "where the task in flight is in its build/review loop";
 pub const BUDGET_CAPTION: &str = "build/review rounds used of the limit";
 pub const FINDINGS_CAPTION: &str = "the task in flight's open findings, by severity";
@@ -417,6 +417,9 @@ pub struct App {
     /// `s` hands the orchestrator, in queue order. A waiting task that is not
     /// claimable is drawn and not picked.
     queued: Vec<String>,
+    /// The ids of `queued` that are in flight: `s` hands them over first, as
+    /// talita offers resumable work ahead of the approved.
+    in_flight: Vec<String>,
     /// How many tasks wait, claimable or not, as the last frame drew them.
     waiting: usize,
     /// The pane the keys go to.
@@ -477,6 +480,7 @@ impl App {
             hugo_on_path: on_path::check_current,
             starting: None,
             queued: Vec::new(),
+            in_flight: Vec::new(),
             waiting: 0,
             focus: Focus::Configuration,
             queue_cursor: 0,
@@ -614,20 +618,25 @@ impl App {
         }
     }
 
-    /// The tasks `s` hands the orchestrator, in queue order: the marked ones,
+    /// The tasks `s` hands the orchestrator, in talita's offer order: the
+    /// in-flight ones first, then the rest in queue order; the marked ones,
     /// or the whole queue when none is marked.
     fn starting_tasks(&self) -> Vec<String> {
-        let marked: Vec<String> = self
+        let marked: Vec<&String> = self
             .queued
             .iter()
             .filter(|id| self.marked.contains(id))
-            .cloned()
             .collect();
-        if marked.is_empty() {
-            self.queued.clone()
+        let picked = if marked.is_empty() {
+            self.queued.iter().collect()
         } else {
             marked
-        }
+        };
+        let (mut first, rest): (Vec<&String>, Vec<&String>) = picked
+            .into_iter()
+            .partition(|id| self.in_flight.contains(id));
+        first.extend(rest);
+        first.into_iter().cloned().collect()
     }
 
     /// Handle a key while the crew-size selector is open: the cursor moves
@@ -795,12 +804,26 @@ impl App {
         // The regions are the ones this frame draws: a click answers to them.
         self.hits = Hits::default();
         // The queue `s` starts the orchestrator over is the one drawn: the
-        // claimable waiting work, in order. Held and done tasks are not in it,
-        // and a waiting task the record does not call claimable is not picked.
+        // claimable work no agent holds, in order. Held, done and stuck tasks
+        // are rows of the stack, never picked.
         self.queued = match runtime {
-            RuntimeRead::Record(runtime) => {
-                runtime.claimable().map(|item| item.id.clone()).collect()
-            }
+            RuntimeRead::Record(runtime) => runtime
+                .queue
+                .iter()
+                .filter(|item| is_pickable(runtime, item))
+                .map(|item| item.id.clone())
+                .collect(),
+            _ => Vec::new(),
+        };
+        self.in_flight = match runtime {
+            RuntimeRead::Record(runtime) => runtime
+                .queue
+                .iter()
+                .filter(|item| {
+                    is_pickable(runtime, item) && stage_of(runtime, item) == Stage::Running
+                })
+                .map(|item| item.id.clone())
+                .collect(),
             _ => Vec::new(),
         };
         self.waiting = match runtime {
@@ -2216,51 +2239,61 @@ impl App {
             .collect()
     }
 
-    /// The queue: the waiting work, in order, with an id and a status, and the
-    /// count with the set it counts. The task under the cursor is marked with
-    /// the cursor's bar while the queue has focus; a task that is marked
-    /// carries `[x]`. Also returns the line each task is drawn on, counted from
-    /// the count line, with the task's place in the queue.
+    /// The queue: the run's tasks, in queue order, each with its id and its
+    /// status as the stack shows it, under a tally of them. A held task is
+    /// running whatever its status says, and its agent's row names it too. The
+    /// task under the cursor carries the cursor's bar while the queue has
+    /// focus; a pickable task that is marked carries `[x]`. Also returns the
+    /// line each pickable task is drawn on, counted from the tally line, with
+    /// the task's place among the pickable ones.
     fn queue_lines(
         &self,
         runtime: &Runtime,
         width: usize,
     ) -> (Vec<Line<'static>>, Vec<(usize, usize)>) {
-        let items: Vec<&QueueItem> = runtime.waiting().collect();
-        let done = runtime
+        let stages: Vec<Stage> = runtime
             .queue
             .iter()
-            .filter(|item| item.status == Status::Done)
-            .count();
-        let mut count = vec![
-            ("the automation's queue · ".to_string(), self.theme.text.dim),
-            (items.len().to_string(), self.theme.text.strong),
-            (" waiting".to_string(), self.theme.text.dim),
+            .map(|item| stage_of(runtime, item))
+            .collect();
+        let count = |wanted: Stage| stages.iter().filter(|stage| **stage == wanted).count();
+        let mut tally = vec![
+            (count(Stage::Done).to_string(), self.theme.text.strong),
+            (format!(" of {} done", stages.len()), self.theme.text.dim),
         ];
-        if done > 0 {
-            count.push((" · ".to_string(), self.theme.text.dim));
-            count.push((done.to_string(), self.theme.text.strong));
-            count.push((" done".to_string(), self.theme.text.dim));
+        for (stage, word) in [(Stage::Running, "running"), (Stage::Stuck, "stuck")] {
+            let n = count(stage);
+            if n > 0 {
+                tally.push((" · ".to_string(), self.theme.text.dim));
+                tally.push((n.to_string(), self.theme.text.strong));
+                tally.push((format!(" {word}"), self.theme.text.dim));
+            }
         }
-        let mut lines = vec![self.fit(count, width)];
+        let mut lines = vec![self.fit(tally, width)];
         let mut picks = Vec::new();
         let focused = self.focus == Focus::Queue;
         let mut index = 0;
-        for item in items {
-            // A task that is not claimable is drawn dim, with no mark and no
-            // cursor: it cannot be picked.
-            if !item.claimable {
-                lines.push(self.fit(
-                    vec![
-                        (" ".to_string(), Style::default()),
-                        ("  ".to_string(), Style::default()),
-                        (item.id.clone(), self.theme.text.dim),
-                        ("  ".to_string(), Style::default()),
-                        (item.status.as_str().to_string(), self.theme.text.dim),
-                        ("  not claimable".to_string(), self.theme.text.dim),
-                    ],
-                    width,
-                ));
+        for (item, stage) in runtime.queue.iter().zip(stages) {
+            let word = stage_text(runtime, item, stage);
+            // A row the pane does not pick is drawn with no mark and no cursor.
+            // A queued task the record does not call claimable is dim.
+            if !is_pickable(runtime, item) {
+                let (id_style, word_style) = if stage == Stage::Queued {
+                    (self.theme.text.dim, self.theme.text.dim)
+                } else {
+                    (self.theme.text.normal, stage_style(&self.theme, stage))
+                };
+                let mut row = vec![
+                    (" ".to_string(), Style::default()),
+                    ("  ".to_string(), Style::default()),
+                    (item.id.clone(), id_style),
+                    ("  ".to_string(), Style::default()),
+                    (word, word_style),
+                ];
+                if stage == Stage::Queued {
+                    row.push(("  not claimable".to_string(), self.theme.text.dim));
+                }
+                lines.push(self.fit(row, width));
                 continue;
             }
             picks.push((lines.len(), index));
@@ -2284,10 +2317,7 @@ impl App {
                     (format!("{mark} "), mark_style),
                     (item.id.clone(), self.theme.text.normal),
                     ("  ".to_string(), Style::default()),
-                    (
-                        item.status.as_str().to_string(),
-                        phase_style(&self.theme, item.status),
-                    ),
+                    (word, stage_style(&self.theme, stage)),
                 ],
                 width,
             );
@@ -2970,6 +3000,103 @@ struct Section {
     /// The lines a click picks, each with the queue row it is: the queue's
     /// only.
     picks: Vec<(usize, usize)>,
+}
+
+/// Where a task of the run stands, as the queue shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    /// Waiting for an agent: approved, with no hold.
+    Queued,
+    /// An agent holds it, or it is in review or being fixed.
+    Running,
+    /// Finished.
+    Done,
+    /// It cannot go on without a human: needs-human, or an overlay holds it.
+    Stuck,
+}
+
+/// Where a queue row stands. A held task is running, whatever its status.
+fn stage_of(runtime: &Runtime, item: &QueueItem) -> Stage {
+    if item.status == Status::Done {
+        Stage::Done
+    } else if stuck_why(item).is_some() {
+        Stage::Stuck
+    } else if runtime.is_held(&item.id)
+        || matches!(
+            item.status,
+            Status::Executing | Status::CodeReview | Status::Remediating
+        )
+    {
+        Stage::Running
+    } else {
+        Stage::Queued
+    }
+}
+
+/// Why a task is stuck: cancelled first, as it is final; then needs-human,
+/// or the overlay that holds it.
+fn stuck_why(item: &QueueItem) -> Option<&'static str> {
+    if item.overlays.cancelled.is_some() {
+        Some("cancelled")
+    } else if item.status == Status::NeedsHuman {
+        Some("needs-human")
+    } else if item.overlays.blocked.is_some() {
+        Some("blocked")
+    } else if item.overlays.deferred.is_some() {
+        Some("deferred")
+    } else {
+        None
+    }
+}
+
+/// Whether a row is picked by `s` and the marks: a task the record calls
+/// claimable, that no agent holds and that is not done or stuck. Unheld
+/// in-flight work is picked too: before a run, talita's resumable tasks are
+/// handed to it.
+fn is_pickable(runtime: &Runtime, item: &QueueItem) -> bool {
+    item.claimable
+        && !runtime.is_held(&item.id)
+        && matches!(stage_of(runtime, item), Stage::Queued | Stage::Running)
+}
+
+/// The words of a queue row: `queued`, `running · build` (with the round when
+/// the task is the one in flight), `done`, or `stuck · <why>`.
+fn stage_text(runtime: &Runtime, item: &QueueItem, stage: Stage) -> String {
+    match stage {
+        Stage::Queued => "queued".to_string(),
+        Stage::Done => "done".to_string(),
+        Stage::Stuck => format!("stuck · {}", stuck_why(item).unwrap_or_default()),
+        Stage::Running => {
+            let step = if item.status == Status::CodeReview {
+                "review"
+            } else {
+                "build"
+            };
+            match &runtime.round {
+                Some(round) if round.task == item.id => format!(
+                    "running · {step} · {}",
+                    round_of(round.number, runtime.budget.total)
+                ),
+                _ => format!("running · {step}"),
+            }
+        }
+    }
+}
+
+/// `round n of max`: a task's place in its review budget. The round strip
+/// reuses it.
+pub fn round_of(number: u32, max: u32) -> String {
+    format!("round {number} of {max}")
+}
+
+/// The style of a queue row's words: the phase's colour, stuck in warn.
+fn stage_style(theme: &Theme, stage: Stage) -> Style {
+    match stage {
+        Stage::Queued => phase_style(theme, Status::Approved),
+        Stage::Running => phase_style(theme, Status::Executing),
+        Stage::Done => phase_style(theme, Status::Done),
+        Stage::Stuck => theme.semantic.warn,
+    }
 }
 
 /// The slot the budget bar is filled in: `semantic.ok` under half spent,
@@ -3906,9 +4033,9 @@ mod tests {
     }
 
     #[test]
-    fn a_held_task_is_in_the_crew_and_never_in_the_queue() {
-        // A writer that leaves a held task in the queue does not make the
-        // pane paint it twice: the crew owns it.
+    fn a_held_task_is_in_the_crew_and_in_the_queue_as_running() {
+        // The crew names the task its agent holds; the queue keeps the row
+        // with its running status, once in each.
         let mut runtime = runtime();
         runtime.round = None;
         runtime.crew[1] = member(
@@ -3920,27 +4047,116 @@ mod tests {
         );
         let (rows, _) = render_runtime(100, 40, &runtime);
         let text = rows.join("\n");
-        assert_eq!(text.matches("TSK29").count(), 1, "{text}");
-        // The queue's count is the unheld set, and it is said once.
+        assert_eq!(text.matches("TSK29").count(), 2, "{text}");
+        let queue = row_of(&rows, "queue ─");
+        let item = rows[queue..]
+            .iter()
+            .find(|row| row.contains("TSK29"))
+            .expect("the queue row");
+        assert!(item.contains("running · build"), "{item}");
+        assert!(text.contains("0 of 1 done · 1 running"), "{text}");
+    }
+
+    #[test]
+    fn the_queue_tally_names_the_run_and_its_queued_row_says_queued() {
+        let runtime = runtime();
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let text = rows.join("\n");
+        assert!(text.contains("0 of 1 done"), "{text}");
+        let queue_row = row_of(&rows, "0 of 1 done");
+        let item_row = row_of(&rows, "TSK29");
+        assert!(queue_row < item_row, "{queue_row} {item_row}");
+        assert!(rows[item_row].contains("queued"), "{}", rows[item_row]);
+    }
+
+    #[test]
+    fn the_queue_lists_the_run_in_order_with_each_status_and_the_round() {
+        // ACCEPT-01: a run of four, one each queued, running at round 1 of 5,
+        // done and stuck, under the tally.
+        let mut runtime = runtime();
+        runtime.crew[1].holds = Some("TSK02".to_string());
+        runtime.round = Some(RuntimeRound {
+            task: "TSK02".to_string(),
+            stage: RoundKind::SelfReview,
+            number: 1,
+            earlier: Vec::new(),
+        });
+        runtime.budget = Budget { spent: 1, total: 5 };
+        runtime.queue = vec![
+            queue_item("TSK01", Status::Approved),
+            queue_item("TSK02", Status::Executing),
+            queue_item("TSK03", Status::Done),
+            queue_item("TSK04", Status::NeedsHuman),
+        ];
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let text = rows.join("\n");
+        assert!(text.contains("1 of 4 done · 1 running · 1 stuck"), "{text}");
+        let queue = row_of(&rows, "queue ─");
+        let row = |id: &str| {
+            rows[queue..]
+                .iter()
+                .find(|row| row.contains(id))
+                .unwrap_or_else(|| panic!("no queue row for {id}: {text}"))
+                .clone()
+        };
+        assert!(row("TSK01").contains("queued"), "{}", row("TSK01"));
         assert!(
-            text.contains("the automation's queue · 0 waiting"),
-            "{text}"
+            row("TSK02").contains("running · build · round 1 of 5"),
+            "{}",
+            row("TSK02")
+        );
+        assert!(row("TSK03").contains("done"), "{}", row("TSK03"));
+        assert!(
+            row("TSK04").contains("stuck · needs-human"),
+            "{}",
+            row("TSK04")
+        );
+        let order: Vec<usize> = ["TSK01", "TSK02", "TSK03", "TSK04"]
+            .iter()
+            .map(|id| queue + rows[queue..].iter().position(|r| r.contains(id)).unwrap())
+            .collect();
+        assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{order:?}");
+    }
+
+    #[test]
+    fn a_blocked_or_deferred_queue_row_is_stuck_and_never_picked() {
+        let runtime = runtime();
+        let mut blocked = queue_item("TSK05", Status::Approved);
+        blocked.overlays.blocked = Some(Default::default());
+        let mut deferred = queue_item("TSK06", Status::Approved);
+        deferred.overlays.deferred = Some(Default::default());
+        assert_eq!(stage_of(&runtime, &blocked), Stage::Stuck);
+        assert_eq!(
+            stage_text(&runtime, &blocked, Stage::Stuck),
+            "stuck · blocked"
+        );
+        assert_eq!(stage_of(&runtime, &deferred), Stage::Stuck);
+        assert!(!is_pickable(&runtime, &blocked));
+        assert!(!is_pickable(&runtime, &deferred));
+    }
+
+    #[test]
+    fn a_cancelled_row_reads_cancelled_even_when_it_is_also_blocked() {
+        let runtime = runtime();
+        let mut both = queue_item("TSK41", Status::Approved);
+        both.overlays.blocked = Some(Default::default());
+        both.overlays.cancelled = Some(Default::default());
+        assert_eq!(
+            stage_text(&runtime, &both, Stage::Stuck),
+            "stuck · cancelled"
         );
     }
 
     #[test]
-    fn the_queue_names_the_set_its_count_counts() {
-        let runtime = runtime();
-        let (rows, _) = render_runtime(100, 40, &runtime);
-        let text = rows.join("\n");
-        assert!(
-            text.contains("the automation's queue · 1 waiting"),
-            "{text}"
-        );
-        let queue_row = row_of(&rows, "automation's queue");
-        let item_row = row_of(&rows, "TSK29");
-        assert!(queue_row < item_row, "{queue_row} {item_row}");
-        assert!(rows[item_row].contains("approved"), "{}", rows[item_row]);
+    fn s_hands_the_in_flight_tasks_first_whatever_the_rows_order() {
+        // The rows keep the stack's order; the hand-over follows talita's
+        // offer: resumable in-flight work ahead of the approved.
+        let mut window = on_orchestrator(None);
+        window.queued = vec!["TSK29".to_string(), "TSK14".to_string()];
+        window.in_flight = vec!["TSK14".to_string()];
+        assert_eq!(window.starting_tasks(), ["TSK14", "TSK29"]);
+        window.marked = vec!["TSK29".to_string()];
+        assert_eq!(window.starting_tasks(), ["TSK29"]);
     }
 
     #[test]
@@ -6578,18 +6794,14 @@ mod tests {
     }
 
     #[test]
-    fn the_queue_count_names_the_waiting_tasks_and_the_done_ones() {
+    fn the_queue_tally_counts_the_run_and_the_done_ones() {
         let mut window = app();
         let rows = screen_of(&mut window, &queued_runtime());
         let text = text_of(&rows);
-        assert!(
-            text.contains("the automation's queue · 3 waiting · 1 done"),
-            "{text}"
-        );
-        // At 40 columns the count is cut, and the cut says so.
-        let (rows, _) = render_runtime(40, 40, &queued_runtime());
-        let count = rows[row_of(&rows, "automation's queue")].clone();
-        assert!(count.contains("…"), "{count}");
+        assert!(text.contains("1 of 4 done"), "{text}");
+        // The done task stays a row, with its status.
+        let done = rows[row_of(&rows, "TSK22")].clone();
+        assert!(done.contains("done"), "{done}");
     }
 
     /// A window in herdr whose queue is the three waiting tasks of

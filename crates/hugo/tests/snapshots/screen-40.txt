@@ -11,10 +11,13 @@
 │  holds TSK14 · held 7d               │
 │one per role · the reviewer reviews   │
 │󰚇 queue                               │
-│tasks waiting, in order               │
-│the automation's queue · 2 waiting · …│
-│ [ ] TSK29  approved                  │
-│   TSK07  approved  not claimable     │
+│the run's tasks, in order             │
+│2 of 5 done · 1 running               │
+│   TSK22  done                        │
+│   TSK25  done                        │
+│   TSK14  running · review · round 2 …│
+│ [ ] TSK29  queued                    │
+│   TSK07  queued  not claimable       │
 │󰈈 round                               │
 │where the task in flight is in its bu…│
 │TSK14 · external                      │
@@ -27,9 +30,6 @@
 │the task in flight's open findings, b…│
 │1 open finding                        │
 │1 high · 0 medium · 0 low             │
-│                                      │
-│                                      │
-│                                      │
 │                                      │
 │                                      │
 │                                      │

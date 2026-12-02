@@ -26,27 +26,27 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │▌  harness claude             │││one per role · the reviewer reviews                             ││
 │   model   claude-haiku-5-5   ││╰────────────────────────────────────────────────────────────────╯│
 │   effort  high               ││╭─ 󰚇 queue ──────────────────────────────────────────────────────╮│
-│ 󰈈 reviewer                   │││tasks waiting, in order                                         ││
-│   harness claude             │││the automation's queue · 2 waiting · 2 done                     ││
-│   model   claude-opus-5-5    │││ [ ] TSK29  approved                                            ││
-│   effort  medium             │││ [ ] TSK07  approved                                            ││
-│ ROUNDS ──────────────────────││╰────────────────────────────────────────────────────────────────╯│
-│ 5 build-and-fix rounds       ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
-│ ORDER ───────────────────────│││where the task in flight is in its build/review loop            ││
-│ 1 groom · creator            │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
-│   groomed → approved         │││› round 2 󰄬 build · ⠋ review                                    ││
-│ 2 build · builder            ││╰────────────────────────────────────────────────────────────────╯│
-│   approved → executing       ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
-│ 3 self-review · builder      │││build/review rounds used of the limit                           ││
-│   executing → code-review    │││rounds ████░░░░░░ 2 of 5                                        ││
-│ 4 review · reviewer          ││╰────────────────────────────────────────────────────────────────╯│
-│   code-review → done         ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
-│   code-review → remediating  │││the task in flight's open findings, by severity                 ││
-│   code-review → needs-human  │││1 open finding · 1 high · 0 medium · 0 low                      ││
-│ 5 remediate · builder        ││╰────────────────────────────────────────────────────────────────╯│
-│   remediating → code-review  ││                                                                  │
-│ 6 re-review · reviewer       ││                                                                  │
-│   code-review → done         ││                                                                  │
+│ 󰈈 reviewer                   │││the run's tasks, in order                                       ││
+│   harness claude             │││2 of 5 done · 1 running                                         ││
+│   model   claude-opus-5-5    │││   TSK22  done                                                  ││
+│   effort  medium             │││   TSK25  done                                                  ││
+│ ROUNDS ──────────────────────│││   TSK14  running · review · round 2 of 5                       ││
+│ 5 build-and-fix rounds       │││ [ ] TSK29  queued                                              ││
+│ ORDER ───────────────────────│││   TSK07  queued  not claimable                                 ││
+│ 1 groom · creator            ││╰────────────────────────────────────────────────────────────────╯│
+│   groomed → approved         ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
+│ 2 build · builder            │││where the task in flight is in its build/review loop            ││
+│   approved → executing       │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
+│ 3 self-review · builder      │││› round 2 󰄬 build · ⠋ review                                    ││
+│   executing → code-review    ││╰────────────────────────────────────────────────────────────────╯│
+│ 4 review · reviewer          ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
+│   code-review → done         │││build/review rounds used of the limit                           ││
+│   code-review → remediating  │││rounds ████░░░░░░ 2 of 5                                        ││
+│   code-review → needs-human  ││╰────────────────────────────────────────────────────────────────╯│
+│ 5 remediate · builder        ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
+│   remediating → code-review  │││the task in flight's open findings, by severity                 ││
+│ 6 re-review · reviewer       │││1 open finding · 1 high · 0 medium · 0 low                      ││
+│   code-review → done         ││╰────────────────────────────────────────────────────────────────╯│
 │                              ││                                                                  │
 │                              ││                                                                  │
 │                              ││                                                                  │
@@ -80,7 +80,7 @@ The blocks are read in this order; the crew leads.
 | order | block | shows |
 |---|---|---|
 | 1 | `crew` | a table under a header, one row per agent: its role's icon and role, the model it runs, the task it holds (or `—`), the hold, and its state; then the composition, in words while the run runs. Drawn alone, a row says `holds …` in words instead |
-| 2 | `queue` | **the automation's queue**: the tasks waiting, in order, an id and a status each — never a title, a note or an intent. A task the crew holds is not a row; a done one is counted, not drawn |
+| 2 | `queue` | **the automation's queue**: the run's tasks, in order, an id and a status each — never a title, a note or an intent. A tally line counts the run: `2 of 5 done · 1 running`. The stack stays until a new run starts |
 | 3 | `round` | **a timeline** of the task in flight: each round's build and review, and the findings each review raised; `no review in flight` when there is none |
 | 4 | `budget` | the rounds the task in flight has used, of its limit, as a bar and the numbers. With no task in flight the record holds no limit: the budget reads the configured review-round limit, `0 of 5`, never `0 of 0` |
 | 5 | `findings` | the task in flight's open findings, as a count, and by severity when the record holds them |
@@ -105,8 +105,8 @@ each as the record holds it, and the stamp says `not running: <why>`.
 `semantic.warn`, under the theme's blocked icon. It holds its task and is not
 working, so it carries no spinner.
 
-**A held task belongs to the crew, not the queue.** It appears in its agent's
-row and never in the queue, even when a writer left it in both.
+**A held task is the crew's and the queue's.** Its agent's row names it, and
+its queue row reads `running`, whatever its status says.
 
 **Every block opens with a caption.** Each block's first line is a dim line
 that says what the block counts, and it is the block's own words, not a
@@ -115,7 +115,7 @@ count:
 | block | caption |
 |---|---|
 | `crew` | the session's crew, and what each agent holds |
-| `queue` | tasks waiting, in order |
+| `queue` | the run's tasks, in order |
 | `round` | where the task in flight is in its build/review loop |
 | `budget` | build/review rounds used of the limit |
 | `findings` | the task in flight's open findings, by severity |
@@ -133,15 +133,23 @@ round 1 ✓ build · ✓ review 3 findings
 › round 2 ✓ build · ⠋ review
 ```
 
-**The same fact is painted once.** A count appears once, the queue's count is
-the waiting tasks, and the round's task is named as the review, not counted
+**The same fact is painted once.** A count appears once: the queue's tally is
+the run's tasks, and the round's task is named as the review, not counted
 again.
 
-The queue's row is an id and a status. A waiting task the record does not call
-claimable is drawn dim, with `not claimable` after its status, and it takes no
-mark and no cursor. Its count names its set: `the
-automation's queue · 2 waiting · 2 done`, the done tasks counted after the
-waiting ones when there are any. The budget's count names its set:
+The queue's row is an id and a status, one of four words:
+
+| status | row reads |
+|---|---|
+| queued | `queued`: approved and waiting |
+| running | `running · build`, or `running · review` in code review; with the task in flight, ` · round 2 of 5` after it. A held task is running whatever its status |
+| done | `done` |
+| stuck | `stuck · cancelled` when cancelled, else `stuck · needs-human`, or `stuck · blocked` (`deferred`) when an overlay holds it |
+
+A queued task the record does not call claimable is drawn dim, with `not
+claimable` after its status, and it takes no mark and no cursor. The tally under
+the caption counts the run: `1 of 4 done · 1 running · 1 stuck`, the done tasks
+first and the running and stuck ones after when there are any. The budget's count names its set:
 `rounds ████░░░░░░ 2 of 5`, the rounds the task in flight has used of its own
 limit. The findings' count names the task in flight's set: `1 open finding`, or
 `17 open findings` for more. When the record holds the breakdown, it follows
@@ -323,10 +331,11 @@ over one a human has edited.
 
 ## Picking the queue
 
-Before a run is open the queue is talita's approved, claimable tasks
+With no live run the queue is talita's approved, claimable tasks, after the stack a
+stopped record keeps
 ([the runtime record](#the-runtime-record)); it is picked the same way.
 The claimable tasks are pickable. `tab` moves the keys from the configuration to
-the queue, and back: it moves only when the queue has a claimable task. A waiting
+the queue, and back: it moves only when the queue has a claimable task. A queued
 task that is not claimable is drawn and not picked: the cursor passes over it,
 `space` and `a` do not mark it, and a click on it does nothing. While the queue
 has the keys:
@@ -352,8 +361,8 @@ beside the journal; its shape and its provisional state are in
 [tasks/task-model.md § 11.2](../tasks/task-model.md#112-the-runtime-record-provisional).
 
 The record's queue is the run's tasks in queue order, each with its status and
-its `claimable` flag: the done ones and the held one are in it, and the pane
-draws the waiting ones, picking those that are claimable.
+its `claimable` flag. The pane draws every one of them as a row, and picks those
+that are claimable and held by no agent.
 The round, the budget and the findings are the task in flight's. The record is
 the flow's: hugo reads it, and writes nothing. A project
 without a record shows the named empty state `nothing is running`. A record
@@ -364,17 +373,19 @@ the error on the failure slot, as raul names a file it cannot read.
 ### Before a run
 
 A run is live when the record's stamp runs and `talita run show` does not call
-it stale. With no live run — no record, a stopped one or a stale one — the
-queue is talita's: hugo runs `talita --project <root> task list` through the
+it stale. With no live run and no record the queue is talita's: hugo runs `talita --project <root> task list` through the
 bounded runner and queues the **resumable in-flight tasks first**, then the
 approved tasks it calls claimable, each set in id order. The resumable work is
 a task `executing` with no live claim, a task in `code-review`, or one in
 `remediating`, and none of them carrying a blocking overlay. hugo owns that
 queue: it hands the in-flight tasks to the new run in the prompt, ahead of the
 approved ones, so the skill does not queue them itself. hugo still reads no
-task file. A stopped record keeps its crew and stamp under that queue, but not
-its holds: a run that is over holds nothing, and a dead run's hold must not
-hide a task talita offers. A stale one is stamped
+task file. A stopped or stale record keeps its stack, its crew and its stamp, but
+not its holds: a run that is over holds nothing, and a dead run's hold must not
+hide a task talita offers. A stack row talita offers takes talita's item; a
+row it does not offer is not claimable, so the next run picks exactly talita's
+offer. The offer's other tasks follow the stack. The stack stays
+until a new run starts. A stale one is stamped
 `not running: the run's record is stale`; with no record the stamp says
 `no run is open`. No record and no task to queue is `nothing is running`.
 While hugo has no project it looks for one again on the tick and on `r`, so a
@@ -401,10 +412,11 @@ configuration holds it. Text that is not a configuration is no
 crew, and the skill reads the file instead. The variable is named for what it
 holds: the crew, not an actor's session (ADR 0015).
 
-The queue `s` starts is the claimable waiting work, in queue order — before a
-run, talita's resumable in-flight tasks and then its approved ones; the
+The queue `s` starts is the claimable work no agent holds, in talita's offer
+order — the in-flight tasks first, then the rest in queue order, while the rows
+keep the stack's order; the
 orchestrator opens the run with them (S1).
-When some of it is marked, `s` hands over the marked tasks alone, still in queue
+When some of it is marked, `s` hands over the marked tasks alone, in the same
 order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`
 only when it can act: herdr hosts hugo, the queue has work, the configuration

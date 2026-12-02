@@ -9,27 +9,27 @@
 │▌  harness claude             │││one per role · the reviewer reviews                             ││
 │   model   claude-haiku-5-5   ││╰────────────────────────────────────────────────────────────────╯│
 │   effort  high               ││╭─ 󰚇 queue ──────────────────────────────────────────────────────╮│
-│ 󰈈 reviewer                   │││tasks waiting, in order                                         ││
-│   harness claude             │││the automation's queue · 2 waiting · 2 done                     ││
-│   model   claude-opus-5-5    │││ [ ] TSK29  approved                                            ││
-│   effort  medium             │││   TSK07  approved  not claimable                               ││
-│ ROUNDS ──────────────────────││╰────────────────────────────────────────────────────────────────╯│
-│ 5 build-and-fix rounds       ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
-│ ORDER ───────────────────────│││where the task in flight is in its build/review loop            ││
-│ 1 groom · creator            │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
-│   groomed → approved         │││› round 2 󰄬 build · ⠋ review                                    ││
-│ 2 build · builder            ││╰────────────────────────────────────────────────────────────────╯│
-│   approved → executing       ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
-│ 3 self-review · builder      │││build/review rounds used of the limit                           ││
-│   executing → code-review    │││rounds ████░░░░░░ 2 of 5                                        ││
-│ 4 review · reviewer          ││╰────────────────────────────────────────────────────────────────╯│
-│   code-review → done         ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
-│   code-review → remediating  │││the task in flight's open findings, by severity                 ││
-│   code-review → needs-human  │││1 open finding · 1 high · 0 medium · 0 low                      ││
-│ 5 remediate · builder        ││╰────────────────────────────────────────────────────────────────╯│
-│   remediating → code-review  ││                                                                  │
-│ 6 re-review · reviewer       ││                                                                  │
-│   code-review → done         ││                                                                  │
+│ 󰈈 reviewer                   │││the run's tasks, in order                                       ││
+│   harness claude             │││2 of 5 done · 1 running                                         ││
+│   model   claude-opus-5-5    │││   TSK22  done                                                  ││
+│   effort  medium             │││   TSK25  done                                                  ││
+│ ROUNDS ──────────────────────│││   TSK14  running · review · round 2 of 5                       ││
+│ 5 build-and-fix rounds       │││ [ ] TSK29  queued                                              ││
+│ ORDER ───────────────────────│││   TSK07  queued  not claimable                                 ││
+│ 1 groom · creator            ││╰────────────────────────────────────────────────────────────────╯│
+│   groomed → approved         ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
+│ 2 build · builder            │││where the task in flight is in its build/review loop            ││
+│   approved → executing       │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
+│ 3 self-review · builder      │││› round 2 󰄬 build · ⠋ review                                    ││
+│   executing → code-review    ││╰────────────────────────────────────────────────────────────────╯│
+│ 4 review · reviewer          ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
+│   code-review → done         │││build/review rounds used of the limit                           ││
+│   code-review → remediating  │││rounds ████░░░░░░ 2 of 5                                        ││
+│   code-review → needs-human  ││╰────────────────────────────────────────────────────────────────╯│
+│ 5 remediate · builder        ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
+│   remediating → code-review  │││the task in flight's open findings, by severity                 ││
+│ 6 re-review · reviewer       │││1 open finding · 1 high · 0 medium · 0 low                      ││
+│   code-review → done         ││╰────────────────────────────────────────────────────────────────╯│
 │                              ││                                                                  │
 │                              ││                                                                  │
 │                              ││                                                                  │

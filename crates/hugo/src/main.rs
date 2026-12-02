@@ -564,11 +564,11 @@ impl Talita {
 }
 
 /// What the main pane draws. A live run is its record: the stamp runs and
-/// talita does not call the record stale. With no live run the queue is
-/// talita's: the resumable in-flight tasks first, then the approved, claimable
-/// ones. A stopped or stale record keeps its crew and stamp under that queue;
-/// no record and no task to queue is the empty state. A talita that cannot
-/// answer is named, and nothing is queued.
+/// talita does not call the record stale. With no live run and no record the
+/// queue is talita's: the resumable in-flight tasks first, then the approved,
+/// claimable ones. A stopped or stale record keeps its stack, crew and stamp,
+/// with talita's offer after it; no record and no task to queue is the empty
+/// state. A talita that cannot answer is named, and nothing is queued.
 fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
     let read = read_runtime(located);
     let Some(root) = located.root() else {
@@ -585,7 +585,7 @@ fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
             RuntimeRead::Record(record)
         }
         RuntimeRead::Record(record) => match talita.queue(&root, now) {
-            Ok(queue) => RuntimeRead::Record(under_talitas_queue(record, queue)),
+            Ok(offer) => RuntimeRead::Record(with_talitas_offer(record, offer)),
             Err(error) => failed(error),
         },
         RuntimeRead::Absent => match talita.queue(&root, now) {
@@ -597,16 +597,28 @@ fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
     }
 }
 
-/// A record that does not run, with talita's queue under it.
+/// A record that does not run, with talita's offer for the next run after its
+/// stack.
 ///
-/// The crew stays, and its stamp; the holds do not. A run that is over holds
-/// nothing, and a dead run's hold must not hide a task talita offers the next
-/// run.
-fn under_talitas_queue(mut record: Runtime, queue: Vec<coding_crew_core::QueueItem>) -> Runtime {
+/// The run's tasks stay in their order until a new run starts. A task talita
+/// offers takes its row's place with talita's item; a row talita does not
+/// offer is not claimable, so a run that is over picks exactly talita's
+/// offer. The offer's other tasks follow the stack. The crew stays, and its
+/// stamp; the holds do not. A run that is over holds nothing, and a dead
+/// run's hold must not hide a task talita offers the next run.
+fn with_talitas_offer(mut record: Runtime, offer: Vec<coding_crew_core::QueueItem>) -> Runtime {
     for member in &mut record.crew {
         member.holds = None;
     }
-    record.queue = queue;
+    for row in &mut record.queue {
+        row.claimable = false;
+    }
+    for item in offer {
+        match record.queue.iter_mut().find(|known| known.id == item.id) {
+            Some(row) => *row = item,
+            None => record.queue.push(item),
+        }
+    }
     if record.stamp.runs {
         record.stamp = coding_crew_core::Stamp {
             runs: false,
@@ -923,7 +935,7 @@ mod tests {
             claimable: true,
             overlays: Default::default(),
         }];
-        let record = under_talitas_queue(record, queue);
+        let record = with_talitas_offer(record, queue);
         assert_eq!(record.crew.len(), 1, "the crew stays");
         let offered: Vec<&str> = record.claimable().map(|item| item.id.as_str()).collect();
         assert_eq!(offered, ["TSK29"]);
@@ -963,6 +975,97 @@ mod tests {
         let offered: Vec<&str> = record.claimable().map(|item| item.id.as_str()).collect();
         assert_eq!(offered, ["TSK29"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_stopped_queue_keeps_the_stack_and_talitas_offer_follows_it() {
+        // After the stop the run's tasks keep their order and statuses, and
+        // the crew keeps its rows without holds. A task talita offers that
+        // the stack already lists is not listed twice; a new approved task
+        // follows the stack.
+        let item = |id: &str, status| coding_crew_core::QueueItem {
+            extra: Default::default(),
+            id: id.to_string(),
+            status,
+            claimable: true,
+            overlays: Default::default(),
+        };
+        let record = Runtime {
+            extra: Default::default(),
+            schema_version: None,
+            started_at: "2026-11-09T08:30Z".to_string(),
+            updated_at: None,
+            crew: vec![CrewMember {
+                extra: Default::default(),
+                role: FlowRole::Builder,
+                model: "m".to_string(),
+                actor: None,
+                holds: Some("TSK14".to_string()),
+                since: None,
+                state: AgentState::Idle,
+            }],
+            queue: vec![
+                item("TSK22", coding_crew_core::Status::Done),
+                item("TSK14", coding_crew_core::Status::Executing),
+            ],
+            round: None,
+            budget: Default::default(),
+            findings: 0,
+            severities: None,
+            stamp: coding_crew_core::Stamp {
+                runs: false,
+                why: Some("stopped".to_string()),
+            },
+        };
+        let offer = vec![
+            item("TSK14", coding_crew_core::Status::Executing),
+            item("TSK29", coding_crew_core::Status::Approved),
+        ];
+        let record = with_talitas_offer(record, offer);
+        let ids: Vec<&str> = record.queue.iter().map(|item| item.id.as_str()).collect();
+        assert_eq!(ids, ["TSK22", "TSK14", "TSK29"]);
+        assert_eq!(record.queue[1].status, coding_crew_core::Status::Executing);
+        assert_eq!(record.crew[0].holds, None);
+        assert_eq!(record.stamp.why.as_deref(), Some("stopped"));
+    }
+
+    #[test]
+    fn a_stopped_stack_picks_exactly_talitas_offer() {
+        // (a) A row recorded in flight and not claimable that talita offers
+        // as resumable takes talita's item. (b) A row recorded approved and
+        // claimable that talita no longer offers is not claimable.
+        let item = |id: &str, status, claimable| coding_crew_core::QueueItem {
+            extra: Default::default(),
+            id: id.to_string(),
+            status,
+            claimable,
+            overlays: Default::default(),
+        };
+        let record = Runtime {
+            extra: Default::default(),
+            schema_version: None,
+            started_at: "2026-11-09T08:30Z".to_string(),
+            updated_at: None,
+            crew: Vec::new(),
+            queue: vec![
+                item("TSK99", coding_crew_core::Status::Approved, true),
+                item("TSK14", coding_crew_core::Status::Executing, false),
+            ],
+            round: None,
+            budget: Default::default(),
+            findings: 0,
+            severities: None,
+            stamp: coding_crew_core::Stamp {
+                runs: false,
+                why: Some("stopped".to_string()),
+            },
+        };
+        let offer = vec![item("TSK14", coding_crew_core::Status::Executing, true)];
+        let record = with_talitas_offer(record, offer);
+        let ids: Vec<&str> = record.queue.iter().map(|item| item.id.as_str()).collect();
+        assert_eq!(ids, ["TSK99", "TSK14"]);
+        assert!(!record.queue[0].claimable, "TSK99 is not offered");
+        assert!(record.queue[1].claimable, "TSK14 is resumable");
     }
 
     #[test]

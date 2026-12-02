@@ -10,10 +10,13 @@
 ││one per role · the reviewer reviews                     ││
 │╰────────────────────────────────────────────────────────╯│
 │╭─ 󰚇 queue ──────────────────────────────────────────────╮│
-││tasks waiting, in order                                 ││
-││the automation's queue · 2 waiting · 2 done             ││
-││ [ ] TSK29  approved                                    ││
-││   TSK07  approved  not claimable                       ││
+││the run's tasks, in order                               ││
+││2 of 5 done · 1 running                                 ││
+││   TSK22  done                                          ││
+││   TSK25  done                                          ││
+││   TSK14  running · review · round 2 of 5               ││
+││ [ ] TSK29  queued                                      ││
+││   TSK07  queued  not claimable                         ││
 │╰────────────────────────────────────────────────────────╯│
 │╭─ 󰈈 round ──────────────────────────────────────────────╮│
 ││where the task in flight is in its build/review loop    ││
@@ -28,9 +31,6 @@
 ││the task in flight's open findings, by severity         ││
 ││1 open finding · 1 high · 0 medium · 0 low              ││
 │╰────────────────────────────────────────────────────────╯│
-│                                                          │
-│                                                          │
-│                                                          │
 │                                                          │
 │                                                          │
 │                                                          │
