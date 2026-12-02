@@ -2184,6 +2184,32 @@ builders, Opus reviewers; Opus high for the data-loss units).
   is checked, zero durations refused, commands.md, help texts and ADR 0016
   agree. Two rounds.
 
+### 2026-12-02 · the claude-crew run, TSK07–TSK55
+
+Fourteen tasks by claude-crew subagents (Haiku and Opus builders, Opus
+reviewers; Opus high for identity and queue state), each driven through
+talita's lifecycle. Started after a conflict audit cancelled TSK41 and TSK42
+(replaced by TSK48 and TSK49).
+- TSK50 `38a905c`: cursor-agent dropped (ADR 0023). Two rounds.
+- TSK49 `b362da4`: the self round is a progress report. One round.
+- TSK47 `079162a`: OpenMono Nerd recommended; the theme test checks every
+  nerd glyph against a generated cmap fixture. One round.
+- TSK48 `7cdfd75`: no session typed by hand; captures `jq -er` (a failed
+  one gave the literal `null`); the orchestrator checks herdr's id. Two.
+- TSK38 `95f9c47`: the queue keeps the run's stack. Two rounds.
+- TSK07 `82493f6`: priority orders Path and the queue. Two rounds.
+- TSK39 `748416d`: titles in the queue; ADR 0001 and AGENTS.md amended on
+  the human's ruling. Three rounds.
+- TSK51 `aeb54e7`: `task list` carries priority and `depends_on`. Two.
+- TSK46 `db2ea0d`: a task waits on an earlier queued one; the stop rule
+  that could never stop was caught in review. Two rounds.
+- TSK40 `33b0f71`: `+`/`-` set the order `s` hands over. Four rounds.
+- TSK52 `d14db89`: talita refuses a session it would not mint. One round.
+- TSK53 `db503f3`: talita warns on a non-command verification. Two.
+- TSK55 `99b2c4e`: `hugo --skill planner`; four rounds, then a hands-on
+  test that groomed TSK60.
+- TSK54 `5387d1f`: the reviewer's herdr session checked. Three rounds.
+
 ---
 
 ## Lessons
