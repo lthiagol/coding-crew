@@ -6,11 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-01T23:54:12Z",
-  "updated": "2026-12-01T23:57:12Z",
-  "revision": 17,
-  "status": "groomed",
-  "status_since": "2026-12-01T23:54:23Z",
+  "updated": "2026-12-02T09:59:48Z",
+  "revision": 20,
+  "status": "approved",
+  "status_since": "2026-12-02T09:59:48Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -68,7 +69,41 @@
       "failure_reason": ""
     }
   ],
-  "steps": [],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "vendor OpenMono Nerd Regular (with OFL.txt) or fetch it at a pinned version and sha256; add a test that checks every glyph of crates/theme/src/icons.rs is in its cmap at one cell",
+      "done_when": "the test passes on today's icons and fails on an unmapped codepoint",
+      "files": [
+        "crates/theme"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "README Font section, docs/tui/theme.md and docs/tui/redesign.md: OpenMono Nerd for the nerd set (default), unicode as the UTF-8 fallback, the install step and the SSH note",
+      "done_when": "the three docs say it",
+      "files": [
+        "README.md",
+        "docs/tui"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],

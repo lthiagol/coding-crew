@@ -6,11 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T09:52:18Z",
-  "updated": "2026-12-02T09:52:19Z",
-  "revision": 14,
-  "status": "groomed",
-  "status_since": "2026-12-02T09:52:19Z",
+  "updated": "2026-12-02T09:59:48Z",
+  "revision": 17,
+  "status": "approved",
+  "status_since": "2026-12-02T09:59:48Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -59,7 +60,42 @@
       "failure_reason": ""
     }
   ],
-  "steps": [],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "remove cursor-agent from crates/core (harness table, catalog) and refuse it in config.rs with a remedy naming claude and opencode",
+      "done_when": "core tests pass, including the refusal",
+      "files": [
+        "crates/core"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "remove cursor-agent from hugo, raul, the skills and the live docs; add the ADR recording the drop",
+      "done_when": "the grep finds only the ADR; the pty sweep fits; make check passes",
+      "files": [
+        "crates/hugo",
+        "crates/raul",
+        "docs",
+        "TODO.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],

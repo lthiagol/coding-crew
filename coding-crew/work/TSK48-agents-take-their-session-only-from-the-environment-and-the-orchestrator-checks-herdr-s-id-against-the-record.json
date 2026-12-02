@@ -6,11 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T09:26:35Z",
-  "updated": "2026-12-02T09:52:20Z",
-  "revision": 42,
-  "status": "groomed",
-  "status_since": "2026-12-02T09:26:35Z",
+  "updated": "2026-12-02T09:59:48Z",
+  "revision": 45,
+  "status": "approved",
+  "status_since": "2026-12-02T09:59:48Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -59,7 +60,40 @@
       "failure_reason": ""
     }
   ],
-  "steps": [],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "drop the <s> placeholder and every hand-typed --session/--native-session from the orchestrator, builder and reviewer skills; agents use their tab's env",
+      "done_when": "grep finds no '<s>', 'REPLACE' or ses- example; the skill test pins it",
+      "files": [
+        "crates/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "orchestrator skill: after start compare herdr agent_session with the task's sessions map entry and report a mismatch to the human without writing; docs/hugo/orchestrator.md matches",
+      "done_when": "the skill test pins the step; make check passes",
+      "files": [
+        "crates/hugo",
+        "docs/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],

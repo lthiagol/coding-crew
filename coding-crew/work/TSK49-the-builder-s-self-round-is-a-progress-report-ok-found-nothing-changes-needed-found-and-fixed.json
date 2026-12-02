@@ -6,11 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T09:36:59Z",
-  "updated": "2026-12-02T09:37:00Z",
-  "revision": 13,
-  "status": "groomed",
-  "status_since": "2026-12-02T09:37:00Z",
+  "updated": "2026-12-02T09:59:48Z",
+  "revision": 16,
+  "status": "approved",
+  "status_since": "2026-12-02T09:59:48Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -58,7 +59,40 @@
       "failure_reason": ""
     }
   ],
-  "steps": [],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "builder skill and docs/talita/flow.md: self round ok = nothing found, changes-needed = found and fixed, a one-line note, then finish",
+      "done_when": "both say it",
+      "files": [
+        "crates/hugo",
+        "docs/talita"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "orchestrator skill: a changes-needed self round before finish is normal; run make check",
+      "done_when": "the skill says so; the gate passes",
+      "files": [
+        "crates/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
   "review": {
     "max_rounds": 5,
     "rounds": [],
