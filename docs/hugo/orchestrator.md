@@ -142,6 +142,16 @@ Each step names who acts, the talita calls, what the pane shows from
 
 ### S2 Pick — orchestrator
 
+- A held task first. A task held by § A gate red on HEAD is `done` and off the
+  queue, and its baseline file is still in the git dir. For each `TSK04.txt` in
+  `$(git rev-parse --git-dir)/crew-baselines/` whose `talita task show` says
+  `done`:
+  - If its last note reads `held:`: re-run the gate, then S7 Pass and commit,
+    which settles it and deletes the file. A red gate is attributed again (§ A
+    gate red on HEAD). Then Pick again.
+  - If not, its Pass commit may have landed, and the file is stale or unclear. Stop
+    the run for the human, touching nothing: `talita run stop --why "stale baseline
+    for TSK04"`, and name it in the report.
 - `talita queue show`: an item whose `overlays` hold `blocked`, `deferred` or
   `cancelled` is skipped, whatever its status, and named in the report. An in-flight
   item (status `executing`, `code-review` or `remediating`) with no such overlay
@@ -321,15 +331,18 @@ builder cannot `git checkout` under auto mode (TODO.md, the lessons).
   two records alone, revert nothing, name the other work in the report, and stop
   for the human.
 - Pass: status `done`; the pass released every row holding TSK04. Run the gate
-  `AGENTS.md` names — the commit's claim (Q13). A failure is the failed exit
-  below, and then the run stops (§ Stopping). `git add -- <paths>`, then `git commit -m
-  "<subject>" -m "<body names TSK04>" -- <paths>`, conventional, by name (Q1):
-  the task's paths, its task file `coding-crew/work/TSK04-*.json` and the two
-  records `coding-crew/activity.json` + `coding-crew/runtime.json`. No
-  `git add -A`; no `commit.sh`, which the project lacks. Then `git push`
-  (TSK11): a refused push is reported, never forced, and stops the run. Delete
-  the baseline file, `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`, once
-  the task settles, so a later build of it takes a fresh one.
+  `AGENTS.md` names — the commit's claim (Q13). A failure is attributed first
+  (below). One in the task's own diff is the failed exit below, and then the run
+  stops (§ Stopping). For a held TSK04 (S2), journal `talita note add TSK04 --body
+  "committed after hold"` before the commit, so the commit carries it. `git add --
+  <paths>`, then `git commit -m "<subject>" -m "<body names TSK04>" -- <paths>`,
+  conventional, by name (Q1): the task's paths, its task file
+  `coding-crew/work/TSK04-*.json` and the two records
+  `coding-crew/activity.json` + `coding-crew/runtime.json`. No `git add -A`; no
+  `commit.sh`, which the project lacks. Once the commit succeeds, delete the
+  baseline file, `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`, before the
+  push: a committed task never keeps one. Then `git push` (TSK11): a refused push
+  is reported, never forced, and stops the run.
 - Every other exit — `needs-human`, cancelled, blocked (`task block`) or failed
   (the gate above): commit TSK04's task file and the two records on their own,
   as a `chore:` commit naming the exit, and revert its code by name:
@@ -341,6 +354,29 @@ builder cannot `git checkout` under auto mode (TODO.md, the lessons).
   two records alone, revert nothing, name it in the report, and stop. The
   baseline file is deleted once the code is reverted, as Pass deletes it.
 - Back to S2.
+
+**A gate red on HEAD.** A gate failure may have a cause outside the task. The
+orchestrator checks HEAD without the task's diff, in a clean worktree
+(`git worktree add --detach <dir> HEAD`, then `git worktree remove --force
+<dir>`), so the task's tree is untouched. If the gate passes there, the failure
+is the task's: the failed exit above. If it fails there, it is outside the task,
+and the breaking commit is named.
+
+- Trivial (docs or test-pinned text only, no code under `crates/*/src`, a few
+  lines, and paths that overlap neither TSK04's paths nor the baseline's other
+  work): re-check HEAD for a fix already landed; if there is none, repair it and
+  commit the repair alone, by name, as a `docs:` or `chore:` commit naming the
+  breaking commit. Journal a note on TSK04 (`talita note add`), then re-run the
+  gate with the task's diff.
+- Serious (anything else, including a repair whose paths overlap TSK04's paths or
+  the baseline's other work): commit nothing and revert nothing. Leave TSK04's
+  diff and baseline in the tree, uncommitted, and settle nothing. Journal a note on
+  TSK04 (`talita note add`), its body starting `held:` and naming the held check and
+  the breaking commit. Hold the
+  run: stop it with a reason naming TSK04 and the held check, and put a question to
+  the human in the report, naming the failing check and the breaking commit. The
+  human's answer resumes S7 Pass and commit: the next run's S2 Pick finishes TSK04
+  first.
 
 Pane: the done count rises.
 

@@ -95,6 +95,16 @@ or build, if the crew leaves that role to you.
 
 ### Pick
 
+- A held task first. A task held by § A gate red on HEAD is `done` and off the
+  queue, and its baseline file is still in the git dir. For each `<TSK>.txt` in
+  `$(git rev-parse --git-dir)/crew-baselines/` whose `talita task show <TSK>` says
+  `done`:
+  - Its last note reads `held:` (the hold's journal, § A gate red on HEAD): re-run
+    the gate, then § Pass and commit, which settles it and deletes the file. A red
+    gate is attributed again (§ A gate red on HEAD). Then Pick again.
+  - Its last note does not read `held:`: its Pass commit may have landed, and
+    the file is stale or unclear. Stop the run for the human, touching nothing:
+    `talita run stop --why "stale baseline for <TSK>"`, and name it in the report.
 - `talita queue show`. Skip an item whose `overlays` hold `blocked`, `deferred` or
   `cancelled`, whatever its status: the human set it aside, so it is neither
   resumed nor taken. Name it in the report. An item `executing`, `code-review` or
@@ -328,20 +338,23 @@ under auto mode.
   every path — and the boundary cannot be drawn without it: do not guess.
   Settle the task file and the two records alone, revert nothing, name the
   other work in the report, and stop the run for the human.
-- Run the project's gate, as `AGENTS.md` names it. If it fails, settle the task
-  by § Every other exit, then stop the run:
+- Run the project's gate, as `AGENTS.md` names it. If it fails, attribute it
+  first (§ A gate red on HEAD). A failure in the task's own diff settles the
+  task by § Every other exit, then stops the run:
   `talita run stop --why "the gate failed after <TSK>"`, and say so in the
   report.
+- A held task (§ Pick): journal `talita note add <TSK> --body "committed after hold"`
+  before the commit, so the commit carries it and `held:` is no longer its last note.
 - Commit by name: the task's paths, its task file
   `coding-crew/work/<TSK>-*.json`, and the two records:
   `git add -- <paths>`, then
   `git commit -m "<subject>" -m "<body names <TSK>>" -- <paths>`.
   Conventional subject. Never `git add -A` or `git add .`.
+- Delete the baseline file (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt"`)
+  as soon as the commit succeeds, before the push: a committed task never keeps one.
 - Push after the commit: `git push`. A refused push is reported and never
   forced; it stops the run:
   `talita run stop --why "push refused after <TSK>"`.
-- Delete the baseline file (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt"`)
-  once the task settles, so a later build of it takes a fresh one.
 - Back to Pick.
 
 ### Every other exit leaves the tree clean
@@ -366,6 +379,43 @@ run over it. Before the loop moves on, or the run stops:
 Then continue, or stop, as the exit says: `needs-human` → Pick; cancelled or
 blocked → the next task; failed → Stop.
 
+### A gate red on HEAD
+
+A gate that fails at Pass and commit may fail for a cause outside the task.
+Attribute it before anything else. Check HEAD without the task's diff, in a
+clean worktree, so the task's tree is left as it is:
+
+```sh
+git worktree add --detach <dir> HEAD     # <dir> outside the repository
+# run the project's gate in <dir>
+git worktree remove --force <dir>
+```
+
+- The gate passes on HEAD: the failure is the task's. Settle the task by
+  § Every other exit, then stop the run, as § Pass and commit says.
+- The gate fails on HEAD: it is outside the task. Name the breaking commit,
+  the one that made the failing check fail. Then, by size:
+  - **Trivial** (docs or test-pinned text only, no code under `crates/*/src`,
+    a few lines, and paths that overlap neither the task's paths nor the
+    baseline's other work): re-check HEAD for a fix already landed since the
+    breaking commit. If one has, take it and repair nothing. Otherwise repair it
+    in the tree and commit the repair alone, by name, as a `docs:` or `chore:`
+    commit whose body names the breaking commit: `git add -- <paths>`, then
+    `git commit -m "<subject>" -m "<body names the breaking commit>" -- <paths>`.
+    Journal it: `talita note add <TSK> --body "…"`, naming both commits. Then
+    re-run the gate with the task's diff. A pass goes on to Pass and commit; a
+    failure is the failed exit.
+  - **Serious** (anything else, including a repair whose paths overlap the
+    task's paths or the baseline's other work): hold. Commit nothing and revert
+    nothing: leave the task's diff and baseline in the tree, uncommitted, and
+    settle nothing. Journal it on the task, `talita note add <TSK> --body "held:
+    <check> fails on HEAD, broken by <sha>; its diff and baseline stay in the
+    tree"`. Stop the run with a question to the human in the report, naming the
+    failing check and the breaking commit, and the task:
+    `talita run stop --why "held <TSK>: <check> fails on HEAD, broken by <sha>"`.
+    The human's answer resumes Pass and commit. The next run's Pick finishes the
+    held task first.
+
 ### Needs a human
 
 Status `needs-human`: the budget is spent and findings stay open. Write the reason
@@ -383,7 +433,8 @@ talita run stop --why "queue done"    # or the reason
 ```
 
 Stop early, with `talita run stop --why "<reason>"` and a report to the human, when:
-a builder or reviewer is blocked; the gate fails at Pass and commit; `talita
+a builder or reviewer is blocked; the gate fails at Pass and commit and
+§ A gate red on HEAD does not repair it; `talita
 project show` finds no project; `run start` refuses an active run; or a second
 orchestrator is named in herdr.
 

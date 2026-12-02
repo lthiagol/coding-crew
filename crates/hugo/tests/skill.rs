@@ -910,6 +910,124 @@ fn the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it() {
 }
 
 #[test]
+fn the_orchestrator_attributes_a_red_gate_and_holds_on_a_serious_one() {
+    // TSK43: a gate red on HEAD for a cause outside the task is repaired when
+    // trivial and held for a question when serious. A hold commits nothing and
+    // reverts nothing. A repair whose paths overlap the task's or the baseline's
+    // work is not trivial, and the repair is its own commit.
+    let home = fresh_home("gate-red-head");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("attribute it first (§ A gate red on HEAD)"),
+        "the gate is not attributed before the task settles:\n{text}"
+    );
+    let rule = section(&text, "### A gate red on HEAD", "### Needs a human");
+    let flat = rule.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "git worktree add --detach <dir> HEAD",
+        "The gate passes on HEAD: the failure is the task's.",
+        "The gate fails on HEAD: it is outside the task.",
+        "Name the breaking commit",
+        "**Trivial**",
+        "paths that overlap neither the task's paths nor the baseline's other work",
+        "re-check HEAD for a fix already landed",
+        "commit the repair alone, by name, as a `docs:` or `chore:` commit",
+        "whose body names the breaking commit",
+        "talita note add <TSK>",
+        "re-run the gate with the task's diff",
+        "**Serious** (anything else, including a repair whose paths overlap the task's paths or the baseline's other work): hold.",
+        "Commit nothing and revert nothing: leave the task's diff and baseline in the tree, uncommitted, and settle nothing.",
+        "a question to the human in the report",
+        "naming the failing check and the breaking commit",
+        "The human's answer resumes Pass and commit.",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{rule}");
+    }
+    let serious = flat.split("**Serious**").nth(1).unwrap_or_default();
+    assert!(
+        !serious.contains("Every other exit"),
+        "a serious hold still settles the task by § Every other exit:\n{rule}"
+    );
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains(
+            "the gate fails at Pass and commit and § A gate red on HEAD does not repair it"
+        ),
+        "§ Stop does not carry the repair exception:\n{stop}"
+    );
+}
+
+#[test]
+fn the_orchestrator_finishes_a_held_task_before_it_takes_new_work() {
+    // TSK43: a serious hold leaves the task `done` with its diff and baseline in
+    // the tree. It is journalled and named in the stop reason, and the next run's
+    // Pick finds its baseline file and settles it before any queue item.
+    let home = fresh_home("held-resume");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let pick = section(&text, "### Pick", "### Resume");
+    let flat = pick.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "A held task first.",
+        "§ A gate red on HEAD",
+        "`$(git rev-parse --git-dir)/crew-baselines/` whose `talita task show <TSK>` says `done`",
+        "re-run the gate, then § Pass and commit",
+        "Then Pick again.",
+        "Its last note reads `held:`",
+        "Its last note does not read `held:`: its Pass commit may have landed, and the file is stale or unclear.",
+        "Stop the run for the human, touching nothing:",
+        "`talita run stop --why \"stale baseline for <TSK>\"`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{pick}");
+    }
+    assert!(
+        !flat.contains("git log"),
+        "§ Pick reads the git log to tell a stale baseline:\n{pick}"
+    );
+    assert!(
+        flat.find("A held task first.") < flat.find("`talita queue show`."),
+        "a held task does not come before the queue items:\n{pick}"
+    );
+    let rule = section(&text, "### A gate red on HEAD", "### Needs a human");
+    let flat = rule.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("talita note add <TSK> --body \"held:")
+            && flat.contains("held <TSK>: <check> fails on HEAD, broken by <sha>"),
+        "a hold is not journalled on the task and named in the stop reason:\n{rule}"
+    );
+    assert!(
+        flat.contains("The next run's Pick finishes the held task first."),
+        "the human's answer does not name the Pick that resumes the hold:\n{rule}"
+    );
+}
+
+#[test]
+fn a_pass_deletes_the_baseline_before_the_push_and_journals_a_held_task() {
+    // FIND-06: a committed task never keeps its baseline, so a refused push
+    // cannot leave one behind. A held task's Pass journals a note before its
+    // commit, so `held:` is no longer its last note.
+    let home = fresh_home("pass-baseline");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let pass = section(
+        &text,
+        "### Pass and commit",
+        "### Every other exit leaves the tree clean",
+    );
+    let note = pass
+        .find("talita note add <TSK> --body \"committed after hold\"")
+        .expect("the held task's note");
+    let commit = pass.find("git commit").expect("the commit");
+    let delete = pass.find("Delete the baseline file").expect("the delete");
+    let push = pass.find("git push").expect("the push");
+    assert!(note < commit, "the held note is not in the commit:\n{pass}");
+    assert!(
+        commit < delete && delete < push,
+        "the baseline is not deleted between the commit and the push:\n{pass}"
+    );
+}
+
+#[test]
 fn the_orchestrator_pushes_after_a_passed_task_and_a_refused_push_stops_the_run() {
     // TSK11: each passed task's commit goes to the remote. A refused push is
     // reported and stops the loop; it is never forced.

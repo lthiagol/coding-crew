@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-01T15:23:01Z",
-  "updated": "2026-12-01T19:58:35Z",
-  "revision": 10,
-  "status": "approved",
-  "status_since": "2026-12-01T19:58:35Z",
+  "updated": "2026-12-02T01:57:36Z",
+  "revision": 45,
+  "status": "done",
+  "status_since": "2026-12-02T01:57:36Z",
   "overlays": {},
+  "claim": {
+    "by": "bgg3d2-b-tsk43-0",
+    "session": "ses-runner-bgg3d2-b-tsk43-0-rkxiywdxa7mr",
+    "at": "2026-12-02T00:58:56Z",
+    "lease_expires_at": "2026-12-02T02:58:56Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -34,28 +40,292 @@
       "id": "ACCEPT-01",
       "description": "the skill states the attribution step, the trivial/serious line, the re-check of HEAD before repairing, the separate commit and the hold; a skill test pins those sentences",
       "verification": "cargo test -p coding-crew-hugo skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-02T01:04:05Z",
+          "by": "bgg3d2-b-tsk43-0",
+          "session": "ses-runner-bgg3d2-b-tsk43-0-rkxiywdxa7mr",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-02T01:15:50Z",
+          "by": "bgg3d2-b-tsk43-1",
+          "session": "ses-runner-bgg3d2-b-tsk43-1-dw7inxyyoeed",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-02T01:27:21Z",
+          "by": "bgg3d2-b-tsk43-2",
+          "session": "ses-runner-bgg3d2-b-tsk43-2-jpy6qqc4oxls",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-02T01:38:53Z",
+          "by": "bgg3d2-b-tsk43-3",
+          "session": "ses-runner-bgg3d2-b-tsk43-3-swrpd7rh74qb",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-02T01:50:49Z",
+          "by": "bgg3d2-b-tsk43-4",
+          "session": "ses-runner-bgg3d2-b-tsk43-4-o5kd6fwyahfm",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "docs match; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-to14v77p",
+          "at": "2026-12-02T01:07:14Z",
+          "by": "bgg3d2-b-tsk43-0",
+          "session": "ses-runner-bgg3d2-b-tsk43-0-rkxiywdxa7mr",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-2ko3vmjf",
+          "at": "2026-12-02T01:18:59Z",
+          "by": "bgg3d2-b-tsk43-1",
+          "session": "ses-runner-bgg3d2-b-tsk43-1-dw7inxyyoeed",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-al36p03s",
+          "at": "2026-12-02T01:30:29Z",
+          "by": "bgg3d2-b-tsk43-2",
+          "session": "ses-runner-bgg3d2-b-tsk43-2-jpy6qqc4oxls",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-3dv8obas",
+          "at": "2026-12-02T01:42:02Z",
+          "by": "bgg3d2-b-tsk43-3",
+          "session": "ses-runner-bgg3d2-b-tsk43-3-swrpd7rh74qb",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-nk_qxh3_",
+          "at": "2026-12-02T01:53:58Z",
+          "by": "bgg3d2-b-tsk43-4",
+          "session": "ses-runner-bgg3d2-b-tsk43-4-o5kd6fwyahfm",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
   "steps": [],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "bgg3d2-b-tsk43-0",
+        "session": "ses-runner-bgg3d2-b-tsk43-0-rkxiywdxa7mr",
+        "verdict": "ok",
+        "at": "2026-12-02T01:07:22Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "bgg3d2-r",
+        "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T01:11:27Z",
+        "notes": "make check passes; the test fails without the change. Two defects in the rule itself.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "bgg3d2-r",
+        "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T01:22:54Z",
+        "notes": "FIND-01 and FIND-02 fixed and pinned; make check passes. One gap the D1 fix opened: resuming a held task.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "bgg3d2-r",
+        "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T01:34:11Z",
+        "notes": "FIND-03 addressed and pinned; make check passes. The resume's trigger is too broad and can commit work that is not the task's.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "bgg3d2-r",
+        "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T01:45:58Z",
+        "notes": "make check passes. Verified empirically: the git-log check matches the approval commit of an uncommitted task. The held path still reaches the FIND-04 sweep after a refused push.",
+        "findings": [
+          "FIND-05",
+          "FIND-06"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "bgg3d2-r",
+        "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+        "verdict": "ok",
+        "at": "2026-12-02T01:57:36Z",
+        "notes": "FIND-05 and FIND-06 fixed and pinned; skill and docs agree; make check passes. The hold, its resume and the stale-baseline stop are coherent.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "A serious hold reverts a passed task's code but commits it as done\n- where: crates/hugo/skills/orchestrator.md:395 (and docs/hugo/orchestrator.md:358)\n- defect: the serious path settles the task \"by § Every other exit\", which reverts the task's code, though the task is `done` and its own diff is not at fault; § Every other exit covers needs-human/cancelled/blocked/failed only.\n- scenario: TSK passes review, HEAD is broken by a src change elsewhere -> the orchestrator commits the task file reading `done` and the records, reverts the reviewed code, and stops; the repo now records a done task whose code is gone, and the \"hold\" the spec asks for (keep state, ask) is a discard.\n- fix: on a serious hold, commit nothing and revert nothing: leave the task's diff and baseline in the tree, stop the run with the question, and let the human's answer resume Pass and commit; say so in the skill and docs, and pin it in the test.",
+        "created": "2026-12-02T01:11:27Z",
+        "resolved": "2026-12-02T01:15:49Z",
+        "resolution": "Serious hold now commits nothing and reverts nothing: the task's diff and baseline stay in the tree, uncommitted, settle nothing, and the run stops with the question. The human's answer resumes Pass and commit. Skill, docs/hugo/orchestrator.md and the skill test pin it; the test also asserts the serious bullet no longer cites § Every other exit.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "The trivial repair can sweep the task's own diff into the repair commit\n- where: crates/hugo/skills/orchestrator.md:388-391\n- defect: the repair is made \"in the tree\" that holds the task's uncommitted diff and committed with `git commit -- <paths>`, which commits the whole working-tree content of each path.\n- scenario: the task edits README.md and HEAD's break is a README-pinned test -> the orchestrator fixes README.md and `git commit -- README.md` commits the task's README changes in the `docs:` repair commit, so the repair is not \"alone\" and the task's commit misses them.\n- fix: state that a repair whose paths overlap the task's paths (or the baseline's other work) is not trivial and holds; or make the repair in the clean worktree and bring it over before the task's commit. Pin the rule in the test.",
+        "created": "2026-12-02T01:11:27Z",
+        "resolved": "2026-12-02T01:15:49Z",
+        "resolution": "A repair whose paths overlap the task's paths or the baseline's other work is not trivial and holds. Trivial now requires paths that overlap neither, so the repair commit cannot sweep the task's diff or the baseline. Skill, docs and the skill test pin the rule.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "A held task has no path back to Pass and commit\n- where: crates/hugo/skills/orchestrator.md:402 (and docs/hugo/orchestrator.md:363)\n- defect: a serious hold stops the run with the task `done` and its diff uncommitted in the tree, and says \"the human's answer resumes Pass and commit\", but no section resumes it: § Pick and § Resume only take `executing`, `code-review` or `remediating`, and a `done` task is not in the queue.\n- scenario: HEAD is broken by a src change; TSK passes review; the orchestrator holds and stops. The human fixes HEAD and starts a new run -> Pick never sees TSK (done), the next task's § Build baseline lists TSK's diff as other work, every later Pass leaves it uncommitted, and TSK's reviewed code is never committed.\n- fix: give the resume a mechanism and pin it: e.g. § Run start / § Pick first finishes a held task (named in the stop reason or a `talita note`, its baseline file still present) by re-running the gate and § Pass and commit before taking new work; or say the orchestrator waits in its pane for the answer instead of `run stop`, and continues at Pass and commit.",
+        "created": "2026-12-02T01:22:54Z",
+        "resolved": "2026-12-02T01:27:20Z",
+        "resolution": "Pick first finishes a held task: each baseline file in the git dir whose task is done is settled first (re-run the gate, then Pass and commit). A serious hold now journals a note on the task and its stop reason names the task, so the resume is visible. Skill, docs/hugo/orchestrator.md and a new skill test pin it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "Pick takes any leftover baseline of a done task as a hold and commits unrelated work under it\n- where: crates/hugo/skills/orchestrator.md:98-102 (and docs/hugo/orchestrator.md:145)\n- defect: a held task is recognised only by \"a baseline file whose task is `done`\", but other paths leave that state too: § Pass and commit commits and pushes before it deletes the baseline, so a refused push (which stops the run) or a crash after the commit leaves a `done` task's stale baseline behind.\n- scenario: TSK09 is committed, `git push` is refused, the run stops with `crew-baselines/TSK09.txt` still present; the human then edits README.md without committing. Next run's Pick treats TSK09 as held, runs § Pass and commit, whose task paths are \"what `git status --porcelain` lists and the baseline did not\" -> the human's README.md edit is committed (and pushed) as TSK09's work.\n- fix: mark the hold explicitly and key the resume on it, not on the baseline alone, e.g. only a task whose latest note (or the last run's stop reason) reads `held:` is finished first; a `done` task whose commit is already in `git log` just has its stale baseline deleted. Pin it in the test.",
+        "created": "2026-12-02T01:34:11Z",
+        "resolved": "2026-12-02T01:38:52Z",
+        "resolution": "Pick now tells a held task from a stale baseline by its last note. Only a last note reading `held:` is a hold: re-run the gate, then Pass and commit. A done task without that note is not a hold: if its task file is in git log, its stale baseline is deleted; otherwise the run stops for the human. Skill, docs/hugo/orchestrator.md and the skill test pin it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "The git-log check for a stale baseline is true for every approved task\n- where: crates/hugo/skills/orchestrator.md:106 (and docs/hugo/orchestrator.md:149)\n- defect: `git log --oneline -- coding-crew/work/<TSK>-*.json` lists the grooming and approval commits of any task, so it never tells whether the task's Pass commit landed; the \"stop for the human\" branch is unreachable.\n- scenario: run now: `git log --oneline -- 'coding-crew/work/TSK43-*.json'` prints `919c268 chore: approve TSK39-46` though TSK43's code is uncommitted. A task set `done` whose orchestrator dies before its Pass commit -> Pick sees the approval commit, deletes the baseline, and the task's reviewed diff is left in the tree as unattributed work, never committed.\n- fix: test for the Pass commit itself, e.g. `git log --grep '<TSK>'` on a commit that is not a groom/approve, or whether the tree still differs from HEAD on paths outside the baseline; stop for the human when it is unclear. Pin the real check in the test.",
+        "created": "2026-12-02T01:45:58Z",
+        "resolved": "2026-12-02T01:50:48Z",
+        "resolution": "Pick no longer reads git log. A done task with its baseline present and no held: last note stops the run for the human (talita run stop --why \"stale baseline for <TSK>\"), touching nothing. Skill, docs/hugo/orchestrator.md and the skill test (the git-log pin is replaced by pins on the stop and an absence check for git log) pin it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "A held task whose resumed push is refused is resumed again and sweeps later work\n- where: crates/hugo/skills/orchestrator.md:101-103 with :346-350\n- defect: the held branch keys on the last note reading `held:`, and § Pass and commit pushes before it deletes the baseline, so a resumed held task whose push is refused keeps both its `held:` last note and its baseline.\n- scenario: TSK09 is held; the next run's Pick commits it, `git push` is refused, the run stops with the baseline present and the last note still `held:`. The human then edits README.md. The following run's Pick re-runs § Pass and commit for TSK09 -> README.md, listed by `git status` and absent from the baseline, is committed and pushed as TSK09's work (FIND-04 again, on the held path).\n- fix: delete the baseline right after the commit, before `git push` (in § Pass and commit), so no committed task keeps one; or journal a release note when a held task is committed so `held:` is no longer the last note. Pin it in the test.",
+        "created": "2026-12-02T01:45:58Z",
+        "resolved": "2026-12-02T01:50:48Z",
+        "resolution": "Pass deletes the baseline as soon as the commit succeeds, before git push, so a committed task never keeps one and a refused push cannot leave one. A held task journals talita note add <TSK> --body \"committed after hold\" before its commit, so the commit carries it and held: is no longer its last note. Skill, docs and a new skill test (a_pass_deletes_the_baseline_before_the_push_and_journals_a_held_task) pin the order: note, commit, delete, push.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T01:19:01Z",
+        "after_round": 1,
+        "by": "bgg3d2-b-tsk43-1",
+        "session": "ses-runner-bgg3d2-b-tsk43-1-dw7inxyyoeed"
+      },
+      {
+        "at": "2026-12-02T01:30:29Z",
+        "after_round": 2,
+        "by": "bgg3d2-b-tsk43-2",
+        "session": "ses-runner-bgg3d2-b-tsk43-2-jpy6qqc4oxls"
+      },
+      {
+        "at": "2026-12-02T01:42:02Z",
+        "after_round": 3,
+        "by": "bgg3d2-b-tsk43-3",
+        "session": "ses-runner-bgg3d2-b-tsk43-3-swrpd7rh74qb"
+      },
+      {
+        "at": "2026-12-02T01:54:04Z",
+        "after_round": 4,
+        "by": "bgg3d2-b-tsk43-4",
+        "session": "ses-runner-bgg3d2-b-tsk43-4-o5kd6fwyahfm"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "bgg3d2-b-tsk43-0",
+      "body": "Skill and docs now attribute a red gate: HEAD checked in a clean worktree; trivial repaired in a separate docs:/chore: commit and noted; serious held with a question. Skill test pins it. make check passed.",
+      "at": "2026-12-02T01:07:22Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
@@ -64,6 +334,48 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-bgg3d2-r-vri7lossrggo": {
+      "actor": "bgg3d2-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    "ses-runner-bgg3d2-b-tsk43-0-rkxiywdxa7mr": {
+      "actor": "bgg3d2-b-tsk43-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "ccb91d2c-620a-4e9f-a821-86b3c5892114"
+    },
+    "ses-runner-bgg3d2-b-tsk43-1-dw7inxyyoeed": {
+      "actor": "bgg3d2-b-tsk43-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "377fa818-b128-4c51-85d7-f6ad9cd65ba8"
+    },
+    "ses-runner-bgg3d2-b-tsk43-2-jpy6qqc4oxls": {
+      "actor": "bgg3d2-b-tsk43-2",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "23ab1f88-20a1-4449-90c4-bb31faa8fb46"
+    },
+    "ses-runner-bgg3d2-b-tsk43-3-swrpd7rh74qb": {
+      "actor": "bgg3d2-b-tsk43-3",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "a8a0de9d-9c93-46e9-b909-a3a13427c1d9"
+    },
+    "ses-runner-bgg3d2-b-tsk43-4-o5kd6fwyahfm": {
+      "actor": "bgg3d2-b-tsk43-4",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "ecbf1bf6-b146-4555-ab55-8c7045d6d3c1"
     }
   }
 }
