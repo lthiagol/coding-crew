@@ -155,6 +155,22 @@ unknown fields survive a save.
 
 Order: TH1, TH2, TH3, TH4, TH5, TH6; then DF on an installed release. All closed 2026-11-29 (TH5 as TH5a and TH5b); record in `DONE.md`.
 
+## Batches (ADR 0024)
+
+An ordered package of tasks, planned with talita or raul and run by hugo as
+one. Built with claude-crew, in order; talita code is in scope (the human,
+2026-12-02).
+
+| # | unit | size | done when |
+|---|---|---|---|
+| B1 | **Batches, designed** | M | `docs/tasks/task-model.md` gains § 12 Batches (record, derived status, the three rules); `docs/talita/commands.md` gains the `batch` verbs and `run start --batch`; `docs/hugo/screens.md` draws the batch queue row; `docs/tui/screens.md` designs the Batches tab and its acts; all agree with ADR 0024 |
+| B2 | **The batch model** ⬚ | M | `crates/core` reads and writes `coding-crew/batches/BATnn-<slug>.json`, derives the six statuses, and refuses a bad order, a second open batch and a started member, each with a test; `mock-data/generate.py` writes a ready and a running batch, byte for byte. Needs B1 |
+| B3 | **talita's batch verbs** ⬚ | M | `talita batch` create, retitle, add, remove, move, cancel, show and list and `run start --batch` work as `commands.md` says, journaled, with a test per refusal; queue rows carry the batch id. Needs B2 |
+| B4 | **hugo queues a batch** ⬚ | M | hugo's queue draws a batch as one row (id, title, derived status, count), marks it whole, moves it with `+`/`-`, starts with `--batch`, and names the member in flight; snapshots at 40/80/120. Needs B3 |
+| B5 | **raul's Batches tab** ⬚ | M | raul's seventh tab lists batches with their ordered members and derived status, from the fixtures, at every width of the sweep. Needs B2 |
+| B6 | **raul runs talita** ⬚ | M | from the Batches tab the human creates, retitles, adds, removes and reorders, and approves a member, each through `talita … --role human`; a refusal shows talita's message and remedy; tests drive a stand-in talita. Needs B3, B5 |
+| B7 | **The skills know batches** ⬚ | S | the planner skill writes its run order as a batch; the orchestrator skill reports by batch and stops the run when a member fails; `tests/skill.rs` pins both. Needs B3 |
+
 ## Live checks
 
 Each needs a human, a machine or a font this one lacks.

@@ -22,7 +22,8 @@ superpowers.
   queue, each labelled with its title. Notes, intent and criteria stay raul's.
 - In an interactive session the human and agent groom a task; once agreed, the
   agent calls talita to write it down.
-- talita writes and manages tasks; raul shows them; hugo governs the
+- talita writes and manages tasks; raul shows them, and runs talita for the
+  human to approve tasks and plan batches (ADR 0024); hugo governs the
   automation that acts on them.
 - Tasks live in the managed project's own `coding-crew/` folder, alongside its
   code. No central store — each project keeps its own data.
