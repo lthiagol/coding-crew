@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use coding_crew_core::bounded;
 use coding_crew_core::runtime::{Budget, QueueItem, Runtime, Stamp};
@@ -28,33 +28,6 @@ pub const NO_RUN: &str = "no run is open; the queue is talita's";
 
 /// The stamp's why on a record talita calls stale.
 pub const STALE: &str = "the run's record is stale";
-
-/// How long a task's priority, once read, is trusted before `task show` is
-/// asked again: a steady queue then costs one `task list` per refresh.
-const PRIORITY_TTL: Duration = Duration::from_secs(30);
-
-/// The priorities `task show` answered, by task id, with when they came.
-#[derive(Debug, Default)]
-pub struct Priorities(HashMap<String, (Priority, Instant)>);
-
-impl Priorities {
-    /// A task's priority: the cached one while fresh, otherwise read with
-    /// `task show` (`task list` does not carry it). A task whose priority
-    /// cannot be read sorts as normal.
-    fn of(&mut self, program: &str, root: &Path, id: &str) -> Priority {
-        if let Some((priority, at)) = self.0.get(id)
-            && at.elapsed() < PRIORITY_TTL
-        {
-            return *priority;
-        }
-        let priority = ask(program, root, &["task", "show", id])
-            .ok()
-            .and_then(|data| serde_json::from_value(data["task"]["meta"]["priority"].clone()).ok())
-            .unwrap_or(Priority::Normal);
-        self.0.insert(id.to_string(), (priority, Instant::now()));
-        priority
-    }
-}
 
 /// The call the queue is read with, as the pane names it when it fails.
 pub const LIST_CALL: &str = "talita task list";
@@ -114,13 +87,7 @@ pub fn titles(data: &Value) -> HashMap<String, String> {
 /// in `code-review` or `remediating`, carrying no blocking overlay. hugo
 /// queues it and hands it to the run; a live claim is another agent's work,
 /// and an overlay is the human's decision not to run it.
-pub fn queue(
-    program: &str,
-    root: &Path,
-    data: &Value,
-    now: &str,
-    priorities: &mut Priorities,
-) -> Result<Vec<QueueItem>, String> {
+pub fn queue(data: &Value, now: &str) -> Result<Vec<QueueItem>, String> {
     let tasks = data["tasks"]
         .as_array()
         .ok_or_else(|| format!("{LIST_CALL} answered no tasks"))?;
@@ -131,24 +98,28 @@ pub fn queue(
             continue;
         };
         match status_of(task) {
-            Some(status) if resumable(task, status, now) => in_flight.push((id, status)),
+            Some(status) if resumable(task, status, now) => {
+                in_flight.push((id, status, priority_from(task)));
+            }
             Some(Status::Approved) if task["claimable"].as_bool() == Some(true) => {
-                approved.push((id, Status::Approved));
+                approved.push((id, Status::Approved, priority_from(task)));
             }
             _ => {}
         }
     }
     let mut queue = Vec::new();
-    for block in [in_flight, approved] {
-        let mut block: Vec<_> = block
-            .into_iter()
-            .map(|(id, status)| (priorities.of(program, root, id), id, status))
-            .collect();
+    for mut block in [in_flight, approved] {
         // hugo passes depth 0: see `by_urgency`.
-        block.sort_by(|one, other| by_urgency((0, one.0, one.1), (0, other.0, other.1)));
-        queue.extend(block.into_iter().map(|(_, id, status)| item(id, status)));
+        block.sort_by(|one, other| by_urgency((0, one.2, one.0), (0, other.2, other.0)));
+        queue.extend(block.into_iter().map(|(id, status, _)| item(id, status)));
     }
     Ok(queue)
+}
+
+/// A task's priority as talita's list names it. A task whose priority cannot
+/// be read sorts as normal.
+fn priority_from(task: &Value) -> Priority {
+    serde_json::from_value(task["priority"].clone()).unwrap_or(Priority::Normal)
 }
 
 /// A queue item hugo offers the run. Both sets are offered: the approved work
@@ -238,8 +209,7 @@ pub(crate) mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    /// A scripted talita: prints `reply` and exits `code`. `task show <id>`
-    /// prints the answer the test gave that id with `shown`.
+    /// A scripted talita: prints `reply` and exits `code`.
     pub(crate) fn fake(name: &str, reply: &str, code: i32) -> (PathBuf, String) {
         let dir = std::env::temp_dir().join(format!("hugo-tasks-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -247,12 +217,7 @@ pub(crate) mod tests {
         let script = dir.join("talita");
         write_script(
             &script,
-            &format!(
-                "#!/bin/sh\n\
-                 if [ \"$3\" = task ] && [ \"$4\" = show ]; then cat '{}/show-'\"$5\"'.json'; exit 0; fi\n\
-                 cat <<'EOF'\n{reply}\nEOF\nexit {code}\n",
-                dir.display()
-            ),
+            &format!("#!/bin/sh\ncat <<'EOF'\n{reply}\nEOF\nexit {code}\n"),
         );
         (dir.clone(), script.display().to_string())
     }
@@ -275,37 +240,23 @@ pub(crate) mod tests {
         assert!(status.success(), "the script is written");
     }
 
-    /// Give the fake's `task show <id>` its answer: a task of `priority`.
-    fn shown(dir: &Path, id: &str, priority: &str) {
-        let reply =
-            format!(r#"{{"ok":true,"data":{{"task":{{"meta":{{"priority":"{priority}"}}}}}}}}"#);
-        fs::write(dir.join(format!("show-{id}.json")), reply).expect("the show answer");
-    }
-
     const NOW: &str = "2026-12-01T15:00:00Z";
 
     /// The queue as talita's list answers it at `dir`.
-    fn read_queue(
-        program: &str,
-        dir: &Path,
-        now: &str,
-        priorities: &mut Priorities,
-    ) -> Result<Vec<QueueItem>, String> {
+    fn read_queue(program: &str, dir: &Path, now: &str) -> Result<Vec<QueueItem>, String> {
         let data = list(program, dir)?;
-        queue(program, dir, &data, now, priorities)
+        queue(&data, now)
     }
 
     #[test]
     fn the_queue_is_the_approved_claimable_tasks_in_talitas_order() {
         let reply = r#"{"ok":true,"data":{"tasks":[
-            {"id":"TSK01","status":"approved","claimable":true},
-            {"id":"TSK02","status":"draft","claimable":false},
-            {"id":"TSK03","status":"approved","claimable":false},
-            {"id":"TSK10","status":"approved","claimable":true}]}}"#;
+            {"id":"TSK01","status":"approved","claimable":true,"priority":"normal"},
+            {"id":"TSK02","status":"draft","claimable":false,"priority":"normal"},
+            {"id":"TSK03","status":"approved","claimable":false,"priority":"normal"},
+            {"id":"TSK10","status":"approved","claimable":true,"priority":"normal"}]}}"#;
         let (dir, program) = fake("list", reply, 0);
-        shown(&dir, "TSK01", "normal");
-        shown(&dir, "TSK10", "normal");
-        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK01", "TSK10"]);
         let record = queue_record(queue);
@@ -321,21 +272,18 @@ pub(crate) mod tests {
         // blocking overlay and stay where the human put them. TSK07 is the
         // approved, claimable one, queued after all the in-flight work.
         let reply = r#"{"ok":true,"data":{"tasks":[
-            {"id":"TSK04","status":"remediating","overlays":{},"claimable":false},
-            {"id":"TSK05","status":"code-review","overlays":{},"claimable":false},
-            {"id":"TSK06","status":"executing","overlays":{},"claimable":false},
-            {"id":"TSK07","status":"approved","overlays":{},"claimable":true},
-            {"id":"TSK08","status":"executing","overlays":{},"claimable":false,
+            {"id":"TSK04","status":"remediating","overlays":{},"claimable":false,"priority":"normal"},
+            {"id":"TSK05","status":"code-review","overlays":{},"claimable":false,"priority":"normal"},
+            {"id":"TSK06","status":"executing","overlays":{},"claimable":false,"priority":"normal"},
+            {"id":"TSK07","status":"approved","overlays":{},"claimable":true,"priority":"normal"},
+            {"id":"TSK08","status":"executing","overlays":{},"claimable":false,"priority":"normal",
              "claim":{"by":"b1","at":"2026-12-01T14:00:00Z","lease_expires_at":"2026-12-01T18:00:00Z"}},
-            {"id":"TSK09","status":"remediating","overlays":{"blocked":{"reason":"a dialog"}},"claimable":false},
-            {"id":"TSK10","status":"code-review","overlays":{"deferred":{"reason":"later"}},"claimable":false},
-            {"id":"TSK11","status":"executing","overlays":{},"claimable":false,
+            {"id":"TSK09","status":"remediating","overlays":{"blocked":{"reason":"a dialog"}},"claimable":false,"priority":"normal"},
+            {"id":"TSK10","status":"code-review","overlays":{"deferred":{"reason":"later"}},"claimable":false,"priority":"normal"},
+            {"id":"TSK11","status":"executing","overlays":{},"claimable":false,"priority":"normal",
              "claim":{"by":"b2","at":"2026-12-01T10:00:00Z","lease_expires_at":"2026-12-01T12:00:00Z"}}]}}"#;
         let (dir, program) = fake("resumable", reply, 0);
-        for id in ["TSK04", "TSK05", "TSK06", "TSK07", "TSK11"] {
-            shown(&dir, id, "normal");
-        }
-        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW).expect("a queue");
         let rows: Vec<(&str, Status)> = queue
             .iter()
             .map(|item| (item.id.as_str(), item.status))
@@ -358,22 +306,15 @@ pub(crate) mod tests {
         // TSK03 and TSK04 are in flight, so they lead whatever their priority;
         // within a block the more urgent comes first, then the id by number.
         let reply = r#"{"ok":true,"data":{"tasks":[
-            {"id":"TSK01","status":"approved","claimable":true},
-            {"id":"TSK02","status":"approved","claimable":true},
-            {"id":"TSK03","status":"executing","overlays":{},"claimable":false},
-            {"id":"TSK04","status":"code-review","overlays":{},"claimable":false},
-            {"id":"TSK05","status":"approved","claimable":true},
-            {"id":"TSK9","status":"approved","claimable":true},
-            {"id":"TSK10","status":"approved","claimable":true}]}}"#;
+            {"id":"TSK01","status":"approved","claimable":true,"priority":"normal"},
+            {"id":"TSK02","status":"approved","claimable":true,"priority":"urgent"},
+            {"id":"TSK03","status":"executing","overlays":{},"claimable":false,"priority":"low"},
+            {"id":"TSK04","status":"code-review","overlays":{},"claimable":false,"priority":"high"},
+            {"id":"TSK05","status":"approved","claimable":true,"priority":"low"},
+            {"id":"TSK9","status":"approved","claimable":true,"priority":"normal"},
+            {"id":"TSK10","status":"approved","claimable":true,"priority":"normal"}]}}"#;
         let (dir, program) = fake("priority", reply, 0);
-        shown(&dir, "TSK01", "normal");
-        shown(&dir, "TSK02", "urgent");
-        shown(&dir, "TSK03", "low");
-        shown(&dir, "TSK04", "high");
-        shown(&dir, "TSK05", "low");
-        shown(&dir, "TSK9", "normal");
-        shown(&dir, "TSK10", "normal");
-        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(
             ids,
@@ -383,42 +324,17 @@ pub(crate) mod tests {
 
     #[test]
     fn queue_priority_sorts_a_task_whose_priority_cannot_be_read_as_normal() {
-        // TSK01 answers no priority and TSK02's `task show` fails: both sort
-        // as normal, between the high TSK03 and the low TSK04.
+        // TSK01 carries no priority and TSK02's is not a word talita names:
+        // both sort as normal, between the high TSK03 and the low TSK04.
         let reply = r#"{"ok":true,"data":{"tasks":[
             {"id":"TSK01","status":"approved","claimable":true},
-            {"id":"TSK02","status":"approved","claimable":true},
-            {"id":"TSK03","status":"approved","claimable":true},
-            {"id":"TSK04","status":"approved","claimable":true}]}}"#;
+            {"id":"TSK02","status":"approved","claimable":true,"priority":"soon"},
+            {"id":"TSK03","status":"approved","claimable":true,"priority":"high"},
+            {"id":"TSK04","status":"approved","claimable":true,"priority":"low"}]}}"#;
         let (dir, program) = fake("no-priority", reply, 0);
-        fs::write(
-            dir.join("show-TSK01.json"),
-            r#"{"ok":true,"data":{"task":{}}}"#,
-        )
-        .expect("the show answer");
-        shown(&dir, "TSK03", "high");
-        shown(&dir, "TSK04", "low");
-        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK03", "TSK01", "TSK02", "TSK04"]);
-    }
-
-    #[test]
-    fn queue_priority_is_read_once_while_fresh() {
-        let reply = r#"{"ok":true,"data":{"tasks":[
-            {"id":"TSK01","status":"approved","claimable":true},
-            {"id":"TSK02","status":"approved","claimable":true}]}}"#;
-        let (dir, program) = fake("cached", reply, 0);
-        shown(&dir, "TSK01", "normal");
-        shown(&dir, "TSK02", "urgent");
-        let mut priorities = Priorities::default();
-        let first = read_queue(&program, &dir, NOW, &mut priorities).expect("a queue");
-        assert_eq!(first[0].id, "TSK02");
-        // The answers change, and the cache still holds the first ones.
-        shown(&dir, "TSK01", "urgent");
-        shown(&dir, "TSK02", "low");
-        let again = read_queue(&program, &dir, NOW, &mut priorities).expect("a queue");
-        assert_eq!(again[0].id, "TSK02");
     }
 
     #[test]
@@ -426,10 +342,7 @@ pub(crate) mod tests {
         let reply = r#"{"ok":true,"data":{"tasks":[
             {"id":"TSK04","status":"remediating","overlays":{"cancelled":{"reason":"stop"}},"claimable":false}]}}"#;
         let (dir, program) = fake("cancelled", reply, 0);
-        assert_eq!(
-            read_queue(&program, &dir, NOW, &mut Priorities::default()),
-            Ok(Vec::new())
-        );
+        assert_eq!(read_queue(&program, &dir, NOW), Ok(Vec::new()));
     }
 
     #[test]
@@ -437,20 +350,14 @@ pub(crate) mod tests {
         let reply = r#"{"ok":false,"error":{"code":"project.not_found","message":"/x holds no coding-crew folder"}}"#;
         let (dir, program) = fake("refused", reply, 3);
         assert_eq!(
-            read_queue(&program, &dir, NOW, &mut Priorities::default()),
+            read_queue(&program, &dir, NOW),
             Err("/x holds no coding-crew folder".to_string())
         );
     }
 
     #[test]
     fn a_missing_talita_says_it_is_not_on_path() {
-        let error = read_queue(
-            "/nonexistent/talita",
-            Path::new("/"),
-            NOW,
-            &mut Priorities::default(),
-        )
-        .expect_err("no talita");
+        let error = read_queue("/nonexistent/talita", Path::new("/"), NOW).expect_err("no talita");
         assert!(error.contains("not on PATH"), "{error}");
     }
 

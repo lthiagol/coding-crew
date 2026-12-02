@@ -382,8 +382,8 @@ it stale. With no live run and no record the queue is talita's: hugo runs `talit
 bounded runner and queues the **resumable in-flight tasks first**, then the
 approved tasks it calls claimable. Each block is in urgency order (urgent,
 high, normal, low), then id by number: hugo reads each queued task's priority
-with `talita --project <root> task show <id>`, since `task list` does not carry
-it. The resumable work is
+from the same `task list` answer (its `priority` field), with no `task show`
+call. The resumable work is
 a task `executing` with no live claim, a task in `code-review`, or one in
 `remediating`, and none of them carrying a blocking overlay. hugo owns that
 queue: it hands the in-flight tasks to the new run in the prompt, ahead of the

@@ -353,9 +353,6 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## THE FOLLOW-UPS
 
-- 2026-12-02 · `talita task list` should carry each task's priority (and
-  `depends_on`, for TSK46). hugo reads priority with one `task show` per
-  task, cached for 30 s (TSK07); the list carrying it removes that call.
 - 2026-12-02 · A `planner` skill (`hugo --skill planner`; talita role stays
   `creator`): the one skill for the whole planning side of talita, everything
   before work starts — capture (tasks, items, child tasks), shape, plan

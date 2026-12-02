@@ -533,7 +533,6 @@ struct Talita {
     /// The ids of talita's last queue, in its order; none when it has not
     /// answered one.
     offer: Vec<String>,
-    priorities: tasks::Priorities,
     stale: Option<(Instant, Option<bool>)>,
 }
 
@@ -543,7 +542,6 @@ impl Talita {
             program: program.to_string(),
             list: None,
             offer: Vec::new(),
-            priorities: tasks::Priorities::default(),
             stale: None,
         }
     }
@@ -568,7 +566,7 @@ impl Talita {
         now: &str,
     ) -> Result<Vec<coding_crew_core::QueueItem>, String> {
         let data = self.list(root)?;
-        let queue = tasks::queue(&self.program, root, &data, now, &mut self.priorities);
+        let queue = tasks::queue(&data, now);
         self.offer = match &queue {
             Ok(queue) => queue.iter().map(|item| item.id.clone()).collect(),
             Err(_) => Vec::new(),
@@ -1009,8 +1007,7 @@ mod tests {
         tasks::tests::write_script(
             &script,
             "#!/bin/sh\n\
-             if [ \"$3\" = task ] && [ \"$4\" = show ]; then echo '{\"ok\":true,\"data\":{\"task\":{\"meta\":{\"priority\":\"normal\"}}}}'; exit 0; fi\n\
-             cat <<'EOF'\n{\"ok\":true,\"data\":{\"tasks\":[{\"id\":\"TSK29\",\"status\":\"approved\",\"claimable\":true}]}}\nEOF\n",
+             cat <<'EOF'\n{\"ok\":true,\"data\":{\"tasks\":[{\"id\":\"TSK29\",\"status\":\"approved\",\"claimable\":true,\"priority\":\"normal\",\"depends_on\":[]}]}}\nEOF\n",
         );
         let read = read_flow(
             &Located::Found(project.join("runtime.json")),

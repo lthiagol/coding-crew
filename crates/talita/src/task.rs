@@ -308,6 +308,8 @@ pub fn list(project: &Project, filter: &ListFilter) -> Result<Done, Failure> {
                 "overlays": t.overlays,
                 "kind": word(&t.kind),
                 "claimable": claimable,
+                "priority": t.meta.priority.as_str(),
+                "depends_on": t.depends_on,
             });
             if let Some(claim) = &t.claim {
                 row["claim"] = json!(claim);

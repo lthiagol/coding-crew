@@ -137,7 +137,7 @@ No write verb creates `coding-crew/` implicitly; `project init` does.
 | Verb | Synopsis | Output |
 |---|---|---|
 | `show` | `task show <TSK>` | `{task: <file as stored>, derived: {criteria: {ACCEPT-01: "passed"…}, review_state, lane, claimable, start_readiness: {ok, gates[]}, children_progress}}` |
-| `list` | `task list [--status <s>…] [--overlay blocked\|deferred\|cancelled] [--kind <k>] [--claimable] [--lane human\|agent] [--needs-you] [--tag <t>]` | `{tasks: [{id, title, status, overlays, kind, claim?, claimable}], unreadable: [{id, file, error, remedy}]}`, tasks in id order (numeric, not string); a task file that does not parse is in `unreadable`, never skipped |
+| `list` | `task list [--status <s>…] [--overlay blocked\|deferred\|cancelled] [--kind <k>] [--claimable] [--lane human\|agent] [--needs-you] [--tag <t>]` | `{tasks: [{id, title, status, overlays, kind, claim?, claimable, priority, depends_on}], unreadable: [{id, file, error, remedy}]}`; `priority` is `urgent\|high\|normal\|low`, `depends_on` the task ids it waits on; tasks in id order (numeric, not string); a task file that does not parse is in `unreadable`, never skipped |
 
 Derived values are computed with core's one rule each (TM § 12), so talita
 and raul cannot disagree.

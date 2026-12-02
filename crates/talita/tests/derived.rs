@@ -318,3 +318,32 @@ fn the_lane_filter_is_read_only_and_needs_no_identity() {
     assert_eq!(listed(&dir, &["--needs-you"]), [id.as_str()]);
     assert_eq!(fs::read_to_string(file_of(&dir, &id)).unwrap(), before);
 }
+
+#[test]
+fn task_list_carries_priority_and_depends_on() {
+    let dir = project("list-fields");
+    let first = create(&dir, "First");
+    let second = create(&dir, "Second");
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "prioritize", &second, "--priority", "urgent"],
+        ),
+        "task prioritize",
+    );
+    applied(
+        talita(&dir, &CREATOR, &["task", "depend", &second, "--on", &first]),
+        "task depend",
+    );
+    let rows = applied(talita(&dir, &[], &["task", "list"]), "task list")["data"]["tasks"]
+        .as_array()
+        .expect("a list")
+        .clone();
+    assert_eq!(rows[0]["id"], first.as_str());
+    assert_eq!(rows[0]["priority"], "normal");
+    assert_eq!(rows[0]["depends_on"], json!([]));
+    assert_eq!(rows[1]["id"], second.as_str());
+    assert_eq!(rows[1]["priority"], "urgent");
+    assert_eq!(rows[1]["depends_on"], json!([first]));
+}
