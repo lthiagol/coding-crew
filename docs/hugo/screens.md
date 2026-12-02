@@ -62,7 +62,7 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 | title line | the tool's icon and name, `hugo`, then a dim `·` and the project's folder when one is found; a window too narrow for the name shows no title rather than a cut of the name |
 | sidebar | the configuration, on the left: each agent with its harness, model and effort, the review-round limit and the order, in that order. The agents group has a cursor on each agent's harness, model and effort: `↑ k` and `↓ j` move it, and `enter` on one of those rows opens its choice. An agent is named by its role, its table's name: a name or role is read-only, and nothing in the sidebar edits it. The sidebar shows the session's crew, and marks what the session changed from the file — see [the configuration](#the-configuration). `r` reads the file again and starts the session over from it |
 | main pane | what is running: the crew, the queue, the round, the budget and the findings, with the stamp at its foot |
-| footer | the keys that work, centred under a thin rule — never a key that does nothing. The window's keys are `enter choose` (on an agent's row), `r reload`, `c crew size`, `tab queue` (when a claimable task waits) and `s start` (when it can act: [starting the orchestrator](#starting-the-orchestrator)), then `? help · q quit`; `ctrl-c quit` works too, unnamed. While the queue has the keys its keys are `space mark`, `a mark all`, `s start` (when it can act) and `tab configuration`, then `? help · q quit`. [Picking the queue](#picking-the-queue) says what they do. While a choice is open its keys are `esc close`, `enter pick` (when the cursor's row can be picked), then `? help · q quit`; while the id input is open its keys are `esc back`, `enter pick` and `ctrl-c quit`, and every other key types; while the crew-size selector is open its keys are `esc close`, `enter pick`, then `? help · q quit`. The movement keys are in the help, not the footer. A narrow footer drops whole keys and ends in `+N keys`, as raul's does |
+| footer | the keys that work, centred under a thin rule — never a key that does nothing. The window's keys are `enter choose` (on an agent's row), `r reload`, `c crew size`, `tab queue` (when a claimable task waits) and `s start` (when it can act: [starting the orchestrator](#starting-the-orchestrator)), then `? help · q quit`; `ctrl-c quit` works too, unnamed. While the queue has the keys its keys are `space mark`, `a mark all`, `+ - order` (before a run, with two or more queued tasks), `s start` (when it can act) and `tab configuration`, then `? help · q quit`. [Picking the queue](#picking-the-queue) says what they do. While a choice is open its keys are `esc close`, `enter pick` (when the cursor's row can be picked), then `? help · q quit`; while the id input is open its keys are `esc back`, `enter pick` and `ctrl-c quit`, and every other key types; while the crew-size selector is open its keys are `esc close`, `enter pick`, then `? help · q quit`. The movement keys are in the help, not the footer. A narrow footer drops whole keys and ends in `+N keys`, as raul's does |
 | choice | the choice of the row under the cursor, titled with the agent and the field (`builder model`): a small list with a cursor of its own. A harness lists the table's three; a model lists the harness's models, with `type an id…` last; an effort lists the levels of the agent's model. `enter` picks it for the session, `esc` closes without picking |
 | crew-size selector | `c` opens the three crew sizes, over the window. See [the crew size](#the-configuration) |
 | help | `?` opens the keys, in the sidebar, over the choice and over the selector; any key closes it and gives the choice back |
@@ -352,6 +352,7 @@ has the keys:
 | `↑ k` and `↓ j` | move the queue's cursor over the claimable tasks, and no further |
 | `space` | marks the task under the cursor, or unmarks it |
 | `a` | marks every claimable task, or unmarks them all when they are all marked |
+| `+` and `-` | move the task under the cursor one place up or down the run order, the cursor with it — before a run only |
 | `s` | starts the orchestrator over the marked tasks, or over the whole queue when none is marked — see [starting the orchestrator](#starting-the-orchestrator) |
 | `tab` | gives the keys back to the configuration |
 
@@ -359,6 +360,15 @@ The cursor's row carries the cursor bar and a marked task carries `[x]`; the
 sidebar's cursor is not drawn while the queue has the keys. The configuration's
 keys do nothing while the queue has them. The marks are the session's: a
 reload with `r` drops them, and nothing is written to the record or the file.
+
+The run order starts as the rows are drawn; a move swaps two rows. `+` on the first row and
+`-` on the last do nothing; a task never moves above one it waits on — the note
+reads `TSK21 waits on TSK20: it runs after`. During a live run the keys do
+nothing. The order holds until the run starts, marked and unmarked tasks alike,
+and is written nowhere: not the configuration, not talita. A reload with `r`
+drops it, back to talita's order, and so does a successful start: a live run
+draws its stack. A task that joins later goes first when in flight,
+last otherwise, and each waiting task still runs after the tasks it waits on.
 
 `s` hands a waiting task over after the tasks it waits on. A waiting task
 marked without one of them starts nothing: the note reads
@@ -435,8 +445,11 @@ holds: the crew, not an actor's session (ADR 0015).
 
 The queue `s` starts is the claimable work no agent holds, in talita's offer
 order — the in-flight tasks first, then the rest by their place in the offer
-(urgent first), while the rows keep the stack's order; the
-orchestrator opens the run with them (S1).
+(urgent first); before a run the pickable rows are drawn in that order, the
+other rows in their stack places, while a live run keeps the stack's order. The
+orchestrator opens the run with them (S1). `+` or `-` swaps two rows and
+nothing else; the rows then draw that order and `s` hands over in it: the
+prompt names the tasks in that order.
 When some of it is marked, `s` hands over the marked tasks alone, in the same
 order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`

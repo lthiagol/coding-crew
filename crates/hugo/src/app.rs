@@ -132,6 +132,8 @@ pub const FOCUS_KEY: &str = "tab";
 pub const MARK_KEY: &str = "space";
 /// The key that marks every waiting task, or unmarks them.
 pub const MARK_ALL_KEY: &str = "a";
+/// The keys that move the task under the queue's cursor up and down the run order.
+pub const ORDER_KEYS: &str = "+ -";
 /// The captions the main pane's blocks open with: one dim line each, saying
 /// what the block counts.
 pub const CREW_CAPTION: &str = "the session's crew, and what each agent holds";
@@ -440,6 +442,11 @@ pub struct App {
     /// The waiting tasks marked with `space`, in the order they were marked.
     /// Session-only: a reload or a restart drops them.
     marked: Vec<String>,
+    /// The run order the human set with `+` and `-`, empty until a move: the
+    /// rows and `s` follow it. Session-only, never written.
+    order: Vec<String>,
+    /// Whether the record says a run is live: the order cannot change then.
+    runs: bool,
     /// The regions the last frame drew, that a mouse event is answered from.
     hits: Hits,
     /// The line the start last said, on the note row.
@@ -499,6 +506,8 @@ impl App {
             focus: Focus::Configuration,
             queue_cursor: 0,
             marked: Vec::new(),
+            order: Vec::new(),
+            runs: false,
             hits: Hits::default(),
             note: None,
             project: None,
@@ -589,8 +598,50 @@ impl App {
             KeyCode::Char(' ') => self.mark_cursor(),
             KeyCode::Char('a') => self.mark_all(),
             KeyCode::Char('s') => self.start_orchestrator(),
+            KeyCode::Char('+') => self.move_task(-1),
+            KeyCode::Char('-') => self.move_task(1),
             _ => {}
         }
+    }
+
+    /// Whether `+` and `-` can act: no run is live and two tasks are queued.
+    fn can_order(&self) -> bool {
+        !self.runs && self.queued.len() >= 2
+    }
+
+    /// Move the task under the cursor one place up (`delta` -1) or down (1)
+    /// in the run order, the cursor with it. The first row does not move up
+    /// nor the last down, and a task never passes one it waits on.
+    fn move_task(&mut self, delta: isize) {
+        if !self.can_order() {
+            return;
+        }
+        let Some(id) = self.queued.get(self.queue_cursor).cloned() else {
+            return;
+        };
+        // The rows as drawn: a move swaps two of them and nothing else.
+        let mut order = self.queued.clone();
+        let Some(at) = order.iter().position(|queued| *queued == id) else {
+            return;
+        };
+        let Some(to) = at.checked_add_signed(delta).filter(|to| *to < order.len()) else {
+            return;
+        };
+        let (upper, lower) = (&order[at.min(to)], &order[at.max(to)]);
+        if self
+            .waits
+            .get(lower)
+            .is_some_and(|deps| deps.contains(upper))
+        {
+            self.note = Some(Note::Notice(format!(
+                "{lower} waits on {upper}: it runs after"
+            )));
+            return;
+        }
+        order.swap(at, to);
+        self.queued = order.clone();
+        self.order = order;
+        self.queue_cursor = to;
     }
 
     /// Move the keys to the queue, when it has a waiting task to pick.
@@ -636,6 +687,7 @@ impl App {
     /// in-flight ones first, then the rest by their place in the offer (a task
     /// it does not hold keeps its queue order, last); the marked ones, or the
     /// whole queue when none is marked.
+    /// Once the human sets an order with `+` and `-`, it is the order handed.
     fn starting_tasks(&self) -> Vec<String> {
         let marked: Vec<&String> = self
             .queued
@@ -647,7 +699,16 @@ impl App {
         } else {
             marked
         };
-        let mut picked: Vec<&String> = picked;
+        if !self.order.is_empty() {
+            // `queued` already holds the human's order.
+            return picked.into_iter().cloned().collect();
+        }
+        self.handed_in(picked)
+    }
+
+    /// `picked` in talita's offer order, in-flight first, each waiting task
+    /// after the tasks it waits on.
+    fn handed_in(&self, mut picked: Vec<&String>) -> Vec<String> {
         picked.sort_by_key(|id| {
             self.offer
                 .iter()
@@ -658,6 +719,12 @@ impl App {
             .into_iter()
             .partition(|id| self.in_flight.contains(id));
         first.extend(rest);
+        self.after_dependencies(first)
+    }
+
+    /// `first` in its order, each waiting task moved after the tasks it waits
+    /// on.
+    fn after_dependencies(&self, first: Vec<&String>) -> Vec<String> {
         // A task that waits is handed over after each task it waits on. In-flight
         // work is resumed whatever its dependencies say.
         let mut handed: Vec<String> = Vec::new();
@@ -885,6 +952,25 @@ impl App {
                 .collect(),
             _ => Vec::new(),
         };
+        self.runs = matches!(runtime, RuntimeRead::Record(runtime) if runtime.stamp.runs);
+        // A live run draws its stack. Before one, the order the human set
+        // holds; a task it does not name goes first when in flight, last
+        // otherwise; each waiting task after its dependencies.
+        if self.runs {
+        } else if !self.order.is_empty() {
+            let order = &self.order;
+            let in_flight = &self.in_flight;
+            self.queued
+                .sort_by_key(|id| match order.iter().position(|o| o == id) {
+                    Some(at) => (1, at),
+                    None if in_flight.contains(id) => (0, 0),
+                    None => (2, 0),
+                });
+            self.queued = self.after_dependencies(self.queued.iter().collect());
+        } else {
+            // Before a run the rows show what `s` hands over.
+            self.queued = self.handed_in(self.queued.iter().collect());
+        }
         self.waiting = match runtime {
             RuntimeRead::Record(runtime) => runtime.waiting().count(),
             _ => 0,
@@ -1047,6 +1133,7 @@ impl App {
         self.session = session_of(&self.config.state);
         self.parked.clear();
         self.marked.clear();
+        self.order.clear();
         self.cursor = match self.session() {
             Some(config) => self
                 .cursor
@@ -1730,6 +1817,8 @@ impl App {
             .unwrap_or_else(|_| Err("the orchestrator's start stopped".to_string()));
         self.note = Some(match outcome {
             Ok(Start::Started(launched)) => {
+                // The order is handed over; the run's stack takes its place.
+                self.order.clear();
                 Note::Done(format!("orchestrator started in tab {}", launched.tab))
             }
             Ok(Start::AlreadyRunning) => Note::Notice(ALREADY_RUNNING.to_string()),
@@ -2337,7 +2426,22 @@ impl App {
         let mut picks = Vec::new();
         let focused = self.focus == Focus::Queue;
         let mut index = 0;
-        for (item, stage) in runtime.queue.iter().zip(stages) {
+        for (slot, stage) in runtime.queue.iter().zip(stages) {
+            // Before a run the pickable rows take the hand-over order in their
+            // places; the other rows keep theirs. A live run draws its stack.
+            let item = match self.queued.get(index) {
+                Some(id) if !self.runs && is_pickable(runtime, slot) => runtime
+                    .queue
+                    .iter()
+                    .find(|item| item.id == *id)
+                    .unwrap_or(slot),
+                _ => slot,
+            };
+            let stage = if std::ptr::eq(item, slot) {
+                stage
+            } else {
+                stage_of(runtime, item)
+            };
             let word = match self.waits.get(&item.id) {
                 Some(deps) if stage == Stage::Queued && is_pickable(runtime, item) => {
                     format!("waits on {}", deps.join(", "))
@@ -2962,6 +3066,13 @@ impl App {
                 (2, line(MARK_KEY, "mark the task under the cursor")),
                 (
                     2,
+                    line(
+                        ORDER_KEYS,
+                        "move the task up or down the run order, before a run",
+                    ),
+                ),
+                (
+                    2,
                     line(MARK_ALL_KEY, "mark every claimable task, or unmark them"),
                 ),
                 (
@@ -3032,6 +3143,9 @@ impl App {
         if self.focus == Focus::Queue {
             actions.push(part(MARK_KEY, "mark"));
             actions.push(part(MARK_ALL_KEY, "mark all"));
+            if self.can_order() {
+                actions.push(part(ORDER_KEYS, "order"));
+            }
             if self.can_start() {
                 actions.push(part(START_KEY, "start"));
             }
@@ -3867,6 +3981,7 @@ mod tests {
             app.on_key(KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE)),
             Action::Quit
         );
+        // `+` and `-` order the queue only while it has focus.
         for code in [
             KeyCode::Char('x'),
             KeyCode::Char('+'),
@@ -7005,6 +7120,210 @@ mod tests {
             started_tasks(&mut window, &fake),
             ["TSK29", "TSK07", "TSK08"]
         );
+    }
+
+    /// [`queued_runtime`] before a run: no run is live.
+    fn stopped_runtime() -> Runtime {
+        let mut runtime = queued_runtime();
+        runtime.stamp.runs = false;
+        runtime
+    }
+
+    #[test]
+    fn order_minus_on_b_hands_the_marked_c_then_b() {
+        // ACCEPT-01: TSK29, TSK07, TSK08 queued; the last two marked; - on
+        // TSK07 moves it under TSK08, and s hands TSK08 then TSK07.
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        screen_of(&mut window, &stopped_runtime());
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char(' ')));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char(' ')));
+        window.on_key(press(KeyCode::Up));
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queue_cursor, 2, "the cursor follows the task");
+        // The rows draw the order, and it holds across frames.
+        let rows = screen_of(&mut window, &stopped_runtime());
+        assert!(row_of(&rows, "TSK08") < row_of(&rows, "TSK07"));
+        assert_eq!(started_tasks(&mut window, &fake), ["TSK08", "TSK07"]);
+    }
+
+    #[test]
+    fn the_first_move_swaps_the_drawn_rows_whatever_the_offer() {
+        // The stack draws TSK29, TSK07, TSK08; talita offers the reverse.
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        window.offer = vec!["TSK08".into(), "TSK07".into(), "TSK29".into()];
+        let rows = screen_of(&mut window, &stopped_runtime());
+        // Before a move the rows already show the hand-over order.
+        assert!(row_of(&rows, "TSK08") < row_of(&rows, "TSK07"));
+        assert!(row_of(&rows, "TSK07") < row_of(&rows, "TSK29"));
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char('+')));
+        assert_eq!(window.queued, ["TSK08", "TSK07", "TSK29"]);
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queued, ["TSK07", "TSK08", "TSK29"]);
+        assert_eq!(window.queue_cursor, 1);
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK07", "TSK08", "TSK29"]
+        );
+    }
+
+    #[test]
+    fn the_first_move_keeps_a_stopped_stacks_in_flight_task_first() {
+        // The stack lists the in-flight TSK50 last; talita offers it first.
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        window.offer = vec![
+            "TSK50".into(),
+            "TSK08".into(),
+            "TSK07".into(),
+            "TSK29".into(),
+        ];
+        let mut record = stopped_runtime();
+        record.queue.push(queue_item("TSK50", Status::Remediating));
+        screen_of(&mut window, &record);
+        assert_eq!(window.queued, ["TSK50", "TSK08", "TSK07", "TSK29"]);
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char('-')));
+        screen_of(&mut window, &record);
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK50", "TSK07", "TSK08", "TSK29"]
+        );
+    }
+
+    #[test]
+    fn a_late_in_flight_task_goes_ahead_of_the_order_and_a_late_one_last() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        screen_of(&mut window, &stopped_runtime());
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char('-')));
+        let mut record = stopped_runtime();
+        record.queue.push(queue_item("TSK50", Status::Remediating));
+        record.queue.push(queue_item("TSK51", Status::Approved));
+        screen_of(&mut window, &record);
+        assert_eq!(window.queued, ["TSK50", "TSK29", "TSK08", "TSK07", "TSK51"]);
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK50", "TSK29", "TSK08", "TSK07", "TSK51"]
+        );
+    }
+
+    #[test]
+    fn a_dependency_added_after_the_order_still_runs_first() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        screen_of(&mut window, &stopped_runtime());
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queued, ["TSK07", "TSK29", "TSK08"]);
+        // talita records that TSK29 waits on TSK08.
+        window.waits = HashMap::from([("TSK29".to_string(), vec!["TSK08".to_string()])]);
+        screen_of(&mut window, &stopped_runtime());
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK07", "TSK08", "TSK29"]
+        );
+    }
+
+    #[test]
+    fn a_reload_drops_the_order() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        screen_of(&mut window, &stopped_runtime());
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queued, ["TSK07", "TSK29", "TSK08"]);
+        window.reload();
+        screen_of(&mut window, &stopped_runtime());
+        assert_eq!(window.queued, ["TSK29", "TSK07", "TSK08"]);
+    }
+
+    #[test]
+    fn order_ends_do_not_move_and_a_whole_queue_follows_the_order() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        screen_of(&mut window, &stopped_runtime());
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char('+')));
+        assert_eq!(window.queued, ["TSK29", "TSK07", "TSK08"]);
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queued, ["TSK29", "TSK07", "TSK08"]);
+        window.on_key(press(KeyCode::Char('+')));
+        assert_eq!(window.queued, ["TSK29", "TSK08", "TSK07"]);
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK29", "TSK08", "TSK07"]
+        );
+    }
+
+    #[test]
+    fn order_refuses_to_move_a_task_above_one_it_waits_on() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = waiting_window(&fake);
+        window.runs = false;
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char('+')));
+        assert_eq!(window.queued, ["TSK20", "TSK21"]);
+        assert!(matches!(&window.note, Some(Note::Notice(_))));
+        // Nor the dependency below the task that waits on it.
+        window.on_key(press(KeyCode::Up));
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queued, ["TSK20", "TSK21"]);
+    }
+
+    #[test]
+    fn a_live_run_draws_its_stack_after_an_order_was_set() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        screen_of(&mut window, &stopped_runtime());
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queued, ["TSK07", "TSK29", "TSK08"]);
+        // A live record, before the start's answer: the stack's order.
+        let rows = screen_of(&mut window, &queued_runtime());
+        assert!(row_of(&rows, "TSK29") < row_of(&rows, "TSK07"));
+        assert_eq!(window.queued, ["TSK29", "TSK07", "TSK08"]);
+        // A successful start clears the order.
+        screen_of(&mut window, &stopped_runtime());
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK07", "TSK29", "TSK08"]
+        );
+        assert!(window.order.is_empty());
+    }
+
+    #[test]
+    fn order_keys_are_named_only_before_a_run_with_two_queued() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = picking_window(&fake);
+        screen_of(&mut window, &stopped_runtime());
+        window.on_key(press(KeyCode::Tab));
+        let rows = screen_of(&mut window, &stopped_runtime());
+        assert!(rows.last().expect("a footer").contains("+ - order"));
+        // During a live run: not named, and the keys do nothing.
+        let mut live = queued_runtime();
+        live.stamp.runs = true;
+        let rows = screen_of(&mut window, &live);
+        assert!(!rows.last().expect("a footer").contains("order"));
+        window.on_key(press(KeyCode::Char('-')));
+        assert_eq!(window.queued, ["TSK29", "TSK07", "TSK08"]);
+        // One queued task: nothing to order.
+        let mut one = stopped_runtime();
+        one.queue
+            .retain(|item| item.id == "TSK29" || !is_pickable(&stopped_runtime(), item));
+        let rows = screen_of(&mut window, &one);
+        assert!(!rows.last().expect("a footer").contains("order"));
     }
 
     #[test]

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "id": "TSK57",
+  "title": "hugo refreshes a stopped stack's rows from talita's task list",
+  "slug": "hugo-refreshes-a-stopped-stack-s-rows-from-talita-s-task-list",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T13:55:15Z",
+  "updated": "2026-12-02T13:55:15Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-02T13:55:15Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Each stack row takes its status and overlays from the same task list read when the task is listed; a row talita no longer lists keeps the saved status. The titled() comment says the title never cuts the id or the word.",
+    "problem": "After a run stops, a stack row talita no longer offers keeps the status the run's record saved (TSK38), so a task finished or blocked since still reads its old status. talita task list now carries status, overlays and depends_on (TSK51), and hugo reads it every refresh. Also the titled() doc comment (crates/hugo/src/app.rs ~2356) says the id and the word are never cut, which the 40-column row-fitting contradicts."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/main.rs / app.rs: refresh stack rows' status and overlays from task list; the titled() comment; docs/hugo/screens.md if it describes stale rows"
+    ],
+    "out_of_scope": [
+      "a live run's rows (the runtime record stays the source); talita code"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a stopped stack row whose task is now done or blocked in task list reads done or stuck; an unlisted row keeps its saved status",
+      "verification": "cargo test -p coding-crew-hugo stack_refresh",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "refresh stopped stack rows from task list; fix the titled() comment; test named stack_refresh",
+      "done_when": "make check passes",
+      "files": [
+        "crates/hugo",
+        "docs/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

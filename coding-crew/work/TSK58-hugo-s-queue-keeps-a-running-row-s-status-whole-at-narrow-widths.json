@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "id": "TSK58",
+  "title": "hugo's queue keeps a running row's status whole at narrow widths",
+  "slug": "hugo-s-queue-keeps-a-running-row-s-status-whole-at-narrow-widths",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T13:55:15Z",
+  "updated": "2026-12-02T13:55:16Z",
+  "revision": 10,
+  "status": "groomed",
+  "status_since": "2026-12-02T13:55:16Z",
+  "overlays": {},
+  "meta": {
+    "priority": "low",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "When a row's status does not fit, hugo uses a short form (e.g. 'review · 2/5') before cutting anything, so at 40 columns the stage and round stay readable. Wide screens are unchanged.",
+    "problem": "At 40 columns a running queue row's status is cut ('running · review · round 2 …', pinned in crates/hugo/tests/snapshots/screen-40.txt); the docs accept it (TSK39). The round is the part a narrow screen loses."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/app.rs row status words and fitting; snapshots; docs/hugo/screens.md cut rule"
+    ],
+    "out_of_scope": [
+      "the crew rows and the round panel; sidebar widths"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "at 40 columns the running row reads a whole short status; at 80 and 120 the long form is unchanged",
+      "verification": "cargo test -p coding-crew-hugo narrow_status",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "snapshots regenerated, docs match, the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "short status form when the long one does not fit; test narrow_status; regenerate snapshots; docs",
+      "done_when": "make check passes",
+      "files": [
+        "crates/hugo",
+        "docs/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

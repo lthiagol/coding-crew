@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-01T12:50:14Z",
-  "updated": "2026-12-02T09:52:21Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-01T19:58:35Z",
+  "updated": "2026-12-02T14:30:06Z",
+  "revision": 38,
+  "status": "done",
+  "status_since": "2026-12-02T14:30:06Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk40-0",
+    "session": "ses-runner-crew-b-tsk40-0-av74h7vxgl5s",
+    "at": "2026-12-02T13:39:07Z",
+    "lease_expires_at": "2026-12-02T15:39:07Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -36,25 +42,214 @@
       "id": "ACCEPT-01",
       "description": "with three tasks a, b, c queued and b, c marked, pressing - on b then s hands over c, b in that order; + on the first row and - on the last do nothing; a task cannot be moved above one it depends on",
       "verification": "cargo test -p coding-crew-hugo order",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo order",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T13:47:44Z",
+          "by": "crew-b-tsk40-0",
+          "session": "ses-runner-crew-b-tsk40-0-av74h7vxgl5s",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the footer names '+ - order' only before a run with two or more queued tasks; docs match; the gate passes",
       "verification": "cargo test -p coding-crew-hugo && make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo && make check",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T13:51:27Z",
+          "by": "crew-b-tsk40-0",
+          "session": "ses-runner-crew-b-tsk40-0-av74h7vxgl5s",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
   "steps": [],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk40-0",
+        "session": "ses-runner-crew-b-tsk40-0-av74h7vxgl5s",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T13:51:27Z",
+        "notes": "found a doc line naming HUGO_CREW as the order's carrier; fixed to the prompt",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk40",
+        "session": "ses-reviewer-crew-r-tsk40-ixsa6ilof2rr",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T13:58:44Z",
+        "notes": "see review1",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk40-1",
+        "session": "ses-runner-crew-b-tsk40-1-u2wod6kdbcdk",
+        "verdict": "ok",
+        "at": "2026-12-02T14:06:08Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk40",
+        "session": "ses-reviewer-crew-r-tsk40-ixsa6ilof2rr",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T14:10:13Z",
+        "notes": "see review2",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk40-2",
+        "session": "ses-runner-crew-b-tsk40-2-jbdpf4a4cqui",
+        "verdict": "ok",
+        "at": "2026-12-02T14:14:52Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk40",
+        "session": "ses-reviewer-crew-r-tsk40-ixsa6ilof2rr",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T14:18:34Z",
+        "notes": "see review3",
+        "findings": [
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk40-3",
+        "session": "ses-runner-crew-b-tsk40-3-r4n4u5hsro55",
+        "verdict": "ok",
+        "at": "2026-12-02T14:23:02Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk40",
+        "session": "ses-reviewer-crew-r-tsk40-ixsa6ilof2rr",
+        "verdict": "ok",
+        "at": "2026-12-02T14:30:05Z",
+        "notes": "clean",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "app.rs:622: the first + or - seeds the order from talita offer order (handed_in) while the rows show the stack order, so the first move can re-sort the whole queue (+ on the first row changed it). Ruled: seed the order from the rows as drawn, so a move only swaps the two rows; add a test with a non-empty offer that differs from the stack.",
+        "created": "2026-12-02T13:58:44Z",
+        "resolved": "2026-12-02T14:06:08Z",
+        "resolution": "fixed as ruled: order seeds from drawn rows; late in-flight first and dependencies re-checked; r drops the order",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "with an order set, s hands over exactly as ordered: a resumable in-flight task that joins later goes last, and a dependency talita adds later is not enforced. Ruled: a late in-flight task goes first; run the each-task-after-its-dependencies pass over the ordered list before handing over; tests.",
+        "created": "2026-12-02T13:58:44Z",
+        "resolved": "2026-12-02T14:06:08Z",
+        "resolution": "fixed as ruled: order seeds from drawn rows; late in-flight first and dependencies re-checked; r drops the order",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "r keeps the order. Ruled: r drops the order along with the marks (back to talita order); docs/hugo/screens.md says so; test.",
+        "created": "2026-12-02T13:58:44Z",
+        "resolved": "2026-12-02T14:06:08Z",
+        "resolution": "fixed as ruled: order seeds from drawn rows; late in-flight first and dependencies re-checked; r drops the order",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "app.rs:622: the first move seeds the order from rows drawn in stack order, while s hands in-flight first; so the first move drops in-flight work to the end or jumps an untouched task. Ruled (option 1): before a run, draw the claimable rows in hand-over order from the start (what you see is what s hands over), so the first move changes only the two rows; a live run keeps the stack order (TSK38). Reword screens.md (while the rows keep the stack order); test with a stopped stack that lists an in-flight task last and an offer that differs from the stack.",
+        "created": "2026-12-02T14:10:13Z",
+        "resolved": "2026-12-02T14:14:52Z",
+        "resolution": "rows follow the hand-over order before a run; first move swaps two rows only",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "app.rs:959 and :2432: an order set before a run still re-sorts the rows once the run is live, against the ruling that a live run draws its stack. Ruled: apply the order and the hand-over order only when no run is live; clear the order once a start succeeds; test rendering a live record after an order was set.",
+        "created": "2026-12-02T14:18:34Z",
+        "resolved": "2026-12-02T14:23:02Z",
+        "resolution": "a live run draws its stack; the order clears once a start succeeds",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T14:06:08Z",
+        "after_round": 1,
+        "by": "crew-b-tsk40-1",
+        "session": "ses-runner-crew-b-tsk40-1-u2wod6kdbcdk"
+      },
+      {
+        "at": "2026-12-02T14:14:52Z",
+        "after_round": 2,
+        "by": "crew-b-tsk40-2",
+        "session": "ses-runner-crew-b-tsk40-2-jbdpf4a4cqui"
+      },
+      {
+        "at": "2026-12-02T14:23:02Z",
+        "after_round": 3,
+        "by": "crew-b-tsk40-3",
+        "session": "ses-runner-crew-b-tsk40-3-r4n4u5hsro55"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
   "notes": [],
@@ -70,6 +265,41 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk40-ixsa6ilof2rr": {
+      "actor": "crew-r-tsk40",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk40-0-av74h7vxgl5s": {
+      "actor": "crew-b-tsk40-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk40-1-u2wod6kdbcdk": {
+      "actor": "crew-b-tsk40-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk40-2-jbdpf4a4cqui": {
+      "actor": "crew-b-tsk40-2",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk40-3-r4n4u5hsro55": {
+      "actor": "crew-b-tsk40-3",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
       "native": ""
     }
   }
