@@ -22,7 +22,7 @@ talita [global flags] <noun> <verb> <ids…> [flags]
 | `--native-session <id>` | `TALITA_NATIVE_SESSION` | optional. The harness's own session id; needs `--harness`, and no human names one. The task's sessions map and the journal's events carry it (ADR 0021) |
 | `--expect-revision <n>` | — | refuse with `conflict.revision` unless the task's revision is `n` (ADR 0016); see below |
 
-- Flags beat env. Read verbs (`show`, `list`, `journal show`) need no identity.
+- Flags beat env. Read verbs (`show`, `list`, `journal show`, `batch show`, `batch list`) need no identity.
 - `human` is not a role: it marks the actor as `kind: human` (ADR 0015).
 - **Task verbs at the top level.** `re-review TSK` is `usage.invalid` (2),
   and its remedy is the noun's call: `talita task re-review <TSK>`. Every task
@@ -35,7 +35,7 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   question, note, evidence, round, finding and comment verbs. Any other verb
   refuses it before it runs: `input.invalid` (2), remedy: drop the flag. That
   covers the reads, `task create`, and the `session`, `project`, `item`,
-  `run`, `crew`, `queue` and `journal` verbs.
+  `batch`, `run`, `crew`, `queue` and `journal` verbs.
 - **Durations.** `30s`, `5m`, `2h`, `1d`: a whole number above zero. `0s` is
   `input.invalid` (2).
 - **Ids.** Task first, then the part: `TSK04 FIND-02`. Parts are per task:
@@ -61,6 +61,10 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   five verbs that take `--instructed-by` — `task approve`, `task unapprove`,
   `task resume`, `task reopen`, `question answer` — point a refused human at
   that call. Every other role-gated verb names the role that owns it.
+  [ADR 0024](../decisions/0024-batches.md) opens `task approve` and the
+  `batch` writes to a human (`--role human`), the calls raul makes for one. A
+  human's approval sets `planned_by` to the human's actor id: it names no
+  session, so `review.independent` holds for every reviewer session.
 - **No identity.** `project init` is the one write that needs no identity: it
   writes no task and no journal (ADR 0015). Every other write carries it.
 - **Ownership** (roles.md): intent, scope, criteria, meta = creator;
@@ -177,7 +181,7 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 | Verb | Synopsis | From → to | Who | Gates | Also writes | J |
 |---|---|---|---|---|---|---|
 | `groom` | `task groom <TSK>` | draft → groomed | creator | `intent.outcome_present` · `criteria.present` · `criteria.verified` (every criterion has a `verification`) · `scope.out_of_scope_declared` | — | `groomed` |
-| `approve` | `task approve <TSK> [--instructed-by <human>]` | groomed → approved | creator | `questions.resolved` · `criteria.covered` · `steps.done_when_present` (step rules skipped for a small task) | `planned_by` = acting session; freezes intent, scope, criteria | `approved` (note: `instructed by <human>`, when given) |
+| `approve` | `task approve <TSK> [--instructed-by <human>]` | groomed → approved | creator; human (ADR 0024: raul calls it) | `questions.resolved` · `criteria.covered` · `steps.done_when_present` (step rules skipped for a small task) | `planned_by` = acting session; freezes intent, scope, criteria | `approved` (note: `instructed by <human>`, when given) |
 | `unapprove` | `task unapprove <TSK> --instructed-by <human> --reason <t>` | approved → groomed | creator | `claim.held` (no live claim) · `human.instructed` (flag present) | clears `planned_by`; removes an expired claim; crew rows holding the task released; thaws intent, scope, criteria | `groomed` (note: `instructed by <human>: <reason>`), then `released` if a claim was removed |
 | `start` | `task start <TSK>` | approved → executing | runner | `overlay.clear` (not blocked or deferred) · `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
 | `finish` | `task finish <TSK>` | executing → code-review | runner, claim holder (else `claim.not_holder`) | `steps.settled` · `evidence.attached` · `criteria.proven` · `self_round.filed` · `task.claimed` (new on finish) | crew: builder idle | `review_requested` |
@@ -412,6 +416,42 @@ journaled: a journal event needs a task id (later).
 Errors: `item.not_open` (4), `item.is_idea` (4, remedy: shape it first),
 `item.already_shaped` (4), `item.not_found` (3).
 
+## batch
+
+[ADR 0024](../decisions/0024-batches.md); the record and its rules are TM
+§ 10a. Writers: a creator, or a human (`--role human`; raul calls these for
+the human). Any other role is `role.wrong` (5). Every write checks the three
+rules (order, one open batch, members) against the whole batch before it
+writes, and a cancelled batch refuses every write (`batch.cancelled` (4)).
+`--expect-revision` is refused, as on the `item` verbs.
+
+| Verb | Synopsis | Who | Writes | J |
+|---|---|---|---|---|
+| `create` | `batch create --title <t> [--task <TSK>…]` | creator, human | new `BAT<nn>` from the scan of `batches/`; `tasks[]` the `--task` flags in order | `batch_created`, then `batch_added` per task |
+| `retitle` | `batch retitle <BAT> --title <t>` | creator, human | title, slug, file rename (old file removed) | `batch_retitled` |
+| `add` | `batch add <BAT> --task <TSK>… [--after <TSK>]` | creator, human | inserts the tasks, in the order given, after `--after` (a member), else at the end | `batch_added` per task |
+| `remove` | `batch remove <BAT> --task <TSK>…` | creator, human | removes the members; a started member stays (`batch.member_status`) | `batch_removed` per task |
+| `move` | `batch move <BAT> <TSK> --after <TSK>\|--first` | creator, human | moves one member after another member, or to the front | `batch_moved` |
+| `cancel` | `batch cancel <BAT> --reason <t>` | creator, human | `overlays.cancelled {reason, by, at}`; the members are untouched and free to join another batch | `batch_cancelled` |
+| `show` | `batch show <BAT>` | read | `{batch: <file as stored>, derived: {status, done, total, members: [{id, title, status, overlays, claimable}]}}` |  — |
+| `list` | `batch list [--status <s>…]` | read | `{batches: [{id, title, status, done, total, tasks}], unreadable: [{id, file, error, remedy}]}`, in id order; `status` the derived one, `done` of `total` the count hugo draws | — |
+
+Refusals, each with its remedy:
+
+| Code | When | Remedy |
+|---|---|---|
+| `batch.not_found` (3) | no batch has the id | `talita batch list` |
+| `batch.not_member` (3) | `--after`, `move` or `remove` names a task the batch does not hold | `talita batch show <BAT>` |
+| `batch.order` (4) | a member would come before a member it depends on, or depends on a task outside the batch that is not done and in no earlier open batch; the message names both | `talita batch move <BAT> <TSK> --after <dep>`, or `talita batch add <BAT> --task <dep>` |
+| `batch.member_open` (4) | the task is already a member of another open batch; the message names it | `talita batch remove <other> --task <TSK>` |
+| `batch.member_status` (4) | an added task is started, done or cancelled; or a removed member has started | none: a started member stays; a done one is no new work |
+| `batch.cancelled` (4) | the batch is cancelled | `talita batch create` |
+
+The `batch` codes are not built yet: they join the code table, pinned to
+talita's enum, when the verbs are. A task named in `--task` that does not
+exist is `task.not_found` (3). `task depend` on a member of an open batch
+also checks the order, and refuses with `batch.order` (4).
+
 ## session
 
 | Verb | Synopsis | Output |
@@ -433,7 +473,7 @@ touches a task file or the journal.
 
 | Verb | Synopsis | Writes |
 |---|---|---|
-| `run start` | `run start [--task <TSK>]…` | new `runtime.json`: `started_at` now, the queue from the `--task` flags in order (one id each: `--task TSK01 --task TSK02`), an empty crew, `stamp.runs: true`. Refuses `run.active` if a record with `runs: true` exists (remedy `talita run stop --why <t>`); `task.not_found` for an unknown id |
+| `run start` | `run start [--task <TSK>]… [--batch <BAT>]…` | new `runtime.json`: `started_at` now, the queue from the `--task` and `--batch` flags in the order given (one id each: `--task TSK01 --task TSK02`); a `--batch` adds its members not done, in its order, each row carrying `batch: <BAT>`, an empty crew, `stamp.runs: true`. Refuses `run.active` if a record with `runs: true` exists (remedy `talita run stop --why <t>`); `task.not_found` for an unknown id; `batch.not_found` (3) for an unknown batch, `batch.cancelled` (4) for a cancelled one, and `input.invalid` (2) for a task named twice, by `--task` or through a batch |
 | `run stop` | `run stop --why <t>` | `stamp {runs: false, why}`; every crew row `idle`, keeping its hold |
 | `run show` | `run show` | the record, plus `stale` against its `updated_at` (read) |
 | `run refresh` | `run refresh [--rebuild]` | recomputes every derived field and writes the record. Repair after a crash. A record that does not parse is `store.unreadable` (7), remedy `talita run refresh --rebuild`. `--rebuild` moves it to `runtime.json.bad-<stamp>` and writes a fresh one: `stamp {runs: false, why: rebuilt}`, empty crew and queue, derived fields recomputed; `data` adds `moved_aside`. The human may call `--rebuild` too (`--role human`) |

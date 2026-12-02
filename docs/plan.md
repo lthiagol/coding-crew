@@ -163,8 +163,8 @@ one. Built with claude-crew, in order; talita code is in scope (the human,
 
 | # | unit | size | done when |
 |---|---|---|---|
-| B1 | **Batches, designed** | M | `docs/tasks/task-model.md` gains § 12 Batches (record, derived status, the three rules); `docs/talita/commands.md` gains the `batch` verbs and `run start --batch`; `docs/hugo/screens.md` draws the batch queue row; `docs/tui/screens.md` designs the Batches tab and its acts; all agree with ADR 0024 |
-| B2 | **The batch model** ⬚ | M | `crates/core` reads and writes `coding-crew/batches/BATnn-<slug>.json`, derives the six statuses, and refuses a bad order, a second open batch and a started member, each with a test; `mock-data/generate.py` writes a ready and a running batch, byte for byte. Needs B1 |
+| B1 | **Batches, designed** ✓ | done | `docs/tasks/task-model.md` gains § 12 Batches (record, derived status, the three rules); `docs/talita/commands.md` gains the `batch` verbs and `run start --batch`; `docs/hugo/screens.md` draws the batch queue row; `docs/tui/screens.md` designs the Batches tab and its acts; all agree with ADR 0024 |
+| B2 | **The batch model** | M | `crates/core` reads and writes `coding-crew/batches/BATnn-<slug>.json`, derives the six statuses, and refuses a bad order, a second open batch and a started member, each with a test; `mock-data/generate.py` writes a ready and a running batch, byte for byte. Needs B1 |
 | B3 | **talita's batch verbs** ⬚ | M | `talita batch` create, retitle, add, remove, move, cancel, show and list and `run start --batch` work as `commands.md` says, journaled, with a test per refusal; queue rows carry the batch id. Needs B2 |
 | B4 | **hugo queues a batch** ⬚ | M | hugo's queue draws a batch as one row (id, title, derived status, count), marks it whole, moves it with `+`/`-`, starts with `--batch`, and names the member in flight; snapshots at 40/80/120. Needs B3 |
 | B5 | **raul's Batches tab** ⬚ | M | raul's seventh tab lists batches with their ordered members and derived status, from the fixtures, at every width of the sweep. Needs B2 |

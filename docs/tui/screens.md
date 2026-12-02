@@ -1,7 +1,9 @@
 # raul — screens
 
-The TUI for the work. It reads the work folder and shows it. It writes
-nothing.
+The TUI for the work. It reads the work folder and shows it. It writes no
+file itself: the Batches tab's acts are talita calls
+([ADR 0024](../decisions/0024-batches.md)), and Settings writes the
+configuration.
 
 The domain is in [tasks/task-model.md](../tasks/task-model.md); the names are
 in [vocabulary.md](../vocabulary.md); the roles are in
@@ -241,6 +243,78 @@ could be worked. The grouping is derived from the kind; it is never stored.
 `enter` on any row opens its document in the detail pane: a draft task opens
 as the task it is, and a smaller task opens its own document (below).
 
+### Batches
+
+The run order, written down ([ADR 0024](../decisions/0024-batches.md), TM
+§ 10a): each batch with its members in order and its derived status. The tab
+is where the human makes the plan the run follows; hugo runs it as written.
+
+Designed, not built. Built, it is the seventh tab, between Backlog and
+Settings — `⧉ Batches`, `6`, with Settings on `7` — and it answers *what runs,
+in what order*. The window sketch, the tab table, the `1`–`6` keys and
+`--tab batches` change with the code: a test pins them to it.
+
+raul reads `coding-crew/batches/` as it reads `work/`, and derives each
+batch's status with core's one rule — the members' statuses and overlays and
+the batch's overlay. It reads no runtime record. A batch file that does not
+parse is named, as an unreadable task is, and the rest still renders.
+
+**The rows.** A batch is a row — its id, its title, its status and `n of m
+done` — and its members follow it, one row each, indented under it in run
+order: the position, the status icon on its slot, the id, the title, the
+status. Open batches first, in id order; done and cancelled ones after them
+under a `CLOSED` group header, in the Backlog's style. A cancelled batch
+shows its reason on a dim second line. `enter` on a member opens it in the
+detail pane; on a batch row it does nothing.
+
+```text
+BAT01  The Batches tab                       ready · 0 of 3 done
+   1 ◇ TSK40  The batch record in core                  approved
+   2 ◇ TSK41  talita's batch verbs                      approved
+   3 ◇ TSK43  The Batches tab                           approved
+BAT02  The batch queue row                   draft · 0 of 2 done
+   1 ○ TSK44  hugo draws a batch as one row              groomed
+   2 ○ TSK45  hugo starts a run with --batch               draft
+CLOSED  1
+BAT03  The first plan                    cancelled · 1 of 2 done
+       replanned as BAT01
+```
+
+**The acts.** Each is one talita call, made with `--role human` and `--as`
+the human (`TALITA_ACTOR`, else the login name); talita checks every rule and
+raul writes no file itself (ADR 0024, amending ADR 0007). Cancelling a batch
+is not an act here: it is the human's word, given through an agent.
+
+| key | on | runs |
+|---|---|---|
+| `n` | anywhere | `batch create --title <t>`: the title is typed on the row above the footer |
+| `t` | a batch row | `batch retitle <BAT> --title <t>`, the old title in the input |
+| `a` | a batch or a member | `batch add <BAT> --task <TSK>…`: the ids are typed, space-separated; on a member, `--after` it |
+| `x` | a member | `batch remove <BAT> --task <TSK>` |
+| `+` and `-` | a member | `batch move <BAT> <TSK> --after <TSK>` one place down, or `--after` the one two places up (`--first` to the top); the cursor goes with it |
+| `A` | a groomed member | `task approve <TSK>`, after a confirmation |
+
+An input takes the keys while it is open: `enter` runs the call, `esc`
+drops it. **Approval asks first**, in the footer, since it freezes the task:
+`approve TSK44? it freezes intent, scope and criteria · y approve · esc
+stay`. Any other key stays.
+
+**A refusal is talita's words.** The call's error is drawn on its own row
+above the footer, on the failure slot: the message, then `→` and the remedy
+when talita names one — `batch.order: TSK45 depends on TSK44, which comes
+after it → talita batch move BAT02 TSK45 --after TSK44`. A call that succeeds
+says what it did on `semantic.ok`, `added TSK44 to BAT02`, and the rows
+redraw from disk. The line stays until the next act. A call runs beside the
+window, which keeps drawing; a second act waits for the first.
+
+**Without talita** the tab still reads: the rows are raul's own read. The
+acts are off and the footer names none of them; the row above the footer
+says `talita is not on PATH: the acts need it`, dim. raul looks again on `r`.
+
+No batch yet is the named empty state `no batches yet · n new batch`. The
+footer: `n new · t title · a add · x remove · + - order · A approve`, each
+when it can act on the cursor's row, then `? help · q quit`.
+
 ### Settings
 
 **The configuration file, as a file.** Settings shows
@@ -425,6 +499,7 @@ Every view above is computed from the task files.
 | criterion status | from the latest evidence |
 | children progress | from the children's own statuses |
 | next | the first claimable row of *Path* |
+| batch status | TM § 10a.2: the members' statuses and overlays, the batch's overlay |
 
 ## States
 

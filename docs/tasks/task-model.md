@@ -150,6 +150,7 @@ A role may not write another role's section.
 |---|---|---|
 | task | `TSK01`, child `TSK03.1` | project |
 | smaller task | `ITM01` | project |
+| batch | `BAT01` (§ 10a) | project |
 | acceptance criterion | `ACCEPT-01` | task |
 | step | `STP-01` | task |
 | question | `QST-01` | task |
@@ -600,16 +601,101 @@ review and findings. It is not a checklist item on the parent.
 | Progress is **derived** from the children's statuses | never stored, never aggregated automatically |
 | The parent is not blocked by an open child | a refinement is not a debt of the original |
 
+## 10a. Batches
+
+A **batch** is an ordered package of tasks, run as one
+([ADR 0024](../decisions/0024-batches.md)): the run order planning ends in,
+written down once and checked by talita. It has no approval and no content of
+its own; its members carry the briefs and the gates.
+
+### 10a.1 The file
+
+`coding-crew/batches/BAT01-<slug>.json`, one batch per file, written by
+talita alone (§ 11).
+
+| field | rule |
+|---|---|
+| `schema_version` | as a task's |
+| `id` | `BAT01`, `BAT02`…; from a scan of `batches/`, never reused |
+| `title`, `slug` | as a task's: one line; a retitle renames the file |
+| `tasks[]` | task ids, in run order; each once |
+| `created`, `updated` | RFC 3339 stamps; `updated` moves on every write |
+| `overlays.cancelled` | `{reason, by, at}`, as a task's overlay (§ 3.4). The only overlay a batch takes |
+
+```json
+{
+  "schema_version": 1,
+  "id": "BAT01",
+  "title": "The Batches tab",
+  "slug": "the-batches-tab",
+  "tasks": ["TSK40", "TSK41", "TSK43"],
+  "created": "2026-12-02T09:00:00Z",
+  "updated": "2026-12-02T09:20:00Z",
+  "overlays": {}
+}
+```
+
+### 10a.2 The derived status
+
+Never stored. Derived from the members' task statuses and overlays and the
+batch's overlay alone, never from the runtime record. The first that holds;
+every batch matches exactly one:
+
+| status | when |
+|---|---|
+| `cancelled` | the overlay is set |
+| `done` | every member is `done` |
+| `running` | a member is in flight: `approved` with a live claim, or `executing`, `code-review` or `remediating` |
+| `stuck` | a member is blocked, deferred or cancelled, or in `needs-human` |
+| `draft` | a member is `draft` or `groomed` |
+| `ready` | every member not done is `approved` |
+
+The rows are total: past the first four, each member not done is `draft`,
+`groomed` or unclaimed `approved`, so `draft` or `ready` holds.
+Claimability is the queue's, not the status's. A batch with no member is
+`draft`, ahead of `done`. The count beside it, `2 of 5 done`, is the
+members `done` of `tasks[]`. The rule is core's, so talita, raul and hugo
+cannot disagree.
+
+### 10a.3 The rules
+
+Checked by talita on every batch write, and by `task depend` on a member of
+an open batch. A refused write writes nothing.
+
+| rule | | refusal |
+|---|---|---|
+| **Order** | every member comes after each member it depends on. A dependency outside the batch must be `done`, or a member of an earlier batch (lower id) that is not cancelled | `batch.order` |
+| **One open batch** | a task is a member of at most one batch that is neither done nor cancelled | `batch.member_open` |
+| **Members** | `draft`, `groomed` or `approved` tasks may be added; a started, done or cancelled one may not | `batch.member_status` |
+
+A cancelled batch refuses every later write (`batch.cancelled`), as a
+cancelled task does.
+
+### 10a.4 Members that move on
+
+| member | the batch |
+|---|---|
+| starts | stays a member, and cannot be removed: the order already ran past it |
+| is done | counts toward `n of m done`; when every member is, the batch is `done` |
+| is cancelled, blocked or deferred | stays a member; the batch reads `stuck` once no member is in flight (§ 10a.2), until the overlay clears, or the member is removed while it is still unstarted |
+| fails in a run | the run stops; the rest of the batch stays queued (ADR 0024) |
+
 ## 11. Storage
 
 ```
 <project>/coding-crew/work/
   TSK01-<slug>.json     # a task
   ITM01-<slug>.json     # a smaller task — see smaller-tasks.md
+<project>/coding-crew/batches/
+  BAT01-<slug>.json     # a batch — § 10a
 ```
 
 One folder holds every work unit. The id prefix says which is which
-([ADR 0002](../decisions/0002-work-folder.md)). No central store: the data
+([ADR 0002](../decisions/0002-work-folder.md)). Batches sit in `batches/`, beside
+`work/`: a batch is not a work unit, and in `work/` it would be read as one.
+The folder is optional — a project without one has no batches. The rules below
+hold for a batch file as for a task file; its ids come from a scan of
+`batches/`. No central store: the data
 lives in the project it describes, next to the code it is about.
 
 | rule | |
@@ -646,7 +732,8 @@ The file is one object with an `events` array, oldest first.
 |---|---|
 | `at` | when it happened, RFC 3339 |
 | `kind` | one of the kinds below |
-| `task` | the task id it happened to — `TSK01` |
+| `task` | the task id it happened to — `TSK01`. A batch event names its member here, or carries no `task` when it names none |
+| `batch` | optional; the batch id a batch event happened to — `BAT01` (§ 10a) |
 | `by` | who did it: the actor's role or kind — `creator`, `runner`, `reviewer`, `human`, `orchestrator` |
 | `model` | optional; the model that ran it, when the call named one |
 | `harness` | optional; the harness that ran it, when the call named one |
@@ -679,9 +766,15 @@ talita writes the journal, as a side effect of each verb.
 | `deferred` · `undeferred` | the deferred overlay was set or cleared |
 | `cancelled` | the cancelled overlay was set |
 | `commented` | someone left a note on the task, or a priority changed after approval |
+| `batch_created` | a batch was created; no `task` |
+| `batch_retitled` | a batch's title changed; no `task` |
+| `batch_added` · `batch_removed` | a task joined or left a batch; one event per member, `task` set |
+| `batch_moved` | a member moved in the batch's order; `task` set, the note names its new place |
+| `batch_cancelled` | the batch's cancelled overlay was set; no `task` |
 
-Each event names a task and covers a step the lifecycle already has; the kinds
-add no state.
+Each task event names a task and covers a step the lifecycle already has; the
+kinds add no state. The `batch_*` kinds name a batch and cover its writes
+(§ 10a).
 
 ### 11.2 The runtime record
 
@@ -704,7 +797,7 @@ The file is one object.
 | `started_at` | when this run began, RFC 3339 |
 | `updated_at` | the record's last write, RFC 3339; absent on a record written before the field |
 | `crew` | one entry per agent of the flow |
-| `queue` | the run's tasks in queue order: an `id`, a `status`, a `claimable` and `overlays` each, never a task's title, note or intent. A held task and a done one are in it; the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
+| `queue` | the run's tasks in queue order: an `id`, a `status`, a `claimable` and `overlays` each, and the `batch` id when the row came from a batch (`run start --batch`), never a task's title, note or intent. A held task and a done one are in it; the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
 | `round` | the task in flight: the `task`, the `stage` (`self` or `external`), the round's `number`, and `earlier`, the rounds before it on the same task, oldest first |
 | `earlier` | each finished round: its `number` and the `raised` findings its review raised, open or since resolved |
 | `budget` | the rounds the task in flight has used, as `spent` (the round in flight counts), of its round limit `total` |
@@ -754,6 +847,9 @@ a task verb's included, so no `claimable` is older than the last write:
 - `queue[].status` is the task file's status; `queue[].claimable` is the
   claim rule of [§ 3.6](#36-claims) applied to it.
 - `queue[].overlays` is the task file's overlays, `{}` when none is set.
+- `queue[].batch` is written, not derived: `run start --batch` sets it on
+  each member's row, and no later write changes it. A row without it is a
+  loose task.
 - `round` is present while a crew row holds a task: that task, its `stage` —
   `external` while a row is `reviewing` it (a reviewer's, or an orchestrator's
   under `crew assign --review`) or the task is `remediating`, and `self` otherwise — its `number` — the external rounds
@@ -949,6 +1045,7 @@ exist. See [hugo's design record](../hugo/design-record.md#ruling-2026-11-22-hug
 | lanes | the human lane and the agent lane — from the status; the overlays narrow the human lane to Needs you ([screens.md](../tui/screens.md)) (see [vocabulary.md](../vocabulary.md#the-lanes-are-derived)) |
 | board views | the lanes, grouped and sorted |
 | children progress | the children's own statuses |
+| batch status | its members' statuses and overlays and its own overlay — § 10a.2 |
 | readiness to claim | would `start` be accepted right now, and if not, which gate refuses it — `overlay.clear` among them, from the claim's own rule (§ 3.3) |
 | who reviews | the crew's roles — § 11.2: a reviewer, else the orchestrator, else the human; with no record (interactive mode), the agent in its own reviewer session |
 
@@ -999,7 +1096,7 @@ phase and keeps every gate.
 ## 13a. Where the screens are
 
 The TUI's screens are specified in [tui/screens.md](../tui/screens.md): the
-window, the five tabs, the detail pane, the derived views. The state of the
+window, the tabs, the detail pane, the derived views. The state of the
 work is in `TODO.md`.
 
 ## 14. What this doc is not

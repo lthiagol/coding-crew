@@ -29,16 +29,20 @@ written by talita alone, under `coding-crew/batches/BAT01-<slug>.json`.
 | `overlays.cancelled` | `{at, by, reason}`, as a task's overlay |
 
 A batch has no approval and no content of its own: its members carry the
-briefs and the gates. Its status is **derived**, never stored:
+briefs and the gates. Its status is **derived**, never stored; TM § 10a.2
+sets the precedence:
 
 | status | when |
 |---|---|
-| `draft` | a member is not approved yet |
-| `ready` | every member not done is approved and claimable |
-| `running` | the live run's queue holds it |
-| `stuck` | a member is blocked, deferred or cancelled |
-| `done` | every member is done |
 | `cancelled` | the overlay is set |
+| `done` | every member is done |
+| `running` | a member is in flight: approved with a live claim, or executing, code-review or remediating |
+| `stuck` | a member is blocked, deferred, cancelled or in `needs-human` |
+| `draft` | a member is not approved yet |
+| `ready` | every member not done is approved |
+
+The members' task statuses alone decide it, never the runtime record; every
+batch matches exactly one row.
 
 ### The rules, checked on every write
 

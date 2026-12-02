@@ -80,7 +80,7 @@ The blocks are read in this order; the crew leads.
 | order | block | shows |
 |---|---|---|
 | 1 | `crew` | a table under a header, one row per agent: its role's icon and role, the model it runs, the task it holds (or `—`), the hold, and its state; then the composition, in words while the run runs. Drawn alone, a row says `holds …` in words instead |
-| 2 | `queue` | **the automation's queue**: the run's tasks, in order, an id, a title and a status each — never a note or an intent. A tally line counts the run: `2 of 5 done · 1 running`. The stack stays until a new run starts |
+| 2 | `queue` | **the automation's queue**: the run's tasks, in order, an id, a title and a status each — never a note or an intent. A batch is one row ([batches in the queue](#batches-in-the-queue)). A tally line counts the run: `2 of 5 done · 1 running`. The stack stays until a new run starts |
 | 3 | `round` | **a timeline** of the task in flight: each round's build and review, and the findings each review raised; `no review in flight` when there is none |
 | 4 | `budget` | the rounds the task in flight has used, of its limit, as a bar and the numbers. With no task in flight the record holds no limit: the budget reads the configured review-round limit, `0 of 5`, never `0 of 0` |
 | 5 | `findings` | the task in flight's open findings, as a count, and by severity when the record holds them |
@@ -375,6 +375,77 @@ marked without one of them starts nothing: the note reads
 `TSK21 waits on TSK20: mark it too`. In-flight work is handed over whatever its
 dependencies say.
 
+## Batches in the queue
+
+A batch ([ADR 0024](../decisions/0024-batches.md), TM § 10a) is **one queue
+row**: its id, its title and its derived status with a count, `BAT01  The
+Batches tab  ready · 0 of 3 done`. The seam holds: the title is talita's
+label, as a task's is, and no member's content is drawn — no member's title,
+note or intent; while it runs the row names the member in flight by its id
+alone.
+
+hugo runs `talita --project <root> batch list` beside `task list` on every
+refresh, before and during a run, on the same bounded runner and the same
+two-second cap; it gives the batches' titles and statuses. The open
+batches (`draft`, `ready`, `running`, `stuck`) are rows, ahead of the loose tasks, in id
+order; a task that is a member of one is drawn only inside its batch's row,
+never as its own. A `ready` batch is picked as a claimable task is; so is a `running` one
+while no live run exists (a stopped run left a member in flight), its status
+still reading `running`: `s` starts the run over its members not done, so the
+member left in flight resumes, and talita's claim gates refuse a member
+another session holds live. A `draft` or `stuck` batch is drawn dim, with its
+status, and takes no mark and no cursor. A batch list talita refuses or cannot give leaves the batches out and
+says so on the note row: `talita batch list:` and the error. The tasks are
+still queued.
+
+| key | on a batch row |
+|---|---|
+| `space` | marks the batch whole: its members are queued in its order |
+| `a` | marks it with every claimable row |
+| `+` and `-` | move the batch whole, one row up or down; a member never leaves its batch, nor its batch's order |
+| `s` | the prompt names the batch, so the orchestrator opens the run with `talita run start --batch BAT01`, a marked batch's flag in its row's place among the `--task` flags |
+
+During a run the record's rows that carry the same `batch` id are drawn as
+that batch's one row, in the place of its first member:
+
+| state | row reads |
+|---|---|
+| a member in flight | `running · TSK41 · review · 1 of 3 done`: the member's id, its stage as a task row's, then the batch's count |
+| none in flight, some waiting | `queued · 1 of 3 done` |
+| every member done | `done · 3 of 3 done` |
+| a member stuck | `stuck · TSK41 · needs-human`, as a task row's stuck word. The run stopped on it; the rest of the batch stays queued |
+
+The tally counts tasks, a batch's members among them: `1 of 4 done` with a
+batch of three and one loose task. The title gives way first, then the
+member's stage; the id, the status word and the count never do.
+
+Before a run, at the queue's 64 columns (the 100-column window):
+
+```text
+the run's tasks, in order
+0 of 6 done
+▌[x] BAT01  The Batches tab           ready · 0 of 3 done
+    BAT02  The batch queue row        draft · 0 of 2 done
+ [ ] TSK29  The fixtures keep their gates  queued
+```
+
+During the run:
+
+```text
+the run's tasks, in order
+2 of 5 done · 1 running
+   TSK22  The terminal column table is generated…  done
+   BAT01  The Batches…  running · TSK41 · review · 1 of 3 done
+   TSK29  The fixtures keep their gates  queued
+```
+
+At 40 columns the title goes first:
+
+```text
+   BAT01  running · TSK41 · 1 of 3 done
+   TSK29  The fixtures keep th…  queued
+```
+
 ## The runtime record
 
 hugo reads the nearest project's `coding-crew/runtime.json`, discovered from
@@ -423,8 +494,8 @@ fails is named: `talita cannot list the tasks to queue`, then `talita task
 list:` and the error, and nothing is queued, so `tab` and `s` stay off. talita
 is asked at most every two seconds. Once a live run exists, its record is the
 queue again, and its rows take their titles from the same list read, so talita
-is asked at most every two seconds during a run too; no other talita call is made
-for titles.
+is asked at most every two seconds during a run too; beside it only `batch
+list` is made, for the batches' titles and statuses.
 
 ## Starting the orchestrator
 
