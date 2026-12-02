@@ -1161,18 +1161,38 @@ fn a_build_that_stops_short_is_released_before_it_is_taken_over_or_blocked() {
 }
 
 #[test]
-fn the_builder_says_what_a_changes_needed_self_round_is_for() {
-    // The self round is the build's record of a stop short: it spends no
-    // budget, sends nothing to review, and a cancel is named, not retried.
+fn the_builder_says_what_a_self_round_verdict_is_for() {
+    // The self round is the builder's progress report: ok when nothing was
+    // found, changes-needed when something was found and fixed, then finish.
+    // A stop short files no round, and a cancel is named, not retried.
     let home = fresh_home("self-round");
     let text = stdout_of(&run(Some(&home), &["--skill", "builder"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
-        "`changes-needed` says the build is not",
-        "It spends no budget",
-        "sends nothing to review",
-        "Do not retry `task finish`",
+        "`ok`: nothing found.",
+        "`changes-needed`: found and fixed.",
+        "Give `--notes` one line saying what you fixed.",
+        "`task finish` follows the round.",
+        "The round spends no budget",
+        "A `changes-needed` round before a finish is normal.",
+        "file no self round",
+        "do not retry `task finish` to get past its refusal",
         "A refusal naming `task.cancelled` means the task was cancelled",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+}
+
+#[test]
+fn the_orchestrator_does_not_fault_a_changes_needed_self_round() {
+    // A changes-needed self round before a finish that reached code-review is
+    // the builder's fix, not a skipped gate.
+    let home = fresh_home("orchestrator-self-round");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "A `changes-needed` self round the builder filed before a finish that reached `code-review` is normal: it found and fixed something.",
+        "It is not a skipped gate and not a fault.",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{text}");
     }

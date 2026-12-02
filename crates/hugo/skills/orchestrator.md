@@ -240,6 +240,10 @@ the build is done. Any other status means the builder refused, stopped short, or
 a gate refused its finish: read REPORT and go to § When it goes wrong. Then close
 its tab by id: `herdr tab close <tab-id>`.
 
+A `changes-needed` self round the builder filed before a finish that reached
+`code-review` is normal: it found and fixed something. It is not a skipped gate
+and not a fault.
+
 With no builder in the crew, you build under `hugo --skill builder`'s rules, with
 the builder's identity by flag, one fresh session per job. You start no agent,
 so there is no id to mint: the job runs in your pane, under your own native id.

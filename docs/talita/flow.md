@@ -167,9 +167,13 @@ Conventions in the step blocks:
 
 ### W10 Self round and finish — builder
 
-- **Calls**: `talita round file TSK04 --kind self --focus spec-compliance --verdict ok|changes-needed`;
+- **Calls**: `talita round file TSK04 --kind self --focus spec-compliance --verdict ok|changes-needed [--notes "…"]`;
   `talita task finish TSK04` (gates `steps.settled`, `evidence.attached`,
   `criteria.proven`, `self_round.filed`, `task.claimed`).
+- **Verdict**: the builder's progress report on its own work, not a review. `ok`
+  = nothing found; `changes-needed` = found and fixed, with a one-line note of
+  what was fixed. `finish` follows either way: the round needs to exist, not say
+  `ok` (ADR 0017).
 - **Status**: `executing` → `code-review`.
 - **Journal**: `round_filed` (note `self`), then `review_requested`.
 - **Runtime**: builder row `idle`, keeps the hold.

@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T09:36:59Z",
-  "updated": "2026-12-02T09:59:48Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-02T09:59:48Z",
+  "updated": "2026-12-02T10:40:28Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-12-02T10:40:28Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk49-0",
+    "session": "ses-runner-crew-b-tsk49-0-rkgbprhzqc2v",
+    "at": "2026-12-02T10:28:09Z",
+    "lease_expires_at": "2026-12-02T12:28:09Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -38,24 +44,54 @@
       "id": "ACCEPT-01",
       "description": "the builder skill and docs/talita/flow.md define ok as nothing found and changes-needed as found and fixed, ask for a one-line note, and say finish follows",
       "verification": "read both",
-      "status": "pending",
-      "evidence": [],
-      "failure_reason": ""
+      "status": "failed",
+      "evidence": [
+        {
+          "command": "read both",
+          "exit_code": 1,
+          "summary": "",
+          "at": "2026-12-02T10:33:14Z",
+          "by": "crew-b-tsk49-0",
+          "session": "ses-runner-crew-b-tsk49-0-rkgbprhzqc2v",
+          "manual": false
+        }
+      ],
+      "failure_reason": "verification groomed as a reading instruction, not a command; checked instead by the skill tests in crates/hugo/tests/skill.rs that pin the wording (make check green)"
     },
     {
       "id": "ACCEPT-02",
       "description": "the orchestrator skill does not treat a changes-needed self round before finish as a fault",
       "verification": "read the orchestrator skill",
-      "status": "pending",
-      "evidence": [],
-      "failure_reason": ""
+      "status": "failed",
+      "evidence": [
+        {
+          "command": "read the orchestrator skill",
+          "exit_code": 1,
+          "summary": "",
+          "at": "2026-12-02T10:33:14Z",
+          "by": "crew-b-tsk49-0",
+          "session": "ses-runner-crew-b-tsk49-0-rkgbprhzqc2v",
+          "manual": false
+        }
+      ],
+      "failure_reason": "verification groomed as a reading instruction, not a command; checked instead by the skill tests in crates/hugo/tests/skill.rs that pin the wording (make check green)"
     },
     {
       "id": "ACCEPT-03",
       "description": "make check passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-d6x1ol0s",
+          "at": "2026-12-02T10:36:27Z",
+          "by": "crew-b-tsk49-0",
+          "session": "ses-runner-crew-b-tsk49-0-rkgbprhzqc2v",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -69,7 +105,7 @@
         "crates/hugo",
         "docs/talita"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -84,7 +120,7 @@
       "files": [
         "crates/hugo"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -95,9 +131,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk49-0",
+        "session": "ses-runner-crew-b-tsk49-0-rkgbprhzqc2v",
+        "verdict": "ok",
+        "at": "2026-12-02T10:36:27Z",
+        "notes": "nothing found on own review",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "crew-r-tsk49",
+        "session": "ses-reviewer-crew-r-tsk49-bxhtspgwkpxx",
+        "verdict": "ok",
+        "at": "2026-12-02T10:40:27Z",
+        "notes": "clean",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [],
@@ -108,6 +169,20 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk49-bxhtspgwkpxx": {
+      "actor": "crew-r-tsk49",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk49-0-rkgbprhzqc2v": {
+      "actor": "crew-b-tsk49-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
       "native": ""
     }
   }

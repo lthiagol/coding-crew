@@ -48,19 +48,24 @@ A build job works each step in order:
 talita step begin <TSK> <STP>        # then: step done <TSK> <STP>; skip and fail need --deviation
 talita evidence run <TSK> <ACCEPT>   # each criterion, against its verification
 talita note add <TSK> --body "…"     # what the job learned
-talita round file <TSK> --kind self --focus spec-compliance --verdict ok|changes-needed
+talita round file <TSK> --kind self --focus spec-compliance --verdict ok|changes-needed [--notes "…"]
 talita task finish <TSK>
 ```
 
-Use `ok` when every criterion is proven. `changes-needed` says the build is not
-done: a criterion is not proven, so the task does not finish. It spends no budget
-and sends nothing to review; the orchestrator reads it with REPORT. Say why in the
-report.
+Before the self round, review your own work in this session: the diff against
+the job, the criteria and `AGENTS.md`. Fix what you find. Then file the round as
+your progress report:
+
+- `ok`: nothing found.
+- `changes-needed`: found and fixed. Give `--notes` one line saying what you fixed.
+
+`task finish` follows the round. The round spends no budget; `finish` sends the
+build to review. A `changes-needed` round before a finish is normal.
 
 A build that stops short (a criterion you cannot prove, a refusal the docs do not
-settle): file the `changes-needed` self round, write REPORT naming what is left,
-and stop. Do not retry `task finish` to get past its refusal. The orchestrator
-releases your claim and takes the task over from REPORT.
+settle): file no self round and do not retry `task finish` to get past its
+refusal. Write REPORT naming what is left, and stop. The orchestrator releases
+your claim and takes the task over from REPORT.
 
 A takeover, on an `executing` task the orchestrator sends you to continue: the
 claim is already yours, in your session. Skip `task start`, and continue at the
