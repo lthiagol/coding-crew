@@ -80,6 +80,23 @@ make install
 folder to add to PATH. Agents run `hugo --skill <role>`, so `hugo` must resolve
 to this build; hugo's `s` refuses to start the orchestrator otherwise.
 
+## Font
+
+The recommended font is
+[OpenMono Nerd](https://github.com/anomalyco/openmono/releases/tag/v1.001)
+1.001. The nerd icon set, the default, is built for it. Install its Regular
+face, then set the terminal's font to `OpenMono Nerd`. The release's
+`OpenMonoAll.zip` holds it at `OpenMonoNerd-1.001/ttf/OpenMonoNerd-Regular.ttf`.
+
+- macOS: open the `.ttf` and install it in Font Book.
+- Linux: copy it to `~/.local/share/fonts/` and run `fc-cache -f`.
+
+Over SSH the font is the local terminal's: install it on the machine whose
+terminal you look at, not on the host that runs the TUIs.
+
+For any other font, use the unicode set, the UTF-8 fallback: `--icons unicode`
+or `CODING_CREW_ICONS=unicode`.
+
 ## Develop
 
 Rust is pinned via `rust-toolchain.toml` (stable, minimal profile, with

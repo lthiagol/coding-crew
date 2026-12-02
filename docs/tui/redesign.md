@@ -14,12 +14,14 @@ paint and never the words. This redesign adds glyphs, not words.
    the screen says the same thing.
 2. **An icon is followed by one space**, so a glyph a font draws two cells wide
    bleeds into the space, never into the word.
-3. **Two glyph sets, one table.** `nerd` (Nerd Fonts v3, `nf-md-*`) and
-   `unicode` (single-width, non-emoji). Every icon names both, in one table in
-   `crates/theme/src/icons.rs`; nothing else writes a glyph.
+3. **Two glyph sets, one table.** `nerd` (Nerd Fonts v3, `nf-md-*`, the
+   default) and `unicode` (single-width, non-emoji). Every icon names both, in
+   one table in `crates/theme/src/icons.rs`; nothing else writes a glyph. The
+   `nerd` set is defined against OpenMono Nerd: every nerd glyph is mapped by
+   its Regular face and one cell wide, checked by a test.
 4. **The set is chosen, not detected.** `--icons nerd|unicode` on both TUIs,
    then `CODING_CREW_ICONS`, then the default `nerd`. raul's Settings tab
-   shows the set in force.
+   shows the set in force. `unicode` is the UTF-8 fallback for any other font.
 5. **A glyph's width is measured, not assumed.** The sweep and the column
    table treat every glyph in both sets as one column; a test walks the table
    and pins it.

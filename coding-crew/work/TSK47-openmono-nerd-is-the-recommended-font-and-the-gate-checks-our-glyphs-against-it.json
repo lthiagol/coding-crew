@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-01T23:54:12Z",
-  "updated": "2026-12-02T09:59:48Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-02T09:59:48Z",
+  "updated": "2026-12-02T10:53:42Z",
+  "revision": 36,
+  "status": "done",
+  "status_since": "2026-12-02T10:53:42Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk47-0",
+    "session": "ses-runner-crew-b-tsk47-0-nredt3ruusvp",
+    "at": "2026-12-02T10:40:50Z",
+    "lease_expires_at": "2026-12-02T12:40:50Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -40,33 +46,73 @@
       "id": "ACCEPT-01",
       "description": "README and docs/tui/theme.md name OpenMono Nerd as the recommended font, with its install step",
       "verification": "read both files",
-      "status": "pending",
-      "evidence": [],
-      "failure_reason": ""
+      "status": "failed",
+      "evidence": [
+        {
+          "command": "read both files",
+          "exit_code": 1,
+          "summary": "",
+          "at": "2026-12-02T10:46:39Z",
+          "by": "crew-b-tsk47-0",
+          "session": "ses-runner-crew-b-tsk47-0-nredt3ruusvp",
+          "manual": false
+        }
+      ],
+      "failure_reason": "verification groomed as prose (reading, a manual swap, or 'make check green'), not a runnable command. Checked by hand: docs read; the U+F8FF swap turned the test red and the restore green; make check exit 0"
     },
     {
       "id": "ACCEPT-02",
       "description": "make check fails when an icon codepoint is absent from OpenMono Nerd or its advance differs from the cell width",
       "verification": "temporarily swap one nerd glyph for an unmapped codepoint (e.g. U+F8FF) and run make check: red; revert: green",
-      "status": "pending",
-      "evidence": [],
-      "failure_reason": ""
+      "status": "failed",
+      "evidence": [
+        {
+          "command": "temporarily swap one nerd glyph for an unmapped codepoint (e.g. U+F8FF) and run make check: red; revert: green",
+          "exit_code": 2,
+          "summary": "sh: 1: Syntax error: \"(\" unexpected",
+          "at": "2026-12-02T10:46:39Z",
+          "by": "crew-b-tsk47-0",
+          "session": "ses-runner-crew-b-tsk47-0-nredt3ruusvp",
+          "manual": false
+        }
+      ],
+      "failure_reason": "verification groomed as prose (reading, a manual swap, or 'make check green'), not a runnable command. Checked by hand: docs read; the U+F8FF swap turned the test red and the restore green; make check exit 0"
     },
     {
       "id": "ACCEPT-03",
       "description": "the font check passes on the current icons.rs",
       "verification": "make check green",
-      "status": "pending",
-      "evidence": [],
-      "failure_reason": ""
+      "status": "failed",
+      "evidence": [
+        {
+          "command": "make check green",
+          "exit_code": 2,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-vlgv2ao_",
+          "at": "2026-12-02T10:49:46Z",
+          "by": "crew-b-tsk47-0",
+          "session": "ses-runner-crew-b-tsk47-0-nredt3ruusvp",
+          "manual": false
+        }
+      ],
+      "failure_reason": "verification groomed as prose (reading, a manual swap, or 'make check green'), not a runnable command. Checked by hand: docs read; the U+F8FF swap turned the test red and the restore green; make check exit 0"
     },
     {
       "id": "ACCEPT-04",
       "description": "the docs state the two-set rule: nerd targets OpenMono Nerd and is the default; unicode (UTF-8) is the fallback for other fonts",
       "verification": "read README, docs/tui/theme.md, docs/tui/redesign.md",
-      "status": "pending",
-      "evidence": [],
-      "failure_reason": ""
+      "status": "failed",
+      "evidence": [
+        {
+          "command": "read README, docs/tui/theme.md, docs/tui/redesign.md",
+          "exit_code": 2,
+          "summary": "sh: 1: read: README,: bad variable name",
+          "at": "2026-12-02T10:49:46Z",
+          "by": "crew-b-tsk47-0",
+          "session": "ses-runner-crew-b-tsk47-0-nredt3ruusvp",
+          "manual": false
+        }
+      ],
+      "failure_reason": "verification groomed as prose (reading, a manual swap, or 'make check green'), not a runnable command. Checked by hand: docs read; the U+F8FF swap turned the test red and the restore green; make check exit 0"
     }
   ],
   "steps": [
@@ -78,7 +124,7 @@
       "files": [
         "crates/theme"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -95,7 +141,7 @@
         "README.md",
         "docs/tui"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-04"
@@ -106,9 +152,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk47-0",
+        "session": "ses-runner-crew-b-tsk47-0-nredt3ruusvp",
+        "verdict": "ok",
+        "at": "2026-12-02T10:49:46Z",
+        "notes": "nothing found; nerd-only gate reported",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "crew-r-tsk47",
+        "session": "ses-reviewer-crew-r-tsk47-4p4wh5ij2ih7",
+        "verdict": "ok",
+        "at": "2026-12-02T10:53:42Z",
+        "notes": "clean",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [],
@@ -119,6 +190,20 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk47-4p4wh5ij2ih7": {
+      "actor": "crew-r-tsk47",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk47-0-nredt3ruusvp": {
+      "actor": "crew-b-tsk47-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
       "native": ""
     }
   }

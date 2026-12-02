@@ -331,6 +331,12 @@ The set is chosen with `--icons nerd|unicode` on both TUIs, then the
 set is refused. Every glyph in both sets measures one column, and the column
 table pins the glyphs.
 
+The reference font for the `nerd` set is OpenMono Nerd, Regular face (the
+README's Font section names the install). The icons test checks every `nerd`
+glyph against its character map, `crates/theme/fixtures/openmono-nerd-regular.txt`:
+mapped, and one cell wide. The `unicode` set is the UTF-8 fallback for any other
+font, so the font does not gate it.
+
 ## Rules
 
 1. No colour is written inline. Every colour comes from a slot.

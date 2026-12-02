@@ -338,6 +338,28 @@ mod tests {
     /// The redesign spec: the source of the names and the glyphs.
     const REDESIGN: &str = include_str!("../../../docs/tui/redesign.md");
 
+    /// OpenMono Nerd Regular's character map, as `scripts/openmono-cmap.py`
+    /// writes it.
+    const OPENMONO: &str = include_str!("../fixtures/openmono-nerd-regular.txt");
+
+    /// The font's cell advance, and each mapped range as (start, end, advance).
+    fn openmono_map() -> (u32, Vec<(u32, u32, u32)>) {
+        let mut cell = None;
+        let mut ranges = Vec::new();
+        for line in OPENMONO.lines().filter(|line| !line.starts_with('#')) {
+            if let Some(advance) = line.strip_prefix("cell ") {
+                cell = Some(advance.parse().expect("the cell's advance"));
+            } else {
+                let (span, advance) = line.split_once(' ').expect("a range line");
+                let (start, end) = span.split_once('-').expect("a range span");
+                let hex = |code: &str| u32::from_str_radix(code, 16).expect("a codepoint");
+                let advance = advance.parse().expect("a range's advance");
+                ranges.push((hex(start), hex(end), advance));
+            }
+        }
+        (cell.expect("the fixture's cell line"), ranges)
+    }
+
     /// The rows of the spec's icon table: the name, and the glyph of each set.
     fn spec_rows() -> Vec<(String, String, String)> {
         let section = REDESIGN
@@ -396,6 +418,28 @@ mod tests {
                 assert_eq!(text_width(glyph), 1, "{icon:?} in {}", set.name());
                 assert_eq!(first_grapheme(glyph), glyph, "{icon:?} in {}", set.name());
             }
+        }
+    }
+
+    #[test]
+    fn every_nerd_glyph_is_mapped_by_openmono_nerd_one_cell() {
+        // The nerd set targets OpenMono Nerd: a glyph the font does not map,
+        // or maps at another advance than a cell, fails here. The unicode set
+        // is the fallback for other fonts, so the font does not gate it.
+        let (cell, ranges) = openmono_map();
+        for icon in Icon::ALL {
+            let glyph = icon.glyph(IconSet::Nerd);
+            assert_eq!(glyph.chars().count(), 1, "{icon:?}");
+            let code = u32::from(glyph.chars().next().expect("a glyph"));
+            let advance = ranges
+                .iter()
+                .find(|(start, end, _)| (*start..=*end).contains(&code))
+                .map(|(_, _, advance)| *advance);
+            assert_eq!(
+                advance,
+                Some(cell),
+                "{icon:?}: U+{code:04X} is not mapped one cell wide by OpenMono Nerd"
+            );
         }
     }
 
