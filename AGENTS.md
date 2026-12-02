@@ -19,7 +19,7 @@ superpowers.
     **U**nified **G**overnance **&** **O**rchestration.
 - The seam between them is the data: raul reads the work folder, hugo reads
   the runtime. raul draws task content; hugo draws tasks only as items of a
-  queue.
+  queue, each labelled with its title. Notes, intent and criteria stay raul's.
 - In an interactive session the human and agent groom a task; once agreed, the
   agent calls talita to write it down.
 - talita writes and manages tasks; raul shows them; hugo governs the

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "TSK54",
+  "title": "The orchestrator checks a reviewer's herdr session against the record after its first round",
+  "slug": "the-orchestrator-checks-a-reviewer-s-herdr-session-against-the-record-after-its-first-round",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T12:26:45Z",
+  "updated": "2026-12-02T12:44:43Z",
+  "revision": 11,
+  "status": "approved",
+  "status_since": "2026-12-02T12:44:43Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "After a reviewer files its first round on a task, the orchestrator compares that pane's herdr agent_session with the native id recorded for the reviewer's session; a mismatch is noted and told to the human, never written, as for builders.",
+    "problem": "TSK48 checks each builder's herdr agent_session against the task's sessions map right after start. A reviewer's entry is written only at its first round file, so the check skips reviewers."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/orchestrator.md (the review step) and docs/hugo/orchestrator.md; the skill test"
+    ],
+    "out_of_scope": [
+      "talita code; the builder check (TSK48)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the orchestrator skill checks the reviewer's herdr session after its first round and reports a mismatch without writing",
+      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add the reviewer check to the skill's review step and the docs; pin it in tests/skill.rs",
+      "done_when": "make check passes",
+      "files": [
+        "crates/hugo",
+        "docs/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK48"
+  ],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

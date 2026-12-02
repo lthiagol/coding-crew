@@ -44,12 +44,14 @@ fn run(args: &[&str]) -> Output {
 }
 
 fn run_in(dir: &Path, home: &Path, args: &[&str]) -> Output {
+    run_with(dir, home, &fake_talita::quiet("render_plain"), args)
+}
+
+/// A render with `talita` as the talita on PATH.
+fn run_with(dir: &Path, home: &Path, talita: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(dir)
-        .env(
-            "PATH",
-            fake_talita::path(&fake_talita::quiet("render_plain")),
-        )
+        .env("PATH", fake_talita::path(talita))
         .env("HOME", home)
         // A developer's icon set must not change these renders.
         .env_remove("CODING_CREW_ICONS")
@@ -65,21 +67,33 @@ fn snapshot_path(name: &str) -> PathBuf {
 }
 
 fn screen(width: u16, height: u16) -> String {
-    let output = run(&[
-        "--render",
-        "--plain",
-        "--width",
-        &width.to_string(),
-        "--height",
-        &height.to_string(),
-    ]);
+    screen_with(&fake_talita::quiet("render_plain"), width, height)
+}
+
+/// The same screen with the mock queue's titles, as talita's list names them.
+/// The pinned screens are titled, so a title is pinned too.
+fn titled_screen(width: u16, height: u16) -> String {
+    let talita = fake_talita::listed("render_plain_titled", fake_talita::MOCK_LIST);
+    screen_with(&talita, width, height)
+}
+
+fn screen_with(talita: &Path, width: u16, height: u16) -> String {
+    let (width, height) = (width.to_string(), height.to_string());
+    let output = run_with(
+        &mock_project(),
+        &home(),
+        talita,
+        &[
+            "--render", "--plain", "--width", &width, "--height", &height,
+        ],
+    );
     assert!(output.status.success(), "hugo failed: {output:?}");
     String::from_utf8(output.stdout).expect("the plain render is UTF-8")
 }
 
 /// The screen at a canonical width, asserted against its snapshot.
 fn assert_screen_at(width: u16, name: &str) {
-    let text = screen(width, 40);
+    let text = titled_screen(width, 40);
     let path = snapshot_path(name);
     let snapshot =
         fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "TSK53",
+  "title": "A criterion's verification is a command talita can run",
+  "slug": "a-criterion-s-verification-is-a-command-talita-can-run",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T12:26:44Z",
+  "updated": "2026-12-02T12:44:43Z",
+  "revision": 11,
+  "status": "approved",
+  "status_since": "2026-12-02T12:44:43Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The creator's docs say a verification is a shell command that exits 0 when the criterion holds. talita criterion add and revise warn (not refuse) when the verification's first word is not an executable on PATH, a shell builtin or a path, naming the word; the warning is in the envelope's warnings.",
+    "problem": "Criteria groomed on 2026-12-02 (TSK47-50) had verifications written as prose ('read both', 'make check green', '… returns only the ADR'). evidence run executes them, they exit non-zero, and every finish needed a criterion explain by hand."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita: the warning on criterion add and revise",
+      "docs/skills/task-authoring.md and docs/talita/commands.md: the verification rule with two examples"
+    ],
+    "out_of_scope": [
+      "refusing the write; running the verification at add time; rewriting old criteria"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "criterion add with verification 'read both files' succeeds with a warning naming 'read'; 'make check' gives no warning",
+      "verification": "cargo test -p coding-crew-talita criterion",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the authoring docs state the rule; the gate passes",
+      "verification": "grep -q 'exits 0' docs/skills/task-authoring.md && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "warn on a non-command verification in criterion add/revise; tests; docs",
+      "done_when": "talita tests and make check pass",
+      "files": [
+        "crates/talita",
+        "docs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

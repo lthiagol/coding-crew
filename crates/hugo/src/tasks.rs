@@ -86,9 +86,29 @@ fn ask(program: &str, root: &Path, verb: &[&str]) -> Result<Value, String> {
     ))
 }
 
-/// The queue talita answers with, in order: the resumable in-flight tasks
-/// first, then the approved, claimable ones. Each block is ordered by urgency
-/// (urgent first), then by id.
+/// talita's task list: every task, with its title and its status.
+pub fn list(program: &str, root: &Path) -> Result<Value, String> {
+    ask(program, root, &["task", "list"])
+}
+
+/// Each task's title, by id, as talita's list names it. A task without a
+/// title is not in the map, and a row of it shows its id alone.
+pub fn titles(data: &Value) -> HashMap<String, String> {
+    data["tasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|task| {
+            let id = task["id"].as_str()?;
+            let title = task["title"].as_str().filter(|title| !title.is_empty())?;
+            Some((id.to_string(), title.to_string()))
+        })
+        .collect()
+}
+
+/// The queue talita's list answers with, in order: the resumable in-flight
+/// tasks first, then the approved, claimable ones. Each block is ordered by
+/// urgency (urgent first), then by id.
 ///
 /// Resumable in-flight work is a task `executing` with no live claim, or one
 /// in `code-review` or `remediating`, carrying no blocking overlay. hugo
@@ -97,10 +117,10 @@ fn ask(program: &str, root: &Path, verb: &[&str]) -> Result<Value, String> {
 pub fn queue(
     program: &str,
     root: &Path,
+    data: &Value,
     now: &str,
     priorities: &mut Priorities,
 ) -> Result<Vec<QueueItem>, String> {
-    let data = ask(program, root, &["task", "list"])?;
     let tasks = data["tasks"]
         .as_array()
         .ok_or_else(|| format!("{LIST_CALL} answered no tasks"))?;
@@ -220,7 +240,7 @@ pub(crate) mod tests {
 
     /// A scripted talita: prints `reply` and exits `code`. `task show <id>`
     /// prints the answer the test gave that id with `shown`.
-    fn fake(name: &str, reply: &str, code: i32) -> (PathBuf, String) {
+    pub(crate) fn fake(name: &str, reply: &str, code: i32) -> (PathBuf, String) {
         let dir = std::env::temp_dir().join(format!("hugo-tasks-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("a scratch folder");
@@ -264,6 +284,17 @@ pub(crate) mod tests {
 
     const NOW: &str = "2026-12-01T15:00:00Z";
 
+    /// The queue as talita's list answers it at `dir`.
+    fn read_queue(
+        program: &str,
+        dir: &Path,
+        now: &str,
+        priorities: &mut Priorities,
+    ) -> Result<Vec<QueueItem>, String> {
+        let data = list(program, dir)?;
+        queue(program, dir, &data, now, priorities)
+    }
+
     #[test]
     fn the_queue_is_the_approved_claimable_tasks_in_talitas_order() {
         let reply = r#"{"ok":true,"data":{"tasks":[
@@ -274,7 +305,7 @@ pub(crate) mod tests {
         let (dir, program) = fake("list", reply, 0);
         shown(&dir, "TSK01", "normal");
         shown(&dir, "TSK10", "normal");
-        let queue = queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK01", "TSK10"]);
         let record = queue_record(queue);
@@ -304,7 +335,7 @@ pub(crate) mod tests {
         for id in ["TSK04", "TSK05", "TSK06", "TSK07", "TSK11"] {
             shown(&dir, id, "normal");
         }
-        let queue = queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
         let rows: Vec<(&str, Status)> = queue
             .iter()
             .map(|item| (item.id.as_str(), item.status))
@@ -342,7 +373,7 @@ pub(crate) mod tests {
         shown(&dir, "TSK05", "low");
         shown(&dir, "TSK9", "normal");
         shown(&dir, "TSK10", "normal");
-        let queue = queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(
             ids,
@@ -367,7 +398,7 @@ pub(crate) mod tests {
         .expect("the show answer");
         shown(&dir, "TSK03", "high");
         shown(&dir, "TSK04", "low");
-        let queue = queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
+        let queue = read_queue(&program, &dir, NOW, &mut Priorities::default()).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK03", "TSK01", "TSK02", "TSK04"]);
     }
@@ -381,12 +412,12 @@ pub(crate) mod tests {
         shown(&dir, "TSK01", "normal");
         shown(&dir, "TSK02", "urgent");
         let mut priorities = Priorities::default();
-        let first = queue(&program, &dir, NOW, &mut priorities).expect("a queue");
+        let first = read_queue(&program, &dir, NOW, &mut priorities).expect("a queue");
         assert_eq!(first[0].id, "TSK02");
         // The answers change, and the cache still holds the first ones.
         shown(&dir, "TSK01", "urgent");
         shown(&dir, "TSK02", "low");
-        let again = queue(&program, &dir, NOW, &mut priorities).expect("a queue");
+        let again = read_queue(&program, &dir, NOW, &mut priorities).expect("a queue");
         assert_eq!(again[0].id, "TSK02");
     }
 
@@ -396,7 +427,7 @@ pub(crate) mod tests {
             {"id":"TSK04","status":"remediating","overlays":{"cancelled":{"reason":"stop"}},"claimable":false}]}}"#;
         let (dir, program) = fake("cancelled", reply, 0);
         assert_eq!(
-            queue(&program, &dir, NOW, &mut Priorities::default()),
+            read_queue(&program, &dir, NOW, &mut Priorities::default()),
             Ok(Vec::new())
         );
     }
@@ -406,14 +437,14 @@ pub(crate) mod tests {
         let reply = r#"{"ok":false,"error":{"code":"project.not_found","message":"/x holds no coding-crew folder"}}"#;
         let (dir, program) = fake("refused", reply, 3);
         assert_eq!(
-            queue(&program, &dir, NOW, &mut Priorities::default()),
+            read_queue(&program, &dir, NOW, &mut Priorities::default()),
             Err("/x holds no coding-crew folder".to_string())
         );
     }
 
     #[test]
     fn a_missing_talita_says_it_is_not_on_path() {
-        let error = queue(
+        let error = read_queue(
             "/nonexistent/talita",
             Path::new("/"),
             NOW,
@@ -421,6 +452,19 @@ pub(crate) mod tests {
         )
         .expect_err("no talita");
         assert!(error.contains("not on PATH"), "{error}");
+    }
+
+    #[test]
+    fn titles_are_the_task_lists_titles_by_id() {
+        let reply = r#"{"ok":true,"data":{"tasks":[
+            {"id":"TSK01","title":"first","status":"approved","claimable":true},
+            {"id":"TSK02","title":"","status":"draft","claimable":false},
+            {"id":"TSK03","status":"done","claimable":false}]}}"#;
+        let (dir, program) = fake("titles", reply, 0);
+        let data = list(&program, &dir).expect("the list");
+        let map = titles(&data);
+        assert_eq!(map.len(), 1, "{map:?}");
+        assert_eq!(map["TSK01"], "first");
     }
 
     #[test]

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "TSK52",
+  "title": "talita refuses a session id that is not one it would mint for the call",
+  "slug": "talita-refuses-a-session-id-that-is-not-one-it-would-mint-for-the-call",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T12:26:43Z",
+  "updated": "2026-12-02T12:44:43Z",
+  "revision": 11,
+  "status": "approved",
+  "status_since": "2026-12-02T12:44:43Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every agent write checks --session against the shape talita mints, ses-<role>-<actor>-<12 lowercase base32>, with role and actor equal to the call's --role and --as. Anything else is refused with identity.invalid and a remedy naming talita session new. No session registry: ADR 0015 stands (format check only).",
+    "problem": "talita accepts any session string. In run b4ilrr TSK20 was claimed under '…-REPLACE' (DF 17), and TSK48's review showed a failed capture yields the literal 'null', which talita also accepts. TSK48 removed hand-typed ids from the skills; talita itself still takes anything."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita/src/identity.rs: the shape check on every agent write; human writes unchanged",
+      "docs/talita/commands.md and ADR 0015: a note that the format is checked"
+    ],
+    "out_of_scope": [
+      "a session registry; checking that talita minted the id; migrating journals"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a claim under 'null', '…-REPLACE' or another actor's session is refused with identity.invalid and nothing is written; a minted session still writes",
+      "verification": "cargo test -p coding-crew-talita identity",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "check the session shape against --as and --role in identity.rs; tests; docs and the ADR 0015 note",
+      "done_when": "talita identity tests and make check pass",
+      "files": [
+        "crates/talita",
+        "docs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -28,11 +28,11 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │   effort  high               ││╭─ 󰚇 queue ──────────────────────────────────────────────────────╮│
 │ 󰈈 reviewer                   │││the run's tasks, in order                                       ││
 │   harness claude             │││2 of 5 done · 1 running                                         ││
-│   model   claude-opus-5-5    │││   TSK22  done                                                  ││
-│   effort  medium             │││   TSK25  done                                                  ││
-│ ROUNDS ──────────────────────│││   TSK14  running · review · round 2 of 5                       ││
-│ 5 build-and-fix rounds       │││ [ ] TSK29  queued                                              ││
-│ ORDER ───────────────────────│││   TSK07  queued  not claimable                                 ││
+│   model   claude-opus-5-5    │││   TSK22  The terminal column table is generated from its…  done││
+│   effort  medium             │││   TSK25  The settings announcement names its hidden grou…  done││
+│ ROUNDS ──────────────────────│││   TSK14  The Needs you row cu…  running · review · round 2 of 5││
+│ 5 build-and-fix rounds       │││ [ ] TSK29  The fixtures keep their gates  queued               ││
+│ ORDER ───────────────────────│││   TSK07  The review nests under its rou…  queued  not claimable││
 │ 1 groom · creator            ││╰────────────────────────────────────────────────────────────────╯│
 │   groomed → approved         ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
 │ 2 build · builder            │││where the task in flight is in its build/review loop            ││
@@ -80,7 +80,7 @@ The blocks are read in this order; the crew leads.
 | order | block | shows |
 |---|---|---|
 | 1 | `crew` | a table under a header, one row per agent: its role's icon and role, the model it runs, the task it holds (or `—`), the hold, and its state; then the composition, in words while the run runs. Drawn alone, a row says `holds …` in words instead |
-| 2 | `queue` | **the automation's queue**: the run's tasks, in order, an id and a status each — never a title, a note or an intent. A tally line counts the run: `2 of 5 done · 1 running`. The stack stays until a new run starts |
+| 2 | `queue` | **the automation's queue**: the run's tasks, in order, an id, a title and a status each — never a note or an intent. A tally line counts the run: `2 of 5 done · 1 running`. The stack stays until a new run starts |
 | 3 | `round` | **a timeline** of the task in flight: each round's build and review, and the findings each review raised; `no review in flight` when there is none |
 | 4 | `budget` | the rounds the task in flight has used, of its limit, as a bar and the numbers. With no task in flight the record holds no limit: the budget reads the configured review-round limit, `0 of 5`, never `0 of 0` |
 | 5 | `findings` | the task in flight's open findings, as a count, and by severity when the record holds them |
@@ -137,7 +137,12 @@ round 1 ✓ build · ✓ review 3 findings
 the run's tasks, and the round's task is named as the review, not counted
 again.
 
-The queue's row is an id and a status, one of four words:
+The queue's row is an id, the task's title and a status, one of four words. The
+title is talita's, from `task list`, and is the queue's label, not task content:
+notes, intent and criteria stay raul's. It follows the id, cut with `…` to the
+columns the row leaves. The title gives way first: a title never cuts the id or
+the status. A task talita names no title for, or a row too narrow for one, shows
+no title.
 
 | status | row reads |
 |---|---|
@@ -396,7 +401,9 @@ project created after hugo opened is found. A talita that is not on PATH or
 fails is named: `talita cannot list the tasks to queue`, then `talita task
 list:` and the error, and nothing is queued, so `tab` and `s` stay off. talita
 is asked at most every two seconds. Once a live run exists, its record is the
-queue again.
+queue again, and its rows take their titles from the same list read, so talita
+is asked at most every two seconds during a run too; no other talita call is made
+for titles.
 
 ## Starting the orchestrator
 

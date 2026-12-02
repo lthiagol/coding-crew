@@ -13,11 +13,11 @@
 │󰚇 queue                               │
 │the run's tasks, in order             │
 │2 of 5 done · 1 running               │
-│   TSK22  done                        │
-│   TSK25  done                        │
+│   TSK22  The terminal column t…  done│
+│   TSK25  The settings announce…  done│
 │   TSK14  running · review · round 2 …│
-│ [ ] TSK29  queued                    │
-│   TSK07  queued  not claimable       │
+│ [ ] TSK29  The fixtures keep…  queued│
+│   TSK07  The …  queued  not claimable│
 │󰈈 round                               │
 │where the task in flight is in its bu…│
 │TSK14 · external                      │

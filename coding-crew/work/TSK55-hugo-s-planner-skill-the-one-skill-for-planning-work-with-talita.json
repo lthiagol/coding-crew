@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "TSK55",
+  "title": "hugo's planner skill: the one skill for planning work with talita",
+  "slug": "hugo-s-planner-skill-the-one-skill-for-planning-work-with-talita",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-02T12:40:24Z",
+  "updated": "2026-12-02T12:44:43Z",
+  "revision": 21,
+  "status": "approved",
+  "status_since": "2026-12-02T12:44:43Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo --skill planner prints the skill for the talita role creator: the one skill for everything before work starts. It covers capture (tasks, items, child tasks), shape (problem, outcome, scope in/out, criteria whose verification is a command that exits 0 when the criterion holds, steps covering every criterion, tags), plan (estimate, priority, dependencies, a proposed run order and batches that hugo can queue), check (against ADRs, the seam rules in AGENTS.md, open tasks and the code; list the human's decisions and ask before writing), maintain (regroom before work starts; cancel and replace once started; defer, block, cancel with a reason; questions) and hand off at groom. It never approves and never runs a task; approval is the human's word.",
+    "problem": "Planning goes through talita by hand with no skill. On 2026-12-02 the hand-groomed tasks had verifications written as prose (TSK47-50), specs that clashed with ADRs (TSK39, TSK41, TSK42), wrong dependencies, and a regroom of started tasks that talita refused. orchestrator, builder and reviewer each have a skill; the creator role has none."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/planner.md: the skill, written for agents (session from talita session new, never typed; --role creator)",
+      "crates/hugo: --skill planner in the skill table, main's usage line, crates/hugo/tests/skill.rs pinning the rules",
+      "docs: docs/hugo/ (the skill list), docs/skills/task-authoring.md points to the skill; TODO.md's planner follow-up moves to DONE when this lands",
+      "worked examples in the skill taken from 2026-12-02: a prose verification and its command form; TSK41 to TSK48 cancel-and-replace; the TSK39 ADR clash found before grooming"
+    ],
+    "out_of_scope": [
+      "talita code (TSK53 owns the verification warning)",
+      "renaming the talita role creator",
+      "approving or dispatching tasks from the skill",
+      "a hugo screen for planning"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "hugo --skill planner prints the skill and names the creator role",
+      "verification": "cargo run -q -p coding-crew-hugo -- --skill planner | grep -q -- '--role creator'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the skill test pins the rules: runnable verifications, steps covering criteria, the pre-groom check, cancel-and-replace once started, never approve",
+      "verification": "cargo test -p coding-crew-hugo --test skill planner",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the docs list the planner skill and the authoring doc points to it",
+      "verification": "grep -q 'planner' docs/skills/task-authoring.md && grep -rq 'skill planner' docs/hugo",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "write crates/hugo/skills/planner.md with the six parts and the worked examples",
+      "done_when": "the file reads end to end as an agent's instructions",
+      "files": [
+        "crates/hugo/skills"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "wire --skill planner in hugo, the usage line and tests/skill.rs",
+      "done_when": "the skill tests pass",
+      "files": [
+        "crates/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "docs/hugo skill list, docs/skills/task-authoring.md pointer, TODO.md follow-up moved",
+      "done_when": "make check passes",
+      "files": [
+        "docs",
+        "TODO.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

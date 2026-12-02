@@ -45,6 +45,25 @@ pub fn quiet(name: &str) -> PathBuf {
     dir
 }
 
+/// A fake whose `task list` answers `list` and whose `run show` calls the
+/// record live, so a render draws the queue's titles from `list`.
+pub fn listed(name: &str, list: &str) -> PathBuf {
+    let dir = folder(name);
+    answer(&dir, "task-list", list);
+    answer(&dir, "run-show", r#"{"ok":true,"data":{"stale":false}}"#);
+    dir
+}
+
+/// talita's `task list` for the mock queue: each task with its mock-data
+/// title, as the queue's rows read it.
+pub const MOCK_LIST: &str = r#"{"ok":true,"data":{"tasks":[
+  {"id":"TSK22","title":"The terminal column table is generated from its rules","status":"done","claimable":false},
+  {"id":"TSK25","title":"The settings announcement names its hidden groups","status":"done","claimable":false},
+  {"id":"TSK14","title":"The Needs you row cuts on a grapheme boundary","status":"code-review","claimable":false},
+  {"id":"TSK29","title":"The fixtures keep their gates","status":"approved","claimable":true},
+  {"id":"TSK07","title":"The review nests under its round","status":"approved","claimable":false}
+]}}"#;
+
 /// Give the fake its answer to a verb.
 pub fn answer(dir: &Path, verb: &str, reply: &str) {
     fs::write(dir.join(format!("{verb}.json")), reply).expect("the fake's answer");

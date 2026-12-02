@@ -12,11 +12,11 @@
 │╭─ 󰚇 queue ──────────────────────────────────────────────╮│
 ││the run's tasks, in order                               ││
 ││2 of 5 done · 1 running                                 ││
-││   TSK22  done                                          ││
-││   TSK25  done                                          ││
-││   TSK14  running · review · round 2 of 5               ││
-││ [ ] TSK29  queued                                      ││
-││   TSK07  queued  not claimable                         ││
+││   TSK22  The terminal column table is generated …  done││
+││   TSK25  The settings announcement names its hid…  done││
+││   TSK14  The Needs yo…  running · review · round 2 of 5││
+││ [ ] TSK29  The fixtures keep their gates  queued       ││
+││   TSK07  The review nests under…  queued  not claimable││
 │╰────────────────────────────────────────────────────────╯│
 │╭─ 󰈈 round ──────────────────────────────────────────────╮│
 ││where the task in flight is in its build/review loop    ││

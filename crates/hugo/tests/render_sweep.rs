@@ -17,6 +17,17 @@ use std::process::{Command, Stdio};
 const FIRST_WIDTH: u16 = 40;
 const LAST_WIDTH: u16 = 120;
 
+/// talita's `task list` for the sweep: the mock queue's tasks, each title
+/// wider than any queue row has room for, with wide glyphs, so every width
+/// cuts a title.
+const SWEEP_LIST: &str = r#"{"ok":true,"data":{"tasks":[
+  {"id":"TSK22","title":"The terminal column table is generated from its rules, and 日本語の題名 🙂 runs on past any row's room so that every width cuts it","status":"done","claimable":false},
+  {"id":"TSK25","title":"The settings announcement names its hidden groups, and 日本語の題名 🙂 runs on past any row's room so that every width cuts it","status":"done","claimable":false},
+  {"id":"TSK14","title":"The Needs you row cuts on a grapheme boundary, and 日本語の題名 🙂 runs on past any row's room so that every width cuts it","status":"code-review","claimable":false},
+  {"id":"TSK29","title":"The fixtures keep their gates, and 日本語の題名 🙂 runs on past any row's room so that every width cuts it","status":"approved","claimable":true},
+  {"id":"TSK07","title":"The review nests under its round, and 日本語の題名 🙂 runs on past any row's room so that every width cuts it","status":"approved","claimable":false}
+]}}"#;
+
 /// A short window, where the footer has one row, and the render default.
 const HEIGHTS: [u16; 2] = [12, 40];
 
@@ -51,7 +62,7 @@ fn render(width: u16, height: u16, icons: &str) -> String {
         .current_dir(repo_root().join("mock-data"))
         .env(
             "PATH",
-            fake_talita::path(&fake_talita::quiet("render_sweep")),
+            fake_talita::path(&fake_talita::listed("render_sweep", SWEEP_LIST)),
         )
         .env_remove(ICONS_ENV)
         .env("HOME", render_home())
@@ -130,6 +141,15 @@ fn the_window_and_its_footer_fit_every_width_the_sweep_covers() {
                     assert!(
                         text.contains(chip),
                         "{icons} {width}x{height}: the footer drops {chip:?}\n{text}"
+                    );
+                }
+
+                // The queue's titles are drawn at the tall height, so the fit
+                // above measured them.
+                if height == 40 {
+                    assert!(
+                        text.contains("TSK22  The terminal"),
+                        "{icons} {width}x{height}: no queue title is drawn\n{text}"
                     );
                 }
             }

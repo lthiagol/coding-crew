@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "id": "TSK51",
+  "title": "talita task list carries priority and depends_on, and hugo reads them from it",
+  "slug": "talita-task-list-carries-priority-and-depends-on-and-hugo-reads-them-from-it",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T12:26:41Z",
+  "updated": "2026-12-02T12:44:42Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-02T12:44:42Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "talita task list returns each task's priority and depends_on. hugo takes them from its one task list read per refresh and drops the per-task task show and its priority cache. talita's docs name the two fields.",
+    "problem": "talita task list carries no priority or depends_on, so TSK07 made hugo run one talita task show per candidate, kept down by a 30 s cache (crates/hugo/src/tasks.rs Priorities, TODO.md follow-up). TSK46 will need depends_on from the same place."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita: task list's summary carries priority and depends_on; docs/talita/commands.md",
+      "crates/hugo/src/tasks.rs and main.rs: read priority from task list; remove priority_of, Priorities and PRIORITY_TTL; update the tests and the fake talita"
+    ],
+    "out_of_scope": [
+      "other task list fields; raul (it reads the work folder)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "task list prints priority and depends_on for every task",
+      "verification": "cargo test -p coding-crew-talita task_list",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "hugo makes no task show call to build its queue",
+      "verification": "! grep -n 'priority_of\\|PRIORITY_TTL' crates/hugo/src/*.rs",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add priority and depends_on to talita task list and its docs",
+      "done_when": "talita tests pass",
+      "files": [
+        "crates/talita",
+        "docs/talita"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "hugo reads priority from task list; drop priority_of and the cache",
+      "done_when": "the grep is empty; make check passes",
+      "files": [
+        "crates/hugo"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

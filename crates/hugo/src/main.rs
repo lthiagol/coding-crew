@@ -14,6 +14,7 @@ mod sidebar;
 mod skill;
 mod tasks;
 
+use std::collections::HashMap;
 use std::io::{Stdout, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -22,6 +23,7 @@ use anyhow::{Result, anyhow, bail};
 use crossterm::event::{self, Event, KeyEventKind};
 use ratatui::Terminal;
 use ratatui::backend::{CrosstermBackend, TestBackend};
+use serde_json::Value;
 
 use app::{Action, App, RENDER_NOW, ReadError, RuntimeRead};
 use coding_crew_core::harness;
@@ -318,6 +320,10 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
         let now = coding_crew_core::now_rfc3339();
         let runtime = read_flow(&located, &mut talita, &now);
         app.offer = talita.offer();
+        app.titles = located
+            .root()
+            .map(|root| talita.titles(&root))
+            .unwrap_or_default();
         terminal.draw(|frame| app.draw(frame, &runtime, &now, tick))?;
         tick = tick.wrapping_add(1);
         // The catalogue is a harness's, so it is read beside the window: while
@@ -383,7 +389,12 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
 fn render_plain(options: Options, mut app: App) -> Result<()> {
     let located = locate_runtime();
     app.project = located.label(std::env::current_dir().ok().as_deref());
-    let runtime = read_flow(&located, &mut Talita::new(tasks::TALITA), RENDER_NOW);
+    let mut talita = Talita::new(tasks::TALITA);
+    let runtime = read_flow(&located, &mut talita, RENDER_NOW);
+    app.titles = located
+        .root()
+        .map(|root| talita.titles(&root))
+        .unwrap_or_default();
     let mut terminal = Terminal::new(TestBackend::new(options.width, options.height))?;
     // A render is the first frame of the spinner, so a pinned screen is the
     // same bytes on every run.
@@ -517,7 +528,11 @@ fn read_runtime(located: &Located) -> RuntimeRead {
 /// talita, as the window asks it, with its last answers and when they came.
 struct Talita {
     program: String,
-    queue: Option<(Instant, Result<Vec<coding_crew_core::QueueItem>, String>)>,
+    /// talita's last `task list`: the queue and the titles are read from it.
+    list: Option<(Instant, Result<Value, String>)>,
+    /// The ids of talita's last queue, in its order; none when it has not
+    /// answered one.
+    offer: Vec<String>,
     priorities: tasks::Priorities,
     stale: Option<(Instant, Option<bool>)>,
 }
@@ -526,33 +541,47 @@ impl Talita {
     fn new(program: &str) -> Self {
         Self {
             program: program.to_string(),
-            queue: None,
+            list: None,
+            offer: Vec::new(),
             priorities: tasks::Priorities::default(),
             stale: None,
         }
     }
 
-    /// talita's queue, asked again once the last answer is old: the resumable
-    /// in-flight tasks first, then the approved, claimable ones.
+    /// talita's task list, asked again once the last answer is old.
+    fn list(&mut self, root: &Path) -> Result<Value, String> {
+        match &self.list {
+            Some((at, answer)) if at.elapsed() < TALITA_EVERY => answer.clone(),
+            _ => {
+                let answer = tasks::list(&self.program, root);
+                self.list = Some((Instant::now(), answer.clone()));
+                answer
+            }
+        }
+    }
+
+    /// talita's queue, from the list: the resumable in-flight tasks first,
+    /// then the approved, claimable ones.
     fn queue(
         &mut self,
         root: &Path,
         now: &str,
     ) -> Result<Vec<coding_crew_core::QueueItem>, String> {
-        if self
-            .queue
-            .as_ref()
-            .is_none_or(|(at, _)| at.elapsed() >= TALITA_EVERY)
-        {
-            self.queue = Some((
-                Instant::now(),
-                tasks::queue(&self.program, root, now, &mut self.priorities),
-            ));
-        }
-        self.queue
-            .as_ref()
-            .map(|(_, answer)| answer.clone())
-            .unwrap_or(Ok(Vec::new()))
+        let data = self.list(root)?;
+        let queue = tasks::queue(&self.program, root, &data, now, &mut self.priorities);
+        self.offer = match &queue {
+            Ok(queue) => queue.iter().map(|item| item.id.clone()).collect(),
+            Err(_) => Vec::new(),
+        };
+        queue
+    }
+
+    /// The titles talita's list names, by task id: the queue's labels. None
+    /// when talita cannot list the tasks.
+    fn titles(&mut self, root: &Path) -> HashMap<String, String> {
+        self.list(root)
+            .map(|data| tasks::titles(&data))
+            .unwrap_or_default()
     }
 
     /// Whether talita calls the record stale, asked again once the last
@@ -568,13 +597,9 @@ impl Talita {
         self.stale.and_then(|(_, stale)| stale).unwrap_or(false)
     }
 
-    /// The ids of talita's last offer, in its order; none when it has not
-    /// answered one.
+    /// The ids of talita's last offer, in its order.
     fn offer(&self) -> Vec<String> {
-        match &self.queue {
-            Some((_, Ok(queue))) => queue.iter().map(|item| item.id.clone()).collect(),
-            _ => Vec::new(),
-        }
+        self.offer.clone()
     }
 }
 
@@ -654,6 +679,16 @@ mod tests {
     use super::*;
     use coding_crew_core::FlowRole;
     use coding_crew_core::runtime::{AgentState, CrewMember};
+
+    #[test]
+    fn talita_names_each_task_title_from_its_list() {
+        let reply = r#"{"ok":true,"data":{"tasks":[
+            {"id":"TSK01","title":"first","status":"approved","claimable":true}]}}"#;
+        let (dir, program) = tasks::tests::fake("titles-talita", reply, 0);
+        let mut talita = Talita::new(&program);
+        let titles = talita.titles(&dir);
+        assert_eq!(titles.get("TSK01").map(String::as_str), Some("first"));
+    }
 
     #[test]
     fn the_theme_is_the_dark_one_by_default() {

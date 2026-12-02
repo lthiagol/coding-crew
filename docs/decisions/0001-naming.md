@@ -62,7 +62,9 @@ and the crew is who does the work.
 | Writes task data | yes | no — see [ADR 0007](0007-one-writer.md) | no |
 
 The seam between the interfaces is the data: raul reads the work folder, hugo reads
-the runtime. raul draws task content; hugo draws tasks only as items of a queue.
+the runtime. raul draws task content; hugo draws tasks only as items of a queue,
+each labelled with its title. A title is a label, not task content: notes, intent
+and criteria stay raul's (the human, 2026-12-02).
 
 ### Why talita
 

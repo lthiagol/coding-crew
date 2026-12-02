@@ -6,6 +6,7 @@
 //! findings, with the stamp at its foot. `tab` moves the keys to the queue,
 //! where a task is marked for the next start.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -423,6 +424,9 @@ pub struct App {
     /// The ids of talita's last offer, in its order: `s` hands the picked
     /// tasks over in it, whatever order the rows keep.
     pub offer: Vec<String>,
+    /// Each task's title, by id, as talita's list last named it: a queue row
+    /// reads its title beside its id, and a task with none shows its id alone.
+    pub titles: HashMap<String, String>,
     /// How many tasks wait, claimable or not, as the last frame drew them.
     waiting: usize,
     /// The pane the keys go to.
@@ -485,6 +489,7 @@ impl App {
             queued: Vec::new(),
             in_flight: Vec::new(),
             offer: Vec::new(),
+            titles: HashMap::new(),
             waiting: 0,
             focus: Focus::Configuration,
             queue_cursor: 0,
@@ -2251,9 +2256,10 @@ impl App {
             .collect()
     }
 
-    /// The queue: the run's tasks, in queue order, each with its id and its
-    /// status as the stack shows it, under a tally of them. A held task is
-    /// running whatever its status says, and its agent's row names it too. The
+    /// The queue: the run's tasks, in queue order, each with its id, its
+    /// title and its status as the stack shows it, under a tally of them. A
+    /// held task is running whatever its status says, and its agent's row
+    /// names it too. The
     /// task under the cursor carries the cursor's bar while the queue has
     /// focus; a pickable task that is marked carries `[x]`. Also returns the
     /// line each pickable task is drawn on, counted from the tally line, with
@@ -2295,16 +2301,16 @@ impl App {
                 } else {
                     (self.theme.text.normal, stage_style(&self.theme, stage))
                 };
-                let mut row = vec![
+                let head = vec![
                     (" ".to_string(), Style::default()),
                     ("  ".to_string(), Style::default()),
                     (item.id.clone(), id_style),
-                    ("  ".to_string(), Style::default()),
-                    (word, word_style),
                 ];
+                let mut tail = vec![("  ".to_string(), Style::default()), (word, word_style)];
                 if stage == Stage::Queued {
-                    row.push(("  not claimable".to_string(), self.theme.text.dim));
+                    tail.push(("  not claimable".to_string(), self.theme.text.dim));
                 }
+                let row = self.titled(head, tail, &item.id, id_style, width);
                 lines.push(self.fit(row, width));
                 continue;
             }
@@ -2323,14 +2329,17 @@ impl App {
             } else {
                 (UNMARKED, self.theme.text.dim)
             };
+            let head = vec![
+                (bar, bar_style),
+                (format!("{mark} "), mark_style),
+                (item.id.clone(), self.theme.text.normal),
+            ];
+            let tail = vec![
+                ("  ".to_string(), Style::default()),
+                (word, stage_style(&self.theme, stage)),
+            ];
             let row = self.fit(
-                vec![
-                    (bar, bar_style),
-                    (format!("{mark} "), mark_style),
-                    (item.id.clone(), self.theme.text.normal),
-                    ("  ".to_string(), Style::default()),
-                    (word, stage_style(&self.theme, stage)),
-                ],
+                self.titled(head, tail, &item.id, self.theme.text.normal, width),
                 width,
             );
             lines.push(if selected {
@@ -2341,6 +2350,32 @@ impl App {
             index += 1;
         }
         (lines, picks)
+    }
+
+    /// A queue row's cells, with the task's title between its id and its word.
+    /// The title is cut to the columns the row has left, so the id and the word
+    /// are never cut: a row with no room for a title, or a task with none,
+    /// shows its id alone.
+    fn titled(
+        &self,
+        mut head: Vec<(String, Style)>,
+        tail: Vec<(String, Style)>,
+        id: &str,
+        style: Style,
+        width: usize,
+    ) -> Vec<(String, Style)> {
+        let used: usize = head
+            .iter()
+            .chain(&tail)
+            .map(|(text, _)| text_width(text))
+            .sum();
+        let room = width.saturating_sub(used + 2);
+        if let Some(title) = self.titles.get(id).filter(|_| room > 0) {
+            head.push(("  ".to_string(), Style::default()));
+            head.push((cut_to(title, room), style));
+        }
+        head.extend(tail);
+        head
     }
 
     /// The review in flight, as a timeline of the task in flight: the task and
@@ -6584,6 +6619,74 @@ mod tests {
     /// The window's text, as its rows read at a width and height.
     fn screen_of(window: &mut App, runtime: &Runtime) -> Vec<String> {
         render_app(window, 100, 40, &RuntimeRead::Record(runtime.clone())).0
+    }
+
+    #[test]
+    fn a_queue_row_reads_its_title_beside_its_id() {
+        let mut window = app();
+        window.titles = HashMap::from([("TSK29".to_string(), "Show the title".to_string())]);
+        let (rows, _) = render_app(&mut window, 120, 40, &RuntimeRead::Record(queued_runtime()));
+        assert!(
+            rows.iter()
+                .any(|row| row.contains("TSK29  Show the title  queued")),
+            "{}",
+            rows.join("\n")
+        );
+        assert!(
+            rows.iter().any(|row| row.contains("TSK07  queued")),
+            "a task with no title keeps its id alone: {}",
+            rows.join("\n")
+        );
+    }
+
+    #[test]
+    fn a_long_queue_title_ends_in_an_ellipsis_and_the_id_and_status_stay() {
+        for width in [80, 120] {
+            let mut window = app();
+            let long = "a title that is far longer than any queue row has room for, so it is cut";
+            window.titles = HashMap::from([("TSK29".to_string(), long.to_string())]);
+            let (rows, _) = render_app(
+                &mut window,
+                width,
+                40,
+                &RuntimeRead::Record(queued_runtime()),
+            );
+            let row = rows
+                .iter()
+                .find(|row| row.contains("TSK29"))
+                .expect("the TSK29 row");
+            assert!(row.contains("…  queued"), "{width} columns: {row}");
+            assert!(!row.contains("cut"), "{width} columns: {row}");
+        }
+    }
+
+    #[test]
+    fn a_queue_title_is_cut_to_the_room_the_row_leaves() {
+        let mut window = app();
+        window.titles = HashMap::from([("TSK29".to_string(), "Show the title".to_string())]);
+        let text = |cells: Vec<(String, Style)>| -> String {
+            cells.iter().map(|(text, _)| text.as_str()).collect()
+        };
+        let head = || {
+            vec![
+                ("  ".to_string(), Style::default()),
+                ("TSK29".to_string(), Style::default()),
+            ]
+        };
+        let tail = || {
+            vec![
+                ("  ".to_string(), Style::default()),
+                ("queued".to_string(), Style::default()),
+            ]
+        };
+        // Id and word take 13 columns; the gap before a title takes 2 more.
+        let titled = |width| window.titled(head(), tail(), "TSK29", Style::default(), width);
+        assert_eq!(text(titled(15)), "  TSK29  queued", "no room: no title");
+        assert_eq!(text(titled(25)), "  TSK29  Show th…  queued");
+        assert_eq!(
+            text(window.titled(head(), tail(), "TSK29", Style::default(), 40)),
+            "  TSK29  Show the title  queued"
+        );
     }
 
     #[test]
