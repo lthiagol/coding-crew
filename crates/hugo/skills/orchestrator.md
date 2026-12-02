@@ -109,15 +109,20 @@ or build, if the crew leaves that role to you.
   `cancelled`, whatever its status: the human set it aside, so it is neither
   resumed nor taken. Name it in the report. An item `executing`, `code-review` or
   `remediating` with no such overlay comes first, in queue order: resume it
-  (§ Resume). Otherwise take the first item with `claimable: true`. Skip one that
-  is not claimable; name it in the report.
+  (§ Resume). Otherwise take the first item with `claimable: true`. An item not
+  claimable whose unmet `depends_on` (`talita task list`) are all tasks of this
+  run waits on them: take it, in queue order, once each of them is `done`, and
+  skip it, named in the report, when one of them is stuck (blocked, deferred,
+  cancelled or escalated) or was itself skipped this run, so a skip carries down
+  a chain. Skip any other item that is not claimable; name it in the report.
 - `talita task show <TSK>`: read the done-when criteria, steps and scope.
 - On a first start, `review.max_rounds` must equal the round limit above;
   otherwise skip the task and name both values in the report. A task found in
   flight is not skipped for it: a granted resume raises its budget past the
   limit, and a task whose budget is spent gives the round it needs back on
   `resume` or `reopen`.
-- Nothing claimable and nothing in flight: § Stop.
+- Nothing claimable and nothing in flight: § Stop. Name each task still waiting
+  in the report as skipped, with the task it waited on.
 
 ### Resume
 
@@ -445,7 +450,8 @@ human resumes or reopens the task from a creator session.
 
 ## Stop
 
-No claimable task left and nothing in flight:
+No claimable task left and nothing in flight (a task still waiting is named in
+the report as skipped, with the task it waited on):
 
 ```sh
 talita run stop --why "queue done"    # or the reason

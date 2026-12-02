@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-01T15:23:01Z",
-  "updated": "2026-12-02T09:52:21Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-02T09:52:21Z",
+  "updated": "2026-12-02T13:39:05Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-12-02T13:39:05Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk46-0",
+    "session": "ses-runner-crew-b-tsk46-0-h5neckwycjao",
+    "at": "2026-12-02T13:14:44Z",
+    "lease_expires_at": "2026-12-02T15:14:44Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -35,25 +41,134 @@
       "id": "ACCEPT-01",
       "description": "with TSK20 and TSK21 (depends on TSK20) queued, both are markable, TSK21 reads 'waits on TSK20', s hands over both in order; a dependency not in the queue keeps the task out",
       "verification": "cargo test -p coding-crew-hugo queue",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo queue",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T13:22:03Z",
+          "by": "crew-b-tsk46-0",
+          "session": "ses-runner-crew-b-tsk46-0-h5neckwycjao",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the skill takes a waiting task after its dependency is done and skips it if the dependency is stuck; docs match; the gate passes",
       "verification": "cargo test -p coding-crew-hugo skill && make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo skill && make check",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T13:25:20Z",
+          "by": "crew-b-tsk46-0",
+          "session": "ses-runner-crew-b-tsk46-0-h5neckwycjao",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
   "steps": [],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk46-0",
+        "session": "ses-runner-crew-b-tsk46-0-h5neckwycjao",
+        "verdict": "ok",
+        "at": "2026-12-02T13:25:20Z",
+        "notes": "nothing found on own review",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk46",
+        "session": "ses-reviewer-crew-r-tsk46-qyi6fsa76emb",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T13:30:54Z",
+        "notes": "see review1",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk46-1",
+        "session": "ses-runner-crew-b-tsk46-1-2l5apobkh4xr",
+        "verdict": "ok",
+        "at": "2026-12-02T13:35:14Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "crew-r-tsk46",
+        "session": "ses-reviewer-crew-r-tsk46-qyi6fsa76emb",
+        "verdict": "ok",
+        "at": "2026-12-02T13:39:05Z",
+        "notes": "clean",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "crates/hugo/skills/orchestrator.md:112-124 and docs/hugo/orchestrator.md:163-174: the run stops only when nothing is claimable, waiting or in flight; a task waiting on a skipped (not stuck) dependency waits forever, so the run never stops; § Stop (~451) still has the old wording. Ruled: keep the old stop condition (nothing claimable and nothing in flight), report tasks still waiting as skipped, and skip a waiting task when a dependency was skipped (the skip carries down a chain); make § Stop agree.",
+        "created": "2026-12-02T13:30:54Z",
+        "resolved": "2026-12-02T13:35:13Z",
+        "resolution": "fixed as ruled: old stop condition with skips reported and carried down; s refuses a waiting task without its dependency; in-flight tasks exempt",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "app.rs:661-673, 1601: with only a waiting task marked, starting_tasks() is empty but start_orchestrator checks queued and launches an empty run; with others marked the waiting one vanishes silently. Ruled: s refuses with a notice like \"TSK21 waits on TSK20: mark it too\" and launches nothing, as s refuses on gaps.",
+        "created": "2026-12-02T13:30:54Z",
+        "resolved": "2026-12-02T13:35:14Z",
+        "resolution": "fixed as ruled: old stop condition with skips reported and carried down; s refuses a waiting task without its dependency; in-flight tasks exempt",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "the dependency check in s also drops resumable in-flight tasks (e.g. code-review task whose dependency was reopened and deferred). Apply the check only to tasks not in in_flight.",
+        "created": "2026-12-02T13:30:54Z",
+        "resolved": "2026-12-02T13:35:14Z",
+        "resolution": "fixed as ruled: old stop condition with skips reported and carried down; s refuses a waiting task without its dependency; in-flight tasks exempt",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T13:35:14Z",
+        "after_round": 1,
+        "by": "crew-b-tsk46-1",
+        "session": "ses-runner-crew-b-tsk46-1-2l5apobkh4xr"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [],
@@ -66,6 +181,27 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk46-qyi6fsa76emb": {
+      "actor": "crew-r-tsk46",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk46-0-h5neckwycjao": {
+      "actor": "crew-b-tsk46-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk46-1-2l5apobkh4xr": {
+      "actor": "crew-b-tsk46-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "opus",
       "native": ""
     }
   }

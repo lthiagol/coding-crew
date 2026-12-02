@@ -324,6 +324,10 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
             .root()
             .map(|root| talita.titles(&root))
             .unwrap_or_default();
+        app.waits = located
+            .root()
+            .map(|root| talita.waits(&root))
+            .unwrap_or_default();
         terminal.draw(|frame| app.draw(frame, &runtime, &now, tick))?;
         tick = tick.wrapping_add(1);
         // The catalogue is a harness's, so it is read beside the window: while
@@ -394,6 +398,10 @@ fn render_plain(options: Options, mut app: App) -> Result<()> {
     app.titles = located
         .root()
         .map(|root| talita.titles(&root))
+        .unwrap_or_default();
+    app.waits = located
+        .root()
+        .map(|root| talita.waits(&root))
         .unwrap_or_default();
     let mut terminal = Terminal::new(TestBackend::new(options.width, options.height))?;
     // A render is the first frame of the spinner, so a pinned screen is the
@@ -579,6 +587,14 @@ impl Talita {
     fn titles(&mut self, root: &Path) -> HashMap<String, String> {
         self.list(root)
             .map(|data| tasks::titles(&data))
+            .unwrap_or_default()
+    }
+
+    /// Each task's unmet dependencies talita's list names, by task id. None
+    /// when talita cannot list the tasks.
+    fn waits(&mut self, root: &Path) -> HashMap<String, Vec<String>> {
+        self.list(root)
+            .map(|data| tasks::waits_on(&data))
             .unwrap_or_default()
     }
 

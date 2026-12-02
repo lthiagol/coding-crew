@@ -138,7 +138,8 @@ Each step names who acts, the talita calls, what the pane shows from
 
 - `talita run start --task TSK04 --task TSK07` — the tasks hugo handed over, in order.
   Before a run, hugo's queue is `talita task list`'s approved, claimable tasks
-  (screens.md § Before a run), so a fresh project can be started.
+  and the approved ones that wait on them (screens.md § Before a run), so a
+  fresh project can be started.
   It starts with an empty crew: a dead run's rows and holds go; its claims stay in the task files.
 - `talita crew join orchestrator --role orchestrator --model <m>` (the actor is hugo's `TALITA_ACTOR`).
 - Pane: queue waiting, orchestrator idle, stamp running.
@@ -159,13 +160,20 @@ Each step names who acts, the talita calls, what the pane shows from
   `cancelled` is skipped, whatever its status, and named in the report. An in-flight
   item (status `executing`, `code-review` or `remediating`) with no such overlay
   comes first, in queue order; resume it (§ Resume). Otherwise take the first item
-  with `claimable: true`. A task that is not claimable is skipped,
+  with `claimable: true`. A task not claimable whose unmet `depends_on`
+  (`talita task list`) are all tasks of this run waits on them: it is taken, in
+  queue order, once each of them is `done`, and skipped, named in the report,
+  when one of them is stuck or was itself skipped this run, so a skip carries
+  down a chain. Any other task that is not claimable is skipped,
   not waited for. `claimable` is `approved`-only, so an in-flight task never shows it.
+  The waiting lives in this Pick and in hugo only: the record keeps such a task
+  `claimable: false`.
 - `talita task show TSK04`: read the criteria (the done-when), the steps and the scope.
   On a first start, `review.max_rounds` must equal the round limit (Q6). A task
   found in flight is not skipped for it: `resume` and `reopen` grant the rounds
   the review needs, so a live task's budget may sit past the limit.
-- None claimable and nothing in flight: stop (see § Stopping).
+- None claimable and nothing in flight: stop (see § Stopping). Each task still
+  waiting is named in the report as skipped, with the task it waited on.
 
 ### Resume — orchestrator
 

@@ -1,5 +1,6 @@
 //! The queue before a run exists: talita's resumable in-flight work first,
-//! then the approved, claimable tasks.
+//! then the approved, claimable tasks, and the approved tasks that wait on
+//! earlier queued ones.
 //!
 //! hugo never reads task files. With no live run it asks talita, as a
 //! subprocess under the bounded runner, and draws the answer as a record
@@ -79,9 +80,39 @@ pub fn titles(data: &Value) -> HashMap<String, String> {
         .collect()
 }
 
+/// Each task's unmet dependencies, by id, as talita's list names them: the
+/// ids in its `depends_on` that are not `done`. A task with none is not in
+/// the map. A dependency the list does not hold is unmet.
+pub fn waits_on(data: &Value) -> HashMap<String, Vec<String>> {
+    let tasks = data["tasks"].as_array().into_iter().flatten();
+    let done: Vec<&str> = tasks
+        .clone()
+        .filter(|task| task["status"].as_str() == Some("done"))
+        .filter_map(|task| task["id"].as_str())
+        .collect();
+    tasks
+        .filter_map(|task| {
+            let id = task["id"].as_str()?;
+            let unmet: Vec<String> = task["depends_on"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .filter(|dep| !done.contains(dep))
+                .map(str::to_string)
+                .collect();
+            (!unmet.is_empty()).then(|| (id.to_string(), unmet))
+        })
+        .collect()
+}
+
 /// The queue talita's list answers with, in order: the resumable in-flight
 /// tasks first, then the approved, claimable ones. Each block is ordered by
 /// urgency (urgent first), then by id.
+///
+/// An approved task talita does not call claimable is queued when it carries
+/// no overlay and every unmet dependency is itself queued: it waits on them,
+/// and is placed after them. A dependency outside the queue keeps it out.
 ///
 /// Resumable in-flight work is a task `executing` with no live claim, or one
 /// in `code-review` or `remediating`, carrying no blocking overlay. hugo
@@ -91,8 +122,10 @@ pub fn queue(data: &Value, now: &str) -> Result<Vec<QueueItem>, String> {
     let tasks = data["tasks"]
         .as_array()
         .ok_or_else(|| format!("{LIST_CALL} answered no tasks"))?;
+    let waits = waits_on(data);
     let mut in_flight = Vec::new();
     let mut approved = Vec::new();
+    let mut waiting = Vec::new();
     for task in tasks {
         let Some(id) = task["id"].as_str() else {
             continue;
@@ -104,16 +137,64 @@ pub fn queue(data: &Value, now: &str) -> Result<Vec<QueueItem>, String> {
             Some(Status::Approved) if task["claimable"].as_bool() == Some(true) => {
                 approved.push((id, Status::Approved, priority_from(task)));
             }
+            Some(Status::Approved) if waits.contains_key(id) && !carries_overlay(task) => {
+                waiting.push((id, Status::Approved, priority_from(task)));
+            }
             _ => {}
         }
     }
-    let mut queue = Vec::new();
+    // A waiting task joins only once each of its unmet dependencies is queued:
+    // one that waits on another waiting task follows it in.
+    let mut queued: Vec<&str> = in_flight.iter().chain(&approved).map(|row| row.0).collect();
+    let mut joined = true;
+    while joined {
+        joined = false;
+        for row in &waiting {
+            if !queued.contains(&row.0)
+                && waits[row.0]
+                    .iter()
+                    .all(|dep| queued.contains(&dep.as_str()))
+            {
+                queued.push(row.0);
+                joined = true;
+            }
+        }
+    }
+    approved.extend(waiting.into_iter().filter(|row| queued.contains(&row.0)));
+    let mut ordered = Vec::new();
     for mut block in [in_flight, approved] {
         // hugo passes depth 0: see `by_urgency`.
         block.sort_by(|one, other| by_urgency((0, one.2, one.0), (0, other.2, other.0)));
-        queue.extend(block.into_iter().map(|(id, status, _)| item(id, status)));
+        ordered.extend(block);
     }
-    Ok(queue)
+    Ok(after_dependencies(ordered, &waits)
+        .into_iter()
+        .map(|(id, status)| item(id, status))
+        .collect())
+}
+
+/// The queue in its order, with each task moved after its unmet dependencies.
+/// Every dependency of a queued task is queued, so each task is placed.
+fn after_dependencies<'a>(
+    mut rest: Vec<(&'a str, Status, Priority)>,
+    waits: &HashMap<String, Vec<String>>,
+) -> Vec<(&'a str, Status)> {
+    let mut placed: Vec<(&str, Status)> = Vec::new();
+    while !rest.is_empty() {
+        let ready = rest
+            .iter()
+            .position(|row| {
+                waits.get(row.0).is_none_or(|deps| {
+                    deps.iter()
+                        .all(|dep| placed.iter().any(|done| done.0 == dep))
+                })
+            })
+            // A cycle cannot be ordered: what is left keeps its order.
+            .unwrap_or(0);
+        let row = rest.remove(ready);
+        placed.push((row.0, row.1));
+    }
+    placed
 }
 
 /// A task's priority as talita's list names it. A task whose priority cannot
@@ -335,6 +416,31 @@ pub(crate) mod tests {
         let queue = read_queue(&program, &dir, NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK03", "TSK01", "TSK02", "TSK04"]);
+    }
+
+    #[test]
+    fn queue_a_task_waiting_on_queued_ones_joins_after_them_and_one_waiting_outside_stays_out() {
+        // TSK21 waits on TSK20 and is urgent: it is queued after TSK20 all the
+        // same. TSK22 waits on TSK21, so it follows it in. TSK23's dependency
+        // TSK99 is not queued: it stays out. TSK24's dependency is done, so
+        // talita's claimable word alone decides it. TSK25 is blocked.
+        let reply = r#"{"ok":true,"data":{"tasks":[
+            {"id":"TSK01","status":"done","claimable":false},
+            {"id":"TSK20","status":"approved","claimable":true,"priority":"normal","depends_on":["TSK01"]},
+            {"id":"TSK21","status":"approved","claimable":false,"priority":"urgent","depends_on":["TSK20","TSK01"]},
+            {"id":"TSK22","status":"approved","claimable":false,"priority":"urgent","depends_on":["TSK21"]},
+            {"id":"TSK23","status":"approved","claimable":false,"priority":"normal","depends_on":["TSK99"]},
+            {"id":"TSK99","status":"draft","claimable":false},
+            {"id":"TSK25","status":"approved","claimable":false,"overlays":{"blocked":{"reason":"x"}},"depends_on":["TSK20"]}]}}"#;
+        let (dir, program) = fake("waits", reply, 0);
+        let queue = read_queue(&program, &dir, NOW).expect("a queue");
+        let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
+        assert_eq!(ids, ["TSK20", "TSK21", "TSK22"]);
+        let data = list(&program, &dir).expect("the list");
+        let waits = waits_on(&data);
+        assert_eq!(waits["TSK21"], ["TSK20"]);
+        assert_eq!(waits["TSK23"], ["TSK99"]);
+        assert!(!waits.contains_key("TSK20"));
     }
 
     #[test]

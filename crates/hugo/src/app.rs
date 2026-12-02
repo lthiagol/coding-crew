@@ -427,6 +427,10 @@ pub struct App {
     /// Each task's title, by id, as talita's list last named it: a queue row
     /// reads its title beside its id, and a task with none shows its id alone.
     pub titles: HashMap<String, String>,
+    /// Each task's unmet dependencies, by id, as talita's list last named
+    /// them: a queued task with any reads `waits on TSKnn`, and `s` hands it
+    /// over only after them.
+    pub waits: HashMap<String, Vec<String>>,
     /// How many tasks wait, claimable or not, as the last frame drew them.
     waiting: usize,
     /// The pane the keys go to.
@@ -490,6 +494,7 @@ impl App {
             in_flight: Vec::new(),
             offer: Vec::new(),
             titles: HashMap::new(),
+            waits: HashMap::new(),
             waiting: 0,
             focus: Focus::Configuration,
             queue_cursor: 0,
@@ -653,7 +658,44 @@ impl App {
             .into_iter()
             .partition(|id| self.in_flight.contains(id));
         first.extend(rest);
-        first.into_iter().cloned().collect()
+        // A task that waits is handed over after each task it waits on. In-flight
+        // work is resumed whatever its dependencies say.
+        let mut handed: Vec<String> = Vec::new();
+        let mut later: Vec<&String> = Vec::new();
+        for id in first {
+            if self.in_flight.contains(id) || self.unmet(id, &handed).is_empty() {
+                handed.push(id.clone());
+            } else {
+                later.push(id);
+            }
+        }
+        handed.extend(later.into_iter().cloned());
+        handed
+    }
+
+    /// The tasks `id` waits on that are not in `handed`.
+    fn unmet<'a>(&'a self, id: &str, handed: &[String]) -> Vec<&'a str> {
+        self.waits
+            .get(id)
+            .into_iter()
+            .flatten()
+            .filter(|dep| !handed.contains(dep))
+            .map(String::as_str)
+            .collect()
+    }
+
+    /// Why `s` refuses the hand-over: a waiting task handed over without a
+    /// task it waits on, as `TSK21 waits on TSK20: mark it too`.
+    fn missing_dependency(&self) -> Option<String> {
+        let handed = self.starting_tasks();
+        handed
+            .iter()
+            .filter(|id| !self.in_flight.contains(id))
+            .find_map(|id| {
+                let unmet = self.unmet(id, &handed);
+                (!unmet.is_empty())
+                    .then(|| format!("{id} waits on {}: mark it too", unmet.join(", ")))
+            })
     }
 
     /// Handle a key while the crew-size selector is open: the cursor moves
@@ -1595,6 +1637,10 @@ impl App {
             self.note = Some(Note::Failed(format!("{START_FAILED}: {}", gaps.join(", "))));
             return;
         }
+        if let Some(notice) = self.missing_dependency() {
+            self.note = Some(Note::Notice(notice));
+            return;
+        }
         if let Err(why) = (self.hugo_on_path)() {
             self.note = Some(Note::Failed(format!("{START_FAILED}: {why}")));
             return;
@@ -2292,7 +2338,12 @@ impl App {
         let focused = self.focus == Focus::Queue;
         let mut index = 0;
         for (item, stage) in runtime.queue.iter().zip(stages) {
-            let word = stage_text(runtime, item, stage);
+            let word = match self.waits.get(&item.id) {
+                Some(deps) if stage == Stage::Queued && is_pickable(runtime, item) => {
+                    format!("waits on {}", deps.join(", "))
+                }
+                _ => stage_text(runtime, item, stage),
+            };
             // A row the pane does not pick is drawn with no mark and no cursor.
             // A queued task the record does not call claimable is dim.
             if !is_pickable(runtime, item) {
@@ -6973,6 +7024,67 @@ mod tests {
             started_tasks(&mut window, &fake),
             ["TSK04", "TSK05", "TSK07"]
         );
+    }
+
+    /// A window over a queue before a run: TSK20, and TSK21 waiting on it.
+    fn waiting_window(fake: &Arc<FakeLauncher>) -> App {
+        let mut window = in_herdr(fake);
+        window.waits = HashMap::from([("TSK21".to_string(), vec!["TSK20".to_string()])]);
+        window.offer = vec!["TSK20".to_string(), "TSK21".to_string()];
+        let mut record = runtime();
+        record.queue = vec![
+            queue_item("TSK20", Status::Approved),
+            queue_item("TSK21", Status::Approved),
+        ];
+        let rows = screen_of(&mut window, &record);
+        let text = rows.join("\n");
+        assert!(
+            rows.iter()
+                .any(|row| row.contains("TSK21") && row.contains("waits on TSK20")),
+            "{text}"
+        );
+        window
+    }
+
+    #[test]
+    fn queue_a_waiting_task_is_markable_and_handed_over_after_its_dependency() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = waiting_window(&fake);
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char(' ')));
+        assert_eq!(window.marked, ["TSK21"]);
+        window.on_key(press(KeyCode::Up));
+        window.on_key(press(KeyCode::Char(' ')));
+        assert_eq!(started_tasks(&mut window, &fake), ["TSK20", "TSK21"]);
+
+        // Marked alone, its dependency is not handed over: `s` refuses and
+        // launches nothing.
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = waiting_window(&fake);
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Down));
+        window.on_key(press(KeyCode::Char(' ')));
+        assert_eq!(window.marked, ["TSK21"]);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(window.starting.is_none());
+        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(
+            matches!(&window.note, Some(Note::Notice(text)) if text == "TSK21 waits on TSK20: mark it too"),
+            "{:?}",
+            window.note
+        );
+    }
+
+    #[test]
+    fn s_resumes_in_flight_work_whatever_its_dependencies_say() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = waiting_window(&fake);
+        // TSK21 is in flight: its dependency TSK20 is reopened and not handed.
+        window.in_flight = vec!["TSK21".to_string()];
+        window.marked = vec!["TSK21".to_string()];
+        assert_eq!(window.missing_dependency(), None);
+        assert_eq!(started_tasks(&mut window, &fake), ["TSK21"]);
     }
 
     #[test]

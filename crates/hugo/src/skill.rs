@@ -260,6 +260,35 @@ mod tests {
     }
 
     #[test]
+    fn skill_pick_takes_a_waiting_task_once_its_dependency_is_done_and_skips_it_if_stuck() {
+        let pick = SkillName::Orchestrator.text();
+        let pick = &pick[pick.find("### Pick").expect("a Pick")..];
+        let pick = &pick[..pick.find("### Resume").expect("Pick ends")];
+        assert!(
+            pick.contains("waits on them: take it, in queue order, once each of them is `done`"),
+            "{pick}"
+        );
+        assert!(
+            pick.contains("skip it, named in the report, when one of them is stuck"),
+            "{pick}"
+        );
+        assert!(pick.contains("or was itself skipped this run"), "{pick}");
+        assert!(
+            pick.contains(
+                "- Nothing claimable and nothing in flight: § Stop. Name each task still waiting"
+            ),
+            "{pick}"
+        );
+        assert!(!pick.contains("nothing waiting"), "{pick}");
+        let text = SkillName::Orchestrator.text();
+        let stop = &text[text.find("\n## Stop\n").expect("a Stop")..];
+        assert!(
+            stop.contains("No claimable task left and nothing in flight (a task still waiting"),
+            "{stop}"
+        );
+    }
+
+    #[test]
     fn each_role_opens_with_the_crew_and_then_its_own_text() {
         for role in SkillName::ALL {
             let text = for_role(role, ConfigRead::of(ConfigState::Config(Config::default())));

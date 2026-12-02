@@ -151,7 +151,9 @@ no title.
 | done | `done` |
 | stuck | `stuck · cancelled` when cancelled, else `stuck · needs-human`, or `stuck · blocked` (`deferred`) when an overlay holds it |
 
-A queued task the record does not call claimable is drawn dim, with `not
+A queued task that waits on earlier queued tasks reads `waits on TSK20` in
+place of `queued`, and is picked as any claimable task. A queued task the
+record does not call claimable is drawn dim, with `not
 claimable` after its status, and it takes no mark and no cursor. The tally under
 the caption counts the run: `1 of 4 done · 1 running · 1 stuck`, the done tasks
 first and the running and stuck ones after when there are any. The budget's count names its set:
@@ -358,6 +360,11 @@ sidebar's cursor is not drawn while the queue has the keys. The configuration's
 keys do nothing while the queue has them. The marks are the session's: a
 reload with `r` drops them, and nothing is written to the record or the file.
 
+`s` hands a waiting task over after the tasks it waits on. A waiting task
+marked without one of them starts nothing: the note reads
+`TSK21 waits on TSK20: mark it too`. In-flight work is handed over whatever its
+dependencies say.
+
 ## The runtime record
 
 hugo reads the nearest project's `coding-crew/runtime.json`, discovered from
@@ -380,10 +387,14 @@ the error on the failure slot, as raul names a file it cannot read.
 A run is live when the record's stamp runs and `talita run show` does not call
 it stale. With no live run and no record the queue is talita's: hugo runs `talita --project <root> task list` through the
 bounded runner and queues the **resumable in-flight tasks first**, then the
-approved tasks it calls claimable. Each block is in urgency order (urgent,
+approved tasks it calls claimable, with the approved tasks that wait on them.
+A task waits when it is approved, carries no blocking overlay, and each of its
+unmet dependencies (its `depends_on` in the same answer, not `done`) is
+queued; one with a dependency outside the queue stays out. Each block is in
+urgency order (urgent,
 high, normal, low), then id by number: hugo reads each queued task's priority
 from the same `task list` answer (its `priority` field), with no `task show`
-call. The resumable work is
+call. A waiting task is moved after the tasks it waits on. The resumable work is
 a task `executing` with no live claim, a task in `code-review`, or one in
 `remediating`, and none of them carrying a blocking overlay. hugo owns that
 queue: it hands the in-flight tasks to the new run in the prompt, ahead of the
