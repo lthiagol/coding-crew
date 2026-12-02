@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T00:33:06Z",
-  "updated": "2026-11-30T00:33:06Z",
-  "revision": 13,
+  "updated": "2026-12-02T09:52:21Z",
+  "revision": 18,
   "status": "approved",
-  "status_since": "2026-11-30T00:33:06Z",
+  "status_since": "2026-12-02T09:52:21Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "high",
     "effort": "M",
@@ -23,8 +23,8 @@
   },
   "scope": {
     "in_scope": [
-      "one ordering rule (depth, priority, id by number) shared from crates/core and used by raul's Path spine and hugo's pre-run queue",
-      "docs/tui/screens.md (Path spine) and docs/hugo/screens.md (Before a run) state the rule"
+      "docs/tui/screens.md (Path spine) and docs/hugo/screens.md (Before a run) state the rule",
+      "one ordering rule (depth, priority, id by number) shared from crates/core, used by raul's Path spine and, in hugo's pre-run queue, within each block: resumable in-flight tasks first, then approved ones (since 4b9d821)"
     ],
     "out_of_scope": [
       "talita's own list order; the queue of a live run (the runtime record's order stands); raul's Tasks tab sorts"
@@ -41,7 +41,7 @@
     },
     {
       "id": "ACCEPT-02",
-      "description": "hugo's queue before a run lists approved tasks by the same rule",
+      "description": "hugo's queue before a run keeps resumable tasks first and orders each block by the same rule",
       "verification": "cargo test -p coding-crew-hugo queue_priority",
       "status": "pending",
       "evidence": [],
@@ -102,5 +102,14 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }

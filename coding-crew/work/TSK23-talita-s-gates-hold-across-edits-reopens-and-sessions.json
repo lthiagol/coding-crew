@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-11-30T15:19:37Z",
-  "revision": 19,
+  "updated": "2026-12-02T09:52:22Z",
+  "revision": 20,
   "status": "groomed",
   "status_since": "2026-11-30T15:19:25Z",
   "overlays": {},
@@ -26,7 +26,8 @@
       "A-F3: finish needs self round and evidence since the latest entry into executing",
       "D-F11: orchestrator skill's takeover brief carries the reopen/resume reason (journal show --kind reopened)",
       "A-F4: check_independence refuses sessions in review.re_reviews[] and sessions that closed a finding or wrote evidence; task-model § 3.5",
-      "A-F6: start checks the claim's session as Finish does; task-model § 3.3"
+      "A-F6: start checks the claim's session as Finish does; task-model § 3.3",
+      "ADR 0017 and task-model § 3.3 amended for the A-F3 freshness check"
     ],
     "out_of_scope": [
       "review budget routes (A-F1, A-F5, A-F7: their own task)"
@@ -146,5 +147,14 @@
   "notes": [],
   "depends_on": [
     "TSK13"
-  ]
+  ],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }

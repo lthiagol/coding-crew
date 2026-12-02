@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-01T15:23:00Z",
-  "updated": "2026-12-02T00:58:47Z",
-  "revision": 15,
+  "updated": "2026-12-02T09:37:00Z",
+  "revision": 16,
   "status": "executing",
   "status_since": "2026-12-02T00:54:31Z",
   "overlays": {
@@ -15,6 +15,11 @@
       "reason": "Self-round findings contradict ADR 0017 and talita decision 19. Human to choose: keep ADR 0017 and only gate finish on a changes-needed self round (builder's recommendation; reword ACCEPT-01), or amend the ADR. See builder report.",
       "by": "orchestrator",
       "at": "2026-12-02T00:58:47Z"
+    },
+    "cancelled": {
+      "reason": "Not needed: ADR 0017 stands (self rounds carry no findings; finish needs one to exist). The self round is the builder's progress report; replaced by TSK49 (skill and docs wording).",
+      "by": "creator",
+      "at": "2026-12-02T09:37:00Z"
     }
   },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",

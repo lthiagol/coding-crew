@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 16,
+  "updated": "2026-12-02T09:52:22Z",
+  "revision": 17,
   "status": "approved",
   "status_since": "2026-12-01T12:40:37Z",
   "overlays": {},
@@ -97,7 +97,9 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": [],
+  "depends_on": [
+    "TSK35"
+  ],
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",

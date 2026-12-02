@@ -3231,6 +3231,160 @@
       "harness": "claude",
       "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
       "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    {
+      "at": "2026-12-02T09:26:35Z",
+      "kind": "created",
+      "task": "TSK48",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T09:26:35Z",
+      "kind": "groomed",
+      "task": "TSK48",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T09:26:35Z",
+      "kind": "cancelled",
+      "task": "TSK41",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "Replaced by TSK48: the orchestrator records each agent's harness session from herdr; no registry (ADR 0015 stands)"
+    },
+    {
+      "at": "2026-12-02T09:36:59Z",
+      "kind": "created",
+      "task": "TSK49",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T09:37:00Z",
+      "kind": "groomed",
+      "task": "TSK49",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T09:37:00Z",
+      "kind": "cancelled",
+      "task": "TSK42",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "Not needed: ADR 0017 stands (self rounds carry no findings; finish needs one to exist). The self round is the builder's progress report; replaced by TSK49 (skill and docs wording)."
+    },
+    {
+      "at": "2026-12-02T09:52:18Z",
+      "kind": "created",
+      "task": "TSK50",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T09:52:19Z",
+      "kind": "groomed",
+      "task": "TSK50",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T09:52:20Z",
+      "kind": "groomed",
+      "task": "TSK15",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago: regroom after the 2026-12-02 conflict audit"
+    },
+    {
+      "at": "2026-12-02T09:52:20Z",
+      "kind": "approved",
+      "task": "TSK15",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T09:52:20Z",
+      "kind": "groomed",
+      "task": "TSK05",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago: regroom after the 2026-12-02 conflict audit"
+    },
+    {
+      "at": "2026-12-02T09:52:21Z",
+      "kind": "approved",
+      "task": "TSK05",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T09:52:21Z",
+      "kind": "groomed",
+      "task": "TSK07",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago: regroom after the 2026-12-02 conflict audit"
+    },
+    {
+      "at": "2026-12-02T09:52:21Z",
+      "kind": "approved",
+      "task": "TSK07",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T09:52:21Z",
+      "kind": "groomed",
+      "task": "TSK46",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago: regroom after the 2026-12-02 conflict audit"
+    },
+    {
+      "at": "2026-12-02T09:52:21Z",
+      "kind": "approved",
+      "task": "TSK46",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T09:59:26Z",
+      "kind": "groomed",
+      "task": "TSK39",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago: human ruling 2026-12-02: a title is a queue item's label"
+    },
+    {
+      "at": "2026-12-02T09:59:26Z",
+      "kind": "approved",
+      "task": "TSK39",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T09:59:26Z",
+      "kind": "groomed",
+      "task": "TSK36",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago: regroom after the 2026-12-02 audit"
+    },
+    {
+      "at": "2026-12-02T09:59:26Z",
+      "kind": "approved",
+      "task": "TSK36",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf",
+      "note": "instructed by Luiz Thiago"
     }
   ]
 }

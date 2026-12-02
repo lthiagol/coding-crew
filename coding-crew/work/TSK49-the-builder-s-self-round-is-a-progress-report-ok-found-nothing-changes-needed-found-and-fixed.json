@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "TSK49",
+  "title": "The builder's self round is a progress report: ok found nothing, changes-needed found and fixed",
+  "slug": "the-builder-s-self-round-is-a-progress-report-ok-found-nothing-changes-needed-found-and-fixed",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T09:36:59Z",
+  "updated": "2026-12-02T09:37:00Z",
+  "revision": 13,
+  "status": "groomed",
+  "status_since": "2026-12-02T09:37:00Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The builder skill and docs/talita/flow.md say: review your own work in your session and fix what you find; then file one self round, ok when nothing was found, changes-needed when something was found and fixed, with a one-line note of what was fixed; then finish. No talita code changes; ADR 0017 stands. The journal's round_filed events serve later metrics.",
+    "problem": "In run b4ilrr TSK19's builder filed a self round changes-needed and then finished; it read as a skipped gate and was groomed as TSK42. ADR 0017 settled that self rounds carry no findings and finish needs one to exist, not to say ok: the self round is the builder's own review, internal to its session. The skills and docs do not say what each verdict means, so the word changes-needed reads as a stop."
+  },
+  "scope": {
+    "in_scope": [
+      "the builder skill (hugo --skill builder source): the self-review step and the two verdict meanings, with the note",
+      "docs/talita/flow.md: the same, pointing to ADR 0017",
+      "the orchestrator skill: a changes-needed self round followed by finish is normal, not a skipped gate"
+    ],
+    "out_of_scope": [
+      "talita or core code; ADR 0017 changes",
+      "a --fixed count or any new round field",
+      "external review rounds"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the builder skill and docs/talita/flow.md define ok as nothing found and changes-needed as found and fixed, ask for a one-line note, and say finish follows",
+      "verification": "read both",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the orchestrator skill does not treat a changes-needed self round before finish as a fault",
+      "verification": "read the orchestrator skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "make check passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

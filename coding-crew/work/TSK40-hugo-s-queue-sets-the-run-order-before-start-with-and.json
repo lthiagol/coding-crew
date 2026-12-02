@@ -6,8 +6,8 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-01T12:50:14Z",
-  "updated": "2026-12-01T19:58:35Z",
-  "revision": 12,
+  "updated": "2026-12-02T09:52:21Z",
+  "revision": 13,
   "status": "approved",
   "status_since": "2026-12-01T19:58:35Z",
   "overlays": {},
@@ -61,7 +61,8 @@
   "depends_on": [
     "TSK38",
     "TSK07",
-    "TSK39"
+    "TSK39",
+    "TSK46"
   ],
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {

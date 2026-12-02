@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "TSK48",
+  "title": "Agents take their session only from the environment, and the orchestrator checks herdr's id against the record",
+  "slug": "agents-take-their-session-only-from-the-environment-and-the-orchestrator-checks-herdr-s-id-against-the-record",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T09:26:35Z",
+  "updated": "2026-12-02T09:52:20Z",
+  "revision": 42,
+  "status": "groomed",
+  "status_since": "2026-12-02T09:26:35Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "No brief or skill text asks an agent to type a session id: the agent's talita session and native id come only from its tab's environment. After an agent starts, the orchestrator reads its agent_session from herdr agent list and checks it equals the native id recorded on the task; a mismatch is reported to the human, not written. No new talita verb; ADR 0021 stands.",
+    "problem": "In run b4ilrr TSK20 was claimed under the literal '…-REPLACE' (DF 17): the orchestrator skill carries a <s> placeholder the agent fills in by hand. TALITA_SESSION already reaches the agent's tab through env (orchestrator.md:193,267), and hugo already sets the native id before start for claude and opencode (TSK33)."
+  },
+  "scope": {
+    "in_scope": [
+      "the orchestrator, builder and reviewer skills: drop the <s> placeholder and any instruction to pass --session or --native-session by hand; the agent uses its tab's TALITA_SESSION and TALITA_NATIVE_SESSION",
+      "the orchestrator skill: after start, compare herdr's agent_session for the pane with the task's sessions map entry; on a mismatch, note it in the run and tell the human",
+      "docs/hugo/orchestrator.md matches"
+    ],
+    "out_of_scope": [
+      "a session registry (ADR 0015 stands)",
+      "migrating sessions maps already written",
+      "a new talita verb; ADR 0021 changes",
+      "cursor-agent (dropped by TSK50)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "no skill or brief template carries a session id, '<s>', 'ses-' example to copy, or 'REPLACE'",
+      "verification": "grep the orchestrator, builder and reviewer skills; cargo test -p coding-crew-hugo --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the orchestrator skill compares herdr's agent_session with the recorded native id after start and reports a mismatch without writing",
+      "verification": "cargo test -p coding-crew-hugo --test skill pins the step",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "docs match; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK50"
+  ],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

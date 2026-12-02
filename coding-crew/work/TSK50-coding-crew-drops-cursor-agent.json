@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "TSK50",
+  "title": "coding-crew drops cursor-agent",
+  "slug": "coding-crew-drops-cursor-agent",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-02T09:52:18Z",
+  "updated": "2026-12-02T09:52:19Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-12-02T09:52:19Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "claude and opencode are the harnesses. cursor-agent is gone from the harness table, the model catalog, the config check, hugo's and raul's pickers, the skills and the docs. A config naming cursor-agent is refused at load with a message naming claude and opencode. A short ADR records the drop; support for Grok Build comes back as its own task when herdr's support is checked.",
+    "problem": "cursor-agent is the one harness with no session flag, so its native id is unknown at start and the sessions map holds it empty (the hole the 2026-12-02 audit found in TSK48). It was renamed Grok Build, its herdr detection is unchecked, and the human does not use it now."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/core: harness.rs (CURSOR, cursor_start, the HARNESSES table), catalog.rs, config.rs (refusal with remedy)",
+      "crates/hugo: app, pick, sidebar, skill text, main's usage, tests/render_plain.rs and tests/skill.rs",
+      "crates/raul: settings and app harness lists",
+      "docs: docs/hugo/orchestrator.md, docs/hugo/screens.md, docs/talita/flow.md, docs/tasks/task-model.md, docs/plan.md, TODO.md; a new ADR recording the drop"
+    ],
+    "out_of_scope": [
+      "Grok Build support",
+      "DONE.md and closed tasks (history stays)",
+      "talita code"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "no cursor-agent or cursor harness remains in crates/ or the live docs; DONE.md untouched",
+      "verification": "grep -rniE 'cursor-agent|cursor_start|\"cursor\"' crates docs TODO.md returns only the ADR",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "a config with harness = \"cursor-agent\" is refused at load naming claude and opencode",
+      "verification": "cargo test -p coding-crew-core config",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "hugo and raul offer two harnesses; the pty sweep fits; the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

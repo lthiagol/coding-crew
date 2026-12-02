@@ -6,10 +6,10 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-01T15:23:01Z",
-  "updated": "2026-12-01T19:58:35Z",
-  "revision": 11,
+  "updated": "2026-12-02T09:52:21Z",
+  "revision": 14,
   "status": "approved",
-  "status_since": "2026-12-01T19:58:35Z",
+  "status_since": "2026-12-02T09:52:21Z",
   "overlays": {},
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
@@ -23,7 +23,8 @@
   },
   "scope": {
     "in_scope": [
-      "hugo's queue before a run in crates/hugo/src/app.rs; the orchestrator skill's Pick; docs/hugo/screens.md and orchestrator.md"
+      "hugo's queue before a run in crates/hugo/src/app.rs; the orchestrator skill's Pick; docs/hugo/screens.md and orchestrator.md",
+      "the waits-on state lives in hugo and the skill's Pick only: the runtime record and ADR 0018 stay as they are, and a waiting task stays claimable:false there"
     ],
     "out_of_scope": [
       "dependencies outside the queue; reordering (TSK40)"

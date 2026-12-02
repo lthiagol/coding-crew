@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-02T00:12:47Z",
-  "updated_at": "2026-12-02T02:16:26Z",
+  "updated_at": "2026-12-02T09:59:26Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -13,27 +13,54 @@
     {
       "id": "TSK21",
       "status": "done",
-      "claimable": false
+      "claimable": false,
+      "overlays": {}
     },
     {
       "id": "TSK41",
       "status": "executing",
-      "claimable": false
+      "claimable": false,
+      "overlays": {
+        "blocked": {
+          "reason": "Needs a session registry; ADR 0015 and docs/talita/decisions.md say talita keeps none. Human to choose: format-only check (builder's recommendation, reword ACCEPT-01), amend ADR 0015, or drop. See builder report.",
+          "by": "orchestrator",
+          "at": "2026-12-02T00:54:10Z"
+        },
+        "cancelled": {
+          "reason": "Replaced by TSK48: the orchestrator records each agent's harness session from herdr; no registry (ADR 0015 stands)",
+          "by": "creator",
+          "at": "2026-12-02T09:26:35Z"
+        }
+      }
     },
     {
       "id": "TSK42",
       "status": "executing",
-      "claimable": false
+      "claimable": false,
+      "overlays": {
+        "blocked": {
+          "reason": "Self-round findings contradict ADR 0017 and talita decision 19. Human to choose: keep ADR 0017 and only gate finish on a changes-needed self round (builder's recommendation; reword ACCEPT-01), or amend the ADR. See builder report.",
+          "by": "orchestrator",
+          "at": "2026-12-02T00:58:47Z"
+        },
+        "cancelled": {
+          "reason": "Not needed: ADR 0017 stands (self rounds carry no findings; finish needs one to exist). The self round is the builder's progress report; replaced by TSK49 (skill and docs wording).",
+          "by": "creator",
+          "at": "2026-12-02T09:37:00Z"
+        }
+      }
     },
     {
       "id": "TSK43",
       "status": "done",
-      "claimable": false
+      "claimable": false,
+      "overlays": {}
     },
     {
       "id": "TSK44",
       "status": "done",
-      "claimable": false
+      "claimable": false,
+      "overlays": {}
     }
   ],
   "budget": {

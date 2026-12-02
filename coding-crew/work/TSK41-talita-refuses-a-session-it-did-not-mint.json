@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-01T15:23:00Z",
-  "updated": "2026-12-02T00:54:17Z",
-  "revision": 14,
+  "updated": "2026-12-02T09:26:35Z",
+  "revision": 15,
   "status": "executing",
   "status_since": "2026-12-02T00:50:11Z",
   "overlays": {
@@ -15,6 +15,11 @@
       "reason": "Needs a session registry; ADR 0015 and docs/talita/decisions.md say talita keeps none. Human to choose: format-only check (builder's recommendation, reword ACCEPT-01), amend ADR 0015, or drop. See builder report.",
       "by": "orchestrator",
       "at": "2026-12-02T00:54:10Z"
+    },
+    "cancelled": {
+      "reason": "Replaced by TSK48: the orchestrator records each agent's harness session from herdr; no registry (ADR 0015 stands)",
+      "by": "creator",
+      "at": "2026-12-02T09:26:35Z"
     }
   },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",

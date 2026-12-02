@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "TSK47",
+  "title": "OpenMono Nerd is the recommended font, and the gate checks our glyphs against it",
+  "slug": "openmono-nerd-is-the-recommended-font-and-the-gate-checks-our-glyphs-against-it",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-01T23:54:12Z",
+  "updated": "2026-12-01T23:57:12Z",
+  "revision": 17,
+  "status": "groomed",
+  "status_since": "2026-12-01T23:54:23Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "OpenMono Nerd is the font the nerd set is built for: the nerd set (the default) draws only glyphs OpenMono Nerd has, one cell wide, and the unicode set (plain UTF-8, --icons unicode) is the fallback for any other font. The README, docs/tui/theme.md and docs/tui/redesign.md say so, with the install step, and make check fails when a nerd glyph is missing from OpenMono Nerd or not one cell wide.",
+    "problem": "The human's terminal font is OpenMono Nerd 1.001 (OpenCode's Iosevka build, Nerd Fonts v3.5.1 patch). Nothing names it as the font to use, and nothing stops a new icon in crates/theme/src/icons.rs from picking a glyph it lacks or draws wider than one cell. A manual check on 2026-12-01 found all 44 glyphs present and one cell wide."
+  },
+  "scope": {
+    "in_scope": [
+      "README: a Font section naming OpenMono Nerd, the release link, and the macOS/Linux install step; a note that over SSH the font is the local terminal's",
+      "docs/tui/theme.md: OpenMono Nerd as the reference font for the nerd set",
+      "a test that reads OpenMono Nerd Regular's cmap and advance widths and checks every glyph of icons.rs, both sets",
+      "the font file in the repo under a fixtures path with its OFL.txt, or fetched at a pinned version and sha256 (the builder picks; the gate must work offline if vendored)",
+      "docs/tui/redesign.md: the nerd set is defined against OpenMono Nerd; the unicode set is the UTF-8 fallback, chosen with --icons unicode or CODING_CREW_ICONS"
+    ],
+    "out_of_scope": [
+      "changing the unicode set to OpenCode's marks",
+      "setting the font from raul or hugo (the terminal draws it)",
+      "a Homebrew cask for the font"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "README and docs/tui/theme.md name OpenMono Nerd as the recommended font, with its install step",
+      "verification": "read both files",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "make check fails when an icon codepoint is absent from OpenMono Nerd or its advance differs from the cell width",
+      "verification": "temporarily swap one nerd glyph for an unmapped codepoint (e.g. U+F8FF) and run make check: red; revert: green",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the font check passes on the current icons.rs",
+      "verification": "make check green",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the docs state the two-set rule: nerd targets OpenMono Nerd and is the default; unicode (UTF-8) is the fallback for other fonts",
+      "verification": "read README, docs/tui/theme.md, docs/tui/redesign.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

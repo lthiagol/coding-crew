@@ -6,10 +6,10 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-01T12:50:14Z",
-  "updated": "2026-12-01T19:58:34Z",
-  "revision": 11,
+  "updated": "2026-12-02T09:59:26Z",
+  "revision": 15,
   "status": "approved",
-  "status_since": "2026-12-01T19:58:34Z",
+  "status_since": "2026-12-02T09:59:26Z",
   "overlays": {},
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
@@ -24,7 +24,8 @@
   "scope": {
     "in_scope": [
       "the queue rows in crates/hugo/src/app.rs, before and during a run, titles from talita task list (hugo still reads no task file)",
-      "docs/hugo/screens.md: the queue row's mock and rule"
+      "docs/hugo/screens.md: the queue row's mock and rule",
+      "the human's ruling (2026-12-02): a task's title is a queue item's label, not task content; notes, intent and criteria stay raul's. Amend ADR 0001's seam line, docs/hugo/screens.md:83, and AGENTS.md's seam bullet (AGENTS.md edit explicitly instructed by the human for this task)"
     ],
     "out_of_scope": [
       "titles in the crew or round panels; notes or intents in the queue; raul"
@@ -58,8 +59,7 @@
   "questions": [],
   "notes": [],
   "depends_on": [
-    "TSK38",
-    "TSK07"
+    "TSK38"
   ],
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {

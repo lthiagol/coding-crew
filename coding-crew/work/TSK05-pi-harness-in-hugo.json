@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-30T16:51:43Z",
-  "revision": 12,
+  "updated": "2026-12-02T09:52:21Z",
+  "revision": 17,
   "status": "approved",
-  "status_since": "2026-11-29T23:26:20Z",
+  "status_since": "2026-12-02T09:52:21Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "high",
     "effort": "M",
@@ -24,7 +24,8 @@
   "scope": {
     "in_scope": [
       "pi as a fourth harness in crates/core/src/harness.rs: binary pi, models from pi --list-models, effort as --thinking (off minimal low medium high xhigh max), started unattended with the agent's prompt",
-      "hugo's sidebar offers pi for every role; docs name four harnesses"
+      "hugo's sidebar offers pi for every role; docs name four harnesses",
+      "pi takes its native session id at start (a session flag), as claude and opencode do; if pi has none, stop and report: a harness without one is out of scope until its id can be read"
     ],
     "out_of_scope": [
       "pi login or provider setup; pi extensions; a live run on pi"
@@ -41,8 +42,8 @@
     },
     {
       "id": "ACCEPT-02",
-      "description": "hugo offers pi and docs name the four harnesses; the gate passes",
-      "verification": "grep -rq 'pi' docs/hugo/screens.md && make check",
+      "description": "hugo offers pi and docs name the three harnesses; the gate passes",
+      "verification": "grep -q 'three harnesses' docs/hugo/screens.md && grep -q '`pi`' docs/hugo/screens.md && make check",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -100,5 +101,16 @@
       "at": "2026-11-30T16:51:43Z"
     }
   ],
-  "depends_on": []
+  "depends_on": [
+    "TSK50"
+  ],
+  "sessions": {
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }
