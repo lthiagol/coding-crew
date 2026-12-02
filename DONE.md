@@ -2218,7 +2218,8 @@ command, and its tests used `/bin/true`. `401c58b`: `read` is never a
 command, the tests use a temp executable, and CI drops the release build
 (`make ci` only, checkout@v5, setup-python@v6). TSK61 cancelled; TSK65 makes
 the orchestrator and the homebrew skill watch CI; `docs/release.md` tags only
-after both CI jobs are green.
+after CI is green. macOS jobs then sat queued and were cancelled; the human
+dropped macOS from CI rather than pay for its runners.
 
 ---
 
