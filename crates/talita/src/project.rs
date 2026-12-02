@@ -109,6 +109,7 @@ pub fn init(path: Option<&Path>, project_flag: Option<&Path>) -> Result<Done, Fa
         data: json!({ "project": root, "data": root.join(DATA_DIR) }),
         wrote,
         journal: Vec::new(),
+        warnings: Vec::new(),
     })
 }
 

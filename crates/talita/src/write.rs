@@ -139,6 +139,7 @@ impl Call<'_> {
             data,
             wrote,
             journal: kinds,
+            warnings: Vec::new(),
         })
     }
 

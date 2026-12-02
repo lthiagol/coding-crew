@@ -165,6 +165,7 @@ pub fn create(
         }),
         wrote,
         journal: journal_kinds,
+        warnings: Vec::new(),
     })
 }
 

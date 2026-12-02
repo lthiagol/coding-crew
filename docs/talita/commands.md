@@ -247,8 +247,8 @@ Creator, draft or groomed. Frozen after.
 
 | Verb | Synopsis | Who | When | Writes |
 |---|---|---|---|---|
-| `add` | `criterion add <TSK> --description <t> --verification <t>` | creator | draft, groomed | new `ACCEPT-nn`, status `pending` |
-| `revise` | `criterion revise <TSK> <ACCEPT> [--description <t>] [--verification <t>]` | creator | draft, groomed | the two fields. A criterion with no verification refuses `task groom` (`criteria.verified`); its remedy is this call |
+| `add` | `criterion add <TSK> --description <t> --verification <t>` | creator | draft, groomed | new `ACCEPT-nn`, status `pending`. A verification whose first word is not on PATH, a shell builtin or keyword, or a path to no executable file, adds a warning `criterion.verification_not_command` naming the word; the write still applies |
+| `revise` | `criterion revise <TSK> <ACCEPT> [--description <t>] [--verification <t>]` | creator | draft, groomed | the two fields. A criterion with no verification refuses `task groom` (`criteria.verified`); its remedy is this call. A `--verification` gets the same warning as `add` |
 | `remove` | `criterion remove <TSK> <ACCEPT>` | creator | draft, groomed | removes it; refuses if a step `covers` it (`criterion.covered`) — revise the step first |
 | `defer` | `criterion defer <TSK> <ACCEPT> --reason <t> --follow-up <TSK>` | working runner | executing, remediating | `deferral`, stored status `deferred`. `--follow-up` must name an existing task other than `<TSK>` (`input.invalid`) |
 | `undefer` | `criterion undefer <TSK> <ACCEPT>` | working runner | executing, remediating | clears `deferral`; status re-derived |

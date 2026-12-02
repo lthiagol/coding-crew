@@ -94,10 +94,24 @@ approved` (steps 4–5).
 | rule | |
 |---|---|
 | A criterion is what must be true | a step is one way of making it true. `covers[]` is the line between them |
-| `verification` is a command or a reproducible procedure | **not prose**. The runner attaches the command and its exit code as evidence |
+| `verification` is a shell command that exits 0 when the criterion holds | **not prose**. The runner runs it with `sh -c` and attaches the command and its exit code as evidence |
 | `done_when` is observable | how you will know it worked |
 | An open question blocks approval | raise it as a `QST-nn`, answer it, keep the answer |
 | `out_of_scope` is mandatory | it is how a reader knows the boundary of the task |
+
+### Verifications
+
+A `verification` is a shell command that exits 0 when the criterion holds. The
+runner runs it with `sh -c` from the project root. Its first word must be a
+program on PATH, a shell builtin, a keyword, or a path to an executable file
+from the project root (leading `NAME=value` assignments are skipped). `criterion
+add` and `criterion revise` warn (`criterion.verification_not_command`) when it is not, and name the
+word; the write still applies, so revise it before the runner gets to it.
+
+| | `verification` | why |
+|---|---|---|
+| good | `cargo test -p coding-crew-talita criterion` | a program whose exit code says whether the criterion holds |
+| bad | `read both files` | prose. `read` reads stdin, which the runner closes, so it cannot exit 0 |
 
 ## The gates
 

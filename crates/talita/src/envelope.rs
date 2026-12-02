@@ -5,6 +5,13 @@ use serde_json::Value;
 
 use crate::error::Failure;
 
+/// A call that applied, and still wants the caller to know something (ADR 0014).
+#[derive(Debug, Serialize)]
+pub struct Warning {
+    pub code: &'static str,
+    pub message: String,
+}
+
 /// What a verb that applied returns.
 #[derive(Debug, Default)]
 pub struct Done {
@@ -13,6 +20,7 @@ pub struct Done {
     pub wrote: Vec<String>,
     /// Journal kinds appended.
     pub journal: Vec<String>,
+    pub warnings: Vec<Warning>,
 }
 
 impl Done {
@@ -31,6 +39,8 @@ struct Applied<'a> {
     data: &'a Value,
     wrote: &'a [String],
     journal: &'a [String],
+    #[serde(skip_serializing_if = "<[Warning]>::is_empty")]
+    warnings: &'a [Warning],
 }
 
 #[derive(Serialize)]
@@ -50,6 +60,7 @@ pub fn emit(command: &str, result: &Result<Done, Failure>) -> i32 {
                 data: &done.data,
                 wrote: &done.wrote,
                 journal: &done.journal,
+                warnings: &done.warnings,
             }),
             0,
         ),

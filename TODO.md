@@ -362,6 +362,10 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
   tasks first, ask the human's decisions, runnable verifications, steps that
   cover every criterion, a pre-groom conflict check, cancel-and-replace once
   work started, never approve. Not groomed yet (the human, 2026-12-02).
+- 2026-12-02 · talita's `evidence run` (`summary_empty`) and `round file`
+  (`focus_repeated`) still put warnings in `data.warnings`; ADR 0014 and
+  `criterion add` (TSK53) use top-level `warnings`. Move them; nothing reads
+  them yet.
 - 2026-12-02 · Grok Build as a harness: herdr's detection and a session flag
   are unchecked. It returns as its own task (ADR 0023).
 - 2026-11-29 · unknown fields nested inside a task (criteria, steps, …) are

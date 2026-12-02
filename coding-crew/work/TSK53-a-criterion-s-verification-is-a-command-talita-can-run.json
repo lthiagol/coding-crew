@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T12:26:44Z",
-  "updated": "2026-12-02T12:44:43Z",
-  "revision": 11,
-  "status": "approved",
-  "status_since": "2026-12-02T12:44:43Z",
+  "updated": "2026-12-02T15:20:06Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-02T15:20:06Z",
   "overlays": {},
+  "claim": {
+    "by": "crew-b-tsk53-0",
+    "session": "ses-runner-crew-b-tsk53-0-4e3nb4dxo3aj",
+    "at": "2026-12-02T14:50:36Z",
+    "lease_expires_at": "2026-12-02T16:50:36Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-01",
       "description": "criterion add with verification 'read both files' succeeds with a warning naming 'read'; 'make check' gives no warning",
       "verification": "cargo test -p coding-crew-talita criterion",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita criterion",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T14:59:36Z",
+          "by": "crew-b-tsk53-0",
+          "session": "ses-runner-crew-b-tsk53-0-4e3nb4dxo3aj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the authoring docs state the rule; the gate passes",
       "verification": "grep -q 'exits 0' docs/skills/task-authoring.md && make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'exits 0' docs/skills/task-authoring.md && make check",
+          "exit_code": 0,
+          "summary": "verification run by the orchestrator",
+          "at": "2026-12-02T15:02:50Z",
+          "by": "crew-b-tsk53-0",
+          "session": "ses-runner-crew-b-tsk53-0-4e3nb4dxo3aj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +84,7 @@
         "crates/talita",
         "docs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -69,9 +95,87 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk53-0",
+        "session": "ses-runner-crew-b-tsk53-0-4e3nb4dxo3aj",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T15:02:50Z",
+        "notes": "found a broken table row in commands.md; fixed",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "crew-r-tsk53",
+        "session": "ses-reviewer-crew-r-tsk53-6vdctitfhrdg",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T15:07:12Z",
+        "notes": "see review1",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "crew-b-tsk53-1",
+        "session": "ses-runner-crew-b-tsk53-1-jluxritm27oa",
+        "verdict": "ok",
+        "at": "2026-12-02T15:16:18Z",
+        "notes": "fix only; make check green",
+        "findings": []
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "crew-r-tsk53",
+        "session": "ses-reviewer-crew-r-tsk53-6vdctitfhrdg",
+        "verdict": "ok",
+        "at": "2026-12-02T15:20:06Z",
+        "notes": "clean",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "crates/talita/src/verification.rs:29-33 warns on every path. Ruled: resolve a path first word against the project root; warn only when it is not a file or lacks the exec bit (sh -c exits 126). Flip the /bin/true unit assert; add a test with an existing executable path; fix commands.md:250 wording and add paths to the task-authoring.md rule.",
+        "created": "2026-12-02T15:07:12Z",
+        "resolved": "2026-12-02T15:16:18Z",
+        "resolution": "paths warn only when not an executable file; leading assignments skipped",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "a leading NAME=value env assignment warns falsely (NO_COLOR=1 cargo test). first_word skips leading NAME=value words; cover one in the no-warning test.",
+        "created": "2026-12-02T15:07:12Z",
+        "resolved": "2026-12-02T15:16:18Z",
+        "resolution": "paths warn only when not an executable file; leading assignments skipped",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T15:16:18Z",
+        "after_round": 1,
+        "by": "crew-b-tsk53-1",
+        "session": "ses-runner-crew-b-tsk53-1-jluxritm27oa"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [],
@@ -82,6 +186,27 @@
       "role": "creator",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-crew-r-tsk53-6vdctitfhrdg": {
+      "actor": "crew-r-tsk53",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk53-0-4e3nb4dxo3aj": {
+      "actor": "crew-b-tsk53-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": ""
+    },
+    "ses-runner-crew-b-tsk53-1-jluxritm27oa": {
+      "actor": "crew-b-tsk53-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
       "native": ""
     }
   }

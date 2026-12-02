@@ -158,6 +158,7 @@ pub fn create(
         }),
         wrote,
         journal: Vec::new(),
+        warnings: Vec::new(),
     })
 }
 
@@ -284,6 +285,7 @@ pub fn shape(call: &Call, id: &str, kind: &str, scope: &[String]) -> Result<Done
         }),
         wrote,
         journal: Vec::new(),
+        warnings: Vec::new(),
     })
 }
 
@@ -313,6 +315,7 @@ pub fn dismiss(call: &Call, id: &str, reason: &str) -> Result<Done, Failure> {
         }),
         wrote,
         journal: Vec::new(),
+        warnings: Vec::new(),
     })
 }
 
@@ -407,5 +410,6 @@ pub fn promote(call: &Call, id: &str, parent: Option<&str>) -> Result<Done, Fail
         }),
         wrote,
         journal: kinds,
+        warnings: Vec::new(),
     })
 }

@@ -20,6 +20,7 @@ mod review;
 mod runtime;
 mod session;
 mod task;
+mod verification;
 mod write;
 
 use std::ffi::OsString;

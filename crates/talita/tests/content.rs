@@ -1242,3 +1242,192 @@ fn a_questions_answer_names_the_human_who_decided_it() {
             == coding_crew_core::QuestionStatus::Open
     );
 }
+
+#[test]
+fn criterion_add_warns_when_the_verification_is_not_a_command() {
+    let dir = project("criterion-warns");
+    let id = create(&dir, "Warned");
+    let added = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "add",
+                &id,
+                "--description",
+                "both files parse",
+                "--verification",
+                "read both files",
+            ],
+        ),
+        "criterion add",
+    );
+    // The criterion is still written: a warning never refuses.
+    assert_eq!(added["data"]["criterion"]["id"], "ACCEPT-01", "{added}");
+    let warning = &added["warnings"][0];
+    assert_eq!(
+        warning["code"], "criterion.verification_not_command",
+        "{added}"
+    );
+    assert!(
+        warning["message"].as_str().unwrap().contains("'read'"),
+        "{added}"
+    );
+}
+
+#[test]
+fn criterion_revise_warns_on_a_path_verification() {
+    let dir = project("criterion-revise-warns");
+    let id = create(&dir, "Revised");
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "add",
+                &id,
+                "--description",
+                "it holds",
+                "--verification",
+                "true",
+            ],
+        ),
+        "criterion add",
+    );
+    let revised = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "revise",
+                &id,
+                "ACCEPT-01",
+                "--verification",
+                "./check.sh",
+            ],
+        ),
+        "criterion revise",
+    );
+    let warning = &revised["warnings"][0];
+    assert_eq!(
+        warning["code"], "criterion.verification_not_command",
+        "{revised}"
+    );
+    assert!(
+        warning["message"].as_str().unwrap().contains("./check.sh"),
+        "{revised}"
+    );
+
+    // A revise that leaves the verification alone says nothing about it.
+    let described = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "revise",
+                &id,
+                "ACCEPT-01",
+                "--description",
+                "it holds, still",
+            ],
+        ),
+        "criterion revise",
+    );
+    assert!(described.get("warnings").is_none(), "{described}");
+}
+
+#[test]
+fn criterion_verification_on_an_executable_path_gets_no_warning() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = project("criterion-executable");
+    let id = create(&dir, "Executable");
+    fs::create_dir_all(dir.join("scripts")).expect("scripts folder");
+    let script = dir.join("scripts/check.sh");
+    fs::write(&script, "#!/bin/sh\nexit 0\n").expect("script");
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("executable");
+    let added = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "add",
+                &id,
+                "--description",
+                "holds",
+                "--verification",
+                "./scripts/check.sh",
+            ],
+        ),
+        "criterion add",
+    );
+    assert!(added.get("warnings").is_none(), "{added}");
+
+    // Without the execute bit `sh -c` exits 126: a warning.
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o644)).expect("not executable");
+    let revised = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "revise",
+                &id,
+                "ACCEPT-01",
+                "--verification",
+                "./scripts/check.sh",
+            ],
+        ),
+        "criterion revise",
+    );
+    assert_eq!(
+        revised["warnings"][0]["code"], "criterion.verification_not_command",
+        "{revised}"
+    );
+}
+
+#[test]
+fn criterion_verifications_that_are_commands_get_no_warning() {
+    let dir = project("criterion-silent");
+    let id = create(&dir, "Silent");
+    for (n, verification) in [
+        "make check",
+        "grep -q x file",
+        "test -f x",
+        "[ -f x ]",
+        "! grep -q x file",
+        "(cd crates && make check)",
+        "NO_COLOR=1 make check",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let added = applied(
+            talita(
+                &dir,
+                &CREATOR,
+                &[
+                    "criterion",
+                    "add",
+                    &id,
+                    "--description",
+                    "holds",
+                    "--verification",
+                    verification,
+                ],
+            ),
+            "criterion add",
+        );
+        assert_eq!(
+            added["data"]["criterion"]["id"],
+            format!("ACCEPT-{:02}", n + 1),
+            "{added}"
+        );
+        assert!(added.get("warnings").is_none(), "{verification}: {added}");
+    }
+}

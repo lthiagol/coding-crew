@@ -362,6 +362,7 @@ pub fn refresh(call: &Call, rebuild: bool) -> Result<Done, Failure> {
                 data: json!({ "runtime": record, "moved_aside": moved }),
                 wrote: vec![RUNTIME_FILE.to_string(), moved],
                 journal: Vec::new(),
+                warnings: Vec::new(),
             });
         }
         Err(failure) => return Err(failure),
@@ -658,6 +659,7 @@ fn done_record(record: Runtime) -> Done {
         data: json!({ "runtime": record }),
         wrote: vec![RUNTIME_FILE.to_string()],
         journal: Vec::new(),
+        warnings: Vec::new(),
     }
 }
 
@@ -666,6 +668,7 @@ fn done_crew(record: Runtime) -> Done {
         data: json!({ "crew": record.crew }),
         wrote: vec![RUNTIME_FILE.to_string()],
         journal: Vec::new(),
+        warnings: Vec::new(),
     }
 }
 
@@ -674,6 +677,7 @@ fn done_queue(record: Runtime) -> Done {
         data: json!({ "queue": record.queue }),
         wrote: vec![RUNTIME_FILE.to_string()],
         journal: Vec::new(),
+        warnings: Vec::new(),
     }
 }
 

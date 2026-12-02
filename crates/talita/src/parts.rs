@@ -11,6 +11,7 @@ use serde_json::json;
 use crate::envelope::Done;
 use crate::error::{Code, Failure, GateDetail};
 use crate::task::word;
+use crate::verification;
 use crate::write::{
     Call, NewEvent, next_part_id, own, part_not_found, pre_approval, refuse_frozen, required_text,
 };
@@ -95,6 +96,7 @@ pub fn criterion_add(
 ) -> Result<Done, Failure> {
     let description = required_text("--description", description)?;
     let verification = required_text("--verification", verification)?;
+    let warnings = verification::warnings(&call.project.root, &verification);
     call.task(id, |task, actor| {
         own(Section::Criteria, actor, task)?;
         refuse_frozen(task, Section::Criteria)?;
@@ -110,6 +112,7 @@ pub fn criterion_add(
         });
         Ok(json!({ "criterion": task.criterion(&cid) }))
     })
+    .map(|done| Done { warnings, ..done })
 }
 
 pub fn criterion_revise(
@@ -131,6 +134,10 @@ pub fn criterion_revise(
     let verification = verification
         .map(|v| required_text("--verification", v))
         .transpose()?;
+    let warnings = verification
+        .as_deref()
+        .map(|verification| verification::warnings(&call.project.root, verification))
+        .unwrap_or_default();
     call.task(id, |task, actor| {
         own(Section::Criteria, actor, task)?;
         refuse_frozen(task, Section::Criteria)?;
@@ -146,6 +153,7 @@ pub fn criterion_revise(
         }
         Ok(json!({ "criterion": task.criterion(cid) }))
     })
+    .map(|done| Done { warnings, ..done })
 }
 
 pub fn criterion_remove(call: &Call, id: &str, cid: &str) -> Result<Done, Failure> {

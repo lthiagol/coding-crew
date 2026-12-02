@@ -136,6 +136,7 @@ pub fn repair(call: &Call) -> Result<Done, Failure> {
         data: json!({ "kept": kept, "moved": moved, "moved_aside": name }),
         wrote: vec![name, ACTIVITY_FILE.to_string()],
         journal: Vec::new(),
+        warnings: Vec::new(),
     })
 }
 
