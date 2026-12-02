@@ -25,10 +25,11 @@ will check your change afterwards.
 
 ## Your calls
 
-Your identity is in the env the orchestrator set: `TALITA_ACTOR`, `TALITA_ROLE`
-and `TALITA_SESSION`. Every write carries them; a flag beats its env. Reads need
-no identity. If your calls run under flags the orchestrator gave you
-(`--as`, `--role`, `--session`), use those on every call.
+Your identity is in the env the orchestrator set: `TALITA_ACTOR`, `TALITA_ROLE`,
+`TALITA_SESSION` and `TALITA_NATIVE_SESSION`, with `TALITA_MODEL` and
+`TALITA_HARNESS`. Every write takes them from that env. Use `TALITA_SESSION` and
+`TALITA_NATIVE_SESSION` from your environment: never pass `--session` by hand.
+Reads need no identity.
 
 The orchestrator claims and starts the task before it opens your tab; on a
 takeover it takes the claim the same way. Your first step is the check, before

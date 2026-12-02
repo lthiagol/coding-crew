@@ -329,6 +329,93 @@ fn the_orchestrator_checks_herdr_before_it_creates_a_session() {
 }
 
 #[test]
+fn the_orchestrator_checks_herdr_s_session_against_the_record_after_the_start() {
+    // TSK48: after the start, herdr's agent_session for the builder's pane is
+    // compared with the native id the claim recorded for the session. A
+    // mismatch is noted and told to the human; neither id is written.
+    let home = fresh_home("herdr-record");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let build = section(&text, "### Build", "### Review");
+    let start = build.find("herdr agent start").expect("the start");
+    let check = build.find("agent_session").expect("the herdr check");
+    let record = build.find("sessions[$s].native").expect("the record");
+    let prompt = build.find("herdr agent prompt").expect("the prompt");
+    assert!(
+        start < check && check < prompt && record < prompt,
+        "the check is not between the start and the prompt:\n{build}"
+    );
+    let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "--pane \"$PANE\"",
+        "`$HERDR` is the session herdr reports for the builder's pane",
+        "`$RECORD` is the native id the task's sessions map holds for `$S`",
+        "They must be equal and non-empty.",
+        "write neither id",
+        "talita note add <TSK> --body \"herdr session $HERDR is not the record's $RECORD for $S\"",
+        "name the mismatch to the human in the report",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{build}");
+    }
+}
+
+#[test]
+fn a_refused_session_capture_stops_the_block() {
+    // D1: `jq -r` prints "null" when talita refuses, and talita then takes
+    // "null" as a session. Every capture of a session or a claim's session
+    // uses `jq -er`, which exits non-zero on null, and stops on failure.
+    let home = fresh_home("capture-guard");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let captures = [
+        ("talita session new --as", "| jq -er .data.session) || {"),
+        ("talita claim show", "| jq -er .data.claim.session) || {"),
+    ];
+    for (call, guard) in captures {
+        let lines = text
+            .lines()
+            .filter(|line| line.contains(call) && line.contains("| jq"))
+            .collect::<Vec<_>>();
+        assert!(!lines.is_empty(), "no {call} capture:\n{text}");
+        for line in lines {
+            assert!(line.contains(guard), "an unguarded {call} capture: {line}");
+        }
+    }
+}
+
+#[test]
+fn no_skill_types_a_session_id_and_the_agents_take_theirs_from_the_env() {
+    // TSK48: no skill carries a session id to copy or fill by hand. The
+    // orchestrator captures the session it mints; the agents read their tab's env.
+    let home = fresh_home("no-typed-session");
+    for role in ROLES {
+        let text = skill_text(role);
+        for placeholder in ["<s>", "REPLACE", "ses-"] {
+            assert!(
+                !text.contains(placeholder),
+                "{role} carries {placeholder}:\n{text}"
+            );
+        }
+    }
+    let orchestrator = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    assert!(
+        orchestrator.contains("S=$(talita session new"),
+        "the session is not captured:\n{orchestrator}"
+    );
+    for role in ["builder", "reviewer"] {
+        let flat = skill_text(role)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            flat.contains(
+                "Use `TALITA_SESSION` and `TALITA_NATIVE_SESSION` from your environment: \
+                 never pass `--session` by hand."
+            ),
+            "{role} does not take its session from the env:\n{flat}"
+        );
+    }
+}
+
+#[test]
 fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
     // A builder left to claim its own task can skip it, as dogfooding showed.
     // The orchestrator claims and starts under the builder's identity, and the
@@ -365,7 +452,7 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
     for flag in [
         "--as k3f9ds-b-tsk04-0",
         "--role runner",
-        "--session <s>",
+        "--session \"$S\"",
         "--lease 2h",
     ] {
         assert!(
@@ -373,7 +460,7 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
             "the claim does not carry {flag}:\n{build}"
         );
     }
-    for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session <s>"] {
+    for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session \"$S\""] {
         assert!(
             line("talita task start").contains(flag),
             "the start does not carry {flag}:\n{build}"
@@ -409,7 +496,7 @@ fn the_orchestrator_that_builds_itself_claims_and_starts_before_any_edit() {
             .lines()
             .find(|line| line.contains(needle))
             .expect("the line");
-        for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session <s>"] {
+        for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session \"$S\""] {
             assert!(
                 line.contains(flag),
                 "{needle} does not carry {flag}:\n{path}"
@@ -1139,7 +1226,8 @@ fn a_build_that_stops_short_is_released_before_it_is_taken_over_or_blocked() {
     let flat = wrong.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
         "**Builder REPORTs while still executing**",
-        "`talita claim release <TSK> --reason \"build stopped short\" --as <builder> --role runner --session <s>`",
+        "`talita claim release <TSK> --reason \"build stopped short\" --as <builder> --role runner --session \"$S\"`",
+        "`S=$(talita claim show <TSK> | jq -er .data.claim.session) || { echo \"no live claim\"; exit 1; }`",
         "then `talita crew leave <builder>`",
         "nothing the docs leave open, take over with a new builder",
         "no `task start`",

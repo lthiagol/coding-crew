@@ -30,13 +30,16 @@ tasks. Your prompt names the task and `Brief: <path>`; the brief names the
 
 ## Your calls
 
-Your identity is in the env the orchestrator set: `TALITA_ACTOR`, `TALITA_ROLE`
-and `TALITA_SESSION`. Every write carries them; a flag beats its env. The acting
-session must differ from the task's `planned_by` and `claim.session`.
+Your identity is in the env the orchestrator set: `TALITA_ACTOR`, `TALITA_ROLE`,
+`TALITA_SESSION` and `TALITA_NATIVE_SESSION`, with `TALITA_MODEL` and
+`TALITA_HARNESS`. Every write takes them from that env. Use `TALITA_SESSION` and
+`TALITA_NATIVE_SESSION` from your environment: never pass `--session` by hand.
+The acting session must differ from the task's `planned_by` and `claim.session`.
 
-If the orchestrator reviews for you (the crew marks the reviewer `none`), it
-runs these calls with its own actor, `--role reviewer` and its review session
-by flag: `--role reviewer --session <s>`.
+If the orchestrator reviews for you (the crew marks the reviewer `none`), its env
+holds its own session, not a reviewer's. It runs these calls with its own actor,
+`--role reviewer`, and the review session it kept in the round folder, by flag:
+`--role reviewer --session "$(cat <round>/reviewer-session)"`.
 
 Read the task (`talita task show <TSK>`) before the diff. Then file the round,
 its findings and one verdict:

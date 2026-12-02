@@ -38,7 +38,10 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
   (herdr-crew's `crew_tab` in `lib.sh` takes these). The orchestrator also passes
   each start env line `hugo --skill` printed as `--env`, `TALITA_MODEL`,
   `TALITA_HARNESS` and `TALITA_NATIVE_SESSION` among them, so the agent's talita
-  events carry its model, harness and transcript.
+  events carry its model, harness and transcript. An agent never types a session:
+  its skill takes `TALITA_SESSION` and `TALITA_NATIVE_SESSION` from that env. The
+  orchestrator captures the session it mints (`S=$(talita session new … | jq -er .data.session)`; a refusal stops the block)
+  and passes `"$S"` to the claim, the start and the tab.
 - **A fresh session per act**, so the session gates hold by construction: a build
   job, a fix job, a review, and in the one-agent crew each act of the orchestrator.
 - **The harness's own session id**, minted per agent and handed over before its
@@ -61,7 +64,7 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 | builder, build job | `session new --as <b> --role runner` | one job |
 | builder, fix job | `session new --as <b> --role runner` | one job; differs from the claim's session by construction |
 | reviewer | `session new --as <r> --role reviewer` | the run; one session files every round and gives every verdict, until a replacement takes the next suffix |
-| orchestrator, reviewing (2- and 1-agent crews) | `session new --as orchestrator --role reviewer` | the run; its review verbs carry `--role reviewer --session <s>` by flag, as the review verbs need the reviewer role |
+| orchestrator, reviewing (2- and 1-agent crews) | `session new --as orchestrator --role reviewer` | the run; its review verbs carry `--role reviewer --session` by flag, with the session kept in the round folder (`reviewer-session`), as the review verbs need the reviewer role |
 
 ### Names
 
@@ -103,11 +106,11 @@ In the 1-agent crew no herdr agent is started for either role. The orchestrator
 acts under each role's identity by flag, one fresh session per act:
 - Build job: `talita session new --as k3f9ds-b-tsk04-0 --role runner`; `talita crew join
   k3f9ds-b-tsk04-0 --role builder --model <m>`; the builder's calls with
-  `TALITA_ACTOR=k3f9ds-b-tsk04-0 TALITA_ROLE=runner TALITA_SESSION=<s>`; `crew leave` at S5.
+  `--as k3f9ds-b-tsk04-0 --role runner --session "$S"` (`S` from its `session new`); `crew leave` at S5.
   A fix job is `k3f9ds-b-tsk04-1`, and so on: `crew join` refuses an id it already holds.
 - Review: the orchestrator's row, `crew assign <orchestrator> TSK04 --review` (Q5, built in O2a).
-  Its review verbs carry `--role reviewer --session <s>`, with `<s>` from
-  `talita session new --as orchestrator --role reviewer`, once per run. The pane
+  Its review verbs carry `--role reviewer --session` by flag, with the session from
+  `talita session new --as orchestrator --role reviewer`, kept in the round folder, once per run. The pane
   shows the stage the same way as in the 3- and 2-agent crews.
 
 Row side effects (ADR 0018, `runtime.rs`): `claim take` holds the task and sets
@@ -175,7 +178,7 @@ rounds filed so far.
   still run; wait for the lease to pass, as § When it goes wrong says. Absent or
   expired: a takeover as S4, with a new builder session and
   `talita claim take TSK07 --lease 2h` under that builder's identity
-  (`--as`, `--role runner`, `--session <s>`). Skip `task start`; continue at the
+  (`--as`, `--role runner`, `--session "$S"`). Skip `task start`; continue at the
   first step not done. The baseline is the file S4 wrote
   (`$(git rev-parse --git-dir)/crew-baselines/TSK07.txt`), not a fresh
   `git status --porcelain`: a fresh list reads the task's own work as other work,
@@ -207,18 +210,24 @@ Orchestrator:
   task settles (S7).
 - First `herdr agent list`: the name must not be listed, and the crew must not hold it (§ Names).
 - Mint the builder's native id: `NATIVE=$(hugo --native-id --harness <h>)` (§ Identity).
-- `talita session new --as k3f9ds-b-tsk04-0 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
+- `S=$(talita session new --as k3f9ds-b-tsk04-0 --role runner --model <m> --harness <h> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
   then `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <h> --native-session "$NATIVE"`.
-- Claim and start under the builder's identity, in its session:
-  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session <s> --model <m> --harness <h> --native-session "$NATIVE"`,
+- Claim and start under the builder's identity, in its session `"$S"`:
+  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session "$S" --model <m> --harness <h> --native-session "$NATIVE"`,
   then `talita task start TSK04` with the same flags.
   `talita task show TSK04` must read `executing` before the tab opens.
-- Start the agent with its env, `@native-id@` replaced by `$NATIVE` (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
+- Start the agent with its env, `@native-id@` replaced by `$NATIVE` and `TALITA_SESSION="$S"` (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
   `herdr agent prompt <name> "Run hugo --skill builder and follow it. Brief: <path>."`
   with `--wait --until working --until blocked`: the prompt is taken when the agent
   is seen `working` or `blocked`. Left `idle`, it is sent once more; `idle` again,
   or rejected as `agent_blocked`, the agent never took the job and is dead
   (§ When it goes wrong).
+- The herdr check, after the start and before the prompt: herdr's `agent_session`
+  for the pane (`herdr agent list`, the row whose `pane_id` is the tab's root pane)
+  against the native id the task's sessions map holds for `"$S"` (`talita task show
+  TSK04`, `.data.task.sessions[$S].native`, written by the claim). They must be equal
+  and non-empty. A mismatch is never written: it is journaled (`talita note add`),
+  named to the human in the report, and the run goes on.
 
 Builder (`hugo --skill builder` holds these):
 - `talita task show TSK04` and `talita claim show TSK04`: the claim names its own
@@ -256,7 +265,7 @@ Orchestrator:
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
   under the reviewer role by flag, with its own review session (see Identity),
   and every review call carries its own `--model`, `--harness` and
-  `--native-session` (`TALITA_*`) besides `--role reviewer --session <s>`.
+  `--native-session` (`TALITA_*`) besides `--role reviewer --session` (the session in the round folder).
 - Each round: `talita crew assign k3f9ds-r TSK04` (in the 2- and 1-agent crews,
   `talita crew assign orchestrator TSK04 --review`), then `talita crew leave k3f9ds-b-tsk04-0`
   (the build row is no longer needed; the review row now holds the task).
