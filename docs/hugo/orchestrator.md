@@ -232,9 +232,10 @@ Builder (`hugo --skill builder` holds these):
 
 Orchestrator: wait for the REPORT and `talita task show TSK04` reading `code-review`
 (S5 for the next step). Poll `herdr agent get` as the skill's Build says: an agent
-`blocked` stalls and stops the run, and is never answered; an agent gone from
-`herdr agent list`, or `idle`/`done` with no REPORT after one re-prompt, is dead
-(§ When it goes wrong). Each poll also reads `talita queue show`: an
+`blocked` stalls and stops the run, and is never answered; the wait re-arms on
+expiry while the agent is `working`; an agent gone from `herdr agent list`, or
+`idle`/`done` with no REPORT after one re-prompt, is dead: journal it and ask the
+human, then take § When it goes wrong. Each poll also reads `talita queue show`: an
 `overlays.cancelled` on the task is the cancel row, with or without a REPORT.
 Close the builder's tab by id.
 

@@ -215,17 +215,22 @@ before any input is sent), the agent has not taken the job: it is dead
 (§ When it goes wrong).
 
 Wait for the job's report file. Poll `herdr agent get <name>` until
-`<round>/<TSK>/report<n>.md` exists, and act on the state it gives:
+`<round>/<TSK>/report<n>.md` exists, and act on the state it gives. The wait has
+no cap: a poll window that expires while the agent is `working` and the task is
+unchanged re-arms the wait. Never end the turn while the agent is `working`.
 
 - `blocked`: `talita crew stall <agent>`, `talita run stop --why "<agent> blocked"`,
   and ask the human. Never answer the prompt. This is the one rule for a blocked
   agent, here and in § When it goes wrong.
 - `idle` or `done` with no REPORT: send the prompt once more. Still `idle` or
-  `done` with no REPORT after that, the agent is dead: close its tab, and take
-  the dead path in § When it goes wrong.
-- `working`: keep waiting.
+  `done` with no REPORT after that, the agent is dead: close its tab, escalate
+  (below), and take the dead path in § When it goes wrong.
+- `working`: re-arm the wait, as above.
 - Gone from `herdr agent list` (`herdr agent get` answers `agent_not_found`):
-  the agent is dead, with no REPORT; § When it goes wrong.
+  the agent is dead, with no REPORT: escalate (below), then § When it goes wrong.
+
+Escalate a dead agent: `talita note add <TSK> --body "<agent> dead, no REPORT"`,
+and put the question to the human in the report, naming the agent and the task.
 
 Each poll also reads `talita queue show`: an `overlays.cancelled` on the task is
 the cancel row of § When it goes wrong, with or without a REPORT.

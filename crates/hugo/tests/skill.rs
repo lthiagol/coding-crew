@@ -257,6 +257,28 @@ fn the_orchestrator_prompts_with_a_wait_and_sends_a_lost_prompt_once_more() {
 }
 
 #[test]
+fn the_orchestrator_skill_waits_re_arm_while_the_agent_is_alive() {
+    // TSK44: a wait with no cap re-arms on expiry while the agent is working;
+    // only a dead agent escalates: a journal note and a question to the human.
+    let home = fresh_home("wait-re-arm");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let build = section(&text, "### Build", "### Review")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "The wait has no cap",
+        "re-arms the wait",
+        "Never end the turn while the agent is `working`",
+        "`working`: re-arm the wait",
+        "talita note add <TSK> --body \"<agent> dead, no REPORT\"",
+        "put the question to the human in the report",
+    ] {
+        assert!(build.contains(expected), "{expected} is missing:\n{build}");
+    }
+}
+
+#[test]
 fn the_orchestrator_has_one_rule_for_a_blocked_agent() {
     // Q10 A: a blocked agent is stalled and the run stopped; the prompt is
     // never answered. § Build and § When it goes wrong say the same words.
