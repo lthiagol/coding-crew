@@ -420,6 +420,9 @@ pub struct App {
     /// The ids of `queued` that are in flight: `s` hands them over first, as
     /// talita offers resumable work ahead of the approved.
     in_flight: Vec<String>,
+    /// The ids of talita's last offer, in its order: `s` hands the picked
+    /// tasks over in it, whatever order the rows keep.
+    pub offer: Vec<String>,
     /// How many tasks wait, claimable or not, as the last frame drew them.
     waiting: usize,
     /// The pane the keys go to.
@@ -481,6 +484,7 @@ impl App {
             starting: None,
             queued: Vec::new(),
             in_flight: Vec::new(),
+            offer: Vec::new(),
             waiting: 0,
             focus: Focus::Configuration,
             queue_cursor: 0,
@@ -619,8 +623,9 @@ impl App {
     }
 
     /// The tasks `s` hands the orchestrator, in talita's offer order: the
-    /// in-flight ones first, then the rest in queue order; the marked ones,
-    /// or the whole queue when none is marked.
+    /// in-flight ones first, then the rest by their place in the offer (a task
+    /// it does not hold keeps its queue order, last); the marked ones, or the
+    /// whole queue when none is marked.
     fn starting_tasks(&self) -> Vec<String> {
         let marked: Vec<&String> = self
             .queued
@@ -632,6 +637,13 @@ impl App {
         } else {
             marked
         };
+        let mut picked: Vec<&String> = picked;
+        picked.sort_by_key(|id| {
+            self.offer
+                .iter()
+                .position(|offered| offered == *id)
+                .unwrap_or(usize::MAX)
+        });
         let (mut first, rest): (Vec<&String>, Vec<&String>) = picked
             .into_iter()
             .partition(|id| self.in_flight.contains(id));
@@ -4157,6 +4169,16 @@ mod tests {
         assert_eq!(window.starting_tasks(), ["TSK14", "TSK29"]);
         window.marked = vec!["TSK29".to_string()];
         assert_eq!(window.starting_tasks(), ["TSK29"]);
+    }
+
+    #[test]
+    fn s_hands_a_stopped_stack_over_in_talitas_offer_order() {
+        // The stack keeps TSK05 (low) ahead of TSK02 (urgent); talita offers
+        // TSK02 first, and the hand-over follows the offer.
+        let mut window = on_orchestrator(None);
+        window.queued = vec!["TSK05".to_string(), "TSK02".to_string()];
+        window.offer = vec!["TSK02".to_string(), "TSK05".to_string()];
+        assert_eq!(window.starting_tasks(), ["TSK02", "TSK05"]);
     }
 
     #[test]

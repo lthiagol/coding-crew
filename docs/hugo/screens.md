@@ -375,7 +375,10 @@ the error on the failure slot, as raul names a file it cannot read.
 A run is live when the record's stamp runs and `talita run show` does not call
 it stale. With no live run and no record the queue is talita's: hugo runs `talita --project <root> task list` through the
 bounded runner and queues the **resumable in-flight tasks first**, then the
-approved tasks it calls claimable, each set in id order. The resumable work is
+approved tasks it calls claimable. Each block is in urgency order (urgent,
+high, normal, low), then id by number: hugo reads each queued task's priority
+with `talita --project <root> task show <id>`, since `task list` does not carry
+it. The resumable work is
 a task `executing` with no live claim, a task in `code-review`, or one in
 `remediating`, and none of them carrying a blocking overlay. hugo owns that
 queue: it hands the in-flight tasks to the new run in the prompt, ahead of the
@@ -413,8 +416,8 @@ crew, and the skill reads the file instead. The variable is named for what it
 holds: the crew, not an actor's session (ADR 0015).
 
 The queue `s` starts is the claimable work no agent holds, in talita's offer
-order — the in-flight tasks first, then the rest in queue order, while the rows
-keep the stack's order; the
+order — the in-flight tasks first, then the rest by their place in the offer
+(urgent first), while the rows keep the stack's order; the
 orchestrator opens the run with them (S1).
 When some of it is marked, `s` hands over the marked tasks alone, in the same
 order; otherwise the whole queue. A task an agent holds is that agent's, so no

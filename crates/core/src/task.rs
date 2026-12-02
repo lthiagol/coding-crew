@@ -1,9 +1,11 @@
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
 use crate::actor::{Actor, Role};
 use crate::lifecycle::{Overlays, Status};
+use crate::store::by_number;
 
 /// Schema version written into every task file.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -342,7 +344,8 @@ impl Default for Meta {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+/// Declared most urgent first: the derived order is the urgency order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum Priority {
     Urgent,
@@ -361,6 +364,19 @@ impl Priority {
             Priority::Low => "low",
         }
     }
+}
+
+/// Orders claimable work: the shallower dependency depth first, then the more
+/// urgent priority, then the id by number. raul's spine and hugo's queue both
+/// sort by it, so the next task is the same in each.
+///
+/// Each side passes the depth it measures. hugo passes 0: among claimable
+/// tasks the depth is 0 until TSK46 queues a task with an unmet dependency.
+pub fn by_urgency(one: (u32, Priority, &str), other: (u32, Priority, &str)) -> Ordering {
+    one.0
+        .cmp(&other.0)
+        .then(one.1.cmp(&other.1))
+        .then_with(|| by_number(one.2, other.2))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

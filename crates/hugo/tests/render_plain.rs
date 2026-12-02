@@ -632,11 +632,22 @@ const LISTED: &str = r#"{"ok":true,"command":"task list","data":{"tasks":[
   {"id":"TSK10","status":"approved","claimable":true,"title":"Tenth","kind":"task","overlays":{}}
 ],"unreadable":[]}}"#;
 
+/// Answer talita's `task list` with LISTED, and each task's `task show` as
+/// normal priority.
+fn answer_listed(fake: &std::path::Path) {
+    fake_talita::answer(fake, "task-list", LISTED);
+    fake_talita::answer(
+        fake,
+        "task-show",
+        r#"{"ok":true,"data":{"task":{"meta":{"priority":"normal"}}}}"#,
+    );
+}
+
 #[test]
 fn with_no_record_the_queue_is_talitas_approved_claimable_tasks() {
     let dir = project_with("fresh", None);
     let fake = fake_talita::folder("fresh");
-    fake_talita::answer(&fake, "task-list", LISTED);
+    answer_listed(&fake);
     let text = render_with_talita(&dir, &fake);
     assert!(!text.contains("nothing is running"), "{text}");
     let first = text.find("TSK01").expect("TSK01 is queued");
@@ -715,7 +726,7 @@ fn a_stopped_or_stale_run_keeps_its_stack_and_queues_talitas_tasks() {
     ] {
         let dir = project_with(name, Some(record));
         let fake = fake_talita::folder(name);
-        fake_talita::answer(&fake, "task-list", LISTED);
+        answer_listed(&fake);
         fake_talita::answer(
             &fake,
             "run-show",
@@ -746,7 +757,7 @@ fn a_live_run_keeps_its_record_as_the_queue() {
         "stamp":{"runs":true}}"#;
     let dir = project_with("live", Some(running));
     let fake = fake_talita::folder("live");
-    fake_talita::answer(&fake, "task-list", LISTED);
+    answer_listed(&fake);
     fake_talita::answer(&fake, "run-show", r#"{"ok":true,"data":{"stale":false}}"#);
     let text = render_with_talita(&dir, &fake);
     assert!(text.contains("TSK99"), "{text}");

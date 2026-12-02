@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use coding_crew_core::lifecycle;
 use coding_crew_core::store::{ACTIVITY_FILE, activity_path, by_number, is_newer};
+use coding_crew_core::task::by_urgency;
 use coding_crew_core::{Activity, ActivityError, Item, ItemKind, Status, Task};
 
 // The human lane's vocabulary is the model's, beside the statuses it names.
@@ -252,12 +253,18 @@ impl Work {
             .filter(|task| !live_claim(task, now))
             .filter(|task| self.dependencies_done(task))
             .collect();
-        // Dependency order first: the shortest dependency chain comes first.
+        // Dependency order first: the shortest dependency chain comes first,
+        // then the more urgent priority, then the id.
         let mut depths: HashMap<String, u32> = HashMap::new();
         claimable.sort_by(|one, other| {
-            self.depth(one, &mut depths)
-                .cmp(&self.depth(other, &mut depths))
-                .then_with(|| by_number(&one.id, &other.id))
+            by_urgency(
+                (self.depth(one, &mut depths), one.meta.priority, &one.id),
+                (
+                    self.depth(other, &mut depths),
+                    other.meta.priority,
+                    &other.id,
+                ),
+            )
         });
         claimable
     }

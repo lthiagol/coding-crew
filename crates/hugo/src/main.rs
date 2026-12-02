@@ -317,6 +317,7 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
         // at. No other module under `src/` reads a clock.
         let now = coding_crew_core::now_rfc3339();
         let runtime = read_flow(&located, &mut talita, &now);
+        app.offer = talita.offer();
         terminal.draw(|frame| app.draw(frame, &runtime, &now, tick))?;
         tick = tick.wrapping_add(1);
         // The catalogue is a harness's, so it is read beside the window: while
@@ -517,6 +518,7 @@ fn read_runtime(located: &Located) -> RuntimeRead {
 struct Talita {
     program: String,
     queue: Option<(Instant, Result<Vec<coding_crew_core::QueueItem>, String>)>,
+    priorities: tasks::Priorities,
     stale: Option<(Instant, Option<bool>)>,
 }
 
@@ -525,6 +527,7 @@ impl Talita {
         Self {
             program: program.to_string(),
             queue: None,
+            priorities: tasks::Priorities::default(),
             stale: None,
         }
     }
@@ -541,7 +544,10 @@ impl Talita {
             .as_ref()
             .is_none_or(|(at, _)| at.elapsed() >= TALITA_EVERY)
         {
-            self.queue = Some((Instant::now(), tasks::queue(&self.program, root, now)));
+            self.queue = Some((
+                Instant::now(),
+                tasks::queue(&self.program, root, now, &mut self.priorities),
+            ));
         }
         self.queue
             .as_ref()
@@ -560,6 +566,15 @@ impl Talita {
             self.stale = Some((Instant::now(), tasks::stale(&self.program, root)));
         }
         self.stale.and_then(|(_, stale)| stale).unwrap_or(false)
+    }
+
+    /// The ids of talita's last offer, in its order; none when it has not
+    /// answered one.
+    fn offer(&self) -> Vec<String> {
+        match &self.queue {
+            Some((_, Ok(queue))) => queue.iter().map(|item| item.id.clone()).collect(),
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -945,7 +960,6 @@ mod tests {
     fn a_stopped_record_does_not_hold_a_task_talita_offers_the_next_run() {
         // The record's crew still holds TSK29 from the run that stopped; the
         // queue under it is talita's, and its approved task is offered.
-        use std::os::unix::fs::PermissionsExt;
         let dir = scratch("stopped-holds");
         let project = dir.join("coding-crew");
         std::fs::create_dir_all(&project).expect("a project");
@@ -957,13 +971,12 @@ mod tests {
         )
         .expect("a stopped record");
         let script = dir.join("talita");
-        std::fs::write(
+        tasks::tests::write_script(
             &script,
-            "#!/bin/sh\ncat <<'EOF'\n{\"ok\":true,\"data\":{\"tasks\":[{\"id\":\"TSK29\",\"status\":\"approved\",\"claimable\":true}]}}\nEOF\n",
-        )
-        .expect("a fake talita");
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
-            .expect("executable");
+            "#!/bin/sh\n\
+             if [ \"$3\" = task ] && [ \"$4\" = show ]; then echo '{\"ok\":true,\"data\":{\"task\":{\"meta\":{\"priority\":\"normal\"}}}}'; exit 0; fi\n\
+             cat <<'EOF'\n{\"ok\":true,\"data\":{\"tasks\":[{\"id\":\"TSK29\",\"status\":\"approved\",\"claimable\":true}]}}\nEOF\n",
+        );
         let read = read_flow(
             &Located::Found(project.join("runtime.json")),
             &mut Talita::new(&script.display().to_string()),

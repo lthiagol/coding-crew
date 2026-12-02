@@ -353,6 +353,9 @@ themes and a theme file on disk (`docs/plan.md` § Deferred).
 
 ## THE FOLLOW-UPS
 
+- 2026-12-02 · `talita task list` should carry each task's priority (and
+  `depends_on`, for TSK46). hugo reads priority with one `task show` per
+  task, cached for 30 s (TSK07); the list carrying it removes that call.
 - 2026-12-02 · Grok Build as a harness: herdr's detection and a session flag
   are unchecked. It returns as its own task (ADR 0023).
 - 2026-11-29 · unknown fields nested inside a task (criteria, steps, …) are

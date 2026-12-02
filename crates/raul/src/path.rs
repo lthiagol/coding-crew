@@ -1578,6 +1578,7 @@ mod tests {
 
     use super::*;
     use crate::data::Missing;
+    use coding_crew_core::task::Priority;
 
     fn mock_work() -> Work {
         Work::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mock-data/coding-crew/work"))
@@ -1873,6 +1874,67 @@ mod tests {
         let tree = tree(&mock_work(), now());
         assert_eq!(tree.spine[0].id, "TSK29");
         assert!(tree.spine[0].waits_on.is_empty(), "it waits on nothing");
+    }
+
+    /// An approved task with the given priority and dependencies.
+    fn approved_at(id: &str, priority: Priority, depends_on: &[&str]) -> Task {
+        let mut task = Task::new(id, format!("task {id}"));
+        task.status = Status::Approved;
+        task.meta.priority = priority;
+        task.depends_on = depends_on.iter().map(|id| id.to_string()).collect();
+        task
+    }
+
+    fn work_with(tasks: Vec<Task>) -> Work {
+        Work {
+            root: std::path::PathBuf::new(),
+            tasks,
+            items: Vec::new(),
+            errors: Vec::new(),
+            activity: None,
+            missing: None,
+        }
+    }
+
+    #[test]
+    fn path_priority_puts_the_urgent_task_first_at_one_depth() {
+        let work = work_with(vec![
+            approved_at("TSK01", Priority::Normal, &[]),
+            approved_at("TSK02", Priority::Urgent, &[]),
+            approved_at("TSK03", Priority::High, &[]),
+            approved_at("TSK04", Priority::Urgent, &[]),
+        ]);
+        let spine: Vec<String> = tree(&work, now())
+            .spine
+            .iter()
+            .map(|entry| entry.id.clone())
+            .collect();
+        assert_eq!(spine, ["TSK02", "TSK04", "TSK03", "TSK01"]);
+        // The first row is the one marked as what happens next.
+        let text = text_of(&draw(&work, 100, 40));
+        let first = text
+            .lines()
+            .find(|line| line.contains("TSK02"))
+            .expect("the urgent task is drawn");
+        assert!(first.contains(Icon::Next.glyph(IconSet::Nerd)), "{text}");
+    }
+
+    #[test]
+    fn path_priority_keeps_the_shallower_chain_before_urgency() {
+        // TSK02 is urgent but waits on a done task, one level deeper than TSK01.
+        let mut done = Task::new("TSK00", "done");
+        done.status = Status::Done;
+        let work = work_with(vec![
+            done,
+            approved_at("TSK01", Priority::Low, &[]),
+            approved_at("TSK02", Priority::Urgent, &["TSK00"]),
+        ]);
+        let spine: Vec<String> = tree(&work, now())
+            .spine
+            .iter()
+            .map(|entry| entry.id.clone())
+            .collect();
+        assert_eq!(spine, ["TSK01", "TSK02"]);
     }
 
     #[test]

@@ -118,7 +118,7 @@ blocks it.
 
 | part | rule |
 |---|---|
-| spine | the claimable tasks: `approved`, every dependency `done`, no overlay, no live claim — in dependency order. The first is marked `●`: it is what happens next |
+| spine | the claimable tasks: `approved`, every dependency `done`, no overlay, no live claim — in dependency order, then urgency (urgent, high, normal, low), then id by number. The first is marked `●`: it is what happens next |
 | AWAITING APPROVAL | `groomed` — waiting on the human to approve |
 | BLOCKED | `approved` but not claimable. Forked under **the first of its dependencies that is not done**, and the row names every dependency it waits on, that one included |
 | RUNNING | `executing` and `remediating` |
