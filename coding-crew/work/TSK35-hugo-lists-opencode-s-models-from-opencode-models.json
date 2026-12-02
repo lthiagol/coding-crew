@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T17:01:17Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 13,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 17,
   "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "high",
     "effort": "S",
@@ -34,7 +34,7 @@
     {
       "id": "ACCEPT-01",
       "description": "with model.list empty, the catalogue lists opencode models' ids and knows no efforts; with model.list answering, efforts attach to the listed ids; with 'opencode models' failing, the read fails with its reason",
-      "verification": "cargo test -p coding-crew-core catalog",
+      "verification": "cargo test -p coding-crew-core opencode_ids_come_from_opencode_models 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-core efforts_attach_from_model_list 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-core failing_opencode_models_names_its_reason 2>&1 | grep -q 'ok. 1 passed' && echo \"opencode_ids_come_from_opencode_models efforts_attach_from_model_list failing_opencode_models_names_its_reason passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -42,7 +42,7 @@
     {
       "id": "ACCEPT-02",
       "description": "hugo's opencode model picker lists the ids from a stand-in opencode whose model.list is empty; doc comments name 'opencode models'; the gate passes",
-      "verification": "cargo test -p coding-crew-hugo && make check",
+      "verification": "cargo test -p coding-crew-hugo opencode_picker_lists_models_with_empty_model_list 2>&1 | grep -q 'ok. 1 passed' && echo \"opencode_picker_lists_models_with_empty_model_list passed\" && make check",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -93,6 +93,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

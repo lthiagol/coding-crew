@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T11:02:19Z",
-  "updated": "2026-12-02T09:52:20Z",
-  "revision": 23,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 31,
   "status": "approved",
-  "status_since": "2026-12-02T09:52:20Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -24,7 +24,7 @@
   "scope": {
     "in_scope": [
       "design first in docs/hugo/: the audit mode of the main pane, within one sidebar and one main pane, no tabs",
-      "read the runs from the journal and the agents from the tasks' sessions maps; resume command per harness (claude --resume <id>, opencode -s <id>), opened in a new herdr tab with the project's cwd"
+      "read the runs and their agents through talita (journal show, task show), never the work folder's files: raul reads the work folder, hugo the runtime and talita | resume command per harness (claude --resume <id>, opencode -s <id>, pi's resume flag from TSK05), opened in a new herdr tab with the project's cwd"
     ],
     "out_of_scope": [
       "raul showing the sessions map; editing or deleting transcripts"
@@ -34,7 +34,7 @@
     {
       "id": "ACCEPT-01",
       "description": "the audit design is in docs/hugo/ and fits the one-sidebar, one-pane rule",
-      "verification": "make check",
+      "verification": "grep -rqE '^#+ .*[Aa]udit' docs/hugo && echo 'docs/hugo has the audit section'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -42,7 +42,7 @@
     {
       "id": "ACCEPT-02",
       "description": "the audit mode lists runs and their agents from fixtures, and the resume key builds the right command per harness",
-      "verification": "cargo test -p coding-crew-hugo",
+      "verification": "cargo test -p coding-crew-hugo audit_lists_runs_and_agents 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo audit_resume_command_per_harness 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_lists_runs_and_agents audit_resume_command_per_harness passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -50,7 +50,7 @@
     {
       "id": "ACCEPT-03",
       "description": "the audit mode fits every width of the pty sweep; the gate passes",
-      "verification": "make check",
+      "verification": "cargo test -p coding-crew-hugo audit_fits_every_width 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_fits_every_width passed\" && make check",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -119,9 +119,17 @@
   "depends_on": [
     "TSK13",
     "TSK33",
-    "TSK48"
+    "TSK48",
+    "TSK05"
   ],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

@@ -5956,6 +5956,238 @@
       "by": "creator",
       "session": "ses-creator-creator-5zxmybsvzgaf",
       "note": "Fixed directly on the human's word, without a task: verification.rs rejects read before the PATH lookup; tests use a temp executable"
+    },
+    {
+      "at": "2026-12-02T20:36:46Z",
+      "kind": "deferred",
+      "task": "TSK66",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "CI is Linux-only since add11d9 and no macOS machine is at hand: nothing can verify it (the human, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK02",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK03",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK05",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK08",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK15",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK28",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK29",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK30",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK31",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK32",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:18Z",
+      "kind": "groomed",
+      "task": "TSK35",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:19Z",
+      "kind": "groomed",
+      "task": "TSK36",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:19Z",
+      "kind": "groomed",
+      "task": "TSK37",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:19Z",
+      "kind": "groomed",
+      "task": "TSK45",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago: regroom: verifications become named tests checked to have run (planner review, 2026-12-02)"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK02",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK03",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK05",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK08",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK15",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK28",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK29",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK30",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK31",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK32",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK35",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK36",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK37",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-02T20:45:28Z",
+      "kind": "approved",
+      "task": "TSK45",
+      "by": "creator",
+      "session": "ses-creator-creator-3cszjmqovpnw",
+      "note": "instructed by Luiz Thiago"
     }
   ]
 }

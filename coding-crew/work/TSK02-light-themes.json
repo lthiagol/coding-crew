@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-30T16:51:43Z",
-  "revision": 13,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 16,
   "status": "approved",
-  "status_since": "2026-11-29T23:26:20Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -34,7 +34,7 @@
     {
       "id": "ACCEPT-01",
       "description": "the four light presets are in Preset::ALL with their contrast figures recomputed by test and rendered on every tab at 40/60/100",
-      "verification": "cargo test -p coding-crew-theme && cargo test -p coding-crew-raul render",
+      "verification": "cargo test -p coding-crew-theme light_presets_hold_their_contrast 2>&1 | grep -q 'ok. 1 passed' && echo \"light_presets_hold_their_contrast passed\" && cargo test -p coding-crew-raul light_presets_render_every_tab 2>&1 | grep -q 'ok. 1 passed' && echo \"light_presets_render_every_tab passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -110,5 +110,14 @@
       "at": "2026-11-30T16:51:43Z"
     }
   ],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }

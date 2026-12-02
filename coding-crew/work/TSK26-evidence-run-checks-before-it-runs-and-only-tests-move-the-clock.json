@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-11-30T15:19:25Z",
-  "revision": 14,
+  "updated": "2026-12-02T20:41:52Z",
+  "revision": 18,
   "status": "groomed",
   "status_since": "2026-11-30T15:19:25Z",
   "overlays": {},
@@ -22,9 +22,9 @@
   },
   "scope": {
     "in_scope": [
-      "A-F12: overrides under cfg(test)/a test feature or debug builds",
       "A-F13: plan reads the journal and runtime record first",
-      "A-F14: re-check the flag before returning; kill the group before reaping; libc::killpg or rustix"
+      "A-F14: re-check the flag before returning; kill the group before reaping; libc::killpg or rustix",
+      "A-F12: overrides under cfg(debug_assertions), not cfg(test): talita's integration tests set TALITA_NOW on the debug binary"
     ],
     "out_of_scope": [
       "other input checks (its own task)"
@@ -33,8 +33,8 @@
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "A-F12: release builds ignore TALITA_NOW and TALITA_LOCK_WAIT",
-      "verification": "cargo test -p coding-crew-core",
+      "description": "A-F12: a release build ignores TALITA_NOW (TALITA_LOCK_WAIT shares its gate)",
+      "verification": "cargo build -q --release -p coding-crew-talita && R=$PWD && T=$(mktemp -d) && cd \"$T\" && git init -q && export TALITA_NOW=2030-01-01T00:00:00Z && \"$R/target/release/talita\" project init >/dev/null && S=$(\"$R/target/release/talita\" session new --as c --role creator | jq -er .data.session) && \"$R/target/release/talita\" task create --title x --as c --role creator --session \"$S\" >/dev/null && ! grep -rq 2030 coding-crew && echo \"release talita ignores TALITA_NOW\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -42,7 +42,7 @@
     {
       "id": "ACCEPT-02",
       "description": "A-F13, A-F14: evidence run refuses before running on an unreadable journal; a late signal records nothing",
-      "verification": "cargo test -p coding-crew-talita --test journal",
+      "verification": "cargo test -p coding-crew-talita --test journal evidence_run_refuses_before_running_on_an_unreadable_journal -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test journal a_late_signal_records_no_evidence -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"evidence_run_refuses_before_running_on_an_unreadable_journal a_late_signal_records_no_evidence passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -115,5 +115,14 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }

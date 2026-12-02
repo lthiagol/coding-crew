@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:36Z",
-  "updated": "2026-12-02T19:33:36Z",
-  "revision": 11,
+  "updated": "2026-12-02T20:36:46Z",
+  "revision": 12,
   "status": "groomed",
   "status_since": "2026-12-02T19:33:36Z",
-  "overlays": {},
+  "overlays": {
+    "deferred": {
+      "reason": "CI is Linux-only since add11d9 and no macOS machine is at hand: nothing can verify it (the human, 2026-12-02)",
+      "by": "creator",
+      "at": "2026-12-02T20:36:46Z"
+    }
+  },
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -78,6 +84,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

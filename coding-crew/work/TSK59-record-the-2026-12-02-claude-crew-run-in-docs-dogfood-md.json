@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:16Z",
-  "updated": "2026-12-02T13:55:17Z",
-  "revision": 10,
+  "updated": "2026-12-02T20:41:52Z",
+  "revision": 11,
   "status": "groomed",
   "status_since": "2026-12-02T13:55:17Z",
   "overlays": {},
@@ -31,8 +31,8 @@
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "docs/dogfood.md has a row per finding above, each naming its task",
-      "verification": "grep -c '2026-12-02' docs/dogfood.md",
+      "description": "docs/dogfood.md has new rows from 25 on, together naming TSK48, TSK46, TSK07, TSK47, TSK51 and TSK41",
+      "verification": "r=$(awk -F\"|\" \"\\$2+0>=25\" docs/dogfood.md) && for t in TSK48 TSK46 TSK07 TSK47 TSK51 TSK41; do echo \"$r\" | grep -q \"$t\" || exit 1; done && echo \"DF rows from 25 name TSK48 TSK46 TSK07 TSK47 TSK51 TSK41\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -74,6 +74,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

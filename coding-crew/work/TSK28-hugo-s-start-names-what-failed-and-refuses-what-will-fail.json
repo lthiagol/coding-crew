@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-02T09:52:22Z",
-  "revision": 17,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 20,
   "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -38,7 +38,7 @@
     {
       "id": "ACCEPT-01",
       "description": "C-F3, C-F7, C-F8, C-F9, C-F10, C-F11: each start case behaves as stated",
-      "verification": "cargo test -p coding-crew-hugo",
+      "verification": "cargo test -p coding-crew-hugo failed_start_shows_the_reason_first 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo missing_harness_is_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_level_model_is_not_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo quit_waits_for_a_pending_start 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo upgraded_hugo_says_restart 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo start_tab_gets_hugos_path 2>&1 | grep -q 'ok. 1 passed' && echo \"failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -101,6 +101,13 @@
     "TSK35"
   ],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

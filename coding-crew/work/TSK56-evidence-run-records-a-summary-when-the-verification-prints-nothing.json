@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:14Z",
-  "updated": "2026-12-02T17:36:15Z",
-  "revision": 11,
+  "updated": "2026-12-02T20:36:46Z",
+  "revision": 14,
   "status": "groomed",
   "status_since": "2026-12-02T13:55:15Z",
   "overlays": {},
@@ -17,13 +17,14 @@
     "tags": []
   },
   "intent": {
-    "outcome": "talita evidence run fills an empty summary itself: the last non-empty line of the command's output, or 'exit <code>' when it printed nothing. An explicit --summary still wins. Exit 0 then reads passed.",
+    "outcome": "talita evidence run fills an empty summary itself: the last non-empty line of the command's output, or 'exit <code>' when it printed nothing. An explicit --summary still wins. Exit 0 then reads passed. evidence run no longer emits evidence.summary_empty, which can no longer fire (the human, 2026-12-02).",
     "problem": "Evidence with an empty summary is Failed even at exit 0 (crates/core/src/task.rs:524). A verification that passes silently, like a grep that must find nothing, records no summary unless --summary is passed, so the criterion reads failed and finish is refused (TSK51, 2026-12-02)."
   },
   "scope": {
     "in_scope": [
       "crates/talita evidence run: the summary fallback; docs/talita/commands.md",
-      "crates/hugo/skills/planner.md § Verifications: the line 'Exit 0 with no output is a failed criterion' changes to say talita now fills the summary; the test is named evidence_run_fills_an_empty_summary"
+      "crates/hugo/skills/planner.md § Verifications: the line 'Exit 0 with no output is a failed criterion' changes to say talita now fills the summary; the test is named evidence_run_fills_an_empty_summary",
+      "remove the evidence.summary_empty warning from evidence run and its test in crates/talita/tests/work.rs"
     ],
     "out_of_scope": [
       "changing Evidence::outcome in core; evidence override"
@@ -32,7 +33,7 @@
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "evidence run on a verification that exits 0 and prints nothing records summary 'exit 0' and the criterion reads passed; --summary still wins",
+      "description": "evidence run on a verification that exits 0 and prints nothing records summary 'exit 0', the criterion reads passed, and no evidence.summary_empty warning is returned; --summary still wins",
       "verification": "cargo test -p coding-crew-talita evidence_run_fills_an_empty_summary 2>&1 | grep -q 'evidence_run_fills_an_empty_summary ... ok' && echo 'evidence_run_fills_an_empty_summary passed'",
       "status": "pending",
       "evidence": [],
@@ -76,6 +77,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

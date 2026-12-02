@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-11-30T15:19:25Z",
-  "revision": 14,
+  "updated": "2026-12-02T20:36:57Z",
+  "revision": 18,
   "status": "groomed",
   "status_since": "2026-11-30T15:19:25Z",
   "overlays": {},
@@ -17,26 +17,26 @@
     "tags": []
   },
   "intent": {
-    "outcome": "ADR 0014, commands.md, task-model § 3.2, roles.md, talita's README and docs/hugo/orchestrator.md describe what the code and skills do.",
-    "problem": "Full review FR, docs only. A-F15: ADR 0014:50 names a top-level warnings field; envelope.rs has none; round file and evidence run put it in data.warnings. A-F16: commands.md:235-236 says step add/revise 'not done'; code allows draft/groomed (creator) and executing/remediating (working runner); the creator's refusal names a role that is refused too. A-F17: criterion defer --follow-up <missing> is task.not_found (3); commands.md:224 says input.invalid. A-F18: task-model § 3.2 diagram/table lack criteria.verified on groom and overlay.clear on start. D-F18: roles.md:111,137-138 say an escalated task returns to executing (needs-human -> remediating missing); talita README's call order joins/leaves crew differently from the skill; docs/hugo/orchestrator.md § Identity lists 'a review' as a fresh session per act."
+    "outcome": "commands.md, task-model § 3.2, roles.md, talita's README and docs/hugo/orchestrator.md describe what the code and skills do.",
+    "problem": "Full review FR, docs only. A-F16: commands.md:235-236 says step add/revise 'not done'; code allows draft/groomed (creator) and executing/remediating (working runner); the creator's refusal names a role that is refused too. A-F17: criterion defer --follow-up <missing> is task.not_found (3); commands.md:224 says input.invalid. A-F18: task-model § 3.2 diagram/table lack criteria.verified on groom and overlay.clear on start. D-F18: roles.md:111,137-138 say an escalated task returns to executing (needs-human -> remediating missing); talita README's call order joins/leaves crew differently from the skill; docs/hugo/orchestrator.md § Identity lists 'a review' as a fresh session per act. A-F15 (warnings placement) is TSK62's: the code follows ADR 0014 (the human, 2026-12-02)."
   },
   "scope": {
     "in_scope": [
-      "A-F15: amend ADR 0014 and commands.md to data.warnings",
       "A-F16: commands.md step add/revise When column",
       "A-F17: commands.md row says task.not_found",
       "A-F18: task-model § 3.2 diagram and groom row",
       "D-F18: roles.md, docs/talita/README.md call order, docs/hugo/orchestrator.md § Identity"
     ],
     "out_of_scope": [
-      "code changes"
+      "code changes",
+      "A-F15 warnings placement: TSK62 moves the code to ADR 0014"
     ]
   },
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "A-F15..A-F18, D-F18: the docs match the code; talita's docs test passes",
-      "verification": "cargo test -p coding-crew-talita --test docs",
+      "description": "A-F16..A-F18, D-F18: the docs match the code; talita's docs test pins each",
+      "verification": "cargo test -p coding-crew-talita --test docs docs_match_the_full_review_findings -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"docs_match_the_full_review_findings passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -95,5 +95,14 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }

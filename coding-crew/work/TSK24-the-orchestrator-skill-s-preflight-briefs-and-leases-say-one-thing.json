@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-02T09:52:22Z",
-  "revision": 15,
+  "updated": "2026-12-02T20:41:52Z",
+  "revision": 23,
   "status": "groomed",
   "status_since": "2026-11-30T15:19:25Z",
   "overlays": {},
@@ -17,7 +17,7 @@
     "tags": []
   },
   "intent": {
-    "outcome": "Preflight ignores its own pane, early stops never stop another's run; briefs use separate counters and name the last builder REPORT; the reviewer is prompted each round; the builder renews its lease and § Resume checks the agent before a takeover; run.absent goes on.",
+    "outcome": "Preflight ignores its own pane, early stops never stop another's run; briefs use separate counters and name the last builder REPORT; the reviewer is prompted each round; § Resume checks the agent before a takeover; run.absent goes on. The builder's lease renewal is TSK63's.",
     "problem": "Full review FR. D-F10: hugo names every orchestrator 'orchestrator', so at Preflight herdr lists only the caller; neither branch is true, and § Stop's early cases ('run start refuses an active run', 'a second orchestrator') run stop and commit someone else's run (orchestrator.md:19-20,230-233). D-F14: one counter n for brief, report and round; the review brief names report<n> instead of the builder's last REPORT; the reviewer's prompt is not re-sent per round or after /clear (orchestrator.md:85-92,152-170,196). D-F15: flow.md:140,346 have the builder renew its lease; builder.md never does; § Resume can take over a live builder. D-F17: run show on a fresh project is run.absent (exit 3), unlisted at Preflight."
   },
   "scope": {
@@ -25,17 +25,18 @@
       "D-F10: 'an agent named orchestrator other than your own pane (HERDR_PANE_ID)' or drop the check; § Stop's early cases stop with no run stop and no commit",
       "D-F14: review brief names the last builder REPORT; per round: assign, leave, then the full prompt; two counters",
       "D-F17: 'run.absent or runs: false: go on'",
-      "D-F15: § Resume checks herdr agent get <claim.by> before a takeover (lease renewal is already in builder.md:162 and docs/talita/flow.md)"
+      "D-F15: § Resume checks herdr agent get <claim.by> before a takeover"
     ],
     "out_of_scope": [
-      "talita code"
+      "talita code",
+      "the builder skill's lease renewal (TSK63)"
     ]
   },
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "D-F10, D-F14, D-F15, D-F17: the orchestrator and builder skills say each rule; the skill test pins them",
-      "verification": "cargo test -p coding-crew-hugo --test skill",
+      "description": "D-F10, D-F14, D-F15 (§ Resume), D-F17: the orchestrator skill says each rule; the skill test pins them",
+      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -53,7 +54,7 @@
     {
       "id": "STP-01",
       "order": 1,
-      "action": "rewrite Preflight, § Stop, the briefs, the reviewer prompt, § Resume; builder lease renew; docs/hugo/orchestrator.md and flow.md follow",
+      "action": "rewrite Preflight, § Stop, the briefs, the reviewer prompt, § Resume; docs/hugo/orchestrator.md and flow.md follow",
       "done_when": "skill test pins it",
       "files": [
         "crates/hugo/skills/orchestrator.md",
@@ -93,8 +94,17 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": [],
+  "depends_on": [
+    "TSK63"
+  ],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

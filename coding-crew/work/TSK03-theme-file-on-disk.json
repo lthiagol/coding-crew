@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-11-30T16:51:43Z",
-  "revision": 13,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 17,
   "status": "approved",
-  "status_since": "2026-11-29T23:26:20Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -34,7 +34,7 @@
     {
       "id": "ACCEPT-01",
       "description": "a valid theme file is listed and used by name in raul and hugo",
-      "verification": "cargo test -p coding-crew-theme theme_file",
+      "verification": "cargo test -p coding-crew-theme theme_file_is_listed_and_used_by_name 2>&1 | grep -q 'ok. 1 passed' && echo \"theme_file_is_listed_and_used_by_name passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -42,7 +42,7 @@
     {
       "id": "ACCEPT-02",
       "description": "a malformed theme file is named with its error and never panics",
-      "verification": "cargo test -p coding-crew-theme theme_file_malformed",
+      "verification": "cargo test -p coding-crew-theme theme_file_malformed_is_named 2>&1 | grep -q 'ok. 1 passed' && echo \"theme_file_malformed_is_named passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -109,5 +109,14 @@
       "at": "2026-11-30T16:51:43Z"
     }
   ],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }

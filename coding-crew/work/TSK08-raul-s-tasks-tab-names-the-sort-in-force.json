@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T00:34:42Z",
-  "updated": "2026-11-30T15:19:44Z",
-  "revision": 13,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 16,
   "status": "approved",
-  "status_since": "2026-11-30T00:34:43Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-s52nmpmvlqr7",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -34,7 +34,7 @@
     {
       "id": "ACCEPT-01",
       "description": "each sort key and both directions render the indicator, at 40/60/100 columns",
-      "verification": "cargo test -p coding-crew-raul sort_indicator",
+      "verification": "cargo test -p coding-crew-raul sort_indicator_names_key_and_direction 2>&1 | grep -q 'ok. 1 passed' && echo \"sort_indicator_names_key_and_direction passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -98,5 +98,14 @@
       "at": "2026-11-30T15:19:44Z"
     }
   ],
-  "depends_on": []
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
 }

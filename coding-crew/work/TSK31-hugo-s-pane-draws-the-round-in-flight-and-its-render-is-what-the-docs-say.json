@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:26Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 13,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 16,
   "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -35,7 +35,7 @@
     {
       "id": "ACCEPT-01",
       "description": "C-F4, C-F6, C-F13: renders match docs and fixtures",
-      "verification": "cargo test -p coding-crew-hugo --test render_plain",
+      "verification": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo stamp_and_prompt_match_the_docs 2>&1 | grep -q 'ok. 1 passed' && echo \"round_timeline_builds_until_code_review plain_render_matches_its_doc stamp_and_prompt_match_the_docs passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -95,6 +95,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 16,
+  "updated": "2026-12-02T20:45:28Z",
+  "revision": 20,
   "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "status_since": "2026-12-02T20:45:28Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-5zxmybsvzgaf",
+  "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -35,7 +35,7 @@
     {
       "id": "ACCEPT-01",
       "description": "B-F1: a tab + multi-byte config line renders at every width without panic",
-      "verification": "cargo test -p coding-crew-raul --test render_plain",
+      "verification": "cargo test -p coding-crew-raul settings_cut_never_panics_on_multibyte 2>&1 | grep -q 'ok. 1 passed' && echo \"settings_cut_never_panics_on_multibyte passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -43,7 +43,7 @@
     {
       "id": "ACCEPT-02",
       "description": "B-F2, B-F10: a file with an absent effort saves; esc restores the session's sort",
-      "verification": "cargo test -p coding-crew-raul",
+      "verification": "cargo test -p coding-crew-raul absent_effort_file_saves 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul esc_restores_the_session_sort 2>&1 | grep -q 'ok. 1 passed' && echo \"absent_effort_file_saves esc_restores_the_session_sort passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -118,6 +118,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",

@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-02T19:33:36Z",
-  "revision": 12,
+  "updated": "2026-12-02T20:36:57Z",
+  "revision": 13,
   "status": "groomed",
   "status_since": "2026-12-02T19:33:36Z",
   "overlays": {},
@@ -76,8 +76,17 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": [],
+  "depends_on": [
+    "TSK24"
+  ],
   "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "creator",
