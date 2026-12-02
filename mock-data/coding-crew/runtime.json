@@ -29,27 +29,32 @@
     {
       "id": "TSK22",
       "status": "done",
-      "claimable": false
+      "claimable": false,
+      "overlays": {}
     },
     {
       "id": "TSK25",
       "status": "done",
-      "claimable": false
+      "claimable": false,
+      "overlays": {}
     },
     {
       "id": "TSK14",
       "status": "code-review",
-      "claimable": false
+      "claimable": false,
+      "overlays": {}
     },
     {
       "id": "TSK29",
       "status": "approved",
-      "claimable": true
+      "claimable": true,
+      "overlays": {}
     },
     {
       "id": "TSK07",
       "status": "approved",
-      "claimable": false
+      "claimable": false,
+      "overlays": {}
     }
   ],
   "round": {

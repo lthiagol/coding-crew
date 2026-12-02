@@ -57,6 +57,12 @@ left, equal is spent. Do not read it from `run show`: the runtime counts a round
 in flight while any crew row reviews, a dead row's included, so it reads one
 high and the verdict comes a round early.
 
+A refused call: read `error.gates` and `error.remedy`. Run the remedy if
+it is a reviewer's call; otherwise stop. A refusal naming `task.cancelled` means
+the task was cancelled mid-review: file no round and give no verdict. Either way,
+write `OUTFILE` with no `VERDICT` line, naming the refusal, and reply with one
+line: `OUTFILE` and `refused`, or `cancelled`.
+
 One round to a `code-review` entry: the session that filed it gives its verdict,
 and that is your call. A replacement reviewer, in a session of its own, files a
 fresh round instead, which spends budget like any other, and gives the verdict

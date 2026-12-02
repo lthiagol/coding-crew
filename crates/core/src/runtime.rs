@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::actor::FlowRole;
-use crate::lifecycle::Status;
+use crate::lifecycle::{Overlays, Status};
 use crate::task::RoundKind;
 
 /// The record's schema version this code knows. A record without one reads
@@ -175,6 +175,10 @@ pub struct QueueItem {
     /// nothing is offered that the record does not vouch for.
     #[serde(default)]
     pub claimable: bool,
+    /// The task's overlays, as its file holds them. A row that leaves them out
+    /// holds none, and the derived field is recomputed on every write.
+    #[serde(default)]
+    pub overlays: Overlays,
     /// Fields this version does not know, carried through a save.
     #[serde(flatten)]
     pub extra: crate::Extra,
@@ -422,18 +426,21 @@ mod tests {
                     id: "TSK22".to_string(),
                     status: Status::Done,
                     claimable: false,
+                    overlays: Default::default(),
                 },
                 QueueItem {
                     extra: Default::default(),
                     id: "TSK10".to_string(),
                     status: Status::Approved,
                     claimable: false,
+                    overlays: Default::default(),
                 },
                 QueueItem {
                     extra: Default::default(),
                     id: "TSK29".to_string(),
                     status: Status::Approved,
                     claimable: true,
+                    overlays: Default::default(),
                 },
             ],
         );
@@ -454,12 +461,14 @@ mod tests {
                     id: "TSK07".to_string(),
                     status: Status::Approved,
                     claimable: false,
+                    overlays: Default::default(),
                 },
                 QueueItem {
                     extra: Default::default(),
                     id: "TSK29".to_string(),
                     status: Status::Approved,
                     claimable: true,
+                    overlays: Default::default(),
                 },
             ],
         );
@@ -631,6 +640,23 @@ mod tests {
             serde_json::from_str(r#"{"id":"TSK01","status":"approved","claimable":true}"#)
                 .expect("an item");
         assert!(item.claimable);
+    }
+
+    #[test]
+    fn a_queue_item_carries_the_overlays_its_task_holds() {
+        // An item the record leaves overlays out of holds none; one that names
+        // them keeps each overlay's reason, by and at.
+        let item: QueueItem =
+            serde_json::from_str(r#"{"id":"TSK01","status":"approved"}"#).expect("an item");
+        assert!(!item.overlays.any());
+        let item: QueueItem = serde_json::from_str(
+            r#"{"id":"TSK01","status":"approved","overlays":{"blocked":{"reason":"waiting","by":"luiz","at":"2026-12-01T10:00:00Z"}}}"#,
+        )
+        .expect("an item");
+        let blocked = item.overlays.blocked.expect("the blocked overlay");
+        assert_eq!(blocked.reason, "waiting");
+        assert_eq!(blocked.by, "luiz");
+        assert!(item.overlays.deferred.is_none() && item.overlays.cancelled.is_none());
     }
 
     #[test]

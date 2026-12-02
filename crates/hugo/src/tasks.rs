@@ -96,6 +96,7 @@ fn item(id: &str, status: Status) -> QueueItem {
         id: id.to_string(),
         status,
         claimable: true,
+        overlays: Default::default(),
         extra: Default::default(),
     }
 }

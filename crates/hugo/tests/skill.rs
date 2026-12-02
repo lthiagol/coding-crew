@@ -989,3 +989,99 @@ fn the_skills_leave_the_dead_reviewer_read_the_record_and_check_the_limit_once()
         );
     }
 }
+
+#[test]
+fn the_pick_skips_an_overlaid_item_and_the_waits_read_the_overlays() {
+    // D-F3, D-F9: an in-flight item a human set aside is skipped, not resumed,
+    // and the waits read `queue show`, so a cancel shows whatever the status.
+    let home = fresh_home("overlay-pick");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let pick = section(&text, "### Pick", "### Resume")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "`overlays` hold `blocked`, `deferred` or `cancelled`, whatever its status",
+        "Name it in the report",
+    ] {
+        assert!(pick.contains(expected), "{expected} is missing:\n{pick}");
+    }
+    let build = section(&text, "### Build", "### Review")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        build.contains("Each poll also reads `talita queue show`: an `overlays.cancelled`"),
+        "§ Build does not read the overlays:\n{build}"
+    );
+}
+
+#[test]
+fn a_build_that_stops_short_is_released_before_it_is_taken_over_or_blocked() {
+    // D-F5: a REPORT with the task still executing releases the live claim
+    // under the builder's identity and leaves the crew; a refusal releases
+    // before it blocks.
+    let home = fresh_home("stopped-short");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let wrong = text
+        .split("## When it goes wrong")
+        .nth(1)
+        .expect("a When it goes wrong section");
+    let flat = wrong.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "**Builder REPORTs while still executing**",
+        "`talita claim release <TSK> --reason \"build stopped short\" --as <builder> --role runner --session <s>`",
+        "then `talita crew leave <builder>`",
+        "nothing the docs leave open, take over with a new builder",
+        "no `task start`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{wrong}");
+    }
+    let refusal = flat
+        .split("**Builder refuses for a reason the docs settle**")
+        .nth(1)
+        .and_then(|rest| rest.split("- **Task cancelled").next())
+        .unwrap_or_else(|| panic!("no refusal row:\n{wrong}"));
+    let release = refusal.find("talita claim release").expect("the release");
+    let block = refusal.find("talita task block").expect("the block");
+    assert!(
+        release < block,
+        "the refusal blocks before it releases:\n{refusal}"
+    );
+    assert!(refusal.contains("talita crew leave <builder>"), "{refusal}");
+}
+
+#[test]
+fn the_builder_says_what_a_changes_needed_self_round_is_for() {
+    // The self round is the build's record of a stop short: it spends no
+    // budget, sends nothing to review, and a cancel is named, not retried.
+    let home = fresh_home("self-round");
+    let text = stdout_of(&run(Some(&home), &["--skill", "builder"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`changes-needed` says the build is not",
+        "It spends no budget",
+        "sends nothing to review",
+        "Do not retry `task finish`",
+        "A refusal naming `task.cancelled` means the task was cancelled",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+}
+
+#[test]
+fn the_reviewer_handles_a_refused_call() {
+    // D-F9: a refusal is read by its remedy; a cancel gives no verdict, and
+    // the reviewer replies `refused` or `cancelled`, which the orchestrator reads.
+    let home = fresh_home("reviewer-refusal");
+    let text = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "A refused call: read `error.gates` and `error.remedy`.",
+        "A refusal naming `task.cancelled` means the task was cancelled mid-review",
+        "file no round and give no verdict",
+        "`OUTFILE` and `refused`, or `cancelled`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+}

@@ -95,9 +95,12 @@ or build, if the crew leaves that role to you.
 
 ### Pick
 
-- `talita queue show`. An item `executing`, `code-review` or `remediating` comes
-  first, in queue order: resume it (§ Resume). Otherwise take the first item with
-  `claimable: true`. Skip one that is not claimable; name it in the report.
+- `talita queue show`. Skip an item whose `overlays` hold `blocked`, `deferred` or
+  `cancelled`, whatever its status: the human set it aside, so it is neither
+  resumed nor taken. Name it in the report. An item `executing`, `code-review` or
+  `remediating` with no such overlay comes first, in queue order: resume it
+  (§ Resume). Otherwise take the first item with `claimable: true`. Skip one that
+  is not claimable; name it in the report.
 - `talita task show <TSK>`: read the done-when criteria, steps and scope.
 - On a first start, `review.max_rounds` must equal the round limit above;
   otherwise skip the task and name both values in the report. A task found in
@@ -214,10 +217,13 @@ Wait for the job's report file. Poll `herdr agent get <name>` until
 - Gone from `herdr agent list` (`herdr agent get` answers `agent_not_found`):
   the agent is dead, with no REPORT; § When it goes wrong.
 
+Each poll also reads `talita queue show`: an `overlays.cancelled` on the task is
+the cancel row of § When it goes wrong, with or without a REPORT.
+
 Once REPORT exists, `talita task show <TSK>`: `code-review` means
-the build is done. Any other status means the builder refused or a gate refused
-its finish: read REPORT and go to § When it goes wrong. Then close its tab by id:
-`herdr tab close <tab-id>`.
+the build is done. Any other status means the builder refused, stopped short, or
+a gate refused its finish: read REPORT and go to § When it goes wrong. Then close
+its tab by id: `herdr tab close <tab-id>`.
 
 With no builder in the crew, you build under `hugo --skill builder`'s rules, with
 the builder's identity by flag, one fresh session per job. You start no agent,
@@ -275,7 +281,8 @@ the same under the reviewer skill's calls.
 
 Wait for OUTFILE and for the status to move to `done`, `remediating` or
 `needs-human` (3-agent), by the wait rule in § Build. In the 2- and 1-agent
-crews your review is synchronous.
+crews your review is synchronous. An OUTFILE with no `VERDICT` line is a reviewer
+that refused a call: go to § When it goes wrong.
 
 ### Fix
 
@@ -412,6 +419,15 @@ id keeps each transcript reachable.
 - **Builder dead, lease passed**: `talita crew leave <dead>`; Build with a new
   session, whose claim take runs under that builder's identity; skip `task start`;
   continue at the first step not done.
+- **Builder REPORTs while still executing** (`task finish` refused; `talita task
+  show` reads `executing`): the claim is live but the build is over, so do not
+  wait out the lease. Release it under the builder's identity:
+  `talita claim release <TSK> --reason "build stopped short" --as <builder> --role runner --session <s>`;
+  then `talita crew leave <builder>`; close its tab. Read REPORT. If it names what
+  is left and nothing the docs leave open, take over with a new builder: the next
+  suffix (§ Names), its own `session new`, `crew join` and `claim take`, its brief
+  naming REPORT, no `task start`, continue at the first step not done. Otherwise
+  `talita run stop --why "<TSK> stopped short"` and ask the human.
 - **Reviewer gone before `round file`** (gone from `herdr agent list`, or
   `idle`/`done` with no OUTFILE after one re-prompt): `talita crew leave <dead>`
   first, then a new reviewer session under the next suffix (`k3f9ds-r-2`,
@@ -423,14 +439,18 @@ id keeps each transcript reachable.
   ruling of 2026-11-30).
 - **Task not claimable** (blocked, deferred, dependency not done): skip it in
   order; name it in the report.
-- **Builder refuses for a reason the docs settle**: `talita task block <TSK> --reason "…"`;
-  commit the task file and the two records and revert its code (§ Every other
-  exit leaves the tree clean); continue.
-- **Task cancelled mid-run** (a builder's REPORT names `task.cancelled`): `talita crew leave`
-  each builder the orchestrator started for it, and close their tabs. The cancel already
+- **Builder refuses for a reason the docs settle**: `talita claim release <TSK> --reason "…"`
+  under the builder's identity, then `talita crew leave <builder>`; then
+  `talita task block <TSK> --reason "…"`; commit the task file and the two records
+  and revert its code (§ Every other exit leaves the tree clean); continue.
+- **Task cancelled mid-run** (a builder's REPORT names `task.cancelled`, or `talita queue show`
+  carries `overlays.cancelled` on it): `talita crew leave` each builder the orchestrator started for it, and close their tabs. The cancel already
   cleared the holds; the run's reviewer and the orchestrator's own row stay. Commit
   the task file and the two records and revert its code (§ Every other exit leaves the
   tree clean), then `talita queue drop <TSK>`; go on to the next task.
+- **Reviewer refused a call** (OUTFILE has no `VERDICT` line): `task.cancelled` is the
+  cancel row above. Any other refusal: `talita run stop --why "<reviewer> refused"`, and ask
+  the human. Never force it.
 - **Same findings on an unchanged tree after a fix**: stop for the human.
 - **A refusal from talita**: read `error.gates` and `error.remedy`. Act on the remedy if
   it is yours; otherwise stop. Never force it.

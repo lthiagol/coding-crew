@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-12-01T12:40:37Z",
-  "revision": 17,
-  "status": "approved",
-  "status_since": "2026-12-01T12:40:37Z",
+  "updated": "2026-12-02T00:46:25Z",
+  "revision": 38,
+  "status": "done",
+  "status_since": "2026-12-02T00:46:25Z",
   "overlays": {},
+  "claim": {
+    "by": "bgg3d2-b-tsk21-0",
+    "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+    "at": "2026-12-02T00:13:07Z",
+    "lease_expires_at": "2026-12-02T02:13:07Z"
+  },
   "planned_by": "ses-creator-creator-5zxmybsvzgaf",
   "meta": {
     "priority": "high",
@@ -37,24 +43,63 @@
       "id": "ACCEPT-01",
       "description": "queue show rows carry overlays",
       "verification": "cargo test -p coding-crew-talita --test runtime",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test runtime",
+          "exit_code": 0,
+          "summary": "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s",
+          "at": "2026-12-02T00:17:43Z",
+          "by": "bgg3d2-b-tsk21-0",
+          "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "D-F3, D-F5, D-F9: skills skip overlaid items, release on REPORT-while-executing, read overlays in waits, reviewer handles refusals",
       "verification": "cargo test -p coding-crew-hugo --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+          "at": "2026-12-02T00:19:42Z",
+          "by": "bgg3d2-b-tsk21-0",
+          "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-a3udwrgi",
+          "at": "2026-12-02T00:28:45Z",
+          "by": "bgg3d2-b-tsk21-0",
+          "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output in /tmp/raul-pty-sweep-7w1mx4n8",
+          "at": "2026-12-02T00:42:27Z",
+          "by": "bgg3d2-b-tsk21-1",
+          "session": "ses-runner-bgg3d2-b-tsk21-1-rr2spkwn2qg4",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -69,7 +114,7 @@
         "crates/core/src/runtime.rs",
         "docs/talita/commands.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -88,7 +133,7 @@
         "docs/hugo/orchestrator.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -103,7 +148,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -115,12 +160,75 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "bgg3d2-b-tsk21-0",
+        "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+        "verdict": "ok",
+        "at": "2026-12-02T00:28:49Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "bgg3d2-r",
+        "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+        "verdict": "changes-needed",
+        "at": "2026-12-02T00:35:16Z",
+        "notes": "Code, skills and tests meet ACCEPT-01..03; make check passes. One spec doc left stale.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "bgg3d2-r",
+        "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+        "verdict": "ok",
+        "at": "2026-12-02T00:46:25Z",
+        "notes": "FIND-01 fixed; edge cases checked; make check passes.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "The runtime record's spec still says queue rows carry id, status and claimable only\n- where: docs/tasks/task-model.md:707, docs/tasks/task-model.md:749-755\n- defect: the change adds a derived `overlays` field to every queue row, but the task model (the design source per AGENTS.md § Task model) still lists the queue as \"an `id`, a `status` and a `claimable` each\" and names only `status` and `claimable` among the derived queue fields.\n- scenario: a reader or agent following task-model.md § runtime record (or a reimplementation of talita's derived fields) omits or strips `overlays`; the doc and docs/talita/commands.md now disagree on the record's shape.\n- fix: add `overlays` to the queue row at :707 and to the derived-field list at :749-755, with a bullet \"`queue[].overlays` is the task file's overlays, `{}` when none is set\".",
+        "created": "2026-12-02T00:35:16Z",
+        "resolved": "2026-12-02T00:39:15Z",
+        "resolution": "docs/tasks/task-model.md: queue row (:707) and the queue's derived-field list (:749-755) name overlays; queue[].overlays bullet added, matching commands.md queue show.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-02T00:42:29Z",
+        "after_round": 1,
+        "by": "bgg3d2-b-tsk21-1",
+        "session": "ses-runner-bgg3d2-b-tsk21-1-rr2spkwn2qg4"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "bgg3d2-b-tsk21-0",
+      "body": "Queue rows carry the task's overlays (core QueueItem.overlays, derived on every write; mock fixture regenerated). Skills: Pick skips blocked/deferred/cancelled items; waits read queue show; REPORT-while-executing releases the claim, crew leaves, then takeover or stop; refusal releases before block; reviewer refusal rule. Flaky: hugo bin test a_cancelled_in_flight_task_is_not_resumed failed once with 'Text file busy' (fake-script race), passed on rerun.",
+      "at": "2026-12-02T00:28:49Z"
+    }
+  ],
   "depends_on": [
     "TSK20"
   ],
@@ -131,6 +239,27 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-bgg3d2-r-vri7lossrggo": {
+      "actor": "bgg3d2-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "opus",
+      "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop": {
+      "actor": "bgg3d2-b-tsk21-0",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "df18aa48-3626-4969-be74-47cecaea3c18"
+    },
+    "ses-runner-bgg3d2-b-tsk21-1-rr2spkwn2qg4": {
+      "actor": "bgg3d2-b-tsk21-1",
+      "role": "runner",
+      "harness": "claude",
+      "model": "haiku",
+      "native": "de53f291-7d26-4c6d-89a1-c6044a487eb7"
     }
   }
 }

@@ -142,9 +142,11 @@ Each step names who acts, the talita calls, what the pane shows from
 
 ### S2 Pick — orchestrator
 
-- `talita queue show`: an in-flight item (status `executing`, `code-review` or
-  `remediating`) comes first, in queue order; resume it (§ Resume). Otherwise take
-  the first item with `claimable: true`. A task that is not claimable is skipped,
+- `talita queue show`: an item whose `overlays` hold `blocked`, `deferred` or
+  `cancelled` is skipped, whatever its status, and named in the report. An in-flight
+  item (status `executing`, `code-review` or `remediating`) with no such overlay
+  comes first, in queue order; resume it (§ Resume). Otherwise take the first item
+  with `claimable: true`. A task that is not claimable is skipped,
   not waited for. `claimable` is `approved`-only, so an in-flight task never shows it.
 - `talita task show TSK04`: read the criteria (the done-when), the steps and the scope.
   On a first start, `review.max_rounds` must equal the round limit (Q6). A task
@@ -222,7 +224,9 @@ Orchestrator: wait for the REPORT and `talita task show TSK04` reading `code-rev
 (S5 for the next step). Poll `herdr agent get` as the skill's Build says: an agent
 `blocked` stalls and stops the run, and is never answered; an agent gone from
 `herdr agent list`, or `idle`/`done` with no REPORT after one re-prompt, is dead
-(§ When it goes wrong). Close the builder's tab by id.
+(§ When it goes wrong). Each poll also reads `talita queue show`: an
+`overlays.cancelled` on the task is the cancel row, with or without a REPORT.
+Close the builder's tab by id.
 
 Pane: building, `crew` builder executing with TSK04 held, round self `0`, budget `0 of 5`.
 After finish: builder idle, still holding.
@@ -374,9 +378,11 @@ Pane: the done count rises.
 | reviewer gone before `round file` | gone from `herdr agent list`, or `idle`/`done` with no OUTFILE after one re-prompt | `talita crew leave <dead>` first, then a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
 | reviewer gone after `round file`, before its verdict | gone from `herdr agent list` | re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows | code-review; the old round is replaced by the replacement's |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
-| builder refuses for a reason the docs settle | REPORT says so | `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay |
+| builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
+| builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab. If REPORT names what is left and nothing is open, take over with a new builder (next suffix; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
+| reviewer refused a call (OUTFILE has no VERDICT line) | OUTFILE | `task.cancelled`: the cancel row. Any other refusal: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
 | orchestrator died: `runs: true`, `stale: false`, no other orchestrator in herdr | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
-| task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
+| task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |
 
 ## Stopping

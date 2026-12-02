@@ -1753,6 +1753,11 @@ def claimable(item, by_id):
     return not lease_is_live(item.get("claim"))
 
 
+def queue_overlays(item):
+    """The overlays a queue row carries: the ones the task file sets."""
+    return {kind: value for kind, value in item["overlays"].items() if value}
+
+
 # The run the runtime record tells: a queue of five tasks, in order. Two are
 # done, one is in flight and two wait. The flow runs one task at a time, so
 # the builder and the reviewer both hold the task in flight: the reviewer is
@@ -1814,6 +1819,7 @@ def runtime_record(tasks):
                 "id": task_id,
                 "status": by_id[task_id]["status"],
                 "claimable": claimable(by_id[task_id], by_id),
+                "overlays": queue_overlays(by_id[task_id]),
             }
             for task_id in RUN_QUEUE
         ],

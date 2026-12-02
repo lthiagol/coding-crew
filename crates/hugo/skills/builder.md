@@ -52,8 +52,15 @@ talita round file <TSK> --kind self --focus spec-compliance --verdict ok|changes
 talita task finish <TSK>
 ```
 
-Use `ok` when every criterion is proven; `changes-needed` otherwise, and say why
-in the report.
+Use `ok` when every criterion is proven. `changes-needed` says the build is not
+done: a criterion is not proven, so the task does not finish. It spends no budget
+and sends nothing to review; the orchestrator reads it with REPORT. Say why in the
+report.
+
+A build that stops short (a criterion you cannot prove, a refusal the docs do not
+settle): file the `changes-needed` self round, write REPORT naming what is left,
+and stop. Do not retry `task finish` to get past its refusal. The orchestrator
+releases your claim and takes the task over from REPORT.
 
 A takeover, on an `executing` task the orchestrator sends you to continue: the
 claim is already yours, in your session. Skip `task start`, and continue at the
@@ -71,4 +78,5 @@ talita task re-review <TSK>
 
 The focus is one of `spec-compliance`, `edge-cases`, `security`, `empirical`,
 `design`. A refusal names its gates; do not go around it by editing the task
-file.
+file. A refusal naming `task.cancelled` means the task was cancelled: stop, write
+`REPORT` naming it, and touch nothing else.

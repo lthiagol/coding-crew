@@ -172,6 +172,7 @@ fn derived(mut record: Runtime, tasks: &[Task], now: &str) -> Runtime {
             Some(task) => {
                 item.status = task.status;
                 item.claimable = claim_failures(task, Some(&done), now).is_empty();
+                item.overlays = task.overlays.clone();
             }
             None => item.claimable = false,
         }
@@ -266,6 +267,7 @@ pub fn start(call: &Call, ids: &[String]) -> Result<Done, Failure> {
             id: task.id,
             status: task.status,
             claimable: false,
+            overlays: task.overlays.clone(),
         });
     }
     let now = coding_crew_core::now_rfc3339();
@@ -563,6 +565,7 @@ pub fn queue_add(call: &Call, ids: &[String], before: Option<&str>) -> Result<Do
             id: id.clone(),
             status: task.status,
             claimable: false,
+            overlays: task.overlays.clone(),
         });
     }
     match at {

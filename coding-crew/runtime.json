@@ -1,35 +1,45 @@
 {
-  "started_at": "2026-12-01T12:45:56Z",
-  "updated_at": "2026-12-01T19:58:35Z",
+  "started_at": "2026-12-02T00:12:47Z",
+  "updated_at": "2026-12-02T00:46:25Z",
   "crew": [
     {
       "role": "orchestrator",
-      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "model": "sonnet",
       "actor": "orchestrator",
       "state": "idle"
     },
     {
       "role": "reviewer",
-      "model": "opencode-go/glm-5.3",
-      "actor": "b4ilrr-r-3",
+      "model": "opus",
+      "actor": "bgg3d2-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK19",
+      "id": "TSK21",
       "status": "done",
       "claimable": false
     },
     {
-      "id": "TSK20",
-      "status": "done",
-      "claimable": false
+      "id": "TSK41",
+      "status": "approved",
+      "claimable": true
     },
     {
-      "id": "TSK22",
-      "status": "done",
-      "claimable": false
+      "id": "TSK42",
+      "status": "approved",
+      "claimable": true
+    },
+    {
+      "id": "TSK43",
+      "status": "approved",
+      "claimable": true
+    },
+    {
+      "id": "TSK44",
+      "status": "approved",
+      "claimable": true
     }
   ],
   "budget": {
@@ -38,7 +48,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

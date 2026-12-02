@@ -2592,6 +2592,146 @@
       "by": "creator",
       "session": "ses-creator-creator-5zxmybsvzgaf",
       "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-01T23:54:12Z",
+      "kind": "created",
+      "task": "TSK47",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-01T23:54:23Z",
+      "kind": "groomed",
+      "task": "TSK47",
+      "by": "creator",
+      "session": "ses-creator-creator-5zxmybsvzgaf"
+    },
+    {
+      "at": "2026-12-02T00:13:07Z",
+      "kind": "claimed",
+      "task": "TSK21",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+      "native": "df18aa48-3626-4969-be74-47cecaea3c18"
+    },
+    {
+      "at": "2026-12-02T00:13:07Z",
+      "kind": "started",
+      "task": "TSK21",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+      "native": "df18aa48-3626-4969-be74-47cecaea3c18"
+    },
+    {
+      "at": "2026-12-02T00:28:49Z",
+      "kind": "commented",
+      "task": "TSK21",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+      "native": "df18aa48-3626-4969-be74-47cecaea3c18"
+    },
+    {
+      "at": "2026-12-02T00:28:49Z",
+      "kind": "round_filed",
+      "task": "TSK21",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+      "note": "self, spec-compliance, ok",
+      "native": "df18aa48-3626-4969-be74-47cecaea3c18"
+    },
+    {
+      "at": "2026-12-02T00:28:49Z",
+      "kind": "review_requested",
+      "task": "TSK21",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk21-0-d6q3dnxs5aop",
+      "native": "df18aa48-3626-4969-be74-47cecaea3c18"
+    },
+    {
+      "at": "2026-12-02T00:35:16Z",
+      "kind": "round_filed",
+      "task": "TSK21",
+      "by": "reviewer",
+      "model": "opus",
+      "harness": "claude",
+      "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+      "note": "external 1, spec-compliance, changes-needed",
+      "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    {
+      "at": "2026-12-02T00:35:16Z",
+      "kind": "finding_raised",
+      "task": "TSK21",
+      "by": "reviewer",
+      "model": "opus",
+      "harness": "claude",
+      "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+      "note": "raised FIND-01",
+      "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    {
+      "at": "2026-12-02T00:35:19Z",
+      "kind": "changes_requested",
+      "task": "TSK21",
+      "by": "reviewer",
+      "model": "opus",
+      "harness": "claude",
+      "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+      "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    {
+      "at": "2026-12-02T00:39:15Z",
+      "kind": "finding_resolved",
+      "task": "TSK21",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk21-1-rr2spkwn2qg4",
+      "note": "fixed FIND-01",
+      "native": "de53f291-7d26-4c6d-89a1-c6044a487eb7"
+    },
+    {
+      "at": "2026-12-02T00:42:29Z",
+      "kind": "remediated",
+      "task": "TSK21",
+      "by": "runner",
+      "model": "haiku",
+      "harness": "claude",
+      "session": "ses-runner-bgg3d2-b-tsk21-1-rr2spkwn2qg4",
+      "note": "after round 1",
+      "native": "de53f291-7d26-4c6d-89a1-c6044a487eb7"
+    },
+    {
+      "at": "2026-12-02T00:46:25Z",
+      "kind": "round_filed",
+      "task": "TSK21",
+      "by": "reviewer",
+      "model": "opus",
+      "harness": "claude",
+      "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+      "note": "external 2, edge-cases, ok",
+      "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
+    },
+    {
+      "at": "2026-12-02T00:46:25Z",
+      "kind": "completed",
+      "task": "TSK21",
+      "by": "reviewer",
+      "model": "opus",
+      "harness": "claude",
+      "session": "ses-reviewer-bgg3d2-r-vri7lossrggo",
+      "native": "91a51738-546c-4da3-a3e5-fccb01870d7a"
     }
   ]
 }

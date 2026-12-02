@@ -704,7 +704,7 @@ The file is one object.
 | `started_at` | when this run began, RFC 3339 |
 | `updated_at` | the record's last write, RFC 3339; absent on a record written before the field |
 | `crew` | one entry per agent of the flow |
-| `queue` | the run's tasks in queue order: an `id`, a `status` and a `claimable` each, never a task's title, note or intent. A held task and a done one are in it; the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
+| `queue` | the run's tasks in queue order: an `id`, a `status`, a `claimable` and `overlays` each, never a task's title, note or intent. A held task and a done one are in it; the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
 | `round` | the task in flight: the `task`, the `stage` (`self` or `external`), the round's `number`, and `earlier`, the rounds before it on the same task, oldest first |
 | `earlier` | each finished round: its `number` and the `raised` findings its review raised, open or since resolved |
 | `budget` | the rounds the task in flight has used, as `spent` (the round in flight counts), of its round limit `total` |
@@ -746,13 +746,14 @@ tasks in the order the run takes them, so the pane can show what waits and how
 much is done. A mark in hugo lasts the session only; nothing about it reaches the record.
 
 The record mixes two kinds of fields. `started_at`, the `stamp` and the crew
-rows are the run's; the queue's `status` and `claimable`, the `round`, the
+rows are the run's; the queue's `status`, `claimable` and `overlays`, the `round`, the
 `budget`, the `findings` and the `severities` are derived from the task files.
 talita recomputes the derived fields on every write while the record exists,
 a task verb's included, so no `claimable` is older than the last write:
 
 - `queue[].status` is the task file's status; `queue[].claimable` is the
   claim rule of [§ 3.6](#36-claims) applied to it.
+- `queue[].overlays` is the task file's overlays, `{}` when none is set.
 - `round` is present while a crew row holds a task: that task, its `stage` —
   `external` while a row is `reviewing` it (a reviewer's, or an orchestrator's
   under `crew assign --review`) or the task is `remediating`, and `self` otherwise — its `number` — the external rounds

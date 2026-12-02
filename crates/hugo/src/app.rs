@@ -3289,6 +3289,7 @@ mod tests {
             id: id.to_string(),
             status,
             claimable: true,
+            overlays: Default::default(),
         }
     }
 
@@ -6759,6 +6760,7 @@ mod tests {
                 id: "TSK07".to_string(),
                 status: Status::Approved,
                 claimable: false,
+                overlays: Default::default(),
             },
             queue_item("TSK29", Status::Approved),
         ];
@@ -6793,6 +6795,7 @@ mod tests {
             id: "TSK07".to_string(),
             status: Status::Approved,
             claimable: false,
+            overlays: Default::default(),
         }];
         let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Record(record));
         // The queue shows the waiting task, but the keys cannot reach it.

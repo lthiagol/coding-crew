@@ -415,7 +415,7 @@ fn run_start_writes_a_new_record_and_refuses_a_second() {
     assert_eq!(runtime["stamp"], json!({"runs": true}), "{runtime}");
     assert_eq!(
         runtime["queue"],
-        json!([{"id": id, "status": "draft", "claimable": false}]),
+        json!([{"id": id, "status": "draft", "claimable": false, "overlays": {}}]),
         "{runtime}"
     );
     assert_eq!(record(&dir), *runtime, "the file and the answer differ");
@@ -922,6 +922,62 @@ fn the_queue_verbs_add_insert_skip_and_drop() {
         "queue add",
         "run.absent",
         3,
+    );
+}
+
+#[test]
+fn queue_show_rows_carry_the_overlays_the_task_file_holds() {
+    // An overlay is any actor's and rides beside the status; the row follows
+    // the task file on every task write, and a cleared overlay leaves `{}`.
+    let dir = project("queue-overlays");
+    let id = create(&dir, "Overlaid");
+    groom(&dir, &id);
+    approve(&dir, &id);
+    applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
+    applied(talita(&dir, &ORCH, &["queue", "add", &id]), "queue add");
+    let bare = applied(talita(&dir, &[], &["queue", "show"]), "queue show");
+    assert_eq!(bare["data"]["queue"][0]["overlays"], json!({}), "{bare}");
+
+    applied(
+        talita(
+            &dir,
+            &HUMAN,
+            &["task", "block", &id, "--reason", "waiting on a key"],
+        ),
+        "task block",
+    );
+    let blocked = applied(talita(&dir, &[], &["queue", "show"]), "queue show");
+    let row = &blocked["data"]["queue"][0];
+    assert_eq!(
+        row["overlays"]["blocked"]["reason"], "waiting on a key",
+        "{blocked}"
+    );
+    assert_eq!(row["overlays"]["blocked"]["by"], "luiz", "{blocked}");
+    assert_eq!(row["claimable"], false, "{blocked}");
+
+    applied(
+        talita(&dir, &HUMAN, &["task", "unblock", &id]),
+        "task unblock",
+    );
+    let unblocked = applied(talita(&dir, &[], &["queue", "show"]), "queue show");
+    assert_eq!(
+        unblocked["data"]["queue"][0]["overlays"],
+        json!({}),
+        "{unblocked}"
+    );
+
+    applied(
+        talita(
+            &dir,
+            &HUMAN,
+            &["task", "cancel", &id, "--reason", "the plan is gone"],
+        ),
+        "task cancel",
+    );
+    let cancelled = applied(talita(&dir, &[], &["queue", "show"]), "queue show");
+    assert_eq!(
+        cancelled["data"]["queue"][0]["overlays"]["cancelled"]["reason"], "the plan is gone",
+        "{cancelled}"
     );
 }
 

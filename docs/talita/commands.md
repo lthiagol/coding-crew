@@ -426,8 +426,8 @@ a write with another agent role is `role.wrong`; a human is `actor.not_agent`.
 The reads (`run show`, `queue show`) need no identity.
 
 Written fields are set by these verbs; derived fields (queue `status`,
-`claimable`, `round`, `budget`, `findings`, `severities`) are recomputed from
-the task files on every write, a task verb's included. Every write of the
+`claimable`, `overlays`, `round`, `budget`, `findings`, `severities`) are
+recomputed from the task files on every write, a task verb's included. Every write of the
 record stamps `updated_at` with the instant it uses. None of these verbs
 touches a task file or the journal.
 
@@ -444,7 +444,7 @@ touches a task file or the journal.
 | `crew stall` | `crew stall <actor>` | state `blocked` (the agent cannot go on). Word chosen so it is not read as the task overlay |
 | `queue add` | `queue add <TSK>… [--before <TSK>]` | appends (or inserts) ids, each once; every id the run took stays. `--before` must name a queued task: one the project holds but the queue does not is `queue.not_queued` (3), remedy `queue add` of it; one the project does not hold is `task.not_found` (3) |
 | `queue drop` | `queue drop <TSK>…` | removes the ids it holds; the rest changes nothing |
-| `queue show` | `queue show` | the queue with derived status and claimable (read) |
+| `queue show` | `queue show` | the queue with derived status, claimable and overlays (read). A row's `overlays` is its task's, as `task show` names them: `{}` when none is set |
 
 Outputs: `run start|stop|refresh` and `run show` carry `{"runtime": <record>}`
 (`run show` adds `"stale"`); the crew verbs `{"crew": [rows]}`; the queue verbs

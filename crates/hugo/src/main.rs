@@ -921,6 +921,7 @@ mod tests {
             id: "TSK29".to_string(),
             status: coding_crew_core::Status::Approved,
             claimable: true,
+            overlays: Default::default(),
         }];
         let record = under_talitas_queue(record, queue);
         assert_eq!(record.crew.len(), 1, "the crew stays");
