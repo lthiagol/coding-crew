@@ -50,8 +50,11 @@ install: ## Install talita, hugo and raul from this checkout, then name the fold
 	@echo "add $${CARGO_INSTALL_ROOT:-$${CARGO_HOME:-$$HOME/.cargo}}/bin to PATH: agents run talita and hugo --skill <role>"
 
 .PHONY: test test-scripts columns columns-write
-test: ## Run the test suite
-	$(CARGO) test --workspace
+test: ## Run the test suite in a fresh temp folder under $TMPDIR (default /tmp), removed after
+	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/coding-crew-test.XXXXXX") || exit 1; \
+	trap 'rm -rf "$${tmp:?}"' EXIT; \
+	TMPDIR="$$tmp" $(CARGO) test --workspace; rc=$$?; \
+	rm -rf "$${tmp:?}"; exit $$rc
 
 test-scripts: ## Run the shell script tests
 	bash scripts/test-pty-sweep.sh
