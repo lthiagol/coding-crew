@@ -1586,3 +1586,18 @@ fn planner_proposes_a_run_order_hugo_can_queue() {
     );
     assert!(flat.contains("TSK46"), "{flat}");
 }
+
+#[test]
+fn the_orchestrator_opens_a_batch_with_run_start_batch() {
+    let text = skill_text("orchestrator");
+    let open = section(&text, "## Open the run", "## The loop, per task");
+    let flat = open.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("A `BAT` id among the tasks given is a batch: pass it as `--batch BAT01` in its place among the `--task` flags"),
+        "{flat}"
+    );
+    assert!(
+        flat.contains("`talita run start --batch BAT01 --task TSK29`"),
+        "{flat}"
+    );
+}

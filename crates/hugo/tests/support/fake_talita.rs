@@ -19,7 +19,8 @@ echo "{\"ok\":false,\"error\":{\"message\":\"the fake has no $3 $4\"}}"
 exit 3
 "#;
 
-/// A folder holding the fake talita, with no answers yet.
+/// A folder holding the fake talita, whose `batch list` lists no batch and
+/// which answers no other verb yet.
 /// Each folder is the caller's own: tests run in parallel.
 pub fn folder(name: &str) -> PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -33,6 +34,7 @@ pub fn folder(name: &str) -> PathBuf {
     let script = dir.join("talita");
     fs::write(&script, SCRIPT).expect("the fake talita");
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("executable");
+    answer(&dir, "batch-list", NO_BATCHES);
     dir
 }
 
@@ -62,6 +64,26 @@ pub const MOCK_LIST: &str = r#"{"ok":true,"data":{"tasks":[
   {"id":"TSK14","title":"The Needs you row cuts on a grapheme boundary","status":"code-review","claimable":false},
   {"id":"TSK29","title":"The fixtures keep their gates","status":"approved","claimable":true},
   {"id":"TSK07","title":"The review nests under its round","status":"approved","claimable":false}
+]}}"#;
+
+/// talita's `batch list` with no batch.
+pub const NO_BATCHES: &str = r#"{"ok":true,"data":{"batches":[],"unreadable":[]}}"#;
+
+/// talita's `batch list` with a ready batch and a draft one, and the task
+/// list that holds their members and one loose task.
+pub const BATCH_LIST: &str = r#"{"ok":true,"data":{"batches":[
+  {"id":"BAT01","title":"The Batches tab","status":"ready","done":0,"total":3,"tasks":["TSK41","TSK42","TSK43"]},
+  {"id":"BAT02","title":"The batch queue row","status":"draft","done":0,"total":2,"tasks":["TSK44","TSK45"]}
+],"unreadable":[]}}"#;
+
+/// The task list beside [`BATCH_LIST`].
+pub const BATCH_TASKS: &str = r#"{"ok":true,"data":{"tasks":[
+  {"id":"TSK41","title":"First member","status":"approved","claimable":true},
+  {"id":"TSK42","title":"Second member","status":"approved","claimable":false,"depends_on":["TSK41"]},
+  {"id":"TSK43","title":"Third member","status":"approved","claimable":true},
+  {"id":"TSK44","title":"Draft member","status":"draft","claimable":false},
+  {"id":"TSK45","title":"Draft member two","status":"draft","claimable":false},
+  {"id":"TSK29","title":"The fixtures keep their gates","status":"approved","claimable":true}
 ]}}"#;
 
 /// Give the fake its answer to a verb.

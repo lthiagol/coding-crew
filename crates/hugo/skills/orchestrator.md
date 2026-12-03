@@ -88,6 +88,10 @@ talita run start --task TSK04 --task TSK07     # the tasks given, in this order
 talita crew join orchestrator --role orchestrator --model <m>
 ```
 
+A `BAT` id among the tasks given is a batch: pass it as `--batch BAT01` in its
+place among the `--task` flags (`talita run start --batch BAT01 --task TSK29`);
+its members not done are queued, in its order.
+
 Read `hugo --skill reviewer` and `hugo --skill builder` before your first review
 or build, if the crew leaves that role to you.
 

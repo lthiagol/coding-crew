@@ -36,6 +36,7 @@ use crate::launch::{self, LaunchRequest, Launcher, Start};
 use crate::on_path;
 use crate::pick;
 use crate::sidebar::{self, Field, role_icon};
+use crate::tasks::BatchRow;
 
 /// The rows one notch of the wheel moves.
 const WHEEL_ROWS: isize = 3;
@@ -433,6 +434,11 @@ pub struct App {
     /// them: a queued task with any reads `waits on TSKnn`, and `s` hands it
     /// over only after them.
     pub waits: HashMap<String, Vec<String>>,
+    /// The open batches talita's batch list last named, by id: a batch is
+    /// one queue row, its title, status and count from here.
+    pub batches: HashMap<String, BatchRow>,
+    /// talita's refusal of the batch list, in the note row's words.
+    pub batch_error: Option<String>,
     /// How many tasks wait, claimable or not, as the last frame drew them.
     waiting: usize,
     /// The pane the keys go to.
@@ -502,6 +508,8 @@ impl App {
             offer: Vec::new(),
             titles: HashMap::new(),
             waits: HashMap::new(),
+            batches: HashMap::new(),
+            batch_error: None,
             waiting: 0,
             focus: Focus::Configuration,
             queue_cursor: 0,
@@ -628,11 +636,7 @@ impl App {
             return;
         };
         let (upper, lower) = (&order[at.min(to)], &order[at.max(to)]);
-        if self
-            .waits
-            .get(lower)
-            .is_some_and(|deps| deps.contains(upper))
-        {
+        if self.row_waits_on(lower, upper) {
             self.note = Some(Note::Notice(format!(
                 "{lower} waits on {upper}: it runs after"
             )));
@@ -642,6 +646,24 @@ impl App {
         self.queued = order.clone();
         self.order = order;
         self.queue_cursor = to;
+    }
+
+    /// The tasks a queue row stands for: a batch's members, or the task.
+    fn row_tasks<'a>(&'a self, id: &'a str) -> Vec<&'a str> {
+        match self.batches.get(id) {
+            Some(batch) => batch.tasks.iter().map(String::as_str).collect(),
+            None => vec![id],
+        }
+    }
+
+    /// Whether a task of the row `lower` waits on a task of the row `upper`.
+    fn row_waits_on(&self, lower: &str, upper: &str) -> bool {
+        let upper = self.row_tasks(upper);
+        self.row_tasks(lower).iter().any(|task| {
+            self.waits
+                .get(*task)
+                .is_some_and(|deps| deps.iter().any(|dep| upper.contains(&dep.as_str())))
+        })
     }
 
     /// Move the keys to the queue, when it has a waiting task to pick.
@@ -740,13 +762,21 @@ impl App {
         handed
     }
 
-    /// The tasks `id` waits on that are not in `handed`.
+    /// The tasks `id` waits on that are not in `handed`, nor members of a
+    /// batch in `handed`.
     fn unmet<'a>(&'a self, id: &str, handed: &[String]) -> Vec<&'a str> {
         self.waits
             .get(id)
             .into_iter()
             .flatten()
-            .filter(|dep| !handed.contains(dep))
+            .filter(|dep| {
+                !handed.contains(dep)
+                    && !handed.iter().any(|id| {
+                        self.batches
+                            .get(id)
+                            .is_some_and(|batch| batch.tasks.contains(dep))
+                    })
+            })
             .map(String::as_str)
             .collect()
     }
@@ -992,7 +1022,7 @@ impl App {
         let footer_rows = self.footer_lines(area.width, 2).len();
         let screen = screen(
             area,
-            self.note.is_some(),
+            self.note.is_some() || self.batch_error.is_some(),
             u16::try_from(footer_rows).unwrap_or(2),
         );
         frame.render_widget(self.title_line(screen.title.width, runtime), screen.title);
@@ -1829,8 +1859,14 @@ impl App {
 
     /// The note row: what the last start said, in one line.
     fn note_line(&self, width: u16) -> Line<'static> {
-        let Some(note) = &self.note else {
-            return Line::from("");
+        let failed;
+        let note = match (&self.note, &self.batch_error) {
+            (Some(note), _) => note,
+            (None, Some(error)) => {
+                failed = Note::Failed(error.clone());
+                &failed
+            }
+            (None, None) => return Line::from(""),
         };
         let (text, style) = match note {
             Note::Notice(text) => (text, self.theme.text.dim),
@@ -2410,9 +2446,40 @@ impl App {
             .map(|item| stage_of(runtime, item))
             .collect();
         let count = |wanted: Stage| stages.iter().filter(|stage| **stage == wanted).count();
+        // The tally counts tasks: a batch's row before a run counts its
+        // members, as talita's count names them.
+        // In a run, a batch talita lists counts once from its list, so members
+        // done before the run count too.
+        let (mut done, mut total) = (0, 0);
+        let mut counted: Vec<&str> = Vec::new();
+        for (item, stage) in runtime.queue.iter().zip(&stages) {
+            let batch = match item.batch() {
+                None => self.batches.get(&item.id).map(|batch| (batch, false)),
+                Some(id) => self
+                    .batches
+                    .get(id)
+                    .map(|batch| (batch, counted.contains(&id))),
+            };
+            if let Some(id) = item.batch()
+                && batch.is_some()
+            {
+                counted.push(id);
+            }
+            match batch {
+                Some((_, true)) => {}
+                Some((batch, false)) => {
+                    done += usize::try_from(batch.done).unwrap_or(0);
+                    total += usize::try_from(batch.total).unwrap_or(0);
+                }
+                None => {
+                    done += usize::from(*stage == Stage::Done);
+                    total += 1;
+                }
+            }
+        }
         let mut tally = vec![
-            (count(Stage::Done).to_string(), self.theme.text.strong),
-            (format!(" of {} done", stages.len()), self.theme.text.dim),
+            (done.to_string(), self.theme.text.strong),
+            (format!(" of {total} done"), self.theme.text.dim),
         ];
         for (stage, word) in [(Stage::Running, "running"), (Stage::Stuck, "stuck")] {
             let n = count(stage);
@@ -2426,7 +2493,17 @@ impl App {
         let mut picks = Vec::new();
         let focused = self.focus == Focus::Queue;
         let mut index = 0;
-        for (slot, stage) in runtime.queue.iter().zip(stages) {
+        for (at, (slot, stage)) in runtime.queue.iter().zip(stages).enumerate() {
+            // A run's batch is one row, in the place of its first member.
+            if let Some(batch) = slot.batch() {
+                if runtime.queue[..at]
+                    .iter()
+                    .all(|row| row.batch() != Some(batch))
+                {
+                    lines.push(self.batch_run_line(runtime, batch, width));
+                }
+                continue;
+            }
             // Before a run the pickable rows take the hand-over order in their
             // places; the other rows keep theirs. A live run draws its stack.
             let item = match self.queued.get(index) {
@@ -2442,7 +2519,13 @@ impl App {
             } else {
                 stage_of(runtime, item)
             };
+            // A batch before a run reads its own status and count.
+            let batch = self
+                .batches
+                .get(&item.id)
+                .filter(|_| item.batch().is_none());
             let word = match self.waits.get(&item.id) {
+                _ if batch.is_some() => batch.map(batch_words).unwrap_or_default(),
                 Some(deps) if stage == Stage::Queued && is_pickable(runtime, item) => {
                     format!("waits on {}", deps.join(", "))
                 }
@@ -2462,7 +2545,7 @@ impl App {
                     (item.id.clone(), id_style),
                 ];
                 let mut tail = vec![("  ".to_string(), Style::default()), (word, word_style)];
-                if stage == Stage::Queued {
+                if stage == Stage::Queued && batch.is_none() {
                     tail.push(("  not claimable".to_string(), self.theme.text.dim));
                 }
                 let row = self.titled(head, tail, &item.id, id_style, width);
@@ -2507,6 +2590,77 @@ impl App {
         (lines, picks)
     }
 
+    /// A run's batch as its one row: the member in flight by its id and its
+    /// stage, a stuck member by its id and why, or the batch's state, then
+    /// the count. The title gives way first, then the member's stage.
+    fn batch_run_line(&self, runtime: &Runtime, batch: &str, width: usize) -> Line<'static> {
+        let members: Vec<&QueueItem> = runtime
+            .queue
+            .iter()
+            .filter(|item| item.batch() == Some(batch))
+            .collect();
+        let stages: Vec<Stage> = members.iter().map(|item| stage_of(runtime, item)).collect();
+        let (done, total) = match self.batches.get(batch) {
+            Some(row) => (row.done, row.total),
+            None => (
+                stages.iter().filter(|stage| **stage == Stage::Done).count() as u64,
+                members.len() as u64,
+            ),
+        };
+        let count = format!("{done} of {total} done");
+        let find = |wanted: Stage| {
+            members
+                .iter()
+                .zip(&stages)
+                .find(|(_, stage)| **stage == wanted)
+                .map(|(item, _)| *item)
+        };
+        let (stage, full, short) = if let Some(item) = find(Stage::Running) {
+            let step = if item.status == Status::CodeReview {
+                "review"
+            } else {
+                "build"
+            };
+            (
+                Stage::Running,
+                format!("running · {} · {step} · {count}", item.id),
+                format!("running · {} · {count}", item.id),
+            )
+        } else if let Some(item) = find(Stage::Stuck) {
+            let word = format!(
+                "stuck · {} · {}",
+                item.id,
+                stuck_why(item).unwrap_or_default()
+            );
+            (Stage::Stuck, word.clone(), word)
+        } else if stages.iter().all(|stage| *stage == Stage::Done) {
+            let word = format!("done · {count}");
+            (Stage::Done, word.clone(), word)
+        } else {
+            let word = format!("queued · {count}");
+            (Stage::Queued, word.clone(), word)
+        };
+        let head = vec![
+            (" ".to_string(), Style::default()),
+            ("  ".to_string(), Style::default()),
+            (batch.to_string(), self.theme.text.normal),
+        ];
+        let used = 3 + text_width(batch) + 2;
+        let word = if used + text_width(&full) <= width {
+            full
+        } else {
+            short
+        };
+        let tail = vec![
+            ("  ".to_string(), Style::default()),
+            (word, stage_style(&self.theme, stage)),
+        ];
+        self.fit(
+            self.titled(head, tail, batch, self.theme.text.normal, width),
+            width,
+        )
+    }
+
     /// A queue row's cells, with the task's title between its id and its word.
     /// The title is cut to the columns the row has left, so the id and the word
     /// are never cut: a row with no room for a title, or a task with none,
@@ -2525,7 +2679,12 @@ impl App {
             .map(|(text, _)| text_width(text))
             .sum();
         let room = width.saturating_sub(used + 2);
-        if let Some(title) = self.titles.get(id).filter(|_| room > 0) {
+        let title = self
+            .titles
+            .get(id)
+            .or_else(|| self.batches.get(id).map(|batch| &batch.title))
+            .filter(|title| !title.is_empty());
+        if let Some(title) = title.filter(|_| room > 0) {
             head.push(("  ".to_string(), Style::default()));
             head.push((cut_to(title, room), style));
         }
@@ -3266,7 +3425,9 @@ fn stuck_why(item: &QueueItem) -> Option<&'static str> {
 /// in-flight work is picked too: before a run, talita's resumable tasks are
 /// handed to it.
 fn is_pickable(runtime: &Runtime, item: &QueueItem) -> bool {
-    item.claimable
+    // A run's member of a batch is drawn in its batch's row, never picked.
+    item.batch().is_none()
+        && item.claimable
         && !runtime.is_held(&item.id)
         && matches!(stage_of(runtime, item), Stage::Queued | Stage::Running)
 }
@@ -3293,6 +3454,12 @@ fn stage_text(runtime: &Runtime, item: &QueueItem, stage: Stage) -> String {
             }
         }
     }
+}
+
+/// A batch's words before a run: its derived status and its count,
+/// `ready · 0 of 3 done`.
+fn batch_words(batch: &BatchRow) -> String {
+    format!("{} · {} of {} done", batch.status, batch.done, batch.total)
 }
 
 /// `round n of max`: a task's place in its review budget. The round strip
@@ -8488,5 +8655,188 @@ mod tests {
         click(&mut window, column, row);
         wheel(&mut window, true, column, row);
         assert_eq!(window.cursor, before);
+    }
+
+    fn batch_row(id: &str, title: &str, status: &str, done: u64, members: &[&str]) -> BatchRow {
+        BatchRow {
+            id: id.to_string(),
+            title: title.to_string(),
+            status: status.to_string(),
+            done,
+            total: members.len() as u64,
+            tasks: members.iter().map(|member| member.to_string()).collect(),
+        }
+    }
+
+    /// A window before a run with BAT01 (ready), BAT02 (draft) and TSK29,
+    /// as talita's queue offers them.
+    fn batched() -> (App, RuntimeRead) {
+        let mut window = on_orchestrator(None);
+        window.batches = HashMap::from([
+            (
+                "BAT01".to_string(),
+                batch_row(
+                    "BAT01",
+                    "The Batches tab",
+                    "ready",
+                    0,
+                    &["TSK41", "TSK42", "TSK43"],
+                ),
+            ),
+            (
+                "BAT02".to_string(),
+                batch_row(
+                    "BAT02",
+                    "The batch queue row",
+                    "draft",
+                    0,
+                    &["TSK44", "TSK45"],
+                ),
+            ),
+        ]);
+        let mut draft = queue_item("BAT02", Status::Approved);
+        draft.claimable = false;
+        let queue = vec![
+            queue_item("BAT01", Status::Approved),
+            draft,
+            queue_item("TSK29", Status::Approved),
+        ];
+        window.offer = vec![
+            "BAT01".to_string(),
+            "BAT02".to_string(),
+            "TSK29".to_string(),
+        ];
+        let runtime = RuntimeRead::Record(crate::tasks::queue_record(queue));
+        (window, runtime)
+    }
+
+    #[test]
+    fn a_batch_is_marked_whole_and_a_draft_one_takes_no_mark() {
+        let (mut window, runtime) = batched();
+        let (rows, _) = render_app(&mut window, 120, 40, &runtime);
+        assert!(text_of(&rows).contains("BAT02  The batch queue row  draft · 0 of 2 done"));
+        assert!(!text_of(&rows).contains("[ ] BAT02"), "{}", text_of(&rows));
+        assert!(
+            !text_of(&rows).contains("not claimable"),
+            "{}",
+            text_of(&rows)
+        );
+        assert_eq!(window.queued, ["BAT01", "TSK29"]);
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char(' ')));
+        let (rows, _) = render_app(&mut window, 120, 40, &runtime);
+        assert!(text_of(&rows).contains("[x] BAT01"), "{}", text_of(&rows));
+        assert_eq!(window.starting_tasks(), ["BAT01"]);
+        // `a` marks every claimable row; the draft batch is not one.
+        window.on_key(press(KeyCode::Char('a')));
+        assert_eq!(window.starting_tasks(), ["BAT01", "TSK29"]);
+        window.on_key(press(KeyCode::Char('j')));
+        window.on_key(press(KeyCode::Char('j')));
+        assert_eq!(
+            window.queue_cursor, 1,
+            "the cursor passes over the draft batch"
+        );
+    }
+
+    #[test]
+    fn plus_and_minus_move_a_batch_whole_and_s_hands_it_in_its_place() {
+        let (mut window, runtime) = batched();
+        render_app(&mut window, 120, 40, &runtime);
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char('-')));
+        let (rows, _) = render_app(&mut window, 120, 40, &runtime);
+        assert_eq!(window.queued, ["TSK29", "BAT01"]);
+        assert!(
+            row_of(&rows, "TSK29") < row_of(&rows, "BAT01"),
+            "{}",
+            text_of(&rows)
+        );
+        assert_eq!(window.starting_tasks(), ["TSK29", "BAT01"]);
+        window.on_key(press(KeyCode::Char('+')));
+        render_app(&mut window, 120, 40, &runtime);
+        assert_eq!(window.starting_tasks(), ["BAT01", "TSK29"]);
+    }
+
+    #[test]
+    fn a_task_waiting_on_a_member_does_not_move_above_its_batch() {
+        let (mut window, runtime) = batched();
+        window.waits = HashMap::from([("TSK29".to_string(), vec!["TSK43".to_string()])]);
+        render_app(&mut window, 120, 40, &runtime);
+        window.on_key(press(KeyCode::Tab));
+        window.on_key(press(KeyCode::Char('j')));
+        window.on_key(press(KeyCode::Char('+')));
+        assert_eq!(window.queued, ["BAT01", "TSK29"]);
+    }
+
+    #[test]
+    fn s_hands_a_task_waiting_on_a_member_over_after_its_batch() {
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = in_herdr(&fake);
+        let (batched, _) = batched();
+        window.batches = batched.batches;
+        window.offer = vec!["BAT01".to_string(), "TSK29".to_string()];
+        window.waits = HashMap::from([("TSK29".to_string(), vec!["TSK43".to_string()])]);
+        let mut record = runtime();
+        record.queue = vec![
+            queue_item("BAT01", Status::Approved),
+            queue_item("TSK29", Status::Approved),
+        ];
+        screen_of(&mut window, &record);
+        assert_eq!(window.missing_dependency(), None);
+        assert_eq!(started_tasks(&mut window, &fake), ["BAT01", "TSK29"]);
+    }
+
+    #[test]
+    fn during_a_run_a_batch_is_one_row_naming_the_member_in_flight() {
+        let mut runtime = runtime();
+        let mut first = queue_item("TSK41", Status::CodeReview);
+        first.set_batch(Some("BAT01"));
+        let mut second = queue_item("TSK42", Status::Approved);
+        second.set_batch(Some("BAT01"));
+        runtime.queue = vec![first, second, queue_item("TSK29", Status::Approved)];
+        let mut window = app();
+        window.batches = HashMap::from([(
+            "BAT01".to_string(),
+            batch_row(
+                "BAT01",
+                "The Batches tab",
+                "running",
+                1,
+                &["TSK40", "TSK41", "TSK42"],
+            ),
+        )]);
+        let read = RuntimeRead::Record(runtime.clone());
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(
+            text.contains("BAT01  The Batches tab  running · TSK41 · review · 1 of 3 done"),
+            "{text}"
+        );
+        assert!(
+            text.contains("1 of 4 done"),
+            "the tally counts the batch from talita: {text}"
+        );
+        assert!(!text.contains("TSK42"), "a member is no row: {text}");
+        assert!(!window.queued.contains(&"TSK42".to_string()));
+        // Narrow, the title gives way, then the member's stage.
+        let line = window.batch_run_line(&runtime, "BAT01", 39);
+        let narrow: String = line
+            .spans
+            .iter()
+            .map(|span| span.content.as_ref())
+            .collect();
+        assert_eq!(narrow.trim_end(), "   BAT01  running · TSK41 · 1 of 3 done");
+        // Every member done: the batch reads done.
+        for row in &mut runtime.queue {
+            row.status = Status::Done;
+        }
+        window.batches.clear();
+        let line = window.batch_run_line(&runtime, "BAT01", 120);
+        let done: String = line
+            .spans
+            .iter()
+            .map(|span| span.content.as_ref())
+            .collect();
+        assert!(done.contains("BAT01  done · 2 of 2 done"), "{done}");
     }
 }

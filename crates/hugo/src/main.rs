@@ -328,6 +328,7 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
             .root()
             .map(|root| talita.waits(&root))
             .unwrap_or_default();
+        (app.batches, app.batch_error) = batches_of(&located, &mut talita);
         terminal.draw(|frame| app.draw(frame, &runtime, &now, tick))?;
         tick = tick.wrapping_add(1);
         // The catalogue is a harness's, so it is read beside the window: while
@@ -403,6 +404,7 @@ fn render_plain(options: Options, mut app: App) -> Result<()> {
         .root()
         .map(|root| talita.waits(&root))
         .unwrap_or_default();
+    (app.batches, app.batch_error) = batches_of(&located, &mut talita);
     let mut terminal = Terminal::new(TestBackend::new(options.width, options.height))?;
     // A render is the first frame of the spinner, so a pinned screen is the
     // same bytes on every run.
@@ -541,6 +543,8 @@ struct Talita {
     /// The ids of talita's last queue, in its order; none when it has not
     /// answered one.
     offer: Vec<String>,
+    /// talita's last `batch list`, asked beside the task list.
+    batches: Option<(Instant, Result<Value, String>)>,
     stale: Option<(Instant, Option<bool>)>,
 }
 
@@ -550,8 +554,23 @@ impl Talita {
             program: program.to_string(),
             list: None,
             offer: Vec::new(),
+            batches: None,
             stale: None,
         }
+    }
+
+    /// talita's open batches, asked again once the last answer is old. A
+    /// refusal is talita's words, for the note row.
+    fn batches(&mut self, root: &Path) -> Result<Vec<tasks::BatchRow>, String> {
+        let answer = match &self.batches {
+            Some((at, answer)) if at.elapsed() < TALITA_EVERY => answer.clone(),
+            _ => {
+                let answer = tasks::batch_list(&self.program, root);
+                self.batches = Some((Instant::now(), answer.clone()));
+                answer
+            }
+        };
+        answer.map(|data| tasks::open_batches(&data))
     }
 
     /// talita's task list, asked again once the last answer is old.
@@ -574,7 +593,10 @@ impl Talita {
         now: &str,
     ) -> Result<Vec<coding_crew_core::QueueItem>, String> {
         let data = self.list(root)?;
-        let queue = tasks::queue(&data, now);
+        // A batch list talita refuses leaves the batches out; the tasks are
+        // still queued.
+        let batches = self.batches(root).unwrap_or_default();
+        let queue = tasks::queue(&data, &batches, now);
         self.offer = match &queue {
             Ok(queue) => queue.iter().map(|item| item.id.clone()).collect(),
             Err(_) => Vec::new(),
@@ -651,6 +673,27 @@ fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
     }
 }
 
+/// The open batches talita lists, by id, and its refusal when it gives none,
+/// in the note row's words.
+fn batches_of(
+    located: &Located,
+    talita: &mut Talita,
+) -> (HashMap<String, tasks::BatchRow>, Option<String>) {
+    let Some(root) = located.root() else {
+        return (HashMap::new(), None);
+    };
+    match talita.batches(&root) {
+        Ok(rows) => (
+            rows.into_iter().map(|row| (row.id.clone(), row)).collect(),
+            None,
+        ),
+        Err(error) => (
+            HashMap::new(),
+            Some(format!("{}: {error}", tasks::BATCH_CALL)),
+        ),
+    }
+}
+
 /// A record that does not run, with talita's offer for the next run after its
 /// stack.
 ///
@@ -668,6 +711,21 @@ fn with_talitas_offer(mut record: Runtime, offer: Vec<coding_crew_core::QueueIte
         row.claimable = false;
     }
     for item in offer {
+        // A batch talita offers takes the place of its first row in the
+        // stack, and its other rows go: the batch is one row.
+        if let Some(first) = record
+            .queue
+            .iter()
+            .position(|known| known.batch() == Some(item.id.as_str()))
+        {
+            record.queue[first] = item.clone();
+            let mut at = 0;
+            record.queue.retain(|known| {
+                at += 1;
+                at - 1 == first || known.batch() != Some(item.id.as_str())
+            });
+            continue;
+        }
         match record.queue.iter_mut().find(|known| known.id == item.id) {
             Some(row) => *row = item,
             None => record.queue.push(item),
@@ -1088,6 +1146,45 @@ mod tests {
         assert_eq!(record.queue[1].status, coding_crew_core::Status::Executing);
         assert_eq!(record.crew[0].holds, None);
         assert_eq!(record.stamp.why.as_deref(), Some("stopped"));
+    }
+
+    #[test]
+    fn a_running_batch_talita_offers_takes_its_rows_place_in_a_stopped_stack() {
+        let item = |id: &str, batch: Option<&str>| {
+            let mut item = coding_crew_core::QueueItem {
+                extra: Default::default(),
+                id: id.to_string(),
+                status: coding_crew_core::Status::Approved,
+                claimable: true,
+                overlays: Default::default(),
+            };
+            item.set_batch(batch);
+            item
+        };
+        let record = Runtime {
+            extra: Default::default(),
+            schema_version: None,
+            started_at: "2026-11-09T08:30Z".to_string(),
+            updated_at: None,
+            crew: Vec::new(),
+            queue: vec![
+                item("TSK22", None),
+                item("TSK41", Some("BAT01")),
+                item("TSK42", Some("BAT01")),
+            ],
+            round: None,
+            budget: Default::default(),
+            findings: 0,
+            severities: None,
+            stamp: coding_crew_core::Stamp {
+                runs: false,
+                why: Some("stopped".to_string()),
+            },
+        };
+        let record = with_talitas_offer(record, vec![item("BAT01", None), item("TSK29", None)]);
+        let ids: Vec<&str> = record.queue.iter().map(|item| item.id.as_str()).collect();
+        assert_eq!(ids, ["TSK22", "BAT01", "TSK29"]);
+        assert!(record.queue[1].claimable);
     }
 
     #[test]

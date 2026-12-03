@@ -11,6 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use coding_crew_theme::text::text_width;
 
@@ -695,7 +696,7 @@ fn with_no_record_and_no_task_to_queue_nothing_is_running() {
 
 #[test]
 fn a_talita_that_fails_is_named_and_nothing_is_queued() {
-    // The fake answers no verb: every call is refused.
+    // The fake answers only `batch list`: every other call is refused.
     let dir = project_with("talita-fails", None);
     let fake = fake_talita::folder("talita-fails");
     let text = render_with_talita(&dir, &fake);
@@ -776,5 +777,112 @@ fn a_live_run_keeps_its_record_as_the_queue() {
     let text = render_with_talita(&dir, &fake);
     assert!(text.contains("TSK99"), "{text}");
     assert!(!text.contains("TSK01"), "{text}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A plain render of `width` by 40 in `dir`, with `fake` as the talita on PATH.
+fn render_sized(dir: &Path, fake: &Path, width: u16) -> String {
+    let width = width.to_string();
+    let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
+        .current_dir(dir)
+        .env("HOME", home())
+        .env("PATH", fake_talita::path(fake))
+        .env_remove("CODING_CREW_ICONS")
+        .args(["--render", "--plain", "--width", &width, "--height", "40"])
+        .output()
+        .expect("running hugo");
+    assert!(output.status.success(), "hugo failed: {output:?}");
+    String::from_utf8(output.stdout).expect("the plain render is UTF-8")
+}
+
+static NEXT_BATCHES: AtomicUsize = AtomicUsize::new(0);
+
+/// Removes its folders when dropped, a failed assertion included.
+struct Removed(Vec<PathBuf>);
+
+impl Drop for Removed {
+    fn drop(&mut self) {
+        for dir in &self.0 {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+}
+
+/// A fake listing BAT01 (ready) and BAT02 (draft) beside one loose task.
+fn batch_fake(name: &str) -> PathBuf {
+    let fake = fake_talita::folder(name);
+    fake_talita::answer(&fake, "task-list", fake_talita::BATCH_TASKS);
+    fake_talita::answer(&fake, "batch-list", fake_talita::BATCH_LIST);
+    fake
+}
+
+#[test]
+fn a_batch_is_one_queue_row_before_a_run_at_every_canonical_width() {
+    // A fixed leaf under a folder of the run's own: the title line names the
+    // leaf, so the snapshots are the same bytes on every run.
+    let parent = std::env::temp_dir().join(format!(
+        "hugo-batches-{}-{}",
+        std::process::id(),
+        NEXT_BATCHES.fetch_add(1, Ordering::Relaxed)
+    ));
+    let fake = batch_fake("batches");
+    let _guard = Removed(vec![parent.clone(), fake.clone()]);
+    let dir = parent.join("hugo-batches");
+    fs::create_dir_all(dir.join("coding-crew/work")).expect("a project");
+    for (width, name) in [
+        (40, "batches-40.txt"),
+        (80, "batches-80.txt"),
+        (120, "batches-120.txt"),
+    ] {
+        let text = render_sized(&dir, &fake, width);
+        let path = snapshot_path(name);
+        let snapshot =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert_eq!(text, snapshot, "the screen at {width} differs from {name}");
+        for line in text.lines() {
+            assert!(text_width(line) <= usize::from(width), "{line:?}");
+        }
+        assert!(text.contains("BAT01"), "{text}");
+        assert!(text.contains("BAT02"), "{text}");
+        for member in ["TSK41", "TSK42", "TSK43", "TSK44", "TSK45"] {
+            assert!(!text.contains(member), "a member is no row: {text}");
+        }
+    }
+    let text = render_sized(&dir, &fake, 120);
+    assert!(
+        text.contains("BAT01  The Batches tab  ready · 0 of 3 done"),
+        "{text}"
+    );
+    assert!(
+        text.contains("BAT02  The batch queue row  draft · 0 of 2 done"),
+        "{text}"
+    );
+    assert!(
+        text.contains("0 of 6 done"),
+        "the tally counts tasks: {text}"
+    );
+    let (bat01, bat02, loose) = (
+        text.find("BAT01").expect("BAT01"),
+        text.find("BAT02").expect("BAT02"),
+        text.find("TSK29").expect("TSK29"),
+    );
+    assert!(
+        bat01 < bat02 && bat02 < loose,
+        "batches lead, in id order: {text}"
+    );
+}
+
+#[test]
+fn a_batch_list_talita_refuses_is_named_on_the_note_row_and_the_tasks_still_queue() {
+    let dir = project_with("batch-refused", None);
+    let fake = fake_talita::folder("batch-refused");
+    answer_listed(&fake);
+    fs::remove_file(fake.join("batch-list.json")).expect("no batch list");
+    let text = render_with_talita(&dir, &fake);
+    assert!(
+        text.contains("talita batch list: the fake has no batch list"),
+        "{text}"
+    );
+    assert!(text.contains("TSK01"), "{text}");
     let _ = fs::remove_dir_all(&dir);
 }

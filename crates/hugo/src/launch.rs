@@ -810,6 +810,21 @@ mod tests {
     }
 
     #[test]
+    fn the_prompt_hands_a_batch_by_its_id_in_its_place_among_the_tasks() {
+        let mut req = request();
+        req.tasks = vec![
+            "TSK10".to_string(),
+            "BAT01".to_string(),
+            "TSK29".to_string(),
+        ];
+        let text = prompt(&req);
+        assert!(
+            text.contains("Tasks, in order: TSK10, BAT01, TSK29."),
+            "{text}"
+        );
+    }
+
+    #[test]
     fn the_tab_and_its_pane_are_read_from_herdrs_answer() {
         let answer: Value = serde_json::from_str(
             r#"{"result":{"tab":{"tab_id":"w1:t3"},"root_pane":{"pane_id":"w1:p9"}}}"#,

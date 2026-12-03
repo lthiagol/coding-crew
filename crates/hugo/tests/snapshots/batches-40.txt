@@ -1,0 +1,40 @@
+ 󰚩 hugo · hugo-batches    󰏤 not running
+ sidebar not shown: configuration
+╭─ 󰏤 flow ─────────────────────────────╮
+│╭─ 󰚩 crew ───────────────────────────╮│
+││the session's crew, and what each a…││
+││role model task held state          ││
+│╰────────────────────────────────────╯│
+│╭─ 󰚇 queue ──────────────────────────╮│
+││the run's tasks, in order           ││
+││0 of 6 done                         ││
+││ [ ] BAT01  Th…  ready · 0 of 3 done││
+││   BAT02  The …  draft · 0 of 2 done││
+││ [ ] TSK29  The fixtures ke…  queued││
+│╰────────────────────────────────────╯│
+│╭─ 󰈈 round ──────────────────────────╮│
+││where the task in flight is in its …││
+││no review in flight                 ││
+│╰────────────────────────────────────╯│
+│╭─ 󰥔 budget ─────────────────────────╮│
+││build/review rounds used of the lim…││
+││rounds ░░░░░░░░░░ 0 of 5            ││
+│╰────────────────────────────────────╯│
+│╭─ 󰅚 findings ───────────────────────╮│
+││the task in flight's open findings,…││
+││no open findings                    ││
+│╰────────────────────────────────────╯│
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│󰏤 not running: no run is open; the qu…│
+╰──────────────────────────────────────╯
+────────────────────────────────────────
+   r reload · c crew size · tab queue
+             ? help · q quit

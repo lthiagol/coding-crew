@@ -33,6 +33,29 @@ pub const STALE: &str = "the run's record is stale";
 /// The call the queue is read with, as the pane names it when it fails.
 pub const LIST_CALL: &str = "talita task list";
 
+/// The call the batches are read with, as the note row names it when it fails.
+pub const BATCH_CALL: &str = "talita batch list";
+
+/// An open batch as talita's `batch list` names it: what its one queue row
+/// draws (id, title, derived status, count) and the members it hides.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BatchRow {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub done: u64,
+    pub total: u64,
+    pub tasks: Vec<String>,
+}
+
+impl BatchRow {
+    /// Whether the batch is picked: `ready`, or `running` with no live run.
+    /// A `draft` or `stuck` batch takes no mark.
+    pub fn pickable(&self) -> bool {
+        matches!(self.status.as_str(), "ready" | "running")
+    }
+}
+
 /// Run talita on the project at `root` and read its envelope's `data`. A
 /// call that cannot run, runs past the bound, or answers `ok: false` is an
 /// error in talita's own words.
@@ -63,6 +86,41 @@ fn ask(program: &str, root: &Path, verb: &[&str]) -> Result<Value, String> {
 /// talita's task list: every task, with its title and its status.
 pub fn list(program: &str, root: &Path) -> Result<Value, String> {
     ask(program, root, &["task", "list"])
+}
+
+/// talita's batch list: every batch, with its derived status and count.
+pub fn batch_list(program: &str, root: &Path) -> Result<Value, String> {
+    ask(program, root, &["batch", "list"])
+}
+
+/// The open batches (`draft`, `ready`, `running`, `stuck`) of talita's batch
+/// list, in its id order.
+pub fn open_batches(data: &Value) -> Vec<BatchRow> {
+    data["batches"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|batch| {
+            let status = batch["status"].as_str()?;
+            if !matches!(status, "draft" | "ready" | "running" | "stuck") {
+                return None;
+            }
+            Some(BatchRow {
+                id: batch["id"].as_str()?.to_string(),
+                title: batch["title"].as_str().unwrap_or_default().to_string(),
+                status: status.to_string(),
+                done: batch["done"].as_u64().unwrap_or(0),
+                total: batch["total"].as_u64().unwrap_or(0),
+                tasks: batch["tasks"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect(),
+            })
+        })
+        .collect()
 }
 
 /// Each task's title, by id, as talita's list names it. A task without a
@@ -118,7 +176,11 @@ pub fn waits_on(data: &Value) -> HashMap<String, Vec<String>> {
 /// in `code-review` or `remediating`, carrying no blocking overlay. hugo
 /// queues it and hands it to the run; a live claim is another agent's work,
 /// and an overlay is the human's decision not to run it.
-pub fn queue(data: &Value, now: &str) -> Result<Vec<QueueItem>, String> {
+///
+/// The open `batches` lead, one row each in id order; a member of one is
+/// never its own row. A task waiting on a member of a picked batch waits on
+/// queued work.
+pub fn queue(data: &Value, batches: &[BatchRow], now: &str) -> Result<Vec<QueueItem>, String> {
     let tasks = data["tasks"]
         .as_array()
         .ok_or_else(|| format!("{LIST_CALL} answered no tasks"))?;
@@ -130,6 +192,12 @@ pub fn queue(data: &Value, now: &str) -> Result<Vec<QueueItem>, String> {
         let Some(id) = task["id"].as_str() else {
             continue;
         };
+        if batches
+            .iter()
+            .any(|batch| batch.tasks.iter().any(|member| member == id))
+        {
+            continue;
+        }
         match status_of(task) {
             Some(status) if resumable(task, status, now) => {
                 in_flight.push((id, status, priority_from(task)));
@@ -146,6 +214,12 @@ pub fn queue(data: &Value, now: &str) -> Result<Vec<QueueItem>, String> {
     // A waiting task joins only once each of its unmet dependencies is queued:
     // one that waits on another waiting task follows it in.
     let mut queued: Vec<&str> = in_flight.iter().chain(&approved).map(|row| row.0).collect();
+    queued.extend(
+        batches
+            .iter()
+            .filter(|batch| batch.pickable())
+            .flat_map(|batch| batch.tasks.iter().map(String::as_str)),
+    );
     let mut joined = true;
     while joined {
         joined = false;
@@ -167,9 +241,27 @@ pub fn queue(data: &Value, now: &str) -> Result<Vec<QueueItem>, String> {
         block.sort_by(|one, other| by_urgency((0, one.2, one.0), (0, other.2, other.0)));
         ordered.extend(block);
     }
-    Ok(after_dependencies(ordered, &waits)
+    // The batches lead: a dependency on a member is met by its row.
+    let waits: HashMap<String, Vec<String>> = waits
         .into_iter()
-        .map(|(id, status)| item(id, status))
+        .map(|(id, deps)| {
+            let deps = deps
+                .into_iter()
+                .filter(|dep| !batches.iter().any(|batch| batch.tasks.contains(dep)))
+                .collect();
+            (id, deps)
+        })
+        .collect();
+    let rows = batches.iter().map(|batch| QueueItem {
+        claimable: batch.pickable(),
+        ..item(&batch.id, Status::Approved)
+    });
+    Ok(rows
+        .chain(
+            after_dependencies(ordered, &waits)
+                .into_iter()
+                .map(|(id, status)| item(id, status)),
+        )
         .collect())
 }
 
@@ -326,7 +418,7 @@ pub(crate) mod tests {
     /// The queue as talita's list answers it at `dir`.
     fn read_queue(program: &str, dir: &Path, now: &str) -> Result<Vec<QueueItem>, String> {
         let data = list(program, dir)?;
-        queue(&data, now)
+        queue(&data, &[], now)
     }
 
     #[test]
@@ -441,6 +533,47 @@ pub(crate) mod tests {
         assert_eq!(waits["TSK21"], ["TSK20"]);
         assert_eq!(waits["TSK23"], ["TSK99"]);
         assert!(!waits.contains_key("TSK20"));
+    }
+
+    #[test]
+    fn open_batches_lead_the_queue_and_hide_their_members() {
+        let tasks: Value = serde_json::from_str(
+            r#"{"tasks":[
+            {"id":"TSK41","status":"approved","claimable":true},
+            {"id":"TSK42","status":"approved","claimable":false,"depends_on":["TSK41"]},
+            {"id":"TSK44","status":"draft","claimable":false},
+            {"id":"TSK29","status":"approved","claimable":false,"depends_on":["TSK42"]},
+            {"id":"TSK30","status":"approved","claimable":true}]}"#,
+        )
+        .expect("a list");
+        let batches: Value = serde_json::from_str(
+            r#"{"batches":[
+            {"id":"BAT01","title":"one","status":"ready","done":0,"total":2,"tasks":["TSK41","TSK42"]},
+            {"id":"BAT02","title":"two","status":"draft","done":0,"total":1,"tasks":["TSK44"]},
+            {"id":"BAT03","title":"three","status":"done","done":1,"total":1,"tasks":["TSK01"]},
+            {"id":"BAT04","title":"four","status":"stuck","done":0,"total":1,"tasks":["TSK45"]}]}"#,
+        )
+        .expect("a batch list");
+        let open = open_batches(&batches);
+        let ids: Vec<&str> = open.iter().map(|batch| batch.id.as_str()).collect();
+        assert_eq!(ids, ["BAT01", "BAT02", "BAT04"], "a done batch is not open");
+        let queue = queue(&tasks, &open, NOW).expect("a queue");
+        let rows: Vec<(&str, bool)> = queue
+            .iter()
+            .map(|item| (item.id.as_str(), item.claimable))
+            .collect();
+        // TSK29 waits on a member of a picked batch, which leads: it is queued
+        // in its place by id.
+        assert_eq!(
+            rows,
+            [
+                ("BAT01", true),
+                ("BAT02", false),
+                ("BAT04", false),
+                ("TSK29", true),
+                ("TSK30", true),
+            ]
+        );
     }
 
     #[test]

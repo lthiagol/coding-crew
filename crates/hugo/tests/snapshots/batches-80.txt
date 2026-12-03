@@ -1,0 +1,40 @@
+ 󰚩 hugo · hugo-batches                                            󰏤 not running
+╭─ 󰒓 configuration ────────────╮╭─ 󰏤 flow ─────────────────────────────────────╮
+│ AGENTS ──────────────────────││╭─ 󰚩 crew ───────────────────────────────────╮│
+│ 󰚩 orchestrator               │││the session's crew, and what each agent hol…││
+│   harness claude             │││role model task held state                  ││
+│   model   claude-opus-5-5    ││╰────────────────────────────────────────────╯│
+│   effort  medium             ││╭─ 󰚇 queue ──────────────────────────────────╮│
+│ 󰖷 builder                    │││the run's tasks, in order                   ││
+│▌  harness claude             │││0 of 6 done                                 ││
+│   model   claude-haiku-5-5   │││ [ ] BAT01  The Batche…  ready · 0 of 3 done││
+│   effort  high               │││   BAT02  The batch qu…  draft · 0 of 2 done││
+│ 󰈈 reviewer                   │││ [ ] TSK29  The fixtures keep their…  queued││
+│   harness claude             ││╰────────────────────────────────────────────╯│
+│   model   claude-opus-5-5    ││╭─ 󰈈 round ──────────────────────────────────╮│
+│   effort  medium             │││where the task in flight is in its build/re…││
+│ ROUNDS ──────────────────────│││no review in flight                         ││
+│ 5 build-and-fix rounds       ││╰────────────────────────────────────────────╯│
+│ ORDER ───────────────────────││╭─ 󰥔 budget ─────────────────────────────────╮│
+│ 1 groom · creator            │││build/review rounds used of the limit       ││
+│   groomed → approved         │││rounds ░░░░░░░░░░ 0 of 5                    ││
+│ 2 build · builder            ││╰────────────────────────────────────────────╯│
+│   approved → executing       ││╭─ 󰅚 findings ───────────────────────────────╮│
+│ 3 self-review · builder      │││the task in flight's open findings, by seve…││
+│   executing → code-review    │││no open findings                            ││
+│ 4 review · reviewer          ││╰────────────────────────────────────────────╯│
+│   code-review → done         ││                                              │
+│   code-review → remediating  ││                                              │
+│   code-review → needs-human  ││                                              │
+│ 5 remediate · builder        ││                                              │
+│   remediating → code-review  ││                                              │
+│ 6 re-review · reviewer       ││                                              │
+│   code-review → done         ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││                                              │
+│                              ││󰏤 not running: no run is open; the queue is t…│
+╰──────────────────────────────╯╰──────────────────────────────────────────────╯
+────────────────────────────────────────────────────────────────────────────────
+       enter choose · r reload · c crew size · tab queue · ? help · q quit
