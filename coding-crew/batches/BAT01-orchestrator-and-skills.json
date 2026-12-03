@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "BAT01",
+  "title": "Orchestrator and skills",
+  "slug": "orchestrator-and-skills",
+  "tasks": [
+    "TSK63",
+    "TSK24",
+    "TSK64",
+    "TSK65",
+    "TSK56",
+    "TSK60",
+    "TSK62"
+  ],
+  "created": "2026-12-03T19:20:13Z",
+  "updated": "2026-12-03T19:20:13Z",
+  "overlays": {}
+}

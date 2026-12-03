@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "BAT03",
+  "title": "raul",
+  "slug": "raul",
+  "tasks": [
+    "TSK30",
+    "TSK45",
+    "TSK29",
+    "TSK08",
+    "TSK32"
+  ],
+  "created": "2026-12-03T19:20:13Z",
+  "updated": "2026-12-03T19:20:13Z",
+  "overlays": {}
+}

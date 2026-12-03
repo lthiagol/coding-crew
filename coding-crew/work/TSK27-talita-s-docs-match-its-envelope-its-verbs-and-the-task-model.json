@@ -6,11 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-02T20:36:57Z",
-  "revision": 18,
-  "status": "groomed",
-  "status_since": "2026-11-30T15:19:25Z",
+  "updated": "2026-12-03T19:19:45Z",
+  "revision": 19,
+  "status": "approved",
+  "status_since": "2026-12-03T19:19:45Z",
   "overlays": {},
+  "planned_by": "ses-creator-creator-co3xcediu3bk",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -98,6 +99,13 @@
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
       "role": "creator",
       "harness": "",

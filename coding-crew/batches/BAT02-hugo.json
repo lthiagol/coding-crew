@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "BAT02",
+  "title": "hugo",
+  "slug": "hugo",
+  "tasks": [
+    "TSK35",
+    "TSK28",
+    "TSK36",
+    "TSK57",
+    "TSK58",
+    "TSK31",
+    "TSK37",
+    "TSK05",
+    "TSK15"
+  ],
+  "created": "2026-12-03T19:20:13Z",
+  "updated": "2026-12-03T19:20:13Z",
+  "overlays": {}
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "BAT04",
+  "title": "talita hardening",
+  "slug": "talita-hardening",
+  "tasks": [
+    "TSK23",
+    "TSK25",
+    "TSK26",
+    "TSK27"
+  ],
+  "created": "2026-12-03T19:20:13Z",
+  "updated": "2026-12-03T19:20:13Z",
+  "overlays": {}
+}
