@@ -126,8 +126,13 @@ make check
   unmet dependencies are all earlier in the queue waits on them and runs after
   them, and `+`/`-` never move a task above one it waits on. So every task comes
   after each task it depends on, and a dependency outside the queue is `done`.
-- Batches: a batch is the tasks one run takes. A batch never holds a task whose
-  dependency is in a later batch, or is blocked, deferred or cancelled.
+- Batches: write the run order as a batch, the tasks one run takes (ADR 0024).
+  `talita batch create --title <t>`, then `talita batch add <BAT> --task <TSK>…`
+  in run order. talita checks the order on every write: on `batch.order` or
+  `batch.member_open`, act on its remedy. A task is in one open batch at most.
+  A batch holds draft, groomed or approved tasks, never a started, blocked or
+  deferred one (talita does not refuse blocked or deferred); approval
+  stays the human's word (§ Approval).
 
 ## Maintain
 
@@ -158,7 +163,8 @@ make check
    criterion has a step, no clash with an ADR or `AGENTS.md`.
 2. `talita task groom <TSK>`.
 3. Report to the human: the tasks groomed, the open questions, the proposed run
-   order and batches, and what each task depends on. Stop there.
+   order as each batch id with its tasks in order, and what each task depends
+   on. Stop there.
 
 ## Approval
 

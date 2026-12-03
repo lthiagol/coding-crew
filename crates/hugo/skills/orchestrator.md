@@ -92,6 +92,18 @@ A `BAT` id among the tasks given is a batch: pass it as `--batch BAT01` in its
 place among the `--task` flags (`talita run start --batch BAT01 --task TSK29`);
 its members not done are queued, in its order.
 
+A batch member fails when it leaves the batch `stuck`: escalated
+(`needs-human`, the round limit spent), or blocked, deferred or cancelled
+mid-run. A failed member stops the run; the rest of the batch stays queued:
+`talita run stop --why "<BAT>: <TSK> failed (<reason>)"`. This overrides every
+"continue" below for a batch member. A `stuck` batch takes no mark: the human
+first frees the member from a creator session (`talita task resume <TSK>
+--instructed-by <human> --reason "…"`, `talita task unblock <TSK>` for a
+blocked one, or `talita task undefer <TSK>` for a deferred one), then marks
+the batch again in hugo. A member cancelled mid-run
+cannot come back: the human cancels the batch (`talita batch cancel <BAT>
+--reason "…"`) and plans a new batch with the members not done.
+
 Read `hugo --skill reviewer` and `hugo --skill builder` before your first review
 or build, if the crew leaves that role to you.
 
@@ -429,7 +441,8 @@ run over it. Before the loop moves on, or the run stops:
 - Delete the baseline file once the code is reverted (§ Build), as Pass does.
 
 Then continue, or stop, as the exit says: `needs-human` → Pick; cancelled or
-blocked → the next task; failed → Stop.
+blocked → the next task; failed → Stop. A failed batch member → Stop
+(§ Open the run).
 
 ### A gate red on HEAD
 
@@ -473,7 +486,8 @@ git worktree remove --force <dir>
 Status `needs-human`: the budget is spent and findings stay open. Write the reason
 in the report. Do not request changes. Commit the task file and the two records,
 and revert its code (§ Every other exit leaves the tree clean); then continue with
-the next claimable task; the escalated task's dependents stay unclaimable. The
+the next claimable task, unless it is a batch member, which stops the run
+(§ Open the run); the escalated task's dependents stay unclaimable. The
 human resumes or reopens the task from a creator session.
 
 ## Stop
@@ -489,10 +503,11 @@ Stop early, with `talita run stop --why "<reason>"` and a report to the human, w
 a builder or reviewer is blocked; the gate fails at Pass and commit and
 § A gate red on HEAD does not repair it; `talita
 project show` finds no project; `run start` refuses an active run; or a second
-orchestrator is named in herdr.
+orchestrator is named in herdr; or a batch member fails (§ Open the run).
 
 Either way, report to the human: done, needs-human, and skipped tasks with
-reasons. Then commit the record the stop wrote, by name, as its own commit:
+reasons. A run opened with `--batch` names each batch and `<n> of <m> done`
+(`talita batch show <BAT>`: `derived.done` of `derived.total`). Then commit the record the stop wrote, by name, as its own commit:
 
 ```sh
 git add -- coding-crew/activity.json coding-crew/runtime.json

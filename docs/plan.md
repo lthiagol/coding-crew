@@ -169,7 +169,7 @@ one. Built with claude-crew, in order; talita code is in scope (the human,
 | B4 | **hugo queues a batch** ✓ | done | hugo's queue draws a batch as one row (id, title, derived status, count), marks it whole, moves it with `+`/`-`, starts with `--batch`, and names the member in flight; snapshots at 40/80/120. Needs B3 |
 | B5 | **raul's Batches tab** ✓ | done | raul's seventh tab lists batches with their ordered members and derived status, from the fixtures, at every width of the sweep. Needs B2 |
 | B6 | **raul runs talita** ✓ | done | from the Batches tab the human creates, retitles, adds, removes and reorders, and approves a member, each through `talita … --role human`; a refusal shows talita's message and remedy; tests drive a stand-in talita. Needs B3, B5 |
-| B7 | **The skills know batches** | S | the planner skill writes its run order as a batch; the orchestrator skill reports by batch and stops the run when a member fails; `tests/skill.rs` pins both. Needs B3 |
+| B7 | **The skills know batches** ✓ | done | the planner skill writes its run order as a batch; the orchestrator skill reports by batch and stops the run when a member fails; `tests/skill.rs` pins both. Needs B3 |
 
 ## Live checks
 

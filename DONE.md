@@ -2353,3 +2353,37 @@ checked in the code. Fix high and medium before DF; low as possible.
 - CRT `2e44561` (3 rounds): CR-T4 ruled — start refuses blocked/deferred (`overlay.clear`). Verification runs in its own process group, killed on timeout; once the child exits its code is kept and output read so far returned after a short grace. The human ruled `signal-hook`: SIGINT/SIGTERM/SIGHUP during `evidence run` kill the group, record nothing, exit 128+signo; defaults restored after the run. A signal after the command exited is dropped (orchestrator ruling).
 - CRR `1048cb5` (2 rounds): titles lose control characters at load, tab/newline/CR become a space (orchestrator ruling); `wrap` is safe on any text; duplicate item ids stay as they are (no revision).
 - CRH `0afe5cc` (2 rounds): the herdr launcher takes its program as a field so tests run a scripted herdr; an empty effort on a listed non-bare model is a gap.
+
+### 2026-12-03 · Batches (ADR 0024), units B1–B7
+
+An ordered package of tasks, planned with talita or raul and run by hugo as
+one. Built with the claude-crew subagents (Opus builders and reviewers), each
+unit reviewed until clean.
+
+- B1 `57bb3f3` (3 rounds): TM § 10a, the `batch` verbs in commands.md, hugo's
+  batch queue row, raul's Batches tab. Ruled: status derives from the members
+  alone, never the runtime record, so raul reads only the work folder; hugo
+  reads `talita batch list` each refresh; with no live run a `running` batch is
+  markable, so a stopped run resumes.
+- B2 `1e544ef` (2 rounds): `crates/core/src/batch.rs` — the record, the derived
+  status, the order, one-open-batch and member rules; batch journal kinds; a
+  task event without a task is refused by every reader; mock BAT01 (ready) and
+  BAT02 (running).
+- B3 `6ec6bee` (1 round): `talita batch` create, retitle, add, remove, move,
+  cancel, show, list; `task depend` re-checks a batch's order; `run start
+  --batch`.
+- B5 `1703251` (2 rounds): raul's Batches tab, read-only, on `6`; Settings on `7`.
+- B4 `008053a` (2 rounds): hugo draws an open batch as one queue row, marks and
+  moves it whole, starts with `--batch`, names the member in flight; a
+  dependency on a handed-over member counts as met.
+- B6 `ac16515` (3 rounds): raul's acts run `talita --role human`; a human may
+  approve (ADR 0024 amends 0015); refusals show code, message and remedy.
+- B7 (3 rounds): the planner writes its run order as a batch; the orchestrator
+  reports `n of m done` per batch and stops the run when a member leaves the
+  batch stuck (needs-human, round limit, blocked, deferred or cancelled); the
+  human frees it (`task resume`, `unblock`, `undefer`) or cancels the batch.
+
+Found on the way: the tests leaked ~180,000 temp folders and filled /tmp's
+inodes (follow-up in `TODO.md`); a builder's `pgrep -f "make check"` wait loop
+matched itself and never ended.
+

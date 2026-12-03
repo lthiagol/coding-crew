@@ -424,7 +424,8 @@ Pane: the done count rises.
   reason in the report. Do not request changes; the escalation is the reviewer's.
 - Commit TSK04's task file and the two records, and revert its code: S7's rule
   for every other exit.
-- Back to S2 for the next claimable task (Q10).
+- Back to S2 for the next claimable task (Q10), unless TSK04 is a batch
+  member: a failed member stops the run (§ Stopping).
 - The human resumes or reopens from a creator session, not from the orchestrator:
   `talita task resume TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`
   or `talita task reopen TSK04 --instructed-by <human> --reason "…"`. A resume
@@ -435,7 +436,9 @@ Pane: the done count rises.
 ### S9 Stop — orchestrator
 
 - No claimable task left: `talita run stop --why "queue done"` (or the reason).
-- Report to the human. Commit the record the stop wrote, by name, as its own
+  A failed batch member stops it early (§ Stopping).
+- Report to the human; for a run opened with `--batch`, each batch and `<n> of
+  <m> done`. Commit the record the stop wrote, by name, as its own
   `chore:` commit (see § Stopping). Then close every tab the run opened that is
   still up — the reviewer's, and any builder's or fix builder's whose job died —
   and close its own pane last (Q11, amended by TSK33): the native id keeps each
@@ -465,7 +468,18 @@ The run stops (S9) when no task is claimable. It stops early when a builder or a
 reviewer is blocked (the loop does not dispatch past an unanswered dialog, as
 herdr-crew's rule has it), when the gate fails at S7, when `talita project show`
 finds no project, when `run start` refuses an active run, or when a second
-orchestrator is named in herdr. `needs-human` does not stop the run (Q10).
+orchestrator is named in herdr. `needs-human` does not stop the run (Q10),
+except for a batch member. A member of a batch the run was opened with
+(`--batch`) fails when it leaves the batch `stuck`: escalated (`needs-human`,
+the round limit spent), or blocked, deferred or cancelled mid-run. A failed member stops
+the run with `talita run stop --why "<BAT>: <TSK> failed (<reason>)"`, and the
+rest of the batch stays queued (ADR 0024). A `stuck` batch takes no mark: the
+human first frees the member from a creator session (`talita task resume`, as in
+S8, `talita task unblock <TSK>` for a blocked member, or `talita task undefer
+<TSK>` for a deferred one), then marks the batch again in hugo. A
+member cancelled mid-run cannot come back: the human cancels the batch
+(`talita batch cancel <BAT> --reason "…"`) and plans a new batch with the
+members not done. The report names each batch and `<n> of <m> done`.
 
 Every stop ends by committing the record `talita run stop` wrote, in a final
 `chore:` commit, by name: `coding-crew/activity.json` and `coding-crew/runtime.json`

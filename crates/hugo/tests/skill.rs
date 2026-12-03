@@ -1601,3 +1601,61 @@ fn the_orchestrator_opens_a_batch_with_run_start_batch() {
         "{flat}"
     );
 }
+
+#[test]
+fn planner_writes_its_run_order_as_a_batch() {
+    let text = skill_text("planner");
+    let plan = section(&text, "## Plan", "## Maintain");
+    let flat = plan.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "write the run order as a batch",
+        "`talita batch create --title <t>`, then `talita batch add <BAT> --task <TSK>…` in run order",
+        "A task is in one open batch at most.",
+        "never a started, blocked or deferred one",
+        "approval stays the human's word",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{flat}");
+    }
+    let hand_off = section(&text, "## Hand off", "## Approval");
+    let flat = hand_off.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("each batch id with its tasks in order"),
+        "{flat}"
+    );
+}
+
+#[test]
+fn the_orchestrator_reports_by_batch_and_stops_when_a_member_fails() {
+    let text = skill_text("orchestrator");
+    let open = section(&text, "## Open the run", "## The loop, per task");
+    let flat = open.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "A batch member fails when it leaves the batch `stuck`: escalated (`needs-human`, the round limit spent), or blocked, deferred or cancelled mid-run.",
+        "A failed member stops the run; the rest of the batch stays queued",
+        "`talita run stop --why \"<BAT>: <TSK> failed (<reason>)\"`",
+        "the human first frees the member from a creator session (`talita task resume <TSK> --instructed-by <human> --reason \"…\"`, `talita task unblock <TSK>` for a blocked one, or `talita task undefer <TSK>` for a deferred one), then marks the batch again in hugo",
+        "A member cancelled mid-run cannot come back: the human cancels the batch (`talita batch cancel <BAT> --reason \"…\"`) and plans a new batch with the members not done.",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{flat}");
+    }
+    let other = section(
+        &text,
+        "### Every other exit leaves",
+        "### A gate red on HEAD",
+    );
+    let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("A failed batch member → Stop"), "{flat}");
+    let human = section(&text, "### Needs a human", "## Stop");
+    let flat = human.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("unless it is a batch member, which stops the run"),
+        "{flat}"
+    );
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("A run opened with `--batch` names each batch and `<n> of <m> done`"),
+        "{flat}"
+    );
+    assert!(flat.contains("or a batch member fails"), "{flat}");
+}
