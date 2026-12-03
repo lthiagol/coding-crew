@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-03T19:23:03Z",
-  "updated_at": "2026-12-03T21:26:05Z",
+  "updated_at": "2026-12-03T21:27:18Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -72,6 +72,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "BAT01: TSK24 failed (escalated to needs-human, review budget spent)"
   }
 }
