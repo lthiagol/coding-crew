@@ -6,6 +6,7 @@
 
 pub mod activity;
 pub mod actor;
+pub mod batch;
 pub mod bounded;
 pub mod catalog;
 pub mod claim;
@@ -47,6 +48,7 @@ pub fn lenient_optional_schema_version<'de, D: serde::Deserializer<'de>>(
 
 pub use activity::{Activity, ActivityError, ActivityEvent, EventKind};
 pub use actor::{Actor, ActorKind, FlowRole, Role};
+pub use batch::{Batch, BatchError, BatchOverlays, BatchStatus};
 pub use claim::{ClaimError, DEFAULT_LEASE};
 pub use clock::{age_text, now_rfc3339, parse_rfc3339};
 pub use config::{Agent, CONFIG_FILE, Config, ConfigError, Gate, OrderStep};

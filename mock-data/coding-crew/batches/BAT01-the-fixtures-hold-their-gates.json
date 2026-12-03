@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "BAT01",
+  "title": "The fixtures hold their gates",
+  "slug": "the-fixtures-hold-their-gates",
+  "tasks": [
+    "TSK26",
+    "TSK29"
+  ],
+  "created": "2026-11-10T09:00Z",
+  "updated": "2026-11-10T09:20Z",
+  "overlays": {}
+}

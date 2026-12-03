@@ -664,13 +664,13 @@ pub(crate) fn acquire(path: &Path, wait: Duration) -> Result<fs::File, StoreErro
 }
 
 /// A value as the file holds it: pretty JSON with one trailing newline.
-fn json_text<T: Serialize>(value: &T) -> Result<String, StoreError> {
+pub(crate) fn json_text<T: Serialize>(value: &T) -> Result<String, StoreError> {
     Ok(format!("{}\n", serde_json::to_string_pretty(value)?))
 }
 
 /// Write `text` to `path` atomically: a `.json.tmp` beside it is synced and
 /// renamed over the target, so a reader sees the old file or the new one.
-fn write_atomic(path: &Path, text: &str) -> Result<(), StoreError> {
+pub(crate) fn write_atomic(path: &Path, text: &str) -> Result<(), StoreError> {
     let tmp = path.with_extension("json.tmp");
     {
         let mut file = fs::File::create(&tmp)?;
@@ -833,7 +833,7 @@ fn file_starts_with(path: &Path, prefix: &str) -> bool {
 /// The id a work file is named for: its name up to the first `-`.
 ///
 /// Ids have no `-` and the slug follows it, so `TSK03.1-x.json` names `TSK03.1`.
-fn file_id(path: &Path) -> Option<&str> {
+pub(crate) fn file_id(path: &Path) -> Option<&str> {
     path.file_name()?
         .to_str()?
         .split_once('-')

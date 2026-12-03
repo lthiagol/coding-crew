@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-/// What happened to a task.
+/// What happened to a task, or to a batch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EventKind {
@@ -32,9 +32,28 @@ pub enum EventKind {
     Undeferred,
     Cancelled,
     Commented,
+    BatchCreated,
+    BatchRetitled,
+    BatchAdded,
+    BatchRemoved,
+    BatchMoved,
+    BatchCancelled,
 }
 
 impl EventKind {
+    /// A `batch_*` kind: it names a batch, and may name no task.
+    pub fn is_batch(self) -> bool {
+        matches!(
+            self,
+            EventKind::BatchCreated
+                | EventKind::BatchRetitled
+                | EventKind::BatchAdded
+                | EventKind::BatchRemoved
+                | EventKind::BatchMoved
+                | EventKind::BatchCancelled
+        )
+    }
+
     /// The word the journal stores and the Overview shows.
     pub fn as_str(self) -> &'static str {
         match self {
@@ -60,17 +79,27 @@ impl EventKind {
             EventKind::Undeferred => "undeferred",
             EventKind::Cancelled => "cancelled",
             EventKind::Commented => "commented",
+            EventKind::BatchCreated => "batch_created",
+            EventKind::BatchRetitled => "batch_retitled",
+            EventKind::BatchAdded => "batch_added",
+            EventKind::BatchRemoved => "batch_removed",
+            EventKind::BatchMoved => "batch_moved",
+            EventKind::BatchCancelled => "batch_cancelled",
         }
     }
 }
 
-/// One line of the journal.
+/// One line of the journal. Reading one refuses a non-batch kind that names
+/// no task (TM § 11.1).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "RawEvent")]
 pub struct ActivityEvent {
     /// When it happened, RFC 3339.
     pub at: String,
     pub kind: EventKind,
-    /// The task id it happened to.
+    /// The task id it happened to. A batch event that names no member
+    /// carries none, and reads as empty (TM § 11.1).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub task: String,
     /// The actor's role or kind: `runner`, `reviewer`, `human`, `orchestrator`.
     pub by: String,
@@ -90,6 +119,48 @@ pub struct ActivityEvent {
     /// Fields this version does not know, carried through a save.
     #[serde(flatten)]
     pub extra: crate::Extra,
+}
+
+/// An event as written, before the task rule is checked.
+#[derive(Deserialize)]
+struct RawEvent {
+    at: String,
+    kind: EventKind,
+    #[serde(default)]
+    task: String,
+    by: String,
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    harness: Option<String>,
+    #[serde(default)]
+    session: Option<String>,
+    #[serde(default)]
+    note: Option<String>,
+    #[serde(flatten)]
+    extra: crate::Extra,
+}
+
+impl TryFrom<RawEvent> for ActivityEvent {
+    type Error = String;
+
+    fn try_from(raw: RawEvent) -> Result<Self, Self::Error> {
+        // Only a batch event may name no task.
+        if raw.task.is_empty() && !raw.kind.is_batch() {
+            return Err(format!("a {} event names no task", raw.kind.as_str()));
+        }
+        Ok(ActivityEvent {
+            at: raw.at,
+            kind: raw.kind,
+            task: raw.task,
+            by: raw.by,
+            model: raw.model,
+            harness: raw.harness,
+            session: raw.session,
+            note: raw.note,
+            extra: raw.extra,
+        })
+    }
 }
 
 impl ActivityEvent {
@@ -117,6 +188,32 @@ impl ActivityEvent {
         }
     }
 }
+
+impl ActivityEvent {
+    /// The batch a batch event happened to (TM § 11.1). It rides in the
+    /// event's extra fields, so a reader that predates it keeps its shape.
+    pub fn batch(&self) -> Option<&str> {
+        self.extra.get(BATCH_FIELD).and_then(|value| value.as_str())
+    }
+
+    /// Names the batch, or clears it when `batch` is none.
+    pub fn set_batch(&mut self, batch: Option<&str>) {
+        match batch {
+            Some(batch) => {
+                self.extra.insert(
+                    BATCH_FIELD.to_string(),
+                    serde_json::Value::String(batch.to_string()),
+                );
+            }
+            None => {
+                self.extra.remove(BATCH_FIELD);
+            }
+        }
+    }
+}
+
+/// The event field that carries a batch event's batch id (TM § 11.1).
+pub const BATCH_FIELD: &str = "batch";
 
 /// The event field that carries the harness's own session id (ADR 0021).
 pub const NATIVE_FIELD: &str = "native";
@@ -173,7 +270,7 @@ impl Activity {
         let mut events = Vec::new();
         let mut unreadable = 0;
         for value in raw.events {
-            match serde_json::from_value(value) {
+            match serde_json::from_value::<ActivityEvent>(value) {
                 Ok(event) => events.push(event),
                 Err(_) => unreadable += 1,
             }
@@ -218,6 +315,48 @@ pub enum ActivityError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_task_event_without_a_task_does_not_deserialize() {
+        for text in [
+            r#"{"at": "2026-12-02T09:00Z", "kind": "created", "by": "runner"}"#,
+            r#"{"at": "2026-12-02T09:00Z", "kind": "created", "task": "", "by": "runner"}"#,
+        ] {
+            assert!(
+                serde_json::from_str::<ActivityEvent>(text).is_err(),
+                "{text}"
+            );
+        }
+        let text =
+            r#"{"events": [{"at": "2026-12-02T09:00Z", "kind": "created", "by": "runner"}]}"#;
+        let activity = Activity::from_json(text).expect("a journal");
+        assert_eq!((activity.events.len(), activity.unreadable), (0, 1));
+    }
+
+    #[test]
+    fn a_batch_event_carries_its_batch_and_may_name_no_task() {
+        let text = r#"{"events": [
+            {"at": "2026-12-02T09:00Z", "kind": "batch_created", "batch": "BAT01", "by": "creator"},
+            {"at": "2026-12-02T09:01Z", "kind": "batch_added", "task": "TSK01", "batch": "BAT01", "by": "creator"}
+        ]}"#;
+        let activity = Activity::from_json(text).expect("a journal");
+        assert_eq!(activity.unreadable, 0);
+        let created = &activity.events[0];
+        assert_eq!(created.kind.as_str(), "batch_created");
+        assert_eq!(
+            (created.task.as_str(), created.batch()),
+            ("", Some("BAT01"))
+        );
+        assert_eq!(activity.events[1].task, "TSK01");
+        let json = serde_json::to_value(created).expect("an event");
+        assert!(json.get("task").is_none());
+        assert_eq!(json["batch"], "BAT01");
+        let mut event = activity.events[1].clone();
+        event.set_batch(None);
+        assert!(event.batch().is_none());
+        event.set_batch(Some("BAT02"));
+        assert_eq!(serde_json::to_value(&event).unwrap()["batch"], "BAT02");
+    }
 
     #[test]
     fn unknown_fields_round_trip_at_the_top_and_on_events() {

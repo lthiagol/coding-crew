@@ -184,6 +184,33 @@ pub struct QueueItem {
     pub extra: crate::Extra,
 }
 
+impl QueueItem {
+    /// The batch the row came from (`run start --batch`), when it did
+    /// (TM § 11.2). Written, not derived; it rides in the row's extra fields,
+    /// so a reader that predates it keeps its shape.
+    pub fn batch(&self) -> Option<&str> {
+        self.extra.get(BATCH_FIELD).and_then(|value| value.as_str())
+    }
+
+    /// Names the row's batch, or clears it when `batch` is none.
+    pub fn set_batch(&mut self, batch: Option<&str>) {
+        match batch {
+            Some(batch) => {
+                self.extra.insert(
+                    BATCH_FIELD.to_string(),
+                    serde_json::Value::String(batch.to_string()),
+                );
+            }
+            None => {
+                self.extra.remove(BATCH_FIELD);
+            }
+        }
+    }
+}
+
+/// The queue row field that carries the batch id (TM § 11.2).
+pub const BATCH_FIELD: &str = "batch";
+
 /// The review in flight: the task in flight, its stage and its round.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RuntimeRound {
@@ -308,6 +335,18 @@ pub enum RuntimeError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_queue_row_carries_its_batch_when_it_came_from_one() {
+        let mut row: QueueItem =
+            serde_json::from_str(r#"{"id": "TSK01", "status": "approved", "batch": "BAT01"}"#)
+                .expect("a row");
+        assert_eq!(row.batch(), Some("BAT01"));
+        row.set_batch(None);
+        assert!(serde_json::to_value(&row).unwrap().get("batch").is_none());
+        row.set_batch(Some("BAT02"));
+        assert_eq!(serde_json::to_value(&row).unwrap()["batch"], "BAT02");
+    }
 
     #[test]
     fn unknown_fields_round_trip_at_the_top_and_on_rows() {

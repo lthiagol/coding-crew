@@ -1667,3 +1667,27 @@ fn the_reopened_fixture_closes_twice_on_two_clean_rounds() {
         "TSK25's external rounds"
     );
 }
+
+#[test]
+fn the_mock_batches_are_one_ready_and_one_running_and_keep_the_rules() {
+    use coding_crew_core::BatchStatus;
+    use coding_crew_core::batch::{Tasks, check};
+    let store = mock_store();
+    let tasks: Tasks = tasks().into_iter().map(|t| (t.id.clone(), t)).collect();
+    let batches = store.list_batches().expect("the mock batches");
+    assert!(store.unreadable_batches().unwrap().is_empty());
+    let statuses: Vec<(String, BatchStatus, usize)> = batches
+        .iter()
+        .map(|b| (b.id.clone(), b.status(&tasks, NOW), b.done_count(&tasks)))
+        .collect();
+    assert_eq!(
+        statuses,
+        [
+            ("BAT01".to_string(), BatchStatus::Ready, 1),
+            ("BAT02".to_string(), BatchStatus::Running, 1)
+        ]
+    );
+    for batch in &batches {
+        check(batch, &batches, &tasks, NOW).unwrap_or_else(|e| panic!("{}: {e}", batch.id));
+    }
+}

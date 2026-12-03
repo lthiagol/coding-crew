@@ -19,6 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 TASKS = ROOT / "coding-crew" / "work"
 ACTIVITY = ROOT / "coding-crew" / "activity.json"
 RUNTIME = ROOT / "coding-crew" / "runtime.json"
+BATCHES = ROOT / "coding-crew" / "batches"
 
 # The models the flow's configuration defaults to (crates/core/src/config.rs).
 # The flow files name their agents only. The orchestrator reviews when the
@@ -3207,6 +3208,53 @@ def build():
     return tasks, items
 
 
+def batches(tasks):
+    """A ready batch and a running one (TM § 10a), checked against the tasks.
+
+    BAT01 holds a done member and an unclaimed approved one: ready. BAT02
+    holds a done member and two in flight: running. Each member follows the
+    members it depends on, and a dependency outside is done.
+    """
+    records = [
+        {
+            "schema_version": 1,
+            "id": "BAT01",
+            "title": "The fixtures hold their gates",
+            "tasks": ["TSK26", "TSK29"],
+            "created": ts(10, 9),
+            "updated": ts(10, 9, 20),
+            "overlays": {},
+        },
+        {
+            "schema_version": 1,
+            "id": "BAT02",
+            "title": "The Path tree and its review",
+            "tasks": ["TSK23", "TSK11", "TSK16"],
+            "created": ts(10, 10),
+            "updated": ts(10, 10, 5),
+            "overlays": {},
+        },
+    ]
+    by_id = {item["id"]: item for item in tasks}
+    for record in records:
+        record["slug"] = slugify(record["title"])
+        order = record["tasks"]
+        for place, member in enumerate(order):
+            for dependency in by_id[member]["depends_on"]:
+                if dependency in order:
+                    assert order.index(dependency) < place, (record["id"], member)
+                else:
+                    assert by_id[dependency]["status"] == "done", (record["id"], member)
+    statuses = [[by_id[m]["status"] for m in r["tasks"]] for r in records]
+    assert statuses[0] == ["done", "approved"], statuses
+    assert not lease_is_live(by_id["TSK29"].get("claim"))
+    assert "executing" in statuses[1], statuses
+    return [
+        {key: record[key] for key in ("schema_version", "id", "title", "slug", "tasks", "created", "updated", "overlays")}
+        for record in records
+    ]
+
+
 def main():
     if TASKS.exists():
         shutil.rmtree(TASKS)
@@ -3222,6 +3270,13 @@ def main():
         json.dumps({"events": events}, indent=2, ensure_ascii=False) + "\n"
     )
     print(ACTIVITY.relative_to(ROOT))
+    if BATCHES.exists():
+        shutil.rmtree(BATCHES)
+    BATCHES.mkdir(parents=True)
+    for record in batches(tasks):
+        path = BATCHES / f"{record['id']}-{record['slug']}.json"
+        path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+        print(path.relative_to(ROOT))
     runtime = runtime_record(tasks)
     check_runtime(runtime, tasks)
     RUNTIME.write_text(json.dumps(runtime, indent=2, ensure_ascii=False) + "\n")

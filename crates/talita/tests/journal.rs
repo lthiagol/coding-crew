@@ -1274,6 +1274,25 @@ fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
     assert_eq!(counted["data"]["events"].as_array().unwrap().len(), 2);
     assert_eq!(counted["data"]["unreadable"], 1, "{counted}");
 
+    // A task event that names no task is bad too, to show and to repair;
+    // only a batch event may name none.
+    let text = r#"{
+      "events": [
+        {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "human"},
+        {"at": "2026-11-02T09:00Z", "kind": "completed", "by": "reviewer"},
+        {"at": "2026-11-03T09:00Z", "kind": "batch_created", "batch": "BAT01", "by": "human"}
+      ]
+    }"#;
+    fs::write(journal_path(&dir), text).expect("a journal with a taskless event");
+    let counted = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
+    assert_eq!(counted["data"]["unreadable"], 1, "{counted}");
+    let repaired = applied(
+        talita(&dir, &HUMAN, &["journal", "repair"]),
+        "journal repair",
+    );
+    assert_eq!(repaired["data"]["kept"], 2, "{repaired}");
+    assert_eq!(repaired["data"]["moved"], 1, "{repaired}");
+
     // A journal that does not parse is the damaged store.
     fs::write(journal_path(&dir), "{ not json").expect("a broken journal");
     refused(

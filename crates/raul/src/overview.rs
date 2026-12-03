@@ -1117,6 +1117,13 @@ fn event_icon(kind: EventKind) -> Icon {
         EventKind::Undeferred => Icon::Next,
         EventKind::Cancelled => Icon::Stopped,
         EventKind::Commented => Icon::RoleHuman,
+        // The batch kinds (TM § 11.1); raul's Batches tab gives them their own.
+        EventKind::BatchCreated
+        | EventKind::BatchRetitled
+        | EventKind::BatchAdded
+        | EventKind::BatchRemoved
+        | EventKind::BatchMoved
+        | EventKind::BatchCancelled => Icon::Next,
     }
 }
 
