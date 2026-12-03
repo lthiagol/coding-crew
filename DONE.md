@@ -2234,6 +2234,16 @@ sweep remove its own output on a pass. One finding in six reviews. ITM06
 promoted to TSK67 and closed through talita. A cron reaper on the host is the
 backstop.
 
+### 2026-12-03 · `make disk` and `make disk-clean`, without a task
+
+target/ had reached 27 GB, 15 of it incremental cache. `make disk` reports
+the target dir by profile and incremental cache, cargo's registry and git, and
+/tmp's space, inodes and leftover test folders; `make disk-clean` removes only
+`<target>/*/incremental`, and refuses a folder without cargo's marker, `/` and
+`$HOME`. Review found three defects before commit: any folder accepted as the
+target (`$HOME` would lose every `*/incremental`), BSD `df` columns read as
+inodes, a failed `rm` reported as freed.
+
 ---
 
 ## Lessons

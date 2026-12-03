@@ -64,6 +64,14 @@ test: ## Run the test suite in a fresh temp folder under $TMPDIR (default /tmp),
 test-scripts: ## Run the shell script tests
 	bash scripts/test-pty-sweep.sh
 	bash scripts/test-install.sh
+	bash scripts/test-disk.sh
+
+.PHONY: disk disk-clean
+disk: ## Report the disk use of the build environment (read-only)
+	bash scripts/disk.sh report "$(CARGO_TARGET_DIR)"
+
+disk-clean: ## Remove the incremental caches under the target dir (nothing else)
+	bash scripts/disk.sh clean "$(CARGO_TARGET_DIR)"
 
 columns: ## Check the terminal-column table against its rules (writes nothing)
 	python3 scripts/generate-terminal-columns.py --check

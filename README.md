@@ -131,6 +131,8 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 | `make lint` | clippy with warnings as errors |
 | `make doc` | API docs |
 | `make clean` | remove build artifacts |
+| `make disk` | report the build environment's disk use (read-only) |
+| `make disk-clean` | remove the incremental caches under the target dir |
 
 Cutting a release: [docs/release.md](docs/release.md).
 
