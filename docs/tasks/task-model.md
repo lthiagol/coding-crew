@@ -1098,7 +1098,7 @@ phase and keeps every gate.
 
 The TUI's screens are specified in [tui/screens.md](../tui/screens.md): the
 window, the tabs, the detail pane, the derived views. The state of the
-work is in `TODO.md`.
+work is talita's: the tasks, items and batches in `coding-crew/`.
 
 ## 14. What this doc is not
 

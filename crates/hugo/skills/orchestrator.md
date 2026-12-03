@@ -13,8 +13,8 @@ the rest.
 ## Preflight
 
 1. `test "${HERDR_ENV:-}" = 1`, or stop and say so. Run `herdr --skill` once.
-2. Read `AGENTS.md` (or `CLAUDE.md`), `TODO.md` and the plan. Do not write
-   `TODO.md`: the tasks are the run's record.
+2. Read `AGENTS.md` (or `CLAUDE.md`). The tasks are the run's record:
+   `talita task list`, and `talita batch list` for the run order.
 3. `talita project show`. Not managed: stop; the human runs `talita project init`.
 4. `talita run show`:
    - `stale: true`: `talita run stop --why "previous run stale"`.

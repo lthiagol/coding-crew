@@ -137,7 +137,7 @@ Each step names who acts, the talita calls, what the pane shows from
 
 ### S0 Preflight — orchestrator
 
-- `test "${HERDR_ENV:-}" = 1`; read `AGENTS.md`, `TODO.md`, the plan.
+- `test "${HERDR_ENV:-}" = 1`; read `AGENTS.md`; the tasks and batches are the record.
 - `talita project show`. Not managed: stop; the human runs `talita project init`.
 - `talita run show`. `runs: true`, `stale: false`: a run is live. Herdr names
   another orchestrator agent: stop. It names none: the run's orchestrator is
@@ -359,7 +359,7 @@ findings count falls as they close.
 ### S7 Pass and commit — orchestrator
 
 Every exit leaves the tree clean (D-F4). The orchestrator does it, because a
-builder cannot `git checkout` under auto mode (TODO.md, the lessons).
+builder cannot `git checkout` under auto mode (`AGENTS.md`, the lessons).
 
 - The task's paths: those `git status --porcelain` lists now and did not in the
   baseline file S4 wrote. Other work the baseline held is not TSK04's: it stays
@@ -552,7 +552,7 @@ No: the skill has no task id, no REPORT or OUTFILE path. Options:
 
 **Q4 — How does `TODO.md` give way to the task folder?**
 - (A) **Now (O2)**: the orchestrator stops writing `TODO.md`; the tasks are the run's memory; `TODO.md` stays the human's notes. *Recommended for O2.*
-- (B) At DF: the plan rows become tasks and `TODO.md` is retired (ADR 0011).
+- (B) At DF: the plan rows become tasks and `TODO.md` is retired (ADR 0011). *Taken 2026-12-03: `TODO.md` and `docs/plan.md` retired; talita's tasks, items and batches hold the state.*
 
 **Q5 — Does the orchestrator review in the 2- and 1-agent crews?**
 Three things conflict. ADR 0005 says the orchestrator "does not execute, review or approve". The crew rule (task model § 11.2, unit 70) says it reviews. talita's review verbs need the `reviewer` role (`role.wrong` otherwise), and a row the orchestrator holds in `executing` never shows an external round (`runtime.rs:157`).

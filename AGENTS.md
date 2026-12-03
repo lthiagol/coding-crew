@@ -65,7 +65,8 @@ The gate is `make check`; `make ci` is an alias for it.
   (`~/.claude/skills/herdr-crew/SKILL.md`): an orchestrator briefs, fresh
   builders build, one reviewer reviews per unit, in herdr's `herdr-crew`
   workspace under the slug `cc`. `claude-crew` is its subagent sibling. Both
-  read this project's `TODO.md` and `docs/plan.md`.
+  work from talita: the tasks, items and batches in `coding-crew/`
+  (`talita task list`, `item list`, `batch list`).
 - `.orchestration.json` (prefix `cl`) belongs to the retired
   `orchestration-flow` skill; nothing reads it now.
 - The project's flow files live with the project; `~/.config/coding-crew/`
@@ -119,10 +120,12 @@ The gate is `make check`; `make ci` is an alias for it.
   `docs/tasks/task-model.md`; roles in `docs/roles/roles.md`; raul's screens
   in `docs/tui/screens.md`; hugo's in `docs/hugo/`.
 - Do not invent them ad hoc — follow the docs.
-- `TODO.md` at the root is the state of the work: what is open, what is next,
-  and what has been decided. `DONE.md` beside it is the archive: what was
-  built and how it got there. Read `TODO.md` before starting; update it when a
-  unit closes, and move the unit's record to `DONE.md`.
+- The state of the work is talita's: tasks, items (the follow-ups) and
+  batches (the run order) in `coding-crew/`. Read them before starting
+  (`talita task list`, `item list`, `batch list`). Decisions are ADRs in
+  `docs/decisions/`. `DONE.md` is the archive: what was built and how it got
+  there; add a record when work closes. `TODO.md` and `docs/plan.md` are
+  retired (2026-12-03); their record is in `DONE.md`.
 
 ## Naming
 
@@ -146,8 +149,22 @@ The gate is `make check`; `make ci` is an alias for it.
   left, in order: the orchestrator's job — driving the loop rather than only
   starting it; talita, designed in `docs/talita/` with its core built
   (roadmap T1–T4), the CLI from T5 on waiting for the word; the writers of
-  the journal and the runtime record, which talita is; and the recorded
-  follow-ups in `TODO.md`.
+  the journal and the runtime record, which talita is; and the follow-ups,
+  kept as talita items.
 - talita is written only when explicitly instructed — never automatically
   because raul looks finished or mature enough.
 - `crates/core` stays editable; it is shared with raul and hugo.
+
+## Lessons that still bind
+
+- A builder never asks interactively: it decides within the docs, or writes
+  the question in its report.
+- A builder cannot `git checkout` under auto mode; a revert is the
+  orchestrator's, after checking the diff holds only that round's work.
+- Stage by name. Never `git add -A` or `git add .`.
+- Run the gate in the foreground and read its real exit code: never through a
+  pipe that hides it, never waiting with `pgrep -f "make check"` (it matches
+  itself).
+- Watch `/tmp`: the tests leak their temp folders (ITM06) and can exhaust its
+  inodes.
+

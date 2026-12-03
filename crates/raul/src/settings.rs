@@ -2354,7 +2354,7 @@ mod tests {
     #[test]
     fn a_value_written_inline_or_dotted_is_text_not_a_stop() {
         // Valid TOML, and core saves into it; the tab shows the line as text for
-        // now. Making each value a stop is a follow-up in TODO.md.
+        // now. Making each value a stop is ITM12.
         let base = Config::default()
             .to_toml()
             .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");

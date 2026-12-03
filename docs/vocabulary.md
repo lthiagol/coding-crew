@@ -13,7 +13,7 @@ interfaces, the machine's records, the agents' jobs — takes plain words.**
 |---|---|---|
 | The place and its views | lane | the **lane**, the human lane, the agent lane, the backlog tab, the board |
 | The interfaces | plain words behind a coined name | **talita**, **raul**, **hugo** |
-| The records | plain | **task**, **smaller task**, acceptance criterion, step, **evidence**, finding, comment, note, question, **event** |
+| The records | plain | **task**, **smaller task**, **batch**, acceptance criterion, step, **evidence**, finding, comment, note, question, **event** |
 | The jobs | plain | **creator**, **builder** (the task model's **runner**), **reviewer**, **orchestrator** |
 | The states | plain | `draft` `groomed` `approved` `executing` `code-review` `remediating` `needs-human` `done`; overlays `blocked` `deferred` `cancelled` |
 
@@ -42,6 +42,7 @@ derived from its latest evidence.
 | The work folder | `coding-crew/work/` | inside each managed project, next to its code. No central store |
 | A task | **task**, id `TSK01` | the unit of work. Children `TSK03.1` |
 | A smaller task | **smaller task**, id `ITM01` | an idea, a bug or a small feature that is not a task yet |
+| A batch | **batch**, id `BAT01`, in `coding-crew/batches/` | approved tasks in run order, run by hugo as one queue row; its status is derived from its members ([ADR 0024](decisions/0024-batches.md)). Not an *epic*: it groups by run order, not by subject |
 | A criterion | acceptance criterion, id `ACCEPT-01` | |
 | A step | step, id `STP-01` | |
 | A question | question, id `QST-01` | |

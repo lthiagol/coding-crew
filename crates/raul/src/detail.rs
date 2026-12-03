@@ -892,7 +892,7 @@ mod tests {
             );
             // Below 16 columns a comment's id, nested at the third list depth,
             // is wider than the inner width, and so is the header table
-            // below 14 (a follow-up in TODO.md). So only the body is checked
+            // below 14 (ITM11). So only the body is checked
             // there.
             if width < 16 {
                 continue;

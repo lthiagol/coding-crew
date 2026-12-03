@@ -20,5 +20,5 @@ governs the automation (**H**uman-guided **U**nified **G**overnance &
 | [tui/theme.md](tui/theme.md) | the colour slots, the phase-to-slot mapping, the presets |
 | [tui/palettes.md](tui/palettes.md) | where the themes come from: the families, the mapping, the rules for a new one |
 | [vocabulary.md](vocabulary.md) | the names we use, and the ones we rejected |
-| [plan.md](plan.md) | the work ahead: small units with their done-when lines, the grooming, the open questions |
+| [plan.md](plan.md) | archived 2026-12-03: the units built before the work moved into talita's tasks and batches |
 | [decisions/](decisions/) | decision records: what we chose, and why |

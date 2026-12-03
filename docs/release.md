@@ -7,6 +7,8 @@ built with `bottle.sh`.
 1. Bump `version` under `[workspace.package]` in the root `Cargo.toml`. Every
    crate inherits it, and `raul --version` and `hugo --version` print it.
 2. Run `make check`. It must pass.
+   In `CHANGELOG.md`, rename `Unreleased` to `vX.Y.Z (YYYY-MM-DD)` and open a
+   new empty `Unreleased`.
 3. Commit the bump, `chore: release vX.Y.Z`, and push `main`.
 4. Wait for CI on that commit to be green. CI runs on Linux only; macOS is
    not tested.

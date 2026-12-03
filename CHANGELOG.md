@@ -1,0 +1,40 @@
+# Changelog
+
+What each release changes, for the people who install it. The record of how
+it was built is in [`DONE.md`](DONE.md).
+
+## Unreleased
+
+### Added
+
+- **Batches** ([ADR 0024](docs/decisions/0024-batches.md)): an ordered package
+  of tasks, run as one. Stored in `coding-crew/batches/BATnn-<slug>.json`; its
+  status (`draft`, `ready`, `running`, `stuck`, `done`, `cancelled`) is derived
+  from its members.
+  - talita: `batch create`, `retitle`, `add`, `remove`, `move`, `cancel`,
+    `show`, `list`; `run start --batch <BAT>`; `task depend` re-checks a
+    batch's order. Six codes: `batch.not_found`, `batch.not_member`,
+    `batch.order`, `batch.member_open`, `batch.member_status`,
+    `batch.cancelled`.
+  - raul: a Batches tab on `6` (Settings moves to `7`). From it the human
+    creates, retitles, adds, removes, reorders and approves, each through
+    talita.
+  - hugo: an open batch is one queue row, marked and moved whole, started
+    with `--batch`; while it runs the row names the member in flight.
+  - Skills: the planner writes its run order as a batch; the orchestrator
+    reports `n of m done` per batch and stops the run when a member leaves
+    the batch stuck.
+- A human may approve a task in their own name (`--role human`);
+  `planned_by` holds the human's actor id (ADR 0024 amends 0015).
+
+### Changed
+
+- `run start` refuses a task named twice (`input.invalid`); it used to drop
+  the duplicate.
+- A journal event other than a batch event must carry a `task`; every reader
+  counts one without as unreadable.
+
+## Earlier releases
+
+v0.1.0 to v0.1.8 (2026-11-29 to 2026-12-02) predate this file. Their tags are
+in git; what each built is in `DONE.md`.

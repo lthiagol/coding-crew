@@ -16,6 +16,9 @@ crew member ready to help.
   - **H**uman-guided **U**nified **G**overnance **&** **O**rchestration. The TUI
     for the flow, where the magic happens: pick the crew, set the order, start the run.
 
+Plan a **batch** — approved tasks in run order, made with talita or from
+raul's Batches tab — and hugo runs it as one queue row.
+
 ## Screenshots
 
 hugo running a task through the crew:
@@ -30,18 +33,22 @@ raul's Overview, Path and Tasks:
 
 Also: [Needs you](docs/images/raul-needs-you.png) ·
 [Backlog](docs/images/raul-backlog.png) ·
+Batches ·
 [Settings](docs/images/raul-settings.png).
 
 ## Status
 
-Early, and the two TUIs are built: **raul** shows the work and **hugo**
-shows the flow. The task model and the roles are designed in [docs/](docs/);
-talita's full command surface comes later, when it is asked for.
+Early, and dogfooded: this repository's own work lives in `coding-crew/`.
+**talita** writes tasks, items and batches; **raul** shows the work and runs
+talita for the human's acts (planning batches, approving); **hugo** runs the
+flow. The design is in [docs/](docs/).
 
 | doc | what |
 |---|---|
 | [docs/tasks/task-model.md](docs/tasks/task-model.md) | the unit of work: format, ids, statuses, transitions, review, evidence |
 | [docs/roles/roles.md](docs/roles/roles.md) | actors, roles, ownership, session boundaries |
+| [docs/talita/commands.md](docs/talita/commands.md) | talita's verbs, batches included |
+| [docs/decisions/0024-batches.md](docs/decisions/0024-batches.md) | batches: an ordered package of tasks, run as one |
 | [mock-data/](mock-data/) | one task per lifecycle stage, plus edge cases |
 
 ## Layout
@@ -60,6 +67,7 @@ Tasks live in a managed project's own `coding-crew/` folder:
 
 ```
 <project>/coding-crew/work/TSK01-<slug>.json
+<project>/coding-crew/batches/BAT01-<slug>.json
 ```
 
 ## Install

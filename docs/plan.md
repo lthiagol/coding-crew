@@ -1,7 +1,8 @@
 # Plan
 
-The work ahead, in small units. `TODO.md` is the orchestrator's memory — this
-is the groomed backlog it points at, and **the order of record**.
+**Archived 2026-12-03.** New work is planned as talita tasks, items and
+batches in `coding-crew/` (ADR 0024). This file keeps the units built before
+that, B1–B7 last.
 
 Every unit has a **done when**: the sentence that says the unit is finished.
 A unit without one is not ready, and belongs under **Grooming** instead.

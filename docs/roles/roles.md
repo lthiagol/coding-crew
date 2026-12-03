@@ -47,6 +47,12 @@ A human's decision is written by a creator agent with `--instructed-by <human>`
 recorded is the agent's, never the human's; the human's name goes in the
 journal's note, or on the question's `instructed_by` (ADR 0015).
 
+Two acts a human writes in their own name, with `--role human` and no
+session — from raul, which runs talita for them, or by hand (ADR 0024):
+`task approve` (`planned_by` holds the human's actor id), and the batch writes
+(`batch create`, `retitle`, `add`, `remove`, `move`, `cancel`). A creator may
+write batches too.
+
 ## The roles
 
 ```mermaid
@@ -109,6 +115,7 @@ These are gates, not guidance: a transition that would cross a boundary fails.
 | transition | role |
 |---|---|
 | — → `draft`, `draft` → `groomed`, `groomed` → `approved`, `needs-human` → `executing`, `done` → `executing` | creator |
+| `groomed` → `approved` | a human, in their own name (ADR 0024) |
 | `approved` → `executing`, `executing` → `code-review`, `remediating` → `code-review` | runner |
 | `code-review` → `done`, `code-review` → `remediating`, `code-review` → `needs-human` | reviewer |
 

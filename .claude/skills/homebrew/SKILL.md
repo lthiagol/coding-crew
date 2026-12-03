@@ -15,7 +15,7 @@ argument-hint: "release <vX.Y.Z> | dev [<commit>] | add"
 
 One formula installs every binary: `raul` and `hugo`, and `talita` once its
 crate ships a CLI. The binaries must be on PATH — agents run `hugo --skill`
-(TODO.md, "hugo is found on PATH").
+(`DONE.md`, "hugo is found on PATH").
 
 ## Rules
 

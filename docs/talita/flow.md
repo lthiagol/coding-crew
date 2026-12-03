@@ -94,13 +94,27 @@ Conventions in the step blocks:
   if queued and its dependencies are `done`.
 - **Files**: the task; sets `planned_by` = `S_c`; freezes intent, scope,
   criteria. **Hands to**: the orchestrator, through a run's queue.
+- **Or in the human's own name** (ADR 0024): from raul's Batches tab, or
+  `talita task approve TSK04 --as <human> --role human`, no session;
+  `planned_by` = the human's actor id; journal `approved`, by `human`.
+
+### W4a Plan a batch — creator or human
+
+- **Calls**: `talita batch create --title <t>`; `talita batch add BAT01
+  --task TSK04 TSK05` in run order; `batch move`, `batch remove` to change it.
+  Refused: `batch.order` (a member before its dependency), `batch.member_open`
+  (already in an open batch), `batch.member_status` (a started member).
+- **Journal**: `batch_created`, `batch_added`, …, each carrying `batch`.
+- **Files**: `coding-crew/batches/BAT01-<slug>.json`. Its status is derived
+  from its members (TM § 10a). **Hands to**: hugo, which queues it as one row.
 
 ### W5 Open the run — orchestrator
 
 - **Who**: orchestrator, `S_o` (hugo started it with
   `Tasks, in order: TSK04`).
 - **Calls**: `talita project show`; `talita run show` (stale or live: orchestrator.md
-  § S0); `talita run start --task TSK04`;
+  § S0); `talita run start --task TSK04` (a batch: `--batch BAT01`, its
+  members not done, in order);
   `talita crew join orchestrator --role orchestrator --model <m>`.
 - **Status**: `approved` =. **Journal**: —.
 - **Runtime**: new record, `runs: true`, queue `[TSK04]`, the orchestrator's
