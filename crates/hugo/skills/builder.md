@@ -53,6 +53,8 @@ talita round file <TSK> --kind self --focus spec-compliance --verdict ok|changes
 talita task finish <TSK>
 ```
 
+Long jobs: `talita claim renew <TSK> --lease 2h`.
+
 Before the self round, review your own work in this session: the diff against
 the job, the criteria and `AGENTS.md`. Fix what you find. Then file the round as
 your progress report:

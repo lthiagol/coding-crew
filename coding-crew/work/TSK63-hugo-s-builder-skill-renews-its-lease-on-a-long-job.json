@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 12,
-  "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "updated": "2026-12-03T19:37:13Z",
+  "revision": 24,
+  "status": "done",
+  "status_since": "2026-12-03T19:37:13Z",
   "overlays": {},
+  "claim": {
+    "by": "abddmj-b-tsk63-0",
+    "session": "ses-runner-abddmj-b-tsk63-0-jnznd6s5ibpe",
+    "at": "2026-12-03T19:23:50Z",
+    "lease_expires_at": "2026-12-03T21:23:50Z"
+  },
   "planned_by": "ses-creator-creator-co3xcediu3bk",
   "meta": {
     "priority": "normal",
@@ -37,16 +43,36 @@
       "id": "ACCEPT-01",
       "description": "The builder skill names claim renew with a 2h lease",
       "verification": "grep -q 'claim renew' crates/hugo/skills/builder.md && grep -q -- '--lease 2h' crates/hugo/skills/builder.md && echo 'builder.md names claim renew --lease 2h'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'claim renew' crates/hugo/skills/builder.md && grep -q -- '--lease 2h' crates/hugo/skills/builder.md && echo 'builder.md names claim renew --lease 2h'",
+          "exit_code": 0,
+          "summary": "builder.md names claim renew --lease 2h",
+          "at": "2026-12-03T19:28:27Z",
+          "by": "abddmj-b-tsk63-0",
+          "session": "ses-runner-abddmj-b-tsk63-0-jnznd6s5ibpe",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate is green",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-03T19:31:57Z",
+          "by": "abddmj-b-tsk63-0",
+          "session": "ses-runner-abddmj-b-tsk63-0-jnznd6s5ibpe",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +85,7 @@
       "files": [
         "crates/hugo/skills/builder.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -70,12 +96,50 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "abddmj-b-tsk63-0",
+        "session": "ses-runner-abddmj-b-tsk63-0-jnznd6s5ibpe",
+        "verdict": "ok",
+        "at": "2026-12-03T19:32:06Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-is7ldwu3z4ru",
+        "verdict": "ok",
+        "at": "2026-12-03T19:37:11Z",
+        "notes": "The added line in crates/hugo/skills/builder.md:56 names talita claim renew <TSK> --lease 2h with the trigger flow.md W9/W25 give, and nothing else changed in the file. The call is documented (docs/talita/commands.md:316) and takes 2h. ACCEPT-01's grep passes; make check run in this session, exit 0. No test added and none required by the criteria or the scope. No findings.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p1W (ses-runner-abddmj-b-tsk63-0-jnznd6s5ibpe)",
+      "at": "2026-12-03T19:24:10Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "abddmj-b-tsk63-0",
+      "body": "Added one line after the build calls in builder.md: Long jobs: `talita claim renew <TSK> --lease 2h`. Wording matches flow.md W9/W25. No test added: the brief limits changes to builder.md, and the docs grammar test already covers the call.",
+      "at": "2026-12-03T19:32:04Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
@@ -91,6 +155,27 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-olnfpdabddmj": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_dfb8c04c-1ca2-43ab-b978-b9cd79ebc93c"
+    },
+    "ses-reviewer-abddmj-r-is7ldwu3z4ru": {
+      "actor": "abddmj-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_89d355ea-72c9-4143-a815-86b576ec87b8"
+    },
+    "ses-runner-abddmj-b-tsk63-0-jnznd6s5ibpe": {
+      "actor": "abddmj-b-tsk63-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_a31b1daa-5451-4d5c-b4ce-1870aa627d13"
     }
   }
 }
