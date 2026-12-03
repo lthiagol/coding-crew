@@ -132,7 +132,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 | `make doc` | API docs |
 | `make clean` | remove build artifacts |
 | `make disk` | report the build environment's disk use (read-only) |
-| `make disk-clean` | remove the incremental caches under the target dir |
+| `make disk-clean` | remove the incremental caches under the target dir, and the stale test leftovers in the temp folder |
 
 Cutting a release: [docs/release.md](docs/release.md).
 

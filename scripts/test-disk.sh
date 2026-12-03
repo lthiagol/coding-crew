@@ -19,6 +19,8 @@ PASS=0
 FAIL=0
 CASE=0
 RC=0
+# A mtime far in the past, for leftovers that are stale.
+OLD=202001010000
 
 ok() { PASS=$((PASS + 1)); }
 bad() {
@@ -34,7 +36,7 @@ new_case() {
   TARGET="$CASE_DIR/target"
   export CARGO_HOME="$CASE_DIR/cargo"
   export TMPDIR="$CASE_DIR/tmp"
-  unset DISK_DF
+  unset DISK_DF DISK_TMP_AGE_MIN
   mkdir -p "$TARGET/debug/incremental/session" "$TARGET/debug/deps" \
     "$TARGET/release/incremental/session" "$TARGET/release/build" "$TARGET/doc" \
     "$CARGO_HOME/registry/cache" "$CARGO_HOME/git/db" \
@@ -121,6 +123,11 @@ expect_missing() {
   else
     bad "$label: $path should not exist"
   fi
+}
+
+# Sets the mtime of the paths and of everything under them to the old date.
+make_idle() {
+  find "$@" -exec touch -h -t "$OLD" {} +
 }
 
 # 1. The report names the target's total, each profile and its incremental
@@ -315,6 +322,133 @@ run clean -dash
 cd "$TMP" || exit 1
 expect_rc 0 "clean of a dash-led target"
 expect_missing "$CASE_DIR/-dash/debug/incremental" "a dash-led target's incremental is removed"
+
+# 16. clean removes the stale leftovers of both patterns and names the total.
+new_case
+rm -rf "$TARGET/debug/incremental" "$TARGET/release/incremental"
+mkdir -p "$TMPDIR/coding-crew-test.old/sub" "$TMPDIR/raul-pty-sweep-old"
+printf 'x' >"$TMPDIR/coding-crew-test.old/sub/file"
+printf 'x' >"$TMPDIR/raul-pty-sweep-old/file"
+make_idle "$TMPDIR/coding-crew-test.old" "$TMPDIR/raul-pty-sweep-old"
+run clean "$TARGET"
+expect_rc 0 "clean of stale leftovers"
+expect_missing "$TMPDIR/coding-crew-test.old" "a stale coding-crew-test folder is removed"
+expect_missing "$TMPDIR/raul-pty-sweep-old" "a stale raul-pty-sweep folder is removed"
+expect_contains "$OUT" "freed" "clean names the leftovers freed"
+expect_contains "$OUT" "from 2 leftover(s)" "clean counts the leftovers freed"
+expect_exists "$TMPDIR/other" "clean keeps an unrelated folder"
+
+# 17. A young leftover stays, and clean says how many it kept as recent.
+new_case
+rm -rf "$TARGET/debug/incremental" "$TARGET/release/incremental"
+run clean "$TARGET"
+expect_rc 0 "clean with only young leftovers"
+expect_exists "$TMPDIR/coding-crew-test.abc" "a young coding-crew-test folder stays"
+expect_exists "$TMPDIR/raul-pty-sweep-1" "a young raul-pty-sweep folder stays"
+expect_contains "$OUT" "kept 2 recent leftover(s)" "clean names the recent leftovers kept"
+expect_contains "$OUT" "nothing to remove: no stale leftovers in $TMPDIR" "clean says nothing stale was there"
+
+# 18. An old folder with a recently changed file inside it stays.
+new_case
+rm -rf "$TARGET/debug/incremental" "$TARGET/release/incremental"
+mkdir -p "$TMPDIR/coding-crew-test.mixed/sub"
+printf 'x' >"$TMPDIR/coding-crew-test.mixed/sub/old"
+make_idle "$TMPDIR/coding-crew-test.mixed"
+printf 'x' >"$TMPDIR/coding-crew-test.mixed/sub/fresh"
+run clean "$TARGET"
+expect_rc 0 "clean with a folder changed inside"
+expect_exists "$TMPDIR/coding-crew-test.mixed/sub/fresh" "a folder with a recent file inside stays"
+expect_contains "$OUT" "kept 3 recent leftover(s)" "clean counts the folder kept as recent"
+
+# 19. A symlink named like a leftover is kept, and its target is untouched.
+new_case
+rm -rf "$TARGET/debug/incremental" "$TARGET/release/incremental"
+mkdir -p "$CASE_DIR/outside"
+printf 'x' >"$CASE_DIR/outside/keep"
+make_idle "$CASE_DIR/outside"
+ln -s "$CASE_DIR/outside" "$TMPDIR/coding-crew-test.x"
+run clean "$TARGET"
+expect_rc 0 "clean with a symlink named like a leftover"
+if [[ -L "$TMPDIR/coding-crew-test.x" ]]; then ok; else bad "the symlink was removed"; fi
+expect_exists "$CASE_DIR/outside/keep" "a symlink's target stays"
+
+# 20. A stale folder with another name, and a plain file named like a sweep
+# folder, stay.
+new_case
+rm -rf "$TARGET/debug/incremental" "$TARGET/release/incremental"
+make_idle "$TMPDIR/other"
+printf 'x' >"$TMPDIR/raul-pty-sweep-x"
+touch -h -t "$OLD" "$TMPDIR/raul-pty-sweep-x"
+run clean "$TARGET"
+expect_rc 0 "clean with other stale entries"
+expect_exists "$TMPDIR/other" "a stale folder with another name stays"
+expect_exists "$TMPDIR/raul-pty-sweep-x" "a plain file named like a sweep folder stays"
+
+# 21. A stale leftover that cannot be removed is named, the status is 1 and
+# nothing is reported as freed.
+new_case
+rm -rf "$TARGET/debug/incremental" "$TARGET/release/incremental"
+mkdir -p "$TMPDIR/coding-crew-test.locked/sub"
+printf 'x' >"$TMPDIR/coding-crew-test.locked/sub/file"
+make_idle "$TMPDIR/coding-crew-test.locked"
+chmod a-w "$TMPDIR/coding-crew-test.locked/sub"
+run clean "$TARGET"
+expect_rc 1 "clean with an unremovable leftover"
+expect_exists "$TMPDIR/coding-crew-test.locked" "an unremovable leftover stays"
+expect_contains "$ERR" "$TMPDIR/coding-crew-test.locked" "the leftover left is named"
+if [[ "$(<"$OUT")" == *freed* ]]; then
+  bad "a failed leftover clean reports freed"
+else
+  ok
+fi
+chmod u+w "$TMPDIR/coding-crew-test.locked/sub"
+
+# 22. A refused target still has its temp leftovers cleaned: both outcomes are
+# printed and the status is 2.
+new_case
+PLAIN="$CASE_DIR/plain"
+mkdir -p "$PLAIN/x/incremental/session"
+mkdir -p "$TMPDIR/coding-crew-test.old"
+make_idle "$TMPDIR/coding-crew-test.old"
+run clean "$PLAIN"
+expect_rc 2 "clean of a refused target with a stale leftover"
+expect_contains "$ERR" "not a cargo target dir" "the refusal is printed"
+expect_contains "$OUT" "freed" "the leftover clean is printed"
+expect_missing "$TMPDIR/coding-crew-test.old" "a refused target still removes a stale leftover"
+expect_exists "$PLAIN/x/incremental/session" "a refused target keeps its incremental"
+
+# 23. DISK_TMP_AGE_MIN sets the idle age; a value that is not a whole number
+# is refused before anything is removed.
+new_case
+rm -rf "$TARGET/debug/incremental" "$TARGET/release/incremental"
+mkdir -p "$TMPDIR/coding-crew-test.old"
+make_idle "$TMPDIR/coding-crew-test.old"
+export DISK_TMP_AGE_MIN=100000000
+run clean "$TARGET"
+unset DISK_TMP_AGE_MIN
+expect_rc 0 "clean with a long idle age"
+expect_exists "$TMPDIR/coding-crew-test.old" "a stale leftover stays under a longer age"
+expect_contains "$OUT" "kept 3 recent leftover(s)" "the age override is counted"
+
+new_case
+export DISK_TMP_AGE_MIN=soon
+run clean "$TARGET"
+unset DISK_TMP_AGE_MIN
+expect_rc 2 "clean with a bad idle age"
+expect_contains "$ERR" "DISK_TMP_AGE_MIN" "the bad age is named"
+expect_exists "$TARGET/debug/incremental/session" "a bad idle age removes nothing"
+
+# 24. The report counts the leftovers in the folder clean removes them from:
+# TMPDIR is a link to a fake folder that holds one.
+new_case
+rm -rf "$TMPDIR"
+mkdir -p "$CASE_DIR/real-tmp/coding-crew-test.linked"
+ln -s "$CASE_DIR/real-tmp" "$TMPDIR"
+RESOLVED=$(cd -P -- "$CASE_DIR/real-tmp" && pwd -P)
+run report "$TARGET"
+expect_rc 0 "report of a linked temp folder"
+expect_value coding-crew-test.* 1
+expect_value resolved "$RESOLVED"
 
 printf 'disk: %d passed, %d failed\n' "$PASS" "$FAIL"
 ((FAIL == 0))

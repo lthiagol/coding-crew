@@ -70,7 +70,7 @@ test-scripts: ## Run the shell script tests
 disk: ## Report the disk use of the build environment (read-only)
 	bash scripts/disk.sh report "$(CARGO_TARGET_DIR)"
 
-disk-clean: ## Remove the incremental caches under the target dir (nothing else)
+disk-clean: ## Remove the incremental caches under the target dir and the stale test leftovers in the temp folder
 	bash scripts/disk.sh clean "$(CARGO_TARGET_DIR)"
 
 columns: ## Check the terminal-column table against its rules (writes nothing)

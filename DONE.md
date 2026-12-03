@@ -2242,7 +2242,11 @@ the target dir by profile and incremental cache, cargo's registry and git, and
 `<target>/*/incremental`, and refuses a folder without cargo's marker, `/` and
 `$HOME`. Review found three defects before commit: any folder accepted as the
 target (`$HOME` would lose every `*/incremental`), BSD `df` columns read as
-inodes, a failed `rm` reported as freed.
+inodes, a failed `rm` reported as freed. Then `disk-clean` also removes the
+stale `coding-crew-test.*` and `raul-pty-sweep-*` folders `make disk` counts:
+user-owned, not symlinks, nothing inside touched for an hour, so a gate
+running in another checkout keeps its folder. `make clean` stays `cargo
+clean`.
 
 ---
 
