@@ -330,8 +330,7 @@ impl Acts {
 pub mod stand_in {
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
-    use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::path::Path;
 
     const SCRIPT: &str = r#"#!/bin/sh
 here=$(dirname "$0")
@@ -344,28 +343,21 @@ cat "$here/reply.json"
     pub const OK: &str = r#"{"ok":true,"data":{}}"#;
 
     /// A scratch folder, removed when the guard drops, even on a failed test.
-    pub struct Folder(PathBuf);
+    pub struct Folder(tempfile::TempDir);
 
     impl std::ops::Deref for Folder {
         type Target = Path;
         fn deref(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl Drop for Folder {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
+            self.0.path()
         }
     }
 
     /// An empty scratch folder named for `name`.
     pub fn empty(name: &str) -> Folder {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("raul-{name}-{}-{n}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
+        let dir = tempfile::Builder::new()
+            .prefix(&format!("raul-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
         Folder(dir)
     }
 

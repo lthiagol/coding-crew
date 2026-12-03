@@ -43,12 +43,15 @@ pub const DUPLICATE_ID_FILES: [(&str, &str); 4] = [
 ];
 
 /// A work folder holding the malformed files, created in `CREATION_ORDER`.
-pub fn malformed_work(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("raul-{tag}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a work folder");
+/// The folder is removed when the guard drops.
+pub fn malformed_work(tag: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("raul-{tag}-"))
+        .tempdir()
+        .expect("a work folder");
+    let dir = scratch.path().to_path_buf();
     for name in CREATION_ORDER {
         fs::write(dir.join(name), "{ not json").expect("writing a malformed file");
     }
-    dir
+    (scratch, dir)
 }

@@ -1894,9 +1894,8 @@ mod tests {
 
     #[test]
     fn a_lane_with_nothing_in_it_says_so() {
-        let dir = std::env::temp_dir().join(format!("raul-needs-empty-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let mut task = coding_crew_core::Task::new("TSK01", "a task");
         task.status = coding_crew_core::Status::Approved;
         std::fs::write(
@@ -1904,7 +1903,7 @@ mod tests {
             serde_json::to_string_pretty(&task).expect("writing a task"),
         )
         .expect("writing a task");
-        let work = Work::load(&dir);
+        let work = Work::load(dir);
         let text = text_of(&draw(&work, 60, 12));
         assert!(text.contains("0 tasks wait on a human"), "{text}");
         assert!(text.contains("approve"), "{text}");

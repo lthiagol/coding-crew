@@ -25,9 +25,8 @@ const ICONS_ENV: &str = "CODING_CREW_ICONS";
 /// A fresh project folder holding a `work` folder with the duplicate-id
 /// files, written in `order`. The project folder is the working directory of
 /// a render, so every case names the same relative work folder.
-fn duplicate_id_project(tag: &str, order: &[usize]) -> PathBuf {
-    let project = std::env::temp_dir().join(format!("raul-{tag}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&project);
+fn duplicate_id_project(tag: &str, order: &[usize]) -> Scratch {
+    let project = scratch(tag);
     let dir = project.join("work");
     fs::create_dir_all(&dir).expect("a work folder");
     for index in order {
@@ -39,9 +38,8 @@ fn duplicate_id_project(tag: &str, order: &[usize]) -> PathBuf {
 
 /// A project folder whose `work` folder holds the tasks given, each as
 /// (id, title, status, dependencies).
-fn task_project(tag: &str, tasks: &[(&str, &str, &str, &[&str])]) -> PathBuf {
-    let project = std::env::temp_dir().join(format!("raul-{tag}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&project);
+fn task_project(tag: &str, tasks: &[(&str, &str, &str, &[&str])]) -> Scratch {
+    let project = scratch(tag);
     let dir = project.join("work");
     fs::create_dir_all(&dir).expect("a work folder");
     for (id, title, status, depends_on) in tasks {
@@ -102,12 +100,13 @@ fn run_in(dir: &Path, args: &[&str]) -> Output {
 /// raul in `dir`, with PATH the one folder `path`: the Batches acts are on
 /// when it holds a `talita`, whatever the machine has.
 fn run_on_path(dir: &Path, path: &Path, args: &[&str]) -> Output {
+    let home = render_home();
     Command::new(env!("CARGO_BIN_EXE_raul"))
         .current_dir(dir)
         // The variable names a set only when no flag does: a developer's own
         // choice must not change a snapshot that is recorded in nerd.
         .env_remove(ICONS_ENV)
-        .env("HOME", render_home())
+        .env("HOME", home.as_os_str())
         .env("PATH", path)
         .args(args)
         .output()
@@ -115,29 +114,21 @@ fn run_on_path(dir: &Path, path: &Path, args: &[&str]) -> Output {
 }
 
 /// A scratch folder, removed when the guard drops, even on a failed test.
-struct Scratch(PathBuf);
+struct Scratch(tempfile::TempDir);
 
 impl std::ops::Deref for Scratch {
     type Target = Path;
     fn deref(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        self.0.path()
     }
 }
 
 /// An empty scratch folder of its own for one call.
 fn scratch(name: &str) -> Scratch {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("raul-render-{name}-{}-{n}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a scratch folder");
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("raul-render-{name}-"))
+        .tempdir()
+        .expect("a scratch folder");
     Scratch(dir)
 }
 
@@ -154,10 +145,8 @@ fn stand_in_talita() -> Scratch {
 
 /// The home folder the renders read their configuration from. A developer's
 /// own file must not change a snapshot, so the renders never read `$HOME`.
-fn render_home() -> PathBuf {
-    let home = std::env::temp_dir().join(format!("raul-render-home-{}", std::process::id()));
-    fs::create_dir_all(&home).expect("a scratch home");
-    home
+fn render_home() -> Scratch {
+    scratch("home")
 }
 
 /// Every ordering of the indices `0..count`.
@@ -482,7 +471,7 @@ fn sweep_width(line: &str) -> usize {
 }
 
 /// A work folder holding one approved task whose title is a wide grapheme.
-fn wide_task_work() -> PathBuf {
+fn wide_task_work() -> Scratch {
     let source = fixture_path("TSK29");
     let text = fs::read_to_string(&source).expect("the task the wide title is built from");
     let mut task: serde_json::Value = serde_json::from_str(&text).expect("the fixture parses");
@@ -490,9 +479,7 @@ fn wide_task_work() -> PathBuf {
     task["title"] = serde_json::json!("界");
     task["slug"] = serde_json::json!("wide");
     task["depends_on"] = serde_json::json!([]);
-    let dir = std::env::temp_dir().join(format!("raul-wide-grapheme-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a work folder");
+    let dir = scratch("wide-grapheme");
     fs::write(
         dir.join("TSK01-wide.json"),
         serde_json::to_string_pretty(&task).expect("a task") + "\n",
@@ -702,8 +689,7 @@ fn assert_overview_at(width: u16, name: &str) {
 fn the_file_names_the_icon_set_when_no_flag_or_variable_does() {
     // The file's `[raul] icons` draws the set a flag or a variable does not
     // name, and a flag still beats it.
-    let home = std::env::temp_dir().join(format!("raul-file-home-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&home);
+    let home = scratch("file-home");
     fs::create_dir_all(home_at(&home)).expect("the home");
     let text = Config::default()
         .to_toml()
@@ -713,7 +699,7 @@ fn the_file_names_the_icon_set_when_no_flag_or_variable_does() {
         let output = Command::new(env!("CARGO_BIN_EXE_raul"))
             .current_dir(repo_root())
             .env_remove(ICONS_ENV)
-            .env("HOME", &home)
+            .env("HOME", home.as_os_str())
             .args(["--render", "--plain", "--width", "100", "--height", "40"])
             .args(flags)
             .arg(WORK)
@@ -730,21 +716,19 @@ fn the_file_names_the_icon_set_when_no_flag_or_variable_does() {
         nerd,
         "the flag beats the file"
     );
-    let _ = fs::remove_dir_all(&home);
 }
 
 #[test]
 fn a_broken_file_renders_the_default_screen_and_names_the_problem() {
     // A file raul cannot read does not stop it: the screen is the one the
     // defaults draw, and the file and the error are named on stderr.
-    let home = std::env::temp_dir().join(format!("raul-broken-home-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&home);
+    let home = scratch("broken-home");
     fs::create_dir_all(home_at(&home)).expect("the home");
     fs::write(config_path(&home), "round_limit = \n").expect("a broken file");
     let output = Command::new(env!("CARGO_BIN_EXE_raul"))
         .current_dir(repo_root())
         .env_remove(ICONS_ENV)
-        .env("HOME", &home)
+        .env("HOME", home.as_os_str())
         .args([
             "--render", "--plain", "--width", "100", "--height", "40", WORK,
         ])
@@ -758,17 +742,17 @@ fn a_broken_file_renders_the_default_screen_and_names_the_problem() {
     let stderr = String::from_utf8(output.stderr).expect("stderr is UTF-8");
     assert!(stderr.contains(CONFIG_FILE), "{stderr}");
     assert!(stderr.contains("syntax error"), "{stderr}");
-    let _ = fs::remove_dir_all(&home);
 }
 
 #[test]
 fn a_flag_names_the_icon_set_over_the_environment() {
     // A developer who exports the unicode set still gets the nerd snapshot
     // when the command names nerd: the flag wins over the variable.
+    let home = render_home();
     let output = Command::new(env!("CARGO_BIN_EXE_raul"))
         .current_dir(repo_root())
         .env(ICONS_ENV, "unicode")
-        .env("HOME", render_home())
+        .env("HOME", home.as_os_str())
         .args([
             "--render", "--plain", "--icons", "nerd", "--width", "100", "--height", "40", WORK,
         ])
@@ -835,8 +819,7 @@ fn the_batches_tab_matches_the_snapshot_at_every_canonical_width() {
 
 #[test]
 fn the_batches_tab_says_when_there_are_none() {
-    let dir = std::env::temp_dir().join(format!("raul-no-batches-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    let dir = scratch("no-batches");
     let work = dir.join("coding-crew/work");
     fs::create_dir_all(&work).expect("a work folder");
     fs::copy(fixture_path("TSK29"), work.join("TSK29-fixture.json")).expect("a task");
@@ -847,7 +830,6 @@ fn the_batches_tab_says_when_there_are_none() {
     assert!(output.status.success(), "raul failed: {output:?}");
     let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
     assert!(text.contains("no batches yet"), "{text}");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -872,8 +854,7 @@ fn without_talita_on_path_the_batches_tab_says_its_acts_are_off() {
 
 #[test]
 fn an_unreadable_batch_file_is_named_and_the_rest_still_renders() {
-    let dir = std::env::temp_dir().join(format!("raul-broken-batch-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    let dir = scratch("broken-batch");
     let work = dir.join("coding-crew/work");
     let batches = dir.join("coding-crew/batches");
     fs::create_dir_all(&work).expect("a work folder");
@@ -899,7 +880,6 @@ fn an_unreadable_batch_file_is_named_and_the_rest_still_renders() {
         "the broken file is not named: {text}"
     );
     assert!(text.contains("BAT01") && text.contains("BAT02"), "{text}");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1709,7 +1689,7 @@ fn a_wide_grapheme_costs_two_columns_not_three() {
 fn unreadable_files_are_rendered_in_name_order() {
     // The malformed files are created in a different order from their names,
     // so the render can only be stable if the load orders them.
-    let dir = support::malformed_work("render-unreadable-order");
+    let (_scratch, dir) = support::malformed_work("render-unreadable-order");
     let work = dir.to_str().expect("the work folder is UTF-8");
     let output = run(&[
         "--render", "--plain", "--width", "100", "--height", "40", work,
@@ -1764,7 +1744,6 @@ fn duplicate_ids_render_the_same_in_every_creation_order() {
                 "creation order {order:?} rendered different bytes"
             ),
         }
-        let _ = fs::remove_dir_all(&project);
     }
     assert!(first.is_some(), "there is no creation order to check");
 }
@@ -1785,7 +1764,6 @@ fn a_title_with_a_control_character_renders_on_the_path_tab() {
     let text = String::from_utf8(output.stdout.clone()).expect("the plain render is UTF-8");
     assert!(text.contains("TSK01"), "the row is not drawn: {text}");
     assert!(text.contains("é"), "the title is not drawn: {text}");
-    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]
@@ -1819,7 +1797,6 @@ fn an_escape_sequence_in_a_title_keeps_every_path_branch() {
         text.contains("RUNNING"),
         "the running branch is dropped: {text}"
     );
-    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]
@@ -1933,7 +1910,7 @@ fn the_detail_is_bounded_by_the_dimensions() {
 
 /// A work folder holding one task whose title is `count` joined `é`
 /// graphemes: two scalars each, one column each.
-fn combining_title_work() -> PathBuf {
+fn combining_title_work() -> Scratch {
     let title = "e\u{0301}".repeat(30);
     let source = fixture_path("TSK29");
     let text = fs::read_to_string(&source).expect("the task the title is built from");
@@ -1942,9 +1919,7 @@ fn combining_title_work() -> PathBuf {
     task["title"] = serde_json::json!(title);
     task["slug"] = serde_json::json!("combining");
     task["depends_on"] = serde_json::json!([]);
-    let dir = std::env::temp_dir().join(format!("raul-combining-title-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a work folder");
+    let dir = scratch("combining-title");
     fs::write(
         dir.join("TSK01-combining.json"),
         serde_json::to_string_pretty(&task).expect("a task") + "\n",
@@ -1992,7 +1967,6 @@ fn a_combining_title_is_cut_on_grapheme_boundaries() {
         30,
         "the rendered row is not the pane width: {row:?}"
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]

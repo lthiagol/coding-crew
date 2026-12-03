@@ -433,16 +433,18 @@ mod tests {
 
     use super::*;
 
-    fn scratch_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("raul-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
-        dir
+    fn scratch_dir(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("raul-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let dir = scratch.path().to_path_buf();
+        (scratch, dir)
     }
 
     #[test]
     fn the_discovery_needs_a_work_folder() {
-        let dir = scratch_dir("discovery");
+        let (_scratch, dir) = scratch_dir("discovery");
         // A coding-crew folder without a work folder is the project, and its
         // own work folder is the one reported missing.
         fs::create_dir_all(dir.join(DATA_DIR)).expect("a data folder");
@@ -459,7 +461,7 @@ mod tests {
 
     #[test]
     fn the_discovery_walks_up() {
-        let dir = scratch_dir("discovery-up");
+        let (_scratch, dir) = scratch_dir("discovery-up");
         fs::create_dir_all(dir.join(DATA_DIR).join(WORK_DIR)).expect("a work folder");
         let deep = dir.join("crates").join("raul");
         fs::create_dir_all(&deep).expect("a nested folder");
@@ -471,7 +473,7 @@ mod tests {
 
     #[test]
     fn a_project_without_work_does_not_borrow_an_ancestor() {
-        let ancestor = scratch_dir("discovery-ancestor");
+        let (_scratch, ancestor) = scratch_dir("discovery-ancestor");
         fs::create_dir_all(ancestor.join(DATA_DIR).join(WORK_DIR)).expect("the ancestor's work");
         let project = ancestor.join("project");
         fs::create_dir_all(project.join(DATA_DIR)).expect("a data folder without work");

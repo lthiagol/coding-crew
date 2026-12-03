@@ -571,16 +571,18 @@ mod tests {
     }
 
     /// A project copied from the mock data, under a fresh temp folder.
-    fn copy_project(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("raul-batches-{tag}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        let work = dir.join("coding-crew/work");
+    fn copy_project(tag: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("raul-batches-{tag}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let work = scratch.path().join("coding-crew/work");
         fs::create_dir_all(&work).expect("a work folder");
         for entry in fs::read_dir(mock_work()).expect("the mock work folder") {
             let path = entry.expect("an entry").path();
             fs::copy(&path, work.join(path.file_name().expect("a name"))).expect("a copy");
         }
-        work
+        (scratch, work)
     }
 
     #[test]
@@ -601,7 +603,7 @@ mod tests {
 
     #[test]
     fn a_project_without_batches_has_no_rows() {
-        let work = copy_project("empty");
+        let (_scratch, work) = copy_project("empty");
         let work = Work::load(&work);
         assert!(work.batches.is_empty());
         assert!(row_ids(&work, NOW).is_empty());
@@ -609,7 +611,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_batch_file_is_named_and_the_rest_still_reads() {
-        let work = copy_project("broken");
+        let (_scratch, work) = copy_project("broken");
         let batches = work.parent().expect("a data folder").join("batches");
         fs::create_dir_all(&batches).expect("a batches folder");
         let mock = mock_work().parent().expect("mock").join("batches");
@@ -669,7 +671,7 @@ mod tests {
 
     #[test]
     fn a_cancelled_batch_is_closed_with_its_reason() {
-        let work = copy_project("cancelled");
+        let (_scratch, work) = copy_project("cancelled");
         let batches = work.parent().expect("a data folder").join("batches");
         fs::create_dir_all(&batches).expect("a batches folder");
         fs::write(

@@ -503,9 +503,8 @@ mod tests {
 
     #[test]
     fn tasks_and_items_load_in_numeric_id_order() {
-        let dir = std::env::temp_dir().join(format!("raul-id-order-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a work folder");
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let dir = scratch.path();
         let task = |id: &str| {
             format!(
                 r#"{{"schema_version":1,"id":"{id}","title":"t","slug":"t","created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"approved","status_since":"2026-11-02T09:00Z"}}"#
@@ -520,44 +519,39 @@ mod tests {
         fs::write(dir.join("TSK2-two.json"), task("TSK2")).expect("a task");
         fs::write(dir.join("ITM10-ten.json"), item("ITM10")).expect("an item");
         fs::write(dir.join("ITM2-two.json"), item("ITM2")).expect("an item");
-        let work = Work::load(&dir);
+        let work = Work::load(dir);
         let tasks: Vec<&str> = work.tasks.iter().map(|task| task.id.as_str()).collect();
         let items: Vec<&str> = work.items.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(tasks, ["TSK2", "TSK10"]);
         assert_eq!(items, ["ITM2", "ITM10"]);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_project_without_a_journal_has_no_activity_and_no_error() {
-        let dir = std::env::temp_dir().join(format!("raul-no-journal-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a work folder");
-        let work = Work::load(&dir);
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let work = Work::load(scratch.path());
         assert!(work.activity.is_none());
         assert!(work.errors.is_empty(), "{:?}", work.errors);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_journal_that_does_not_parse_is_reported_not_fatal() {
-        let dir = std::env::temp_dir().join(format!("raul-broken-journal-{}", std::process::id()));
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let dir = scratch.path();
         let work_dir = dir.join("work");
-        let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&work_dir).expect("a work folder");
         fs::write(dir.join("activity.json"), "{ not json").expect("a broken journal");
         let work = Work::load(&work_dir);
         assert!(work.activity.is_none());
         assert_eq!(work.errors.len(), 1);
         assert_eq!(work.errors[0].file, "activity.json");
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn the_journal_is_read_again_on_every_load() {
-        let dir = std::env::temp_dir().join(format!("raul-journal-reload-{}", std::process::id()));
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let dir = scratch.path();
         let work_dir = dir.join("work");
-        let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&work_dir).expect("a work folder");
         let journal = dir.join("activity.json");
         let write = |kind: &str| {
@@ -582,7 +576,6 @@ mod tests {
             coding_crew_core::EventKind::Completed,
             "the journal was remembered between loads"
         );
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -747,13 +740,12 @@ mod tests {
     fn duplicate_ids_keep_the_higher_revision() {
         // The fixture's Beta copy has the higher revision and the later file
         // name. The stale-copy test covers the other order.
-        let dir = std::env::temp_dir().join(format!("raul-duplicate-load-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a work folder");
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let dir = scratch.path();
         for (name, contents) in support::DUPLICATE_ID_FILES {
             fs::write(dir.join(name), contents).expect("writing a duplicate-id file");
         }
-        let work = Work::load(&dir);
+        let work = Work::load(dir);
         let tasks: Vec<(&str, &str)> = work
             .tasks
             .iter()
@@ -767,7 +759,6 @@ mod tests {
         assert_eq!(tasks, vec![("TSK01", "Beta task")]);
         assert_eq!(items, vec![("ITM01", "Alpha item"), ("ITM01", "Beta item")]);
         assert!(work.errors.is_empty(), "{:?}", work.errors);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -776,9 +767,8 @@ mod tests {
         // copy has the earlier file name, so a loader that keeps the last name
         // in order would pick the stale one. TSK06 waits on TSK05, so the
         // newer copy decides whether it is blocked.
-        let dir = std::env::temp_dir().join(format!("raul-stale-copy-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a work folder");
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let dir = scratch.path();
         let copy = |revision: u32, status: &str| {
             format!(
                 r#"{{"schema_version":1,"id":"TSK05","title":"t","slug":"t","revision":{revision},"created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"{status}","status_since":"2026-11-02T09:00Z"}}"#
@@ -786,12 +776,11 @@ mod tests {
         };
         fs::write(dir.join("TSK05-z-old.json"), copy(2, "done")).expect("a stale copy");
         fs::write(dir.join("TSK05-a-new.json"), copy(3, "executing")).expect("a newer copy");
-        let work = Work::load(&dir);
+        let work = Work::load(dir);
         assert_eq!(
             work.task("TSK05").map(|task| task.status),
             Some(Status::Executing)
         );
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -803,17 +792,15 @@ mod tests {
 
     #[test]
     fn a_control_character_in_a_title_is_dropped_on_load() {
-        let dir = std::env::temp_dir().join(format!("raul-control-title-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a work folder");
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let dir = scratch.path();
         let contents = r#"{"schema_version":1,"id":"TSK01","title":"\u0007a\u001b]0;b\u0007","slug":"t","status":"approved"}"#;
         fs::write(dir.join("TSK01-t.json"), contents).expect("a task");
-        let work = Work::load(&dir);
+        let work = Work::load(dir);
         assert_eq!(
             work.task("TSK01").map(|task| task.title.as_str()),
             Some("a]0;b")
         );
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -836,9 +823,8 @@ mod tests {
     #[test]
     fn a_folder_that_cannot_be_listed_is_a_read_error_not_a_missing_folder() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("raul-unlistable-{}", std::process::id()));
-        let work_dir = dir.join("work");
-        let _ = fs::remove_dir_all(&dir);
+        let scratch = tempfile::tempdir().expect("a work folder");
+        let work_dir = scratch.path().join("work");
         fs::create_dir_all(&work_dir).expect("a work folder");
         let locked = fs::Permissions::from_mode(0o000);
         fs::set_permissions(&work_dir, locked).expect("locking the folder");
@@ -846,7 +832,6 @@ mod tests {
         // report, so there is nothing to check.
         if fs::read_dir(&work_dir).is_ok() {
             let _ = fs::set_permissions(&work_dir, fs::Permissions::from_mode(0o755));
-            let _ = fs::remove_dir_all(&dir);
             return;
         }
         let work = Work::load(&work_dir);
@@ -854,14 +839,14 @@ mod tests {
         assert_eq!(work.missing, None);
         assert_eq!(work.errors.len(), 1, "{:?}", work.errors);
         assert_eq!(work.errors[0].file, "work");
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn unreadable_files_are_ordered_by_name() {
         // The files are created in a different order from their names, and
         // read_dir hands back whatever order the filesystem keeps.
-        let work = Work::load(&support::malformed_work("unreadable-order"));
+        let (_scratch, dir) = support::malformed_work("unreadable-order");
+        let work = Work::load(&dir);
         let files: Vec<&str> = work
             .errors
             .iter()

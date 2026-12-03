@@ -161,11 +161,14 @@ mod tests {
 
     use super::*;
 
-    fn scratch_home(name: &str) -> std::path::PathBuf {
-        let home = std::env::temp_dir().join(format!("raul-config-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&home);
-        fs::create_dir_all(&home).expect("a scratch home");
-        home
+    /// A scratch home, removed when the guard drops.
+    fn scratch_home(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("raul-config-{name}-"))
+            .tempdir()
+            .expect("a scratch home");
+        let home = scratch.path().to_path_buf();
+        (scratch, home)
     }
 
     fn with_raul(theme: &str, icons: &str, sort: &str, reverse: bool) -> Loaded {
@@ -329,7 +332,7 @@ mod tests {
     fn an_old_file_without_the_table_starts_with_the_defaults() {
         // The file predates `[raul]`: it loads with the defaults, and it is
         // not rewritten to add the table.
-        let home = scratch_home("old");
+        let (_scratch, home) = scratch_home("old");
         let text = Config::default().to_toml();
         let old = &text[..text.find("# raul's own settings").expect("the table")];
         fs::create_dir_all(home_at(&home)).expect("the home");
@@ -345,12 +348,11 @@ mod tests {
             fs::read_to_string(config_path(&home)).expect("the file"),
             old
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn an_absent_file_is_created_with_the_defaults() {
-        let home = scratch_home("absent");
+        let (_scratch, home) = scratch_home("absent");
         assert_eq!(
             load(Some(&home)),
             Loaded {
@@ -362,7 +364,6 @@ mod tests {
             fs::read_to_string(config_path(&home)).expect("the file"),
             Config::default().to_toml()
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -381,7 +382,7 @@ mod tests {
         // raul starts on the defaults and names the file. The broken file is
         // left as it is: it is the human's to mend. The reason leads and the
         // path follows it, so a long home folder cannot push the reason out.
-        let home = scratch_home("broken");
+        let (_scratch, home) = scratch_home("broken");
         fs::create_dir_all(home_at(&home)).expect("the home");
         let broken = "round_limit = \n";
         fs::write(config_path(&home), broken).expect("a broken file");
@@ -397,14 +398,13 @@ mod tests {
             broken,
             "the broken file is not written over"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_home_that_cannot_hold_the_folder_is_named_and_the_defaults_are_used() {
         // `.config` is a file, so the configuration folder cannot be made. The
         // reason leads and the folder follows it.
-        let home = scratch_home("unwritable");
+        let (_scratch, home) = scratch_home("unwritable");
         fs::write(home.join(".config"), "").expect("a file where the folder goes");
         let loaded = load(Some(&home));
         assert_eq!(loaded.raul, Raul::default());
@@ -415,6 +415,5 @@ mod tests {
         assert!(!reason.is_empty(), "{text}");
         assert!(folder.contains("coding-crew"), "{text}");
         assert!(!text.contains('\n'), "the problem is one line: {text}");
-        let _ = fs::remove_dir_all(&home);
     }
 }

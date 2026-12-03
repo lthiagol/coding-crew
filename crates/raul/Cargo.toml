@@ -24,3 +24,6 @@ serde_json.workspace = true
 # The syntect types the engine's assets are named with: raul derives a syntect
 # theme per preset for the document's code tokens.
 syntect.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

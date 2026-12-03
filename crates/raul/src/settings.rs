@@ -1858,13 +1858,14 @@ mod tests {
         Theme::preset(Preset::Dark)
     }
 
-    /// A scratch home folder for one test.
-    fn scratch(name: &str) -> PathBuf {
-        let home =
-            std::env::temp_dir().join(format!("raul-settings-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&home);
-        fs::create_dir_all(&home).expect("a scratch home");
-        home
+    /// A scratch home folder for one test, removed when the guard drops.
+    fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("raul-settings-{name}-"))
+            .tempdir()
+            .expect("a scratch home");
+        let home = scratch.path().to_path_buf();
+        (scratch, home)
     }
 
     /// A panel over a fresh file of the defaults.
@@ -1895,10 +1896,12 @@ mod tests {
         panel.keep_pick();
     }
 
-    fn panel(name: &str) -> (Panel, PathBuf) {
-        let home = scratch(name);
+    /// A panel over a fresh file of the defaults, with its config path. The
+    /// guard keeps the scratch home until the test ends.
+    fn panel(name: &str) -> (Panel, PathBuf, tempfile::TempDir) {
+        let (scratch, home) = scratch(name);
         let panel = Panel::open(Some(&home), Overrides::default());
-        (panel, config_path(&home))
+        (panel, config_path(&home), scratch)
     }
 
     /// A whole configuration whose round limit is seven: someone else's edit.
@@ -1998,11 +2001,11 @@ mod tests {
     }
 
     /// A panel over a file written as `text`.
-    fn panel_with(name: &str, text: &str) -> Panel {
-        let home = scratch(name);
+    fn panel_with(name: &str, text: &str) -> (Panel, tempfile::TempDir) {
+        let (scratch, home) = scratch(name);
         fs::create_dir_all(home_at(&home)).expect("the config folder");
         fs::write(config_path(&home), text).expect("the config file");
-        Panel::open(Some(&home), Overrides::default())
+        (Panel::open(Some(&home), Overrides::default()), scratch)
     }
 
     /// The buffer the tab draws at a size, with the cursor on `selected`.
@@ -2051,7 +2054,7 @@ mod tests {
 
     #[test]
     fn the_file_is_drawn_as_its_own_lines() {
-        let (panel, _) = panel("lines");
+        let (panel, _, _scratch) = panel("lines");
         let rows = draw(&panel, 100, 200, None);
         let text = inner(&rows);
         assert!(
@@ -2079,7 +2082,7 @@ mod tests {
             "{}\n[agents.unused]\nharness = \"claude\"\nmodel = \"claude-haiku-5-5\"\n",
             Config::default().to_toml()
         );
-        let panel = panel_with("warned", &text);
+        let (panel, _scratch) = panel_with("warned", &text);
         let rows = draw(&panel, 100, 200, None);
         let first = inner(&rows);
         let at = first
@@ -2102,7 +2105,7 @@ mod tests {
         config
             .agents
             .retain(|agent| agent.role != FlowRole::Builder);
-        let panel = panel_with("crew", &config.to_toml());
+        let (panel, _scratch) = panel_with("crew", &config.to_toml());
         let rows = draw(&panel, 100, 200, None);
         assert!(
             inner(&rows).contains("the crew is orchestrator and reviewer"),
@@ -2113,7 +2116,7 @@ mod tests {
 
     #[test]
     fn a_clean_file_draws_no_warning() {
-        let (panel, _) = panel("clean");
+        let (panel, _, _scratch) = panel("clean");
         assert!(panel.warnings().is_empty());
     }
 
@@ -2122,7 +2125,7 @@ mod tests {
         let theme = theme();
         let palette = theme.document();
         let paint = |role| palette.paint(role, DocSide::One);
-        let panel = panel_with("tokens", &tokens());
+        let (panel, _scratch) = panel_with("tokens", &tokens());
         let buffer = buffer_of(&panel, &theme, 100, 200, None);
         let fg = |line: &str, token: &str| cell_on(&buffer, line, token).fg;
         assert_eq!(
@@ -2170,7 +2173,8 @@ mod tests {
         let theme = theme();
         let palette = theme.document();
         let paint = |role| palette.paint(role, DocSide::One);
-        let panel = panel_with("grammar", "[raul]\nround_limit = \"five\"  # the rounds\n");
+        let (panel, _scratch) =
+            panel_with("grammar", "[raul]\nround_limit = \"five\"  # the rounds\n");
         let buffer = buffer_of(&panel, &theme, 100, 200, None);
         let fg = |line: &str, token: &str| cell_on(&buffer, line, token).fg;
         assert_eq!(fg("[raul]", "raul"), paint(DocRole::SyntaxType), "a table");
@@ -2194,7 +2198,7 @@ mod tests {
     #[test]
     fn the_terminal_preset_tells_the_tokens_apart_by_attribute() {
         let theme = Theme::preset(Preset::Terminal);
-        let panel = panel_with("terminal", &tokens());
+        let (panel, _scratch) = panel_with("terminal", &tokens());
         let buffer = buffer_of(&panel, &theme, 100, 200, None);
         let cell = |line: &str, token: &str| cell_on(&buffer, line, token);
         assert!(
@@ -2243,7 +2247,7 @@ mod tests {
     fn the_selected_line_keeps_its_bar_and_its_tint_over_the_colours() {
         let theme = theme();
         let palette = theme.document();
-        let panel = panel_with("selected", &tokens());
+        let (panel, _scratch) = panel_with("selected", &tokens());
         let buffer = buffer_of(&panel, &theme, 100, 200, Some("round_limit"));
         let tint = theme.text.selected_bg.bg.expect("a tint");
         assert_eq!(
@@ -2265,7 +2269,7 @@ mod tests {
     #[test]
     fn a_value_with_an_error_keeps_the_error_colour() {
         let theme = theme();
-        let (mut panel, _) = panel("error-colour");
+        let (mut panel, _, _scratch) = panel("error-colour");
         type_a_model(&mut panel);
         panel.typing().expect("the text").replace_range(.., "");
         let buffer = buffer_of(&panel, &theme, 100, 200, Some("agents.builder.model"));
@@ -2280,7 +2284,7 @@ mod tests {
         let theme = theme();
         let palette = theme.document();
         let paint = |role| palette.paint(role, DocSide::One);
-        let panel = panel_with("widths", &tokens());
+        let (panel, _scratch) = panel_with("widths", &tokens());
         for width in [40, 100] {
             let buffer = buffer_of(&panel, &theme, width, 200, None);
             assert_eq!(
@@ -2310,7 +2314,7 @@ mod tests {
 
     #[test]
     fn only_the_value_lines_are_cursor_stops() {
-        let (panel, _) = panel("stops");
+        let (panel, _, _scratch) = panel("stops");
         let ids = panel.ids();
         assert_eq!(
             ids,
@@ -2366,7 +2370,7 @@ mod tests {
         .enumerate()
         {
             let text = base.replace("icons = \"nerd\"\n", &format!("icons = \"nerd\"\n{form}"));
-            let home = scratch(&format!("inline-stops-{number}"));
+            let (_scratch, home) = scratch(&format!("inline-stops-{number}"));
             fs::create_dir_all(home_at(&home)).expect("the folder");
             fs::write(config_path(&home), &text).expect("the file");
             let panel = Panel::open(Some(&home), Overrides::default());
@@ -2384,13 +2388,12 @@ mod tests {
             );
             // Both are set in the file, so neither is a default drawn in its place.
             assert!(!shown.contains("(default, not in the file)"), "{shown}");
-            let _ = fs::remove_dir_all(&home);
         }
     }
 
     #[test]
     fn the_cursor_bar_marks_the_value_it_is_on() {
-        let (panel, _) = panel("bar");
+        let (panel, _, _scratch) = panel("bar");
         let rows = draw(&panel, 100, 60, Some("round_limit"));
         let bar = Icon::CursorBar.glyph(IconSet::Nerd);
         let marked: Vec<&String> = rows.iter().filter(|row| row.contains(bar)).collect();
@@ -2400,7 +2403,7 @@ mod tests {
 
     #[test]
     fn a_choice_opens_a_picker_over_its_choices() {
-        let (mut panel, _) = panel("picker-open");
+        let (mut panel, _, _scratch) = panel("picker-open");
         panel.begin("raul.theme");
         assert!(panel.picking(), "enter did not open the picker");
         assert!(!panel.editing(), "a choice was typed inline");
@@ -2421,7 +2424,7 @@ mod tests {
 
     #[test]
     fn a_pick_previews_each_choice_and_keep_keeps_it() {
-        let (mut panel, path) = panel("picker-preview");
+        let (mut panel, path, _scratch) = panel("picker-preview");
         panel.begin("raul.theme");
         panel.step_pick(1);
         assert_eq!(panel.theme(), Preset::Nord, "the cursor did not preview");
@@ -2440,7 +2443,7 @@ mod tests {
 
     #[test]
     fn a_pick_stops_at_either_end_of_its_list() {
-        let (mut panel, _) = panel("picker-ends");
+        let (mut panel, _, _scratch) = panel("picker-ends");
         panel.begin("raul.theme");
         panel.step_pick(-1);
         assert_eq!(panel.theme(), Preset::Dark, "the top moved past its end");
@@ -2453,7 +2456,7 @@ mod tests {
 
     #[test]
     fn esc_restores_the_choice_the_pick_opened_on() {
-        let (mut panel, _) = panel("picker-restore");
+        let (mut panel, _, _scratch) = panel("picker-restore");
         panel.begin("raul.theme");
         panel.step_pick(2);
         assert_eq!(panel.theme(), Preset::Catppuccin);
@@ -2465,7 +2468,7 @@ mod tests {
 
     #[test]
     fn esc_keeps_a_change_made_before_the_pick_opened() {
-        let (mut panel, _) = panel("picker-before");
+        let (mut panel, _, _scratch) = panel("picker-before");
         panel.begin("raul.tasks.reverse");
         panel.step_pick(-1);
         panel.keep_pick();
@@ -2481,7 +2484,7 @@ mod tests {
 
     #[test]
     fn a_pick_starts_on_the_value_in_force() {
-        let (mut panel, _) = panel("picker-cursor");
+        let (mut panel, _, _scratch) = panel("picker-cursor");
         panel.begin("raul.tasks.reverse");
         assert_eq!(
             panel.pick.as_ref().map(|pick| pick.cursor),
@@ -2496,7 +2499,7 @@ mod tests {
 
     #[test]
     fn a_number_or_a_word_is_typed_not_picked() {
-        let (mut panel, _) = panel("not-choice");
+        let (mut panel, _, _scratch) = panel("not-choice");
         panel.begin("round_limit");
         assert!(panel.editing());
         assert!(!panel.picking());
@@ -2511,7 +2514,7 @@ mod tests {
 
     #[test]
     fn a_word_is_typed_inline_and_kept_or_dropped() {
-        let (mut panel, _) = panel("typed");
+        let (mut panel, _, _scratch) = panel("typed");
         type_a_model(&mut panel);
         assert!(panel.editing());
         panel.typing().expect("the text").push_str("-x");
@@ -2529,7 +2532,7 @@ mod tests {
 
     #[test]
     fn a_harness_is_picked_from_the_table_and_its_efforts_follow_it() {
-        let (mut panel, _) = panel("harness");
+        let (mut panel, _, _scratch) = panel("harness");
         panel.reader = listing;
         // The builder runs haiku at high: opencode is next in the table, and
         // lists haiku at low, medium and high, so the model and effort stay.
@@ -2559,7 +2562,7 @@ mod tests {
 
     #[test]
     fn enter_on_a_pick_opened_on_an_unset_effort_sets_the_first_level() {
-        let (mut panel, _) = panel("unset-effort");
+        let (mut panel, _, _scratch) = panel("unset-effort");
         // No effort in force: the pick opens on the harness's first level, and
         // enter keeps that level rather than the old, unset value.
         panel.draft.agents[1].effort = None;
@@ -2571,7 +2574,7 @@ mod tests {
 
     #[test]
     fn the_effort_list_is_the_levels_of_the_model_in_force() {
-        let (mut panel, _) = panel("levels-list");
+        let (mut panel, _, _scratch) = panel("levels-list");
         // haiku takes three levels, so the list has no xhigh or max.
         panel.begin("agents.builder.effort");
         assert!(panel.picking());
@@ -2603,19 +2606,19 @@ mod tests {
 
     /// The effort list of a model the catalogue does not list: the harness's
     /// levels, then `none`, then `type a level…`.
-    fn unlisted_effort(name: &str) -> (Panel, PathBuf) {
-        let (mut panel, path) = panel(name);
+    fn unlisted_effort(name: &str) -> (Panel, PathBuf, tempfile::TempDir) {
+        let (mut panel, path, scratch) = panel(name);
         panel.reader = listing;
         panel.draft.agents[1].harness = "opencode".to_string();
         panel.draft.agents[1].model = "opencode-go/new-model".to_string();
         panel.draft.agents[1].effort = None;
         panel.begin("agents.builder.effort");
-        (panel, path)
+        (panel, path, scratch)
     }
 
     #[test]
     fn an_effort_of_a_model_the_list_does_not_name_is_picked_from_the_harness_levels() {
-        let (panel, _) = unlisted_effort("effort-unlisted");
+        let (panel, _, _scratch) = unlisted_effort("effort-unlisted");
         assert!(panel.picking());
         assert_eq!(
             panel.pick.as_ref().map(|pick| pick.options.clone()),
@@ -2631,7 +2634,7 @@ mod tests {
 
     #[test]
     fn none_on_a_model_the_list_does_not_name_saves_an_empty_effort() {
-        let (mut panel, path) = unlisted_effort("effort-none");
+        let (mut panel, path, _scratch) = unlisted_effort("effort-none");
         panel.step_pick(3);
         panel.keep_pick();
         assert_eq!(panel.draft.agents[1].effort.as_deref(), Some(""));
@@ -2642,7 +2645,7 @@ mod tests {
 
     #[test]
     fn type_a_level_takes_one_word_for_a_model_the_list_does_not_name() {
-        let (mut panel, _) = unlisted_effort("effort-typed");
+        let (mut panel, _, _scratch) = unlisted_effort("effort-typed");
         // `type a level…` opens the inline input, and previews nothing.
         panel.step_pick(4);
         panel.keep_pick();
@@ -2661,7 +2664,7 @@ mod tests {
     fn an_effort_whose_list_cannot_be_read_says_why_and_offers_a_typed_level() {
         // The read's error is the notice, and the picker still lists the one
         // way to an effort: `type a level…`, as a model's read offers `type an id…`.
-        let (mut panel, _) = panel("effort-unreadable");
+        let (mut panel, _, _scratch) = panel("effort-unreadable");
         panel.reader = unreadable;
         panel.draft.agents[1].harness = "opencode".to_string();
         panel.draft.agents[1].model = "opencode-go/glm-5.3".to_string();
@@ -2681,7 +2684,7 @@ mod tests {
 
     #[test]
     fn a_typed_level_is_kept_when_the_effort_list_cannot_be_read() {
-        let (mut panel, path) = panel("effort-unreadable-typed");
+        let (mut panel, path, _scratch) = panel("effort-unreadable-typed");
         panel.reader = unreadable;
         panel.draft.agents[1].harness = "opencode".to_string();
         panel.draft.agents[1].model = "opencode-go/glm-5.3".to_string();
@@ -2700,7 +2703,7 @@ mod tests {
 
     #[test]
     fn a_model_whose_list_cannot_be_read_offers_a_typed_id() {
-        let (mut panel, _) = panel("model-unreadable");
+        let (mut panel, _, _scratch) = panel("model-unreadable");
         panel.reader = unreadable;
         panel.draft.agents[1].harness = "opencode".to_string();
         panel.begin("agents.builder.model");
@@ -2717,7 +2720,7 @@ mod tests {
 
     #[test]
     fn an_effort_on_a_model_that_takes_none_is_a_dash() {
-        let (mut panel, _) = panel("effort-dash");
+        let (mut panel, _, _scratch) = panel("effort-dash");
         panel.reader = listing;
         panel.draft.agents[1].harness = "opencode".to_string();
         panel.draft.agents[1].model = "opencode-go/kimi-k3".to_string();
@@ -2738,7 +2741,7 @@ mod tests {
     fn a_missing_harness_and_effort_show_as_empty_rows_that_can_be_set() {
         // The file reads, so the tab is not read-only; the two values it leaves
         // out are rows, empty and cursor stops, after the builder's model.
-        let panel = panel_with("no-harness-rows", NO_HARNESS);
+        let (panel, _scratch) = panel_with("no-harness-rows", NO_HARNESS);
         assert!(!panel.read_only(), "a file with no harness is read-only");
         let ids = panel.ids();
         assert!(
@@ -2779,7 +2782,7 @@ mod tests {
 
     #[test]
     fn a_missing_harness_and_effort_are_set_and_saved_through_the_writer() {
-        let mut panel = panel_with("no-harness-save", NO_HARNESS);
+        let (mut panel, _scratch) = panel_with("no-harness-save", NO_HARNESS);
         panel.reader = listing;
         choose(&mut panel, "agents.builder.harness", 0);
         assert!(panel.unsaved(), "the pick did not change the harness");
@@ -2811,7 +2814,7 @@ mod tests {
 
     #[test]
     fn a_model_pick_clears_an_effort_the_new_model_does_not_take() {
-        let (mut panel, _) = panel("model-levels");
+        let (mut panel, _, _scratch) = panel("model-levels");
         panel.reader = listing;
         panel.draft.agents[1].harness = "opencode".to_string();
         panel.draft.agents[1].model = "opencode-go/glm-5.3".to_string();
@@ -2826,7 +2829,7 @@ mod tests {
 
     #[test]
     fn an_effort_the_model_does_not_take_is_refused_on_save() {
-        let (mut panel, path) = panel("refused-effort");
+        let (mut panel, path, _scratch) = panel("refused-effort");
         panel.reader = listing;
         // The listing holds haiku at three levels: a draft that names xhigh
         // for it is one the file cannot hold.
@@ -2854,7 +2857,7 @@ mod tests {
 
     #[test]
     fn a_choice_is_not_typed_inline() {
-        let (mut panel, _) = panel("no-type");
+        let (mut panel, _, _scratch) = panel("no-type");
         panel.begin("raul.icons");
         assert!(!panel.editing());
         assert!(panel.picking());
@@ -2863,7 +2866,7 @@ mod tests {
 
     #[test]
     fn round_limit_must_be_a_whole_number_of_at_least_one() {
-        let (mut panel, _) = panel("round");
+        let (mut panel, _, _scratch) = panel("round");
         panel.begin("round_limit");
         panel.typing().expect("the text").replace_range(.., "0");
         let rows = draw(&panel, 100, 60, Some("round_limit"));
@@ -2903,7 +2906,7 @@ mod tests {
                 "{bad}"
             );
         }
-        let (mut panel, _) = panel("model");
+        let (mut panel, _, _scratch) = panel("model");
         type_a_model(&mut panel);
         panel.typing().expect("the text").replace_range(.., "a b");
         panel.keep();
@@ -2913,7 +2916,7 @@ mod tests {
 
     #[test]
     fn a_reason_is_drawn_under_the_value_it_names() {
-        let (mut panel, _) = panel("reason");
+        let (mut panel, _, _scratch) = panel("reason");
         type_a_model(&mut panel);
         panel.typing().expect("the text").replace_range(.., "");
         let rows = draw(&panel, 100, 60, Some("agents.builder.model"));
@@ -2930,7 +2933,7 @@ mod tests {
 
     #[test]
     fn a_gate_list_is_typed_as_toml_and_checked() {
-        let (mut panel, _) = panel("gates");
+        let (mut panel, _, _scratch) = panel("gates");
         panel.begin("order.0.gates");
         panel
             .typing()
@@ -2946,7 +2949,7 @@ mod tests {
 
     #[test]
     fn a_flag_that_overrides_a_value_says_so_on_its_line() {
-        let home = scratch("override");
+        let (_scratch, home) = scratch("override");
         let overrides = Overrides {
             theme: Some(Preset::Nord),
             icons: None,
@@ -2970,7 +2973,7 @@ mod tests {
 
     #[test]
     fn a_flag_equal_to_the_file_overrides_nothing() {
-        let home = scratch("agree");
+        let (_scratch, home) = scratch("agree");
         let overrides = Overrides {
             theme: Some(Preset::Dark),
             ..Overrides::default()
@@ -2982,7 +2985,7 @@ mod tests {
 
     #[test]
     fn the_preview_follows_the_draft_and_the_flag_wins_in_it() {
-        let (mut panel, _) = panel("preview");
+        let (mut panel, _, _scratch) = panel("preview");
         choose(&mut panel, "raul.icons", 1);
         assert_eq!(panel.icons(), IconSet::Unicode);
         choose(&mut panel, "raul.theme", 1);
@@ -3000,7 +3003,7 @@ mod tests {
 
     #[test]
     fn save_writes_the_change_and_keeps_the_file() {
-        let home = scratch("save");
+        let (_scratch, home) = scratch("save");
         let path = config_path(&home);
         let mut panel = Panel::open(Some(&home), Overrides::default());
         let before = fs::read_to_string(&path).expect("the file").replace(
@@ -3023,7 +3026,7 @@ mod tests {
 
     #[test]
     fn a_save_refused_for_a_changed_file_is_named_and_offers_a_reload() {
-        let (mut panel, path) = panel("stale");
+        let (mut panel, path, _scratch) = panel("stale");
         choose(&mut panel, "raul.theme", 1);
         fs::write(&path, nine()).expect("someone else's edit");
         assert!(!panel.save());
@@ -3043,7 +3046,7 @@ mod tests {
 
     #[test]
     fn undo_drops_the_unsaved_changes() {
-        let (mut panel, _) = panel("undo");
+        let (mut panel, _, _scratch) = panel("undo");
         choose(&mut panel, "raul.theme", 1);
         assert!(panel.unsaved());
         panel.undo();
@@ -3053,7 +3056,7 @@ mod tests {
 
     #[test]
     fn reload_takes_the_file_and_drops_the_draft() {
-        let (mut panel, path) = panel("reload");
+        let (mut panel, path, _scratch) = panel("reload");
         fs::write(&path, seven()).expect("someone else's edit");
         choose(&mut panel, "raul.theme", 1);
         panel.reload();
@@ -3064,7 +3067,7 @@ mod tests {
 
     #[test]
     fn quit_asks_when_there_are_unsaved_changes() {
-        let (mut panel, _) = panel("asks");
+        let (mut panel, _, _scratch) = panel("asks");
         assert!(!panel.asking());
         choose(&mut panel, "raul.theme", 1);
         panel.ask(Ask::Quit);
@@ -3076,7 +3079,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_is_named_read_only_with_the_defaults_beside_it() {
-        let home = scratch("broken");
+        let (_scratch, home) = scratch("broken");
         fs::create_dir_all(home_at(&home)).expect("the home");
         let broken = "round_limit = \n";
         fs::write(config_path(&home), broken).expect("a broken file");
@@ -3112,8 +3115,7 @@ mod tests {
     fn a_long_path_does_not_hide_why_the_file_is_read_only() {
         // The macOS temp path fills the pane's line: the reason leads, so the
         // error stays on screen and the path follows it.
-        let home = std::env::temp_dir().join(format!("raul-settings-long-{}", "x".repeat(80)));
-        let _ = fs::remove_dir_all(&home);
+        let (_scratch, home) = scratch(&format!("long-{}", "x".repeat(80)));
         fs::create_dir_all(home_at(&home)).expect("the home");
         fs::write(config_path(&home), "round_limit = \n").expect("a broken file");
         assert!(
@@ -3125,7 +3127,6 @@ mod tests {
         let rows = draw(&panel, 100, 60, None);
         let text = inner(&rows);
         assert!(text.contains("syntax error"), "the reason is cut: {text}");
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -3142,19 +3143,19 @@ mod tests {
 
     /// A panel over a file written before the `[raul]` table existed: the
     /// defaults' text up to its raul part.
-    fn before_raul(name: &str) -> (Panel, PathBuf) {
-        let home = scratch(name);
+    fn before_raul(name: &str) -> (Panel, PathBuf, tempfile::TempDir) {
+        let (scratch, home) = scratch(name);
         let text = Config::default().to_toml();
         let old = &text[..text.find("# raul's own settings").expect("the table")];
         fs::create_dir_all(home_at(&home)).expect("the folder");
         fs::write(config_path(&home), old).expect("an old file");
         let panel = Panel::open(Some(&home), Overrides::default());
-        (panel, config_path(&home))
+        (panel, config_path(&home), scratch)
     }
 
     #[test]
     fn a_file_without_raul_offers_the_defaults_it_leaves_out() {
-        let (panel, _) = before_raul("no-raul");
+        let (panel, _, _scratch) = before_raul("no-raul");
         let rows = draw(&panel, 100, 200, None);
         let text = inner(&rows);
         for line in [
@@ -3180,7 +3181,7 @@ mod tests {
 
     #[test]
     fn a_change_to_a_default_the_file_leaves_out_adds_its_key_on_save() {
-        let (mut panel, path) = before_raul("no-raul-save");
+        let (mut panel, path, _scratch) = before_raul("no-raul-save");
         let old = fs::read_to_string(&path).expect("the file");
         choose(&mut panel, "raul.theme", 1);
         assert!(panel.unsaved(), "the default cannot be changed");
@@ -3209,7 +3210,7 @@ mod tests {
 
     #[test]
     fn every_line_fits_the_pane_at_every_size() {
-        let (panel, _) = panel("fits");
+        let (panel, _, _scratch) = panel("fits");
         for width in 10..=50u16 {
             for height in [3u16, 5, 8, 12, 30] {
                 let rows = draw(&panel, width, height, Some("raul.tasks.reverse"));
@@ -3225,7 +3226,7 @@ mod tests {
 
     #[test]
     fn a_short_pane_says_what_it_hides_by_section() {
-        let (panel, _) = panel("hidden");
+        let (panel, _, _scratch) = panel("hidden");
         let rows = draw(&panel, 100, 12, Some("order.3.role"));
         let text = inner(&rows);
         assert!(text.contains("not shown:"), "{text}");
@@ -3238,7 +3239,7 @@ mod tests {
 
     #[test]
     fn the_pinned_render_at_40_and_100_columns() {
-        let (panel, _) = panel("pinned");
+        let (panel, _, _scratch) = panel("pinned");
         let narrow = inner(&draw(&panel, 40, 200, Some("round_limit")));
         assert!(narrow.contains("round_limit = 5"), "{narrow}");
         assert!(narrow.contains("theme = \"dark\""), "{narrow}");

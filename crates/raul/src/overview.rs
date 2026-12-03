@@ -1379,11 +1379,13 @@ mod tests {
         None
     }
 
-    fn scratch_dir(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("raul-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
-        dir
+    fn scratch_dir(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("raul-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let dir = scratch.path().to_path_buf();
+        (scratch, dir)
     }
 
     /// A work folder that is not there, for the given reason.
@@ -1554,7 +1556,7 @@ mod tests {
 
     #[test]
     fn a_journal_that_does_not_parse_is_named_not_called_empty() {
-        let dir = scratch_dir("journal-unreadable");
+        let (_scratch, dir) = scratch_dir("journal-unreadable");
         let work_dir = dir.join("work");
         fs::create_dir_all(&work_dir).expect("a work folder");
         let mut task = coding_crew_core::Task::new("TSK01", "a task");
@@ -1571,7 +1573,6 @@ mod tests {
         assert!(text.contains(JOURNAL_UNREADABLE), "{text}");
         assert!(text.contains("activity.json"), "{text}");
         assert!(!text.contains("no activity yet"), "{text}");
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1741,7 +1742,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_shows_its_error() {
-        let dir = scratch_dir("unreadable");
+        let (_scratch, dir) = scratch_dir("unreadable");
         fs::write(dir.join("TSK98-broken.json"), "{ not json").expect("writing a broken file");
         let work = Work::load(&dir);
         assert!(work.is_empty());
@@ -1753,7 +1754,7 @@ mod tests {
 
     #[test]
     fn a_long_text_is_wrapped_and_not_cut() {
-        let dir = scratch_dir("wrapped");
+        let (_scratch, dir) = scratch_dir("wrapped");
         let mut task = coding_crew_core::Task::new("TSK01", "a long title");
         task.title = "a long title that has to be wrapped over more than one line".to_string();
         task.status = coding_crew_core::Status::Approved;
@@ -1769,7 +1770,7 @@ mod tests {
 
     #[test]
     fn a_word_longer_than_the_block_takes_the_rows_it_needs() {
-        let dir = scratch_dir("long-word");
+        let (_scratch, dir) = scratch_dir("long-word");
         let mut task = coding_crew_core::Task::new("TSK01", "a long title");
         task.title = "X".repeat(90);
         task.status = coding_crew_core::Status::Approved;
@@ -1786,7 +1787,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_outranks_the_smaller_tasks() {
-        let dir = scratch_dir("unreadable-rank");
+        let (_scratch, dir) = scratch_dir("unreadable-rank");
         let mut task = coding_crew_core::Task::new("TSK01", "a good task");
         task.status = coding_crew_core::Status::Approved;
         fs::write(
@@ -1913,7 +1914,7 @@ mod tests {
 
     #[test]
     fn a_three_digit_count_stands_apart_from_its_label() {
-        let dir = scratch_dir("many-tasks");
+        let (_scratch, dir) = scratch_dir("many-tasks");
         for index in 1..=120 {
             let mut task = coding_crew_core::Task::new(format!("TSK{index:03}"), "a task");
             task.status = coding_crew_core::Status::CodeReview;
@@ -1999,7 +2000,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_marker_carries_the_error() {
-        let dir = scratch_dir("unreadable-marker");
+        let (_scratch, dir) = scratch_dir("unreadable-marker");
         let mut task = coding_crew_core::Task::new("TSK01", "a good task");
         task.status = coding_crew_core::Status::Approved;
         fs::write(
@@ -2025,7 +2026,7 @@ mod tests {
     fn the_unreadable_marker_counts_its_files() {
         // The marker names the files it holds and says how many there are,
         // as every block that is left out does.
-        let dir = scratch_dir("unreadable-count");
+        let (_scratch, dir) = scratch_dir("unreadable-count");
         fs::write(dir.join("TSK97-broken.json"), "{ not json").expect("writing a broken file");
         fs::write(dir.join("TSK98-broken.json"), "{ not json").expect("writing a broken file");
         let work = Work::load(&dir);
@@ -2038,7 +2039,7 @@ mod tests {
         assert!(marker.contains("TSK97-broken.json"), "{marker}");
         assert!(marker.contains("TSK98-broken.json"), "{marker}");
 
-        let single = scratch_dir("unreadable-count-one");
+        let (_single, single) = scratch_dir("unreadable-count-one");
         fs::write(single.join("TSK98-broken.json"), "{ not json").expect("writing a broken file");
         let work = Work::load(&single);
         let marker = hidden_files(&work);
@@ -2050,7 +2051,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_is_painted_as_a_failure() {
-        let dir = scratch_dir("unreadable-paint");
+        let (_scratch, dir) = scratch_dir("unreadable-paint");
         fs::write(dir.join("TSK98-broken.json"), "{ not json").expect("writing a broken file");
         let work = Work::load(&dir);
         let message = work.errors[0].error.clone();
@@ -2067,7 +2068,7 @@ mod tests {
 
     #[test]
     fn the_marker_of_an_unreadable_file_is_painted_as_a_failure() {
-        let dir = scratch_dir("unreadable-marker-paint");
+        let (_scratch, dir) = scratch_dir("unreadable-marker-paint");
         fs::write(dir.join("TSK98-broken.json"), "{ not json").expect("writing a broken file");
         let work = Work::load(&dir);
         let error = theme().semantic.error.fg.expect("the error colour");
@@ -2097,7 +2098,7 @@ mod tests {
 
     #[test]
     fn an_unreadable_file_is_named_when_the_block_does_not_fit() {
-        let dir = scratch_dir("unreadable-short");
+        let (_scratch, dir) = scratch_dir("unreadable-short");
         fs::write(dir.join("TSK98-broken.json"), "{ not json").expect("writing a broken file");
         let work = Work::load(&dir);
         let text = draw(&work, 80, 2).join("\n");
@@ -2387,7 +2388,7 @@ mod tests {
 
     #[test]
     fn the_short_summary_agrees_with_its_count() {
-        let dir = scratch_dir("one-human");
+        let (_scratch, dir) = scratch_dir("one-human");
         let mut task = coding_crew_core::Task::new("TSK01", "a task");
         task.status = coding_crew_core::Status::Groomed;
         fs::write(

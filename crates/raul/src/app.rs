@@ -2111,19 +2111,21 @@ mod tests {
     fn a_long_home_does_not_hide_why_the_configuration_cannot_be_used() {
         // The notice row under the tabs cuts at the window's width: the reason
         // leads, so the error stays on screen and the path follows it.
-        let home = std::env::temp_dir().join(format!("raul-notice-long-{}", "x".repeat(80)));
-        let _ = std::fs::remove_dir_all(&home);
-        std::fs::create_dir_all(coding_crew_core::config::home_at(&home)).expect("the home");
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("raul-notice-long-{}-", "x".repeat(80)))
+            .tempdir()
+            .expect("a scratch home");
+        let home = scratch.path();
+        std::fs::create_dir_all(coding_crew_core::config::home_at(home)).expect("the home");
         std::fs::write(
-            coding_crew_core::config::config_path(&home),
+            coding_crew_core::config::config_path(home),
             "round_limit = \n",
         )
         .expect("a broken file");
         let mut app = app();
-        app.notice = crate::config::load(Some(&home)).problem;
+        app.notice = crate::config::load(Some(home)).problem;
         let rows = render(&mut app, 100, 20).0;
         assert!(rows[3].contains("syntax error"), "{rows:?}");
-        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -2279,7 +2281,8 @@ mod tests {
     #[test]
     fn the_settings_tab_shows_the_file_as_its_lines() {
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("shows");
+        let (_scratch, panel) = settings_panel("shows");
+        app.settings = panel;
         let rows = render(&mut app, 100, 200).0;
         let text = rows.join("\n");
         for line in ["[raul.tasks]", "round_limit = 5", "# raul's own settings"] {
@@ -2293,7 +2296,8 @@ mod tests {
     fn enter_edits_a_value_on_the_settings_tab_and_opens_no_record() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("enter");
+        let (_scratch, panel) = settings_panel("enter");
+        app.settings = panel;
         app.selection = Some("round_limit".to_string());
         app.on_key(key(KeyCode::Enter), &work, now());
         assert!(app.settings.editing(), "enter did not start the edit");
@@ -2308,7 +2312,8 @@ mod tests {
     #[test]
     fn the_settings_footer_names_the_keys_that_change_the_file() {
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("footer");
+        let (_scratch, panel) = settings_panel("footer");
+        app.settings = panel;
         let footer = render(&mut app, 160, 20)
             .0
             .last()
@@ -2345,7 +2350,8 @@ mod tests {
     fn a_choice_repaints_the_whole_window_and_the_tasks_order() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("repaint");
+        let (_scratch, panel) = settings_panel("repaint");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         assert_eq!(app.theme.preset, Preset::Nord);
@@ -2404,7 +2410,8 @@ mod tests {
     fn quitting_with_unsaved_changes_asks_in_the_footer_and_stay_keeps_them() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("asks");
+        let (_scratch, panel) = settings_panel("asks");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         // q does not quit: the footer asks, and the question is the footer.
@@ -2430,7 +2437,8 @@ mod tests {
     fn quit_then_q_quits_without_saving_and_quit_then_w_saves_first() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("leave");
+        let (home, panel) = settings_panel("leave");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         app.on_key(key(KeyCode::Char('q')), &work, now());
@@ -2439,7 +2447,7 @@ mod tests {
             Action::Quit,
             "q did not quit without saving"
         );
-        let path = coding_crew_core::config::config_path(&settings_home("leave"));
+        let path = coding_crew_core::config::config_path(home.path());
         assert!(
             std::fs::read_to_string(&path)
                 .expect("the file")
@@ -2448,7 +2456,8 @@ mod tests {
         );
         // Quit again, and w saves the change and quits.
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("leave-save");
+        let (save_home, panel) = settings_panel("leave-save");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         app.on_key(key(KeyCode::Char('q')), &work, now());
@@ -2456,7 +2465,7 @@ mod tests {
             app.on_key(key(KeyCode::Char('w')), &work, now()),
             Action::Quit
         );
-        let path = coding_crew_core::config::config_path(&settings_home("leave-save"));
+        let path = coding_crew_core::config::config_path(save_home.path());
         assert!(
             std::fs::read_to_string(&path)
                 .expect("the file")
@@ -2469,10 +2478,11 @@ mod tests {
     fn a_refused_save_says_why_in_the_footer_and_offers_the_reload() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("refused");
+        let (home, panel) = settings_panel("refused");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
-        let path = coding_crew_core::config::config_path(&settings_home("refused"));
+        let path = coding_crew_core::config::config_path(home.path());
         std::fs::write(
             &path,
             coding_crew_core::config::Config::default()
@@ -2501,7 +2511,8 @@ mod tests {
     fn r_asks_before_it_drops_unsaved_edits_and_ctrl_c_quits_at_once() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("reload-asks");
+        let (_scratch, panel) = settings_panel("reload-asks");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         assert!(app.settings.unsaved());
@@ -2548,7 +2559,8 @@ mod tests {
                 "# coding-crew's flow configuration.",
             ] {
                 let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-                app.settings = settings_panel("inert-lines");
+                let (_scratch, panel) = settings_panel("inert-lines");
+                app.settings = panel;
                 let rows = render_work(&mut app, &work, width, 40, now()).0;
                 let (row, column) =
                     cell_of(&rows, needle).unwrap_or_else(|| panic!("{needle} at {width}"));
@@ -2574,14 +2586,15 @@ mod tests {
     fn a_save_refused_from_the_quit_question_on_another_tab_says_why_on_settings() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("refused-elsewhere");
+        let (home, panel) = settings_panel("refused-elsewhere");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         app.on_key(key(KeyCode::Char('4')), &work, now());
         assert_eq!(app.tab, Tab::Tasks);
         app.on_key(key(KeyCode::Char('q')), &work, now());
         assert!(app.settings.asking(), "q did not ask");
-        let path = coding_crew_core::config::config_path(&settings_home("refused-elsewhere"));
+        let path = coding_crew_core::config::config_path(home.path());
         std::fs::write(
             &path,
             coding_crew_core::config::Config::default()
@@ -2603,7 +2616,8 @@ mod tests {
     #[test]
     fn the_settings_help_names_the_keys_that_change_the_file() {
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, true);
-        app.settings = settings_panel("help");
+        let (_scratch, panel) = settings_panel("help");
+        app.settings = panel;
         let rows = render(&mut app, 100, 40).0;
         let help = help_popup_rows(&rows).join(
             "
@@ -2620,7 +2634,8 @@ mod tests {
     fn the_arrows_switch_tabs_on_settings_as_on_the_others() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("arrows");
+        let (_scratch, panel) = settings_panel("arrows");
+        app.settings = panel;
         app.selection = Some("raul.icons".to_string());
         app.on_key(key(KeyCode::Left), &work, now());
         assert_eq!(app.tab, Tab::Batches, "← did not switch tabs");
@@ -2634,7 +2649,8 @@ mod tests {
     fn enter_on_a_choice_opens_a_picker_that_previews_and_esc_restores() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("picker-keys");
+        let (_scratch, panel) = settings_panel("picker-keys");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         app.on_key(key(KeyCode::Enter), &work, now());
         assert!(app.settings.picking(), "enter did not open the picker");
@@ -2657,7 +2673,8 @@ mod tests {
     fn a_pick_that_is_kept_changes_the_window_and_the_draft() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("picker-kept");
+        let (_scratch, panel) = settings_panel("picker-kept");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         assert!(!app.settings.picking());
@@ -2698,16 +2715,15 @@ mod tests {
         }
     }
 
-    /// The scratch home a Settings panel of the tests is under.
-    fn settings_home(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("raul-app-{name}-{}", std::process::id()))
-    }
-
-    /// A Settings panel over a fresh file of the defaults, in a scratch home.
-    fn settings_panel(name: &str) -> settings::Panel {
-        let home = settings_home(name);
-        let _ = std::fs::remove_dir_all(&home);
-        settings::Panel::open(Some(&home), settings::Overrides::default())
+    /// A Settings panel over a fresh file of the defaults, in a scratch home
+    /// that lasts as long as the returned guard.
+    fn settings_panel(name: &str) -> (tempfile::TempDir, settings::Panel) {
+        let home = tempfile::Builder::new()
+            .prefix(&format!("raul-app-{name}-"))
+            .tempdir()
+            .expect("a scratch home");
+        let panel = settings::Panel::open(Some(home.path()), settings::Overrides::default());
+        (home, panel)
     }
 
     /// The keys that move a Settings choice one place on: enter opens its pick,
@@ -2750,7 +2766,9 @@ mod tests {
                     _ => Tab::Path,
                 };
                 let mut app = window(&theme, tab, false);
-                // The stand-in lives as long as this binding's check.
+                // The stand-in and the Settings home live as long as this
+                // binding's check.
+                let mut _home = None;
                 let mut _talita = None;
                 let work = if tab == Tab::Batches {
                     let talita = acts::stand_in::folder("every", acts::stand_in::OK);
@@ -2786,7 +2804,9 @@ mod tests {
                     scope,
                     Scope::Settings | Scope::Picking | Scope::Value | Scope::Asking
                 ) {
-                    app.settings = settings_panel(&format!("every-{scope:?}"));
+                    let (home, panel) = settings_panel(&format!("every-{scope:?}"));
+                    _home = Some(home);
+                    app.settings = panel;
                     app.selection = Some(
                         if binding.act == Act::Begin {
                             "round_limit"
@@ -3421,7 +3441,8 @@ mod tests {
         let theme = Theme::preset(Preset::Dark);
         let selection = paint_of(theme.text.selected_bg);
         let mut app = window(&theme, Tab::Settings, false);
-        app.settings = settings_panel("scrolls");
+        let (_scratch, panel) = settings_panel("scrolls");
+        app.settings = panel;
         let ids = app.settings.ids();
         for height in [13u16, 9, 8] {
             render(&mut app, 100, height);
@@ -4692,7 +4713,8 @@ mod tests {
     fn while_a_settings_value_is_typed_no_other_key_fires() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("typing-keys");
+        let (_scratch, panel) = settings_panel("typing-keys");
+        app.settings = panel;
         // An unsaved change for w and u to act on, and a reload for r.
         theme_changed(&mut app);
         app.apply_look();
@@ -5124,9 +5146,10 @@ mod tests {
         let work = mock_work();
         let fresh = |width: u16| {
             let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-            app.settings = settings_panel("clicks");
+            let (scratch, panel) = settings_panel("clicks");
+            app.settings = panel;
             let rows = render_work(&mut app, &work, width, 40, now()).0;
-            (app, rows)
+            (app, rows, scratch)
         };
         for width in [40u16, 100] {
             let ids = fresh(width).0.settings.ids();
@@ -5134,7 +5157,7 @@ mod tests {
             // The first value is under the cursor from the start, so a click on
             // it would be the second: it is left for the edit below.
             for id in ids.iter().skip(1) {
-                let (mut app, rows) = fresh(width);
+                let (mut app, rows, _scratch) = fresh(width);
                 let Some((column, row)) = settings_cell(&rows, id) else {
                     continue;
                 };
@@ -5164,7 +5187,8 @@ mod tests {
         let work = mock_work();
         for width in [40u16, 100] {
             let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-            app.settings = settings_panel("wheel");
+            let (_scratch, panel) = settings_panel("wheel");
+            app.settings = panel;
             let ids = app.settings.ids();
             let rows = render_work(&mut app, &work, width, 40, now()).0;
             let (column, row) = settings_cell(&rows, "round_limit").expect("a value is drawn");
@@ -5333,7 +5357,8 @@ mod tests {
         let work = mock_work();
         for width in [40u16, 100] {
             let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-            app.settings = settings_panel("picker-mouse");
+            let (_scratch, panel) = settings_panel("picker-mouse");
+            app.settings = panel;
             app.selection = Some("raul.theme".to_string());
             app.on_key(key(KeyCode::Enter), &work, now());
             assert!(app.settings.picking(), "enter did not open the picker");
@@ -5367,7 +5392,8 @@ mod tests {
     fn a_click_outside_the_settings_picker_keeps_it_open() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("picker-outside");
+        let (_scratch, panel) = settings_panel("picker-outside");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         app.on_key(key(KeyCode::Enter), &work, now());
         render_work(&mut app, &work, 100, 30, now());
@@ -5388,7 +5414,8 @@ mod tests {
     fn the_wheel_over_the_settings_picker_moves_its_cursor() {
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
-        app.settings = settings_panel("picker-wheel");
+        let (_scratch, panel) = settings_panel("picker-wheel");
+        app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         app.on_key(key(KeyCode::Enter), &work, now());
         let (column, row) = drawn_cell(&mut app, &work, 100, 30, "nord");
