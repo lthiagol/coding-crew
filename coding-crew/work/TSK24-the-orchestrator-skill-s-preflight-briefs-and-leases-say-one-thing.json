@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "updated": "2026-12-03T21:26:05Z",
+  "revision": 73,
+  "status": "needs-human",
+  "status_since": "2026-12-03T21:26:05Z",
   "overlays": {},
+  "claim": {
+    "by": "abddmj-b-tsk24-0",
+    "session": "ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb",
+    "at": "2026-12-03T19:41:44Z",
+    "lease_expires_at": "2026-12-03T21:41:44Z"
+  },
   "planned_by": "ses-creator-creator-co3xcediu3bk",
   "meta": {
     "priority": "normal",
@@ -38,16 +44,108 @@
       "id": "ACCEPT-01",
       "description": "D-F10, D-F14, D-F15 (§ Resume), D-F17: the orchestrator skill says each rule; the skill test pins them",
       "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_states_preflight_briefs_resume_and_run_absent passed",
+          "at": "2026-12-03T19:50:25Z",
+          "by": "abddmj-b-tsk24-0",
+          "session": "ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_states_preflight_briefs_resume_and_run_absent passed",
+          "at": "2026-12-03T20:11:01Z",
+          "by": "abddmj-b-tsk24-1",
+          "session": "ses-runner-abddmj-b-tsk24-1-nqdokyociw7s",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_states_preflight_briefs_resume_and_run_absent passed",
+          "at": "2026-12-03T20:35:58Z",
+          "by": "abddmj-b-tsk24-2",
+          "session": "ses-runner-abddmj-b-tsk24-2-unwfwkaczb4x",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_states_preflight_briefs_resume_and_run_absent passed",
+          "at": "2026-12-03T20:54:25Z",
+          "by": "abddmj-b-tsk24-3",
+          "session": "ses-runner-abddmj-b-tsk24-3-lwwww2sv6tb5",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_states_preflight_briefs_resume_and_run_absent passed",
+          "at": "2026-12-03T21:16:44Z",
+          "by": "abddmj-b-tsk24-4",
+          "session": "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-03T19:53:56Z",
+          "by": "abddmj-b-tsk24-0",
+          "session": "ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-03T20:14:33Z",
+          "by": "abddmj-b-tsk24-1",
+          "session": "ses-runner-abddmj-b-tsk24-1-nqdokyociw7s",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-03T20:39:29Z",
+          "by": "abddmj-b-tsk24-2",
+          "session": "ses-runner-abddmj-b-tsk24-2-unwfwkaczb4x",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-03T20:57:56Z",
+          "by": "abddmj-b-tsk24-3",
+          "session": "ses-runner-abddmj-b-tsk24-3-lwwww2sv6tb5",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-03T21:20:13Z",
+          "by": "abddmj-b-tsk24-4",
+          "session": "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -64,7 +162,7 @@
         "docs/talita/flow.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -77,7 +175,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -89,12 +187,276 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "abddmj-b-tsk24-0",
+        "session": "ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb",
+        "verdict": "changes-needed",
+        "at": "2026-12-03T19:58:05Z",
+        "notes": "fixed the fix-job brief number (k+1) and scoped the Stop tab close to this run",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-is7ldwu3z4ru",
+        "verdict": "changes-needed",
+        "at": "2026-12-03T20:05:28Z",
+        "notes": "D-F10, D-F14, D-F17 and D-F15's check are in the skill and both docs, and the new test pins them; make check passes (exit 0) and the tree is unchanged by it. Two gaps remain: the Resume takeover gate is stricter than the scope asks and contradicts the skill's own dead-builder rule (D1), and the retired counter n still names rounds (D2). Observation, not a finding: Preflight's first bullet now precedes stale: true, so a record with runs: false and stale: true goes on without talita run stop; that is the in-scope wording, and run start replaces the record whole, so nothing is lost.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-is7ldwu3z4ru",
+        "verdict": "changes-needed",
+        "at": "2026-12-03T20:27:18Z",
+        "notes": "FIND-01 and FIND-02 are fixed and verified in the skill and both docs; the new test pins both fixes and would fail on the round-1 wording. make check passes (exit 0) and leaves the tree as the builder left it. Four edge cases remain, all in the two-counter naming and the new Resume check.",
+        "findings": [
+          "FIND-03",
+          "FIND-04",
+          "FIND-05",
+          "FIND-06"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-is7ldwu3z4ru",
+        "verdict": "changes-needed",
+        "at": "2026-12-03T20:45:36Z",
+        "notes": "FIND-03..FIND-06 are fixed in the skill and both docs and pinned by the extended test; make check passes (exit 0) and leaves the tree as the builder left it. Two defects remain, both with an audit or process-safety consequence. Observations, not findings: the new check's argument comes from the task record (herdr agent get <claim.by>) and the skill shows it unquoted, so quote it; and Preflight's 'lists none but your own' branch still runs talita run stop on a run whose orchestrator herdr does not list under that name (a hand-started, unnamed agent) — a pre-existing branch this change did not touch.",
+        "findings": [
+          "FIND-07",
+          "FIND-08"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-is7ldwu3z4ru",
+        "verdict": "changes-needed",
+        "at": "2026-12-03T21:04:33Z",
+        "notes": "FIND-07 and FIND-08 are fixed, and the tools agree with the new wording: talita round show lists the builder's round with kind self and the external ones with kind external, so counting external rounds only gives this task's next round as 4; talita claim show answers .data.claim.by; herdr agent get answers {\"error\":{\"code\":\"agent_not_found\"}} for an unknown name and result.agent.agent_status for a listed one (working, idle and done observed live; herdr documents blocked and unknown), so the check's argument and its branches are real. Every new test pin is absent from HEAD's skill text, so the test fails without the change. make check passes (exit 0) and leaves the same seven modified files. Two defects remain, both verified against talita's code and the live record.",
+        "findings": [
+          "FIND-09",
+          "FIND-10"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-is7ldwu3z4ru",
+        "verdict": "changes-needed",
+        "at": "2026-12-03T21:26:02Z",
+        "notes": "FIND-09 and FIND-10 are fixed as worded and check out against the code: run start writes an empty crew (crates/talita/src/runtime.rs:308-323) and crew leave / crew stall refuse crew.unknown, so the new scoping of both calls is right; talita note add --body exists and the Notes section is writable by any actor (crates/core/src/ownership.rs:110); the builder skill already carries the renewal the bound assumes (crates/hugo/skills/builder.md:56). Every new test pin is absent from HEAD's skill text, so the test fails without the change; make check passes (exit 0) and leaves the same seven modified files. One defect remains, and it is a design fault in the bound itself: it is inherited by the two waits whose agent holds no claim.",
+        "findings": [
+          "FIND-11"
+        ]
+      }
+    ],
+    "verdict": "changes-needed",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:152-155 (§ Resume) against :556-561 (§ When it goes wrong); docs/talita/flow.md:436-437 (W25); defect: agent_not_found is now the only condition that lets a takeover proceed, but the skill calls a builder that stays idle/done with no REPORT dead while herdr still lists it, and takes that task over once its lease passes — the two rules give opposite answers for the same state and neither says which wins; scenario: a task left executing by a dead orchestrator, claim lease expired, builder's pane still up and listed by herdr with status done and no REPORT -> § Resume forbids the takeover and says re-prompt and wait, while § When it goes wrong takes it over, and a builder that never reports and never renews stalls the task with no rule to proceed; fix: let the takeover proceed when herdr still lists the agent but it is dead by § Build's rule (idle/done with no REPORT after one re-prompt), keeping agent_not_found as the check for an agent that is gone, or state that § When it goes wrong governs that case.",
+        "created": "2026-12-03T20:05:28Z",
+        "resolved": "2026-12-03T20:10:59Z",
+        "resolution": "§ Resume now takes over on either an `agent_not_found` builder or one dead by § Build's wait rule (idle/done, no REPORT after one re-prompt); § When it goes wrong and W21/W25 say the same, so the two rules agree.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:403; docs/hugo/orchestrator.md:217, 340, 369; docs/talita/flow.md:291; defect: the change introduces k for jobs and r for review rounds and drops every definition of n, but five lines still send the reader to round n+1 / round external n, so the skill and its docs contradict their own 'Two counters: jobs and review rounds, never one for both'; scenario: an orchestrator at § Fix reads 'Back to Review with round n+1' and finds no n anywhere in the skill (the only n left is <n> of <m> done) -> the next round's review-brief<n>.md / review<n>.md / round<n>.json names come from an undefined counter instead of r; fix: replace n with r in those five lines (round r+1, round external r, budget r of 5).",
+        "created": "2026-12-03T20:05:28Z",
+        "resolved": "2026-12-03T20:10:59Z",
+        "resolution": "Replaced the retired n with r at all five lines: orchestrator.md § Fix, docs/hugo/orchestrator.md S2/S5/S6, docs/talita/flow.md W14.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:179-181 (§ Brief), :258-259 (§ Build), :48 (§ Names), :157-158 (§ Resume), :561-563 and :569-572 (§ When it goes wrong); defect: the job's REPORT is keyed to the job number k and § Build waits for that file to exist, but no rule gives a takeover or a retried job a new number — § Names keeps k and only suffixes the agent name, and both takeover paths run under that builder's identity / the next suffix — so the takeover's report<k>.md is the file the dead attempt already wrote; scenario: build job 0's builder writes report0.md and task finish is refused (§ When it goes wrong, Builder REPORTs while still executing); the orchestrator releases the claim and takes over with <tag>-b-<tsk>-0-2; § Build's wait polls until report0.md exists — it already does, so the orchestrator reads the dead builder's REPORT, sees a status that is not code-review, goes to § When it goes wrong and closes the takeover builder's tab while it is still working; fix: say that a takeover, or any retried job, is a new job with the next k and so its own brief<k>.md / report<k>.md, or make § Build's wait require a REPORT written after the job was dispatched.",
+        "created": "2026-12-03T20:27:18Z",
+        "resolved": "2026-12-03T20:35:47Z",
+        "resolution": "A takeover or any retried job is a new job with the next k this run holds (0 when none), so its own brief<k>.md and report<k>.md; § Names, § Brief and § Build's wait say so, and the docs follow.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:184-186 (§ Brief) with :167 (§ Resume) and :211 (§ Build); defect: § Brief has every review brief name the REPORT of the last builder job (report<k>.md), but § Resume sends a task left code-review by a dead orchestrator straight to Review, and the earlier run's round folder is scratch a later run does not reuse — so this run has no last builder job and no k; scenario: a task left code-review with no external round for this build is resumed; the orchestrator must write review-brief<r>.md naming report<k>.md where no builder job ran in this run and k is undefined -> the reviewer is handed a REPORT path that does not exist, and the report its own skill tells it to read is missing; fix: say what the review brief names when this run has no builder job for the task (no REPORT: the task's rounds and the diff are the record), and make r the task's next round (talita round show <TSK>) rather than from 1.",
+        "created": "2026-12-03T20:27:18Z",
+        "resolved": "2026-12-03T20:35:49Z",
+        "resolution": "§ Brief says what a resumed code-review names: this run has no builder job, so the review brief names no REPORT — the task's rounds and the diff are the record — and r is the task's next round, from talita round show <TSK>, not always 1; the docs follow.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:152-153 (§ Resume) with :288-289 (§ Build's no-builder path); defect: in a crew with no builder the job runs in the orchestrator's own pane under a --as <builder> identity and starts no herdr agent, so claim.by is never a herdr agent name and the new check always answers agent_not_found; scenario: a 1-agent crew's orchestrator is still building in its own pane when its lease expires and a second orchestrator resumes the task -> herdr agent get <claim.by> answers agent_not_found, the takeover proceeds, and two builders work the same task — the takeover of a live builder the check exists to prevent; fix: say that the check applies only to a job that ran as a herdr agent; for a no-builder job judge the earlier orchestrator itself (its agent in herdr, or its pane), or let the lease alone decide.",
+        "created": "2026-12-03T20:27:18Z",
+        "resolved": "2026-12-03T20:35:52Z",
+        "resolution": "§ Resume scopes the herdr check to a job that ran as a herdr agent: in a no-builder crew the job ran in the earlier orchestrator's own pane, claim.by names no herdr agent, and the lease alone decides; Preflight has already stopped if that pane lives. The docs follow.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:152-156 (§ Resume) with :263-265 (§ Build's blocked rule); crates/hugo/src/launch.rs:124-126, 192-202; defect: the new rule has two branches — agent_not_found takes over, a listed builder is re-prompted and waited on — and neither covers a listed builder that is blocked, nor a herdr call that fails for another reason, which hugo's own launcher reads as cannot say and never as not named; scenario: a builder blocked on a dialog stops renewing and its lease expires; the resuming orchestrator re-prompts it and waits, herdr rejects the prompt as agent_blocked, and § Build's one rule for a blocked agent (crew stall, run stop, ask the human) is never reached because § Resume's wait reads no state -> the task stalls with no rule; or herdr's socket refuses, and nothing says whether the takeover may proceed; fix: add both branches: a listed builder that is blocked follows the blocked rule, and any herdr answer that is neither a listed agent nor agent_not_found is herdr cannot say — no takeover, report to the human.",
+        "created": "2026-12-03T20:27:18Z",
+        "resolved": "2026-12-03T20:35:54Z",
+        "resolution": "§ Resume now has both branches: a listed blocked builder follows § Build's one rule for a blocked agent (crew stall, run stop, ask the human), and any herdr answer that is neither a listed agent nor agent_not_found is herdr cannot say — no takeover; report to the human. The docs follow.",
+        "comments": []
+      },
+      {
+        "id": "FIND-07",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:39-41 and :46-50 (§ Names) against :167-170 (§ Resume) and :582-584 (§ When it goes wrong); docs/hugo/orchestrator.md:211, :485; docs/talita/flow.md:392-394; defect: § Names now gives every retry and takeover the next k, and so the name <tag>-b-<tsk>-<k>, and forbids a name this run has used or herdr lists — but both takeover rows still say the claim runs under that builder's identity, the dead builder's, so one agent is named two ways and its talita writes carry the dead builder's actor; scenario: build job 0's builder k3f9ds-b-tsk04-0 dies with its agent still listed; the orchestrator takes over as job 1 (brief1.md, report1.md) and, as § Resume words it, runs session new --as k3f9ds-b-tsk04-0 and claim take --as k3f9ds-b-tsk04-0 -> the takeover's claim, steps, evidence and finish are journaled under the dead builder's actor, crew join and herdr agent start use a name herdr already lists and § Names calls taken, and the record cannot tell the dead builder's writes from the live takeover's; fix: say which name a takeover acts under — the new job's <tag>-b-<tsk>-<k>, or the dead builder's name with § Names' next suffix — in § Resume, both § When it goes wrong rows and the two docs, so the actor, the herdr name and the job number are one name.",
+        "created": "2026-12-03T20:45:36Z",
+        "resolved": "2026-12-03T20:54:22Z",
+        "resolution": "A takeover acts under the new job's own name <tag>-b-<tsk>-<k>, never the dead builder's: § Names, § Resume and both § When it goes wrong takeover rows say so, with the dead builder crew-leave'd first, and the two docs follow.",
+        "comments": []
+      },
+      {
+        "id": "FIND-08",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:200-202 (§ Brief); docs/hugo/orchestrator.md:239-241; docs/talita/flow.md:216-219; defect: § Brief takes r from the rounds filed that talita round show <TSK> gives, but that list holds the builder's self round too and task finish gates on self_round.filed — so a task in code-review never has none, and the rule as written gives r = 2 for its first review; the same docs count the external rounds filed for the budget; scenario: a task built in this run reaches code-review with one self round filed; the orchestrator reads round show, counts one round, and writes review-brief2.md with FOCUS=edge-cases, since round 1 is spec-compliance and each later round the first unused of edge-cases, security, empirical, design -> the task's only external review runs on edge cases, no spec-compliance review is ever filed, and the record shows round 1 with the wrong focus; fix: count the external rounds — r is 1 when talita round show <TSK> lists no round of kind external — and say so in § Brief and both docs.",
+        "created": "2026-12-03T20:45:36Z",
+        "resolved": "2026-12-03T20:54:24Z",
+        "resolution": "`r` counts only the rounds of kind `external`: 1 when `talita round show <TSK>` lists none, and the next past them otherwise, so the builder's self round never spends it; § Brief and both docs say so.",
+        "comments": []
+      },
+      {
+        "id": "FIND-09",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:155-157 and :171-172 (§ Resume); docs/hugo/orchestrator.md § Resume (so the dead builder is crew leave'd first); docs/talita/flow.md W21 (that one is crew leave'd (W25)); defect: § Resume is reached only after S1's talita run start, which writes a new record with an empty crew (crates/talita/src/runtime.rs:308-323), and crew leave / crew stall refuse crew.unknown (exit 3) for an actor with no row (runtime.rs:501-513, :558-570, :757-761, error.rs:181), so the leave the new text puts first in the takeover sequence always refuses on this path, and in the No claim branch there is no claim.by to name at all; the blocked branch's talita crew stall <agent> refuses the same way; scenario: an orchestrator resumes a task left executing with an expired lease whose builder herdr no longer lists; it follows the text and runs talita crew leave <claim.by> first, talita answers crew.unknown and exits 3, and the ordered sequence never reaches the new job's session new, crew join and claim take — the task stays executing with an expired claim and the run dispatches nothing; the live record shows the same shape: talita run show lists only orchestrator and abddmj-r, and the builder that held TSK24's claim has no row; fix: scope both calls to a row this run's crew holds — keep talita crew leave <dead> in the § When it goes wrong rows (same run), say § Resume skips it (or reads talita run show's crew and leaves only a row it lists), and in the blocked branch say crew stall applies only when that row exists, else go straight to talita run stop and the human.",
+        "created": "2026-12-03T21:04:33Z",
+        "resolved": "2026-12-03T21:16:36Z",
+        "resolution": "§ Resume scopes the takeover's crew verbs to a row this run holds: crew leave the dead builder only when talita run show lists its row and skip it on every resume after a run start (an empty crew), and the blocked branch stalls only that row, else goes straight to run stop and the human; both docs follow.",
+        "comments": []
+      },
+      {
+        "id": "FIND-10",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:158 (§ Resume); docs/hugo/orchestrator.md § Resume (Listed working: alive, so wait); docs/talita/flow.md W25 (Builder alive, lease live); defect: the branch's whole instruction is wait, while § When it goes wrong has no row for a builder that stays working after its lease has passed and § Stop early has no case for it; herdr's own skill text describes working as a lifecycle state that persists while the agent runs, and nothing in talita makes a working builder renew (the builder's lease renewal is TSK63); scenario: a builder's pane hangs mid-turn, so herdr keeps answering working; it stops renewing and the lease passes; the resuming orchestrator reads working, waits, reads working again — no rule ends the wait, no table row and no stop-early case applies, so the run stalls with no report to the human and the task never advances; fix: bound it — once the lease has passed, re-prompt the builder once and, if it stays working with no REPORT and no renewal, report to the human; or add the row to § When it goes wrong and a case to § Stop early.",
+        "created": "2026-12-03T21:04:33Z",
+        "resolved": "2026-12-03T21:16:42Z",
+        "resolution": "The wait is bounded by the claim: a builder still working after its lease passed has stopped renewing, so § Build polls once more, then journals it, stops the run and asks the human, and never takes it over; § Resume follows the same bound, § When it goes wrong gains the working-past-its-lease row, § Stop the early case, and both docs follow.",
+        "comments": []
+      },
+      {
+        "id": "FIND-11",
+        "severity": "high",
+        "status": "open",
+        "description": "where: crates/hugo/skills/orchestrator.md:294-306 (§ Build's bound) against :448 (§ Fix: Wait for REPORT by § Build's rule) and :397-398 (§ Review: by the wait rule in § Build); docs/hugo/orchestrator.md:306 with :401 (S6) and :361-362 (S5); docs/talita/flow.md W25:459-464; defect: the bound keys off talita claim show <TSK> and its premise is that a builder that cannot renew is not building, but a fix job takes no claim (claim take refuses a remediating task, orchestrator.md:427; docs/hugo/orchestrator.md:389) and a reviewer never holds one, while claim renew requires the holder in its session (crates/core/src/claim.rs, renew -> require_holder), so in both waits the lease it reads is the build job's — unrenewable by the waiting agent, and kept after task finish — and both waits take the rule by reference; scenario: a task whose build took its claim at 19:41 with a 2h lease reaches review or remediation after 21:41; claim show reads the build's expired claim; the reviewer or fix builder is working with no OUTFILE or REPORT; § Build's bound fires at the next poll window (poll it once more and read the claim again) and the orchestrator journals working past its lease, runs talita run stop --why \"<agent> working past its lease\" and asks the human — a healthy run stopped on a false hung verdict; the same paragraph's Never end the turn while the agent is working and its claim is live also stops guarding these two waits, so the orchestrator may end its turn while a fix builder or a reviewer is still working; TSK24's own record has the shape: code-review after four fix jobs, and the claim is still abddmj-b-tsk24-0's; fix: scope the bound to a job that holds the claim — the build and a takeover — and say that the wait for a job with no claim of its own (a fix job, a reviewer) has no cap and no hung verdict; or give § Fix and § Review their own wait rules instead of § Build's.",
+        "created": "2026-12-03T21:26:02Z",
+        "resolved": "",
+        "resolution": "",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-03T20:14:42Z",
+        "after_round": 1,
+        "by": "abddmj-b-tsk24-1",
+        "session": "ses-runner-abddmj-b-tsk24-1-nqdokyociw7s"
+      },
+      {
+        "at": "2026-12-03T20:39:32Z",
+        "after_round": 2,
+        "by": "abddmj-b-tsk24-2",
+        "session": "ses-runner-abddmj-b-tsk24-2-unwfwkaczb4x"
+      },
+      {
+        "at": "2026-12-03T20:57:58Z",
+        "after_round": 3,
+        "by": "abddmj-b-tsk24-3",
+        "session": "ses-runner-abddmj-b-tsk24-3-lwwww2sv6tb5"
+      },
+      {
+        "at": "2026-12-03T21:20:18Z",
+        "after_round": 4,
+        "by": "abddmj-b-tsk24-4",
+        "session": "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p1Y (ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb)",
+      "at": "2026-12-03T19:42:05Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "abddmj-b-tsk24-0",
+      "body": "D-F10: kept the herdr check scoped to a pane other than HERDR_PANE_ID; the early no-run-stop cases report only, no stop and no record commit. D-F14: jobs count in k (brief/report), rounds in r (review-brief/review/round); the review brief names the last builder REPORT; the reviewer gets the full prompt each round. D-F15: Resume checks herdr agent get <claim.by>; only agent_not_found permits a takeover. D-F17: run.absent/runs:false goes on. Gate passes.",
+      "at": "2026-12-03T19:58:02Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p1Z (ses-runner-abddmj-b-tsk24-1-nqdokyociw7s)",
+      "at": "2026-12-03T20:06:02Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-abddmj-b-tsk24-1-nqdokyociw7s",
+      "at": "2026-12-03T20:06:02Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p10 (ses-runner-abddmj-b-tsk24-2-unwfwkaczb4x)",
+      "at": "2026-12-03T20:28:01Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-abddmj-b-tsk24-2-unwfwkaczb4x",
+      "at": "2026-12-03T20:28:01Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p21 (ses-runner-abddmj-b-tsk24-3-lwwww2sv6tb5)",
+      "at": "2026-12-03T20:46:15Z"
+    }
+  ],
   "depends_on": [
     "TSK63"
   ],
@@ -119,6 +481,55 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-olnfpdabddmj": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_dfb8c04c-1ca2-43ab-b978-b9cd79ebc93c"
+    },
+    "ses-reviewer-abddmj-r-is7ldwu3z4ru": {
+      "actor": "abddmj-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_89d355ea-72c9-4143-a815-86b576ec87b8"
+    },
+    "ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb": {
+      "actor": "abddmj-b-tsk24-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_3f7971e8-17bd-4776-8be1-cd9803c9e660"
+    },
+    "ses-runner-abddmj-b-tsk24-1-nqdokyociw7s": {
+      "actor": "abddmj-b-tsk24-1",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_817d03eb-3b74-402a-97fe-5893201c0446"
+    },
+    "ses-runner-abddmj-b-tsk24-2-unwfwkaczb4x": {
+      "actor": "abddmj-b-tsk24-2",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7ba8b871-da7e-494d-a820-749272273c8b"
+    },
+    "ses-runner-abddmj-b-tsk24-3-lwwww2sv6tb5": {
+      "actor": "abddmj-b-tsk24-3",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_9ceeddf0-a8a9-45d9-9138-be4a9aa9c610"
+    },
+    "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3": {
+      "actor": "abddmj-b-tsk24-4",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7bcb064b-a6fd-4c74-9ccd-12a25efdccb0"
     }
   }
 }
