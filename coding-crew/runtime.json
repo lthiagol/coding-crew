@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-03T19:23:03Z",
-  "updated_at": "2026-12-03T21:27:18Z",
+  "started_at": "2026-12-03T22:28:03Z",
+  "updated_at": "2026-12-03T22:50:39Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -16,13 +16,6 @@
     }
   ],
   "queue": [
-    {
-      "id": "TSK63",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT01"
-    },
     {
       "id": "TSK24",
       "status": "needs-human",
@@ -72,7 +65,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "BAT01: TSK24 failed (escalated to needs-human, review budget spent)"
+    "runs": true
   }
 }

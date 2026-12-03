@@ -6,10 +6,10 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-03T21:26:05Z",
-  "revision": 73,
+  "updated": "2026-12-03T22:50:39Z",
+  "revision": 82,
   "status": "needs-human",
-  "status_since": "2026-12-03T21:26:05Z",
+  "status_since": "2026-12-03T22:50:39Z",
   "overlays": {},
   "claim": {
     "by": "abddmj-b-tsk24-0",
@@ -44,7 +44,7 @@
       "id": "ACCEPT-01",
       "description": "D-F10, D-F14, D-F15 (§ Resume), D-F17: the orchestrator skill says each rule; the skill test pins them",
       "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
-      "status": "passed",
+      "status": "failed",
       "evidence": [
         {
           "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
@@ -89,6 +89,15 @@
           "at": "2026-12-03T21:16:44Z",
           "by": "abddmj-b-tsk24-4",
           "session": "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
+          "exit_code": 1,
+          "summary": "",
+          "at": "2026-12-03T22:43:09Z",
+          "by": "abddmj-b-tsk24-5",
+          "session": "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux",
           "manual": false
         }
       ],
@@ -144,6 +153,15 @@
           "by": "abddmj-b-tsk24-4",
           "session": "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3",
           "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-03T22:43:02Z",
+          "by": "abddmj-b-tsk24-5",
+          "session": "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux",
+          "manual": false
         }
       ],
       "failure_reason": ""
@@ -186,7 +204,7 @@
     }
   ],
   "review": {
-    "max_rounds": 5,
+    "max_rounds": 6,
     "rounds": [
       {
         "n": 0,
@@ -268,6 +286,19 @@
         "notes": "FIND-09 and FIND-10 are fixed as worded and check out against the code: run start writes an empty crew (crates/talita/src/runtime.rs:308-323) and crew leave / crew stall refuse crew.unknown, so the new scoping of both calls is right; talita note add --body exists and the Notes section is writable by any actor (crates/core/src/ownership.rs:110); the builder skill already carries the renewal the bound assumes (crates/hugo/skills/builder.md:56). Every new test pin is absent from HEAD's skill text, so the test fails without the change; make check passes (exit 0) and leaves the same seven modified files. One defect remains, and it is a design fault in the bound itself: it is inherited by the two waits whose agent holds no claim.",
         "findings": [
           "FIND-11"
+        ]
+      },
+      {
+        "n": 6,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-7s7zpogp3f7k",
+        "verdict": "changes-needed",
+        "at": "2026-12-03T22:50:37Z",
+        "notes": "FIND-11 is fixed as worded: § Fix and § Review each wait by their own rule and read no lease, § Build scopes its wait and the builder rows of § When it goes wrong to a job that holds the claim, and a dead fix builder gets its own row; the fix-builder dead path (journal, crew leave, run stop, ask the human) is a conservative choice the fix line leaves open and is recorded in the builder's report. a_fix_job_and_a_review_wait_by_their_own_rules_and_read_no_lease passes, and every string it pins is absent from HEAD's skill text (checked against git show HEAD:crates/hugo/skills/orchestrator.md), so it fails without the change; no reference to § Build's wait rule is left in § Review, § Fix or the two docs. make check passes (exit 0) and leaves the same seven modified paths and the one untracked item. One edge case remains, in the new § Review wait. Not a finding, for the human: ACCEPT-01's verification names orchestrator_states_preflight_briefs_resume_and_run_absent, a test only the reverted round-1..5 diff carried, so its evidence run exits 1 on this tree; that is a consequence of the revert at the escalation, not of the FIND-11 fix, and it needs either a criterion whose verification names a test this tree carries or a ruling that the round-1..5 wording is rebuilt.",
+        "findings": [
+          "FIND-12"
         ]
       }
     ],
@@ -376,9 +407,19 @@
       {
         "id": "FIND-11",
         "severity": "high",
-        "status": "open",
+        "status": "fixed",
         "description": "where: crates/hugo/skills/orchestrator.md:294-306 (§ Build's bound) against :448 (§ Fix: Wait for REPORT by § Build's rule) and :397-398 (§ Review: by the wait rule in § Build); docs/hugo/orchestrator.md:306 with :401 (S6) and :361-362 (S5); docs/talita/flow.md W25:459-464; defect: the bound keys off talita claim show <TSK> and its premise is that a builder that cannot renew is not building, but a fix job takes no claim (claim take refuses a remediating task, orchestrator.md:427; docs/hugo/orchestrator.md:389) and a reviewer never holds one, while claim renew requires the holder in its session (crates/core/src/claim.rs, renew -> require_holder), so in both waits the lease it reads is the build job's — unrenewable by the waiting agent, and kept after task finish — and both waits take the rule by reference; scenario: a task whose build took its claim at 19:41 with a 2h lease reaches review or remediation after 21:41; claim show reads the build's expired claim; the reviewer or fix builder is working with no OUTFILE or REPORT; § Build's bound fires at the next poll window (poll it once more and read the claim again) and the orchestrator journals working past its lease, runs talita run stop --why \"<agent> working past its lease\" and asks the human — a healthy run stopped on a false hung verdict; the same paragraph's Never end the turn while the agent is working and its claim is live also stops guarding these two waits, so the orchestrator may end its turn while a fix builder or a reviewer is still working; TSK24's own record has the shape: code-review after four fix jobs, and the claim is still abddmj-b-tsk24-0's; fix: scope the bound to a job that holds the claim — the build and a takeover — and say that the wait for a job with no claim of its own (a fix job, a reviewer) has no cap and no hung verdict; or give § Fix and § Review their own wait rules instead of § Build's.",
         "created": "2026-12-03T21:26:02Z",
+        "resolved": "2026-12-03T22:39:34Z",
+        "resolution": "§ Fix and § Review each wait by their own rule and read no lease: a fix job takes no claim and a reviewer never holds one, so neither wait has a cap keyed to a lease, waits one out, or calls its agent hung for a lease it never held. § Build scopes its wait and the builder rows of § When it goes wrong to a job that holds the claim (a build or a takeover); a dead fix builder gets its own row (journal, crew leave, run stop, ask the human) and a dead reviewer the reviewer rows. docs/hugo/orchestrator.md S4/S5/S6 and the table, docs/talita/flow.md W13/W15/W25 follow; crates/hugo/tests/skill.rs pins it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-12",
+        "severity": "medium",
+        "status": "open",
+        "description": "where: crates/hugo/skills/orchestrator.md:339-358 (§ Review's wait); docs/hugo/orchestrator.md:316-324 (S5); docs/talita/flow.md:252-255 (W13); defect: every dead branch of the new § Review wait is keyed on \"with no OUTFILE\" and the wait ends its poll the moment review<n>.md exists, so a reviewer that wrote its OUTFILE and then never gave its verdict leaves the wait with no branch and no route to the row that exists for that state (Reviewer gone after round file, before its verdict, orchestrator.md:601-605); scenario: the reviewer writes review6.md with a VERDICT line, files the round, and its pane dies before talita task request-changes — the poll has ended on the OUTFILE, the status stays code-review, herdr agent get is never read again, none of the four branches applies, and the only refusal route left (an OUTFILE with no VERDICT line) does not match -> the orchestrator waits for a status move that never comes, may end its turn since the reviewer is not working, and the run stalls with no report to the human, while § Resume and § When it goes wrong both have a rule for the same state; before this change § Build's rule reached it through \"Once REPORT exists, talita task show <TSK>: … any other status … go to § When it goes wrong\"; fix: add the branch to § Review's wait and the same words to S5 and W13 — OUTFILE exists and the status has not moved to done, remediating or needs-human: read talita round show <TSK>; an external round filed with no verdict is the \"Reviewer gone after round file, before its verdict\" row, none filed is the \"Reviewer gone before round file\" row, and a reviewer still working re-arms the wait.",
+        "created": "2026-12-03T22:50:37Z",
         "resolved": "",
         "resolution": "",
         "comments": []
@@ -408,9 +449,15 @@
         "after_round": 4,
         "by": "abddmj-b-tsk24-4",
         "session": "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3"
+      },
+      {
+        "at": "2026-12-03T22:43:15Z",
+        "after_round": 5,
+        "by": "abddmj-b-tsk24-5",
+        "session": "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux"
       }
     ],
-    "entry_round": 4
+    "entry_round": 5
   },
   "questions": [],
   "notes": [
@@ -455,6 +502,18 @@
       "author": "orchestrator",
       "body": "herdr reports no session for w2:p21 (ses-runner-abddmj-b-tsk24-3-lwwww2sv6tb5)",
       "at": "2026-12-03T20:46:15Z"
+    },
+    {
+      "id": "NOTE-08",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p23 (ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux)",
+      "at": "2026-12-03T22:28:29Z"
+    },
+    {
+      "id": "NOTE-09",
+      "author": "abddmj-b-tsk24-5",
+      "body": "FIND-11 fixed from HEAD (the tree was reverted at the escalation): § Fix and § Review each wait by their own rule and read no lease, § Build scopes its wait and the builder rows of § When it goes wrong to a job that holds the claim, and a dead fix builder gets its own row. New pin: a_fix_job_and_a_review_wait_by_their_own_rules_and_read_no_lease, which fails on HEAD's skill text. ACCEPT-01's verification names orchestrator_states_preflight_briefs_resume_and_run_absent, a test that existed only in the reverted round-1..5 diff, so its evidence run exits 1 here; rebuilding it would mean redoing FIND-01..FIND-10, which the human's ruling excludes.",
+      "at": "2026-12-03T22:43:13Z"
     }
   ],
   "depends_on": [
@@ -488,6 +547,13 @@
       "harness": "opencode",
       "model": "opencode-go/glm-5.3",
       "native": "ses_dfb8c04c-1ca2-43ab-b978-b9cd79ebc93c"
+    },
+    "ses-reviewer-abddmj-r-7s7zpogp3f7k": {
+      "actor": "abddmj-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_7b2195b2-a2d0-4d1b-aa2e-123f7e41c298"
     },
     "ses-reviewer-abddmj-r-is7ldwu3z4ru": {
       "actor": "abddmj-r",
@@ -530,6 +596,13 @@
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_7bcb064b-a6fd-4c74-9ccd-12a25efdccb0"
+    },
+    "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux": {
+      "actor": "abddmj-b-tsk24-5",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_cef467ff-9fba-41a9-a98c-8aca2c5d5265"
     }
   }
 }
