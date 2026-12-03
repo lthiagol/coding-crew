@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "id": "TSK67",
+  "title": "The tests leak their temp folders into /tmp",
+  "slug": "the-tests-leak-their-temp-folders-into-tmp",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM06",
+  "created": "2026-12-03T17:29:17Z",
+  "updated": "2026-12-03T17:39:07Z",
+  "revision": 36,
+  "status": "done",
+  "status_since": "2026-12-03T17:39:07Z",
+  "overlays": {},
+  "claim": {
+    "by": "orchestrator",
+    "session": "ses-runner-orchestrator-4w3cj2ulhzwm",
+    "at": "2026-12-03T17:33:53Z",
+    "lease_expires_at": "2026-12-03T18:33:53Z"
+  },
+  "planned_by": "ses-creator-creator-qu6kemdvu72v",
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": [
+      "tests",
+      "gate"
+    ]
+  },
+  "intent": {
+    "outcome": "The gate's tests and sweeps leave nothing behind in /tmp, and make test fails when a test does.",
+    "problem": "Tests made temp_dir()/<name>-<pid> folders and never removed them; on 2026-12-03 ~183,000 of them exhausted /tmp's inodes and broke make check."
+  },
+  "scope": {
+    "in_scope": [
+      "make test runs cargo test in a per-run mktemp folder as TMPDIR, removed after",
+      "every test in core, engine, raul, hugo and talita holds its scratch folder in a tempfile::TempDir",
+      "make test fails, listing what was left, when a passing run leaves anything in its temp folder",
+      "the width sweep removes the output folder it made itself after a pass"
+    ],
+    "out_of_scope": [
+      "TMPDIR in .cargo/config.toml: it would also reach cargo run and the agents hugo starts",
+      "a /tmp inode or disk check for managed projects' crews (the orchestrator's preflight): its own item",
+      "cleaning /tmp of folders leaked before this fix"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "No test makes its scratch folder with std::env::temp_dir()",
+      "verification": "! grep -rn \"temp_dir()\" crates && echo \"no test uses std::env::temp_dir() in crates/\"",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -rn \"temp_dir()\" crates && echo \"no test uses std::env::temp_dir() in crates/\"",
+          "exit_code": 0,
+          "summary": "no test uses std::env::temp_dir() in crates/",
+          "at": "2026-12-03T17:33:53Z",
+          "by": "orchestrator",
+          "session": "ses-runner-orchestrator-4w3cj2ulhzwm",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "make test runs in its own temp folder and removes it",
+      "verification": "d=$(mktemp -d) && make -s test CARGO=true TMPDIR=\"$d\" && rmdir \"$d\" && echo \"make test ran in its own temp folder and removed it\"",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "d=$(mktemp -d) && make -s test CARGO=true TMPDIR=\"$d\" && rmdir \"$d\" && echo \"make test ran in its own temp folder and removed it\"",
+          "exit_code": 0,
+          "summary": "make test ran in its own temp folder and removed it",
+          "at": "2026-12-03T17:33:53Z",
+          "by": "orchestrator",
+          "session": "ses-runner-orchestrator-4w3cj2ulhzwm",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "make test refuses a passing run that leaves a file in its temp folder, and still removes the folder",
+      "verification": "d=$(mktemp -d) && f=$(mktemp -d) && printf '#!/bin/sh\\ntouch \"$TMPDIR/leak\"\\n' > \"$f/cargo\" && chmod +x \"$f/cargo\"; out=$(make -s test CARGO=\"$f/cargo\" TMPDIR=\"$d\" 2>&1); r=$?; rm -f \"$f/cargo\"; rmdir \"$f\" \"$d\" && [ \"$r\" -ne 0 ] && printf '%s\\n' \"$out\" | grep -q 'tests left files in the temp folder' && echo \"make test refused a passing run that left a file, and removed its folder\"",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "d=$(mktemp -d) && f=$(mktemp -d) && printf '#!/bin/sh\\ntouch \"$TMPDIR/leak\"\\n' > \"$f/cargo\" && chmod +x \"$f/cargo\"; out=$(make -s test CARGO=\"$f/cargo\" TMPDIR=\"$d\" 2>&1); r=$?; rm -f \"$f/cargo\"; rmdir \"$f\" \"$d\" && [ \"$r\" -ne 0 ] && printf '%s\\n' \"$out\" | grep -q 'tests left files in the temp folder' && echo \"make test refused a passing run that left a file, and removed its folder\"",
+          "exit_code": 0,
+          "summary": "make test refused a passing run that left a file, and removed its folder",
+          "at": "2026-12-03T17:33:53Z",
+          "by": "orchestrator",
+          "session": "ses-runner-orchestrator-4w3cj2ulhzwm",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "The width sweep removes the folder it made after a pass, keeps it after a failure, never removes an --out folder",
+      "verification": "bash scripts/test-pty-sweep.sh >/dev/null 2>&1 && echo \"pty-sweep tests pass: its own folder removed on a pass, kept on a failure, --out kept\"",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "bash scripts/test-pty-sweep.sh >/dev/null 2>&1 && echo \"pty-sweep tests pass: its own folder removed on a pass, kept on a failure, --out kept\"",
+          "exit_code": 0,
+          "summary": "pty-sweep tests pass: its own folder removed on a pass, kept on a failure, --out kept",
+          "at": "2026-12-03T17:35:12Z",
+          "by": "orchestrator",
+          "session": "ses-runner-orchestrator-4w3cj2ulhzwm",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-06",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-03T17:38:43Z",
+          "by": "orchestrator",
+          "session": "ses-runner-orchestrator-4w3cj2ulhzwm",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make test gives cargo test a per-run mktemp folder as TMPDIR and removes it, whatever the result (dc91b78)",
+      "done_when": "make test leaves no coding-crew-test.* folder and exits with cargo's code",
+      "files": [
+        "Makefile"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03",
+        "ACCEPT-06"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Every test in core, engine, raul, hugo and talita holds its scratch folder in a tempfile::TempDir for its life (7bef761, 08a40d3, 145891a, c242751)",
+      "done_when": "grep finds no temp_dir() in crates/ and make check passes",
+      "files": [
+        "Cargo.toml",
+        "crates"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-06"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "make test lists anything a passing run left in its temp folder and fails (c242751)",
+      "done_when": "a fake cargo that leaves a file makes make test fail with 'tests left files in the temp folder'",
+      "files": [
+        "Makefile"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "The width sweep removes the folder it made after a pass, keeps it after a failure, never removes --out (f565bd4)",
+      "done_when": "scripts/test-pty-sweep.sh pins all three cases and passes",
+      "files": [
+        "scripts/pty-sweep.py",
+        "scripts/test-pty-sweep.sh",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-05"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "orchestrator",
+        "session": "ses-runner-orchestrator-4w3cj2ulhzwm",
+        "verdict": "ok",
+        "at": "2026-12-03T17:39:07Z",
+        "notes": "Runner's pre-screen: all five criteria' evidence exit 0 on main at f565bd4; steps match the commits.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "reviewer",
+        "session": "ses-reviewer-reviewer-yweaqmjzih5v",
+        "verdict": "ok",
+        "at": "2026-12-03T17:39:07Z",
+        "notes": "Reviewed per commit by the claude-crew reviewer (opus): dc91b78, 7bef761, 08a40d3, 145891a CLEAN round 1; c242751 round 1 raised one low finding (20 dead remove_dir_all cleanups in talita tests), fixed, CLEAN round 2; f565bd4 CLEAN round 1. Gate green on each.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [],
+    "re_reviews": [],
+    "entry_round": 0
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "creator",
+      "body": "from ITM06",
+      "at": "2026-12-03T17:29:17Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "Built by claude-crew on 2026-12-03 in 6 commits: dc91b78 (make test's own temp folder), 7bef761 (core, engine), 08a40d3 (raul), 145891a (hugo), c242751 (talita; make test refuses leaks), f565bd4 (width sweep cleans up). From ITM06.",
+      "at": "2026-12-03T17:39:07Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-qu6kemdvu72v": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-reviewer-reviewer-yweaqmjzih5v": {
+      "actor": "reviewer",
+      "role": "reviewer",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-runner-orchestrator-4w3cj2ulhzwm": {
+      "actor": "orchestrator",
+      "role": "runner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

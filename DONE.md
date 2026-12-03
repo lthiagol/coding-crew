@@ -2221,6 +2221,19 @@ the orchestrator and the homebrew skill watch CI; `docs/release.md` tags only
 after CI is green. macOS jobs then sat queued and were cancelled; the human
 dropped macOS from CI rather than pay for its runners.
 
+### 2026-12-03 · TSK67, the tests stop leaking into /tmp
+
+~183,000 test folders filled /tmp's inodes and broke the gate (ITM06): tests
+made `temp_dir()/<name>-<pid>` and never removed it. claude-crew, six units:
+`dc91b78` gives `make test` a per-run mktemp `TMPDIR`, removed after (not
+`target/`: talita's discovery found the repo's own `coding-crew/`; not
+`.cargo/config.toml`: it reaches `cargo run`); `7bef761`, `08a40d3`,
+`145891a`, `c242751` hold every test's folder in a `tempfile::TempDir`, and
+`make test` fails if a passing run leaves anything; `f565bd4` makes the width
+sweep remove its own output on a pass. One finding in six reviews. ITM06
+promoted to TSK67 and closed through talita. A cron reaper on the host is the
+backstop.
+
 ---
 
 ## Lessons
