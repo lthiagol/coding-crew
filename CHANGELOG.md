@@ -5,7 +5,15 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+## v0.1.9 (2026-12-03)
+
 ### Added
+
+- `make disk` reports the build's disk use: the target dir by profile and
+  incremental cache, cargo's registry and git, and the temp folder's space,
+  inodes and leftover test folders. `make disk-clean` removes the incremental
+  caches and the stale `coding-crew-test.*` / `raul-pty-sweep-*` folders
+  (untouched for an hour); `make clean` is still `cargo clean`.
 
 - **Batches** ([ADR 0024](docs/decisions/0024-batches.md)): an ordered package
   of tasks, run as one. Stored in `coding-crew/batches/BATnn-<slug>.json`; its
@@ -33,6 +41,13 @@ it was built is in [`DONE.md`](DONE.md).
   the duplicate.
 - A journal event other than a batch event must carry a `task`; every reader
   counts one without as unreadable.
+
+### Fixed
+
+- The tests no longer leak folders into `/tmp` (they once exhausted its
+  inodes): `make test` runs in its own temp folder and fails if a test leaves
+  anything behind, every test holds its folder in a `tempfile::TempDir`, and
+  the width sweep removes its output after a pass.
 
 ## Earlier releases
 
