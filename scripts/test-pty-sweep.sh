@@ -237,19 +237,31 @@ expect_count() {
   fi
 }
 
-# 1. The success path: every width 40-120, one file per width, the default
-# height passed through, and a fresh temp folder reported and kept.
+# 1. The success path: every width 40-120, the default height passed through,
+# and a fresh temp folder reported, then removed because the sweep made it.
 new_case
 run_sweep --raul "$BIN/raul" --work mock-data/coding-crew/work
 expect_rc 0 "success"
-expect_contains "$STDOUT" 'sweep: 81 widths 40-120, height 40: every line fits' "success summary"
+expect_contains "$STDOUT" 'sweep: 81 widths 40-120, height 40: every line fits; output removed' "success summary"
 OUT=$(sed -n 's/^sweep output: //p' "$STDOUT")
-expect_exists "$OUT" "default output folder"
 if [[ "$OUT" == "$FAKE_STATE_DIR/tmp/raul-pty-sweep-"* ]]; then
   ok
 else
   bad "default output folder is not a fresh temp folder: $OUT"
 fi
+expect_missing "$OUT" "default output folder is removed after a pass"
+expect_count 81 "$(line_count "$FAKE_STATE_DIR/calls")" "one call per width"
+expect_line "$FAKE_STATE_DIR/calls" 1 '40|40|mock-data/coding-crew/work' "first call"
+expect_line "$FAKE_STATE_DIR/calls" 81 '120|40|mock-data/coding-crew/work' "last call"
+expect_count 81 "$(grep -c '^nerd|unset$' "$FAKE_STATE_DIR/icon-calls")" "default renders name the nerd set"
+
+# 1c. A pass with --out keeps every file: the folder is the caller's, so it is
+# never removed.
+new_case
+run_sweep --raul "$BIN/raul" --out "$FAKE_STATE_DIR/kept" --work mock-data/coding-crew/work
+expect_rc 0 "success with --out"
+expect_contains "$STDOUT" "every line fits; output in $FAKE_STATE_DIR/kept" "pass with --out names the kept folder"
+OUT="$FAKE_STATE_DIR/kept"
 expect_count 81 "$(find "$OUT" -maxdepth 1 -type f -name '*.txt' | awk 'END { print NR }')" "one file per width"
 for width in 40 41 60 100 120; do
   expect_exists "$OUT/$width.txt" "width $width file"
@@ -258,12 +270,6 @@ expect_missing "$OUT/39.txt" "below-range file"
 expect_missing "$OUT/121.txt" "above-range file"
 expect_count 40 "$(line_count "$OUT/40.txt")" "default rows in width 40"
 expect_count 0 "$(awk 'length($0) != 40 { count++ } END { print count + 0 }' "$OUT/40.txt")" "width 40 rows are 40 columns"
-expect_count 81 "$(line_count "$FAKE_STATE_DIR/calls")" "one call per width"
-expect_line "$FAKE_STATE_DIR/calls" 1 '40|40|mock-data/coding-crew/work' "first call"
-expect_line "$FAKE_STATE_DIR/calls" 81 '120|40|mock-data/coding-crew/work' "last call"
-expect_count 81 "$(grep -c '^nerd|unset$' "$FAKE_STATE_DIR/icon-calls")" "default renders name the nerd set"
-# The folder is reported, not cleaned: it still holds the files above.
-expect_exists "$OUT" "output folder is kept"
 
 # 1a. The icon set is passed to every render, and the sweep runs the render
 # without the environment's choice: a developer's export cannot change it.
@@ -321,6 +327,8 @@ expect_contains "$STDERR" '58 columns' "overflow names the measured length"
 expect_contains "$STDERR" '(limit 57)' "overflow names the limit"
 expect_contains "$STDERR" '1 width failed' "overflow summary counts the failing width"
 OUT=$(sed -n 's/^sweep output: //p' "$STDOUT")
+expect_contains "$STDERR" "output kept in $OUT" "a failing sweep names the kept folder"
+expect_exists "$OUT" "default output folder is kept after a failure"
 expect_exists "$OUT/57.txt" "overflowing width file is written"
 expect_count 58 "$(awk 'NR == 1 { print length($0) }' "$OUT/57.txt")" "overflowing row is one column too wide"
 expect_exists "$OUT/40.txt" "widths before the overflow are written"

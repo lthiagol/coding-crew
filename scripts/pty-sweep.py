@@ -14,8 +14,10 @@ the line number and the measured length. The rules live in `terminal-columns.txt
 which the Rust width check reads too. A render that does not finish within
 `--timeout` seconds fails too, so a hung raul cannot stall the gate.
 
-The output folder is reported and kept, so a failing render can be read. It
-defaults to a fresh folder under the system temporary directory.
+The output folder is reported. It defaults to a fresh folder under the system
+temporary directory, which is removed after a passing sweep and kept after a
+failing one, so the failing render can be read. A folder given with `--out` is
+never removed.
 
 Run from the repository root:
 
@@ -26,6 +28,7 @@ Run from the repository root:
 import argparse
 import bisect
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -325,7 +328,8 @@ def parse_args(argv):
     parser.add_argument(
         "--out",
         metavar="DIR",
-        help="where to write one file per width (default: a fresh temp folder)",
+        help="where to write one file per width (default: a fresh temp folder, "
+        "removed after a pass)",
     )
     parser.add_argument(
         "--timeout",
@@ -448,7 +452,8 @@ def main(argv=None):
             print(f"FAIL: table: {failure}", file=sys.stderr)
         return 1
 
-    if args.out is None:
+    made_out = args.out is None
+    if made_out:
         out = Path(tempfile.mkdtemp(prefix="raul-pty-sweep-"))
     else:
         out = Path(args.out)
@@ -469,10 +474,15 @@ def main(argv=None):
         )
         return 1
 
-    print(
+    summary = (
         f"sweep: {widths} widths {FIRST_WIDTH}-{LAST_WIDTH}, height "
-        f"{args.height}: every line fits; output in {out}"
+        f"{args.height}: every line fits"
     )
+    if made_out:
+        shutil.rmtree(out)
+        print(f"{summary}; output removed")
+    else:
+        print(f"{summary}; output in {out}")
     return 0
 
 
