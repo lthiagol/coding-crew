@@ -42,13 +42,14 @@ const ORCH: [(&str, &str); 3] = [
 
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-batches-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-batches-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -145,7 +146,7 @@ fn batch_files(dir: &Path) -> Vec<String> {
 
 #[test]
 fn create_writes_the_file_and_journals_created_then_added() {
-    let dir = project("create");
+    let (_scratch, dir) = project("create");
     let a = create(&dir, "A");
     let b = create(&dir, "B");
     let out = batch_create(&dir, "First batch", &[&a, &b]);
@@ -178,7 +179,7 @@ fn create_writes_the_file_and_journals_created_then_added() {
 
 #[test]
 fn retitle_renames_the_file() {
-    let dir = project("retitle");
+    let (_scratch, dir) = project("retitle");
     batch_create(&dir, "Old", &[]);
     let out = applied(
         talita(
@@ -195,7 +196,7 @@ fn retitle_renames_the_file() {
 
 #[test]
 fn add_inserts_after_a_member_or_at_the_end() {
-    let dir = project("add");
+    let (_scratch, dir) = project("add");
     let [a, b, c, d] = ["A", "B", "C", "D"].map(|t| create(&dir, t));
     batch_create(&dir, "B", &[&a, &b]);
     applied(
@@ -217,7 +218,7 @@ fn add_inserts_after_a_member_or_at_the_end() {
 
 #[test]
 fn remove_and_move_reorder_the_members() {
-    let dir = project("remove-move");
+    let (_scratch, dir) = project("remove-move");
     let [a, b, c] = ["A", "B", "C"].map(|t| create(&dir, t));
     batch_create(&dir, "B", &[&a, &b, &c]);
     let out = applied(
@@ -253,7 +254,7 @@ fn remove_and_move_reorder_the_members() {
 
 #[test]
 fn cancel_sets_the_overlay_and_frees_the_members() {
-    let dir = project("cancel");
+    let (_scratch, dir) = project("cancel");
     let a = create(&dir, "A");
     batch_create(&dir, "B", &[&a]);
     let out = applied(
@@ -277,7 +278,7 @@ fn cancel_sets_the_overlay_and_frees_the_members() {
 
 #[test]
 fn show_and_list_carry_the_derived_status_and_counts() {
-    let dir = project("show-list");
+    let (_scratch, dir) = project("show-list");
     let [a, b] = ["A", "B"].map(|t| create(&dir, t));
     batch_create(&dir, "B", &[&a, &b]);
     set_status(&dir, &a, Status::Done);
@@ -327,7 +328,7 @@ fn show_and_list_carry_the_derived_status_and_counts() {
 
 #[test]
 fn each_refusal_carries_its_code_exit_and_remedy() {
-    let dir = project("refusals");
+    let (_scratch, dir) = project("refusals");
     let [a, b, c, d, started] = ["A", "B", "C", "D", "S"].map(|t| create(&dir, t));
     set_status(&dir, &started, Status::Executing);
 
@@ -514,7 +515,7 @@ fn each_refusal_carries_its_code_exit_and_remedy() {
 
 #[test]
 fn task_depend_rechecks_the_order_of_an_open_batch() {
-    let dir = project("depend");
+    let (_scratch, dir) = project("depend");
     let [a, b, c] = ["A", "B", "C"].map(|t| create(&dir, t));
     batch_create(&dir, "B", &[&a, &b]);
     // b after a: fine.
@@ -550,7 +551,7 @@ fn task_depend_rechecks_the_order_of_an_open_batch() {
 
 #[test]
 fn run_start_with_a_batch_queues_its_open_members_in_order() {
-    let dir = project("run-start");
+    let (_scratch, dir) = project("run-start");
     let [a, b, c, x] = ["A", "B", "C", "X"].map(|t| create(&dir, t));
     batch_create(&dir, "B", &[&a, &b, &c]);
     applied(

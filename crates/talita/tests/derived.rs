@@ -27,13 +27,14 @@ const BEFORE: &str = "2026-11-19T10:00:00Z";
 const AFTER: &str = "2026-11-21T10:00:00Z";
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-derived-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-derived-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -168,7 +169,7 @@ fn listed(dir: &Path, filter: &[&str]) -> Vec<String> {
 
 #[test]
 fn show_derives_the_lane_and_the_review_state() {
-    let dir = project("show");
+    let (_scratch, dir) = project("show");
     let id = create(&dir, "Derived");
 
     // A draft and a done task are in neither lane.
@@ -239,7 +240,7 @@ fn show_derives_the_lane_and_the_review_state() {
 
 #[test]
 fn a_task_outside_review_has_no_review_state() {
-    let dir = project("no-review");
+    let (_scratch, dir) = project("no-review");
     let id = create(&dir, "Not in review");
     enter(&dir, &id, "executing", ENTERED);
     let shown = derived(&dir, &id);
@@ -249,7 +250,7 @@ fn a_task_outside_review_has_no_review_state() {
 
 #[test]
 fn the_list_filters_on_the_lane_and_on_needs_you() {
-    let dir = project("lane-filter");
+    let (_scratch, dir) = project("lane-filter");
     for title in [
         "Draft",
         "Groomed",
@@ -311,7 +312,7 @@ fn the_list_filters_on_the_lane_and_on_needs_you() {
 
 #[test]
 fn the_lane_filter_is_read_only_and_needs_no_identity() {
-    let dir = project("read-only");
+    let (_scratch, dir) = project("read-only");
     let id = create(&dir, "Read");
     enter(&dir, &id, "groomed", ENTERED);
     let before = fs::read_to_string(file_of(&dir, &id)).unwrap();
@@ -321,7 +322,7 @@ fn the_lane_filter_is_read_only_and_needs_no_identity() {
 
 #[test]
 fn task_list_carries_priority_and_depends_on() {
-    let dir = project("list-fields");
+    let (_scratch, dir) = project("list-fields");
     let first = create(&dir, "First");
     let second = create(&dir, "Second");
     applied(

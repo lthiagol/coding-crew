@@ -51,13 +51,14 @@ const REVIEWER: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-lifecycle-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-lifecycle-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -331,7 +332,7 @@ fn close_findings(dir: &Path, id: &str) {
 
 #[test]
 fn usage_and_store_refusals() {
-    let dir = project("inputs");
+    let (_scratch, dir) = project("inputs");
     let id = create(&dir, "Refusals of input");
 
     // `resume` needs its reason at the parser.
@@ -382,7 +383,7 @@ fn usage_and_store_refusals() {
 
 #[test]
 fn every_status_a_fixture_holds_is_reached_through_talita() {
-    let dir = project("statuses");
+    let (_scratch, dir) = project("statuses");
     let c = &CREATOR;
     let mut reached: BTreeSet<String> = BTreeSet::new();
 
@@ -604,7 +605,7 @@ fn every_status_a_fixture_holds_is_reached_through_talita() {
 
 #[test]
 fn every_refusal_names_its_gates() {
-    let dir = project("gates");
+    let (_scratch, dir) = project("gates");
 
     // groom: every content gate, not only the first.
     let id = create(&dir, "An empty draft");
@@ -817,7 +818,7 @@ fn every_refusal_names_its_gates() {
 
 #[test]
 fn identity_status_and_state_refusals() {
-    let dir = project("refusals");
+    let (_scratch, dir) = project("refusals");
     let id = create(&dir, "A draft with the wrong actor");
 
     // approve a draft: the status is wrong.
@@ -907,7 +908,7 @@ fn identity_status_and_state_refusals() {
 
 #[test]
 fn overlays_ride_beside_the_status_and_cancel_releases_a_live_claim() {
-    let dir = project("overlays");
+    let (_scratch, dir) = project("overlays");
     let id = create(&dir, "Carries overlays");
     groom(&dir, &id);
     approve(&dir, &id);
@@ -1002,7 +1003,7 @@ fn at_work_with_a_round(dir: &Path, title: &str) -> String {
 
 #[test]
 fn task_finish_names_the_call_that_clears_its_gate() {
-    let dir = project("finish-remedy");
+    let (_scratch, dir) = project("finish-remedy");
 
     // A criterion that failed without a reason: `criterion explain`, naming
     // the criterion the gate's detail names. The evidence was already run.
@@ -1096,7 +1097,7 @@ fn task_finish_names_the_call_that_clears_its_gate() {
 
 #[test]
 fn groom_refuses_a_criterion_no_command_can_prove() {
-    let dir = project("groom-verification");
+    let (_scratch, dir) = project("groom-verification");
     let id = create(&dir, "Unverified");
     applied(
         talita(
@@ -1181,7 +1182,7 @@ fn groom_refuses_a_criterion_no_command_can_prove() {
 
 #[test]
 fn task_escalate_names_the_round_to_file_not_itself() {
-    let dir = project("escalate-remedy");
+    let (_scratch, dir) = project("escalate-remedy");
     let id = create(&dir, "Escalate too early");
     groom(&dir, &id);
     approve(&dir, &id);
@@ -1211,7 +1212,7 @@ fn task_escalate_names_the_round_to_file_not_itself() {
 
 #[test]
 fn a_human_is_pointed_at_the_creators_route() {
-    let dir = project("human-route");
+    let (_scratch, dir) = project("human-route");
     let id = create(&dir, "A human's decision");
     groom(&dir, &id);
     let question = applied(
@@ -1270,7 +1271,7 @@ fn a_human_is_pointed_at_the_creators_route() {
 #[test]
 fn a_human_approves_a_groomed_task() {
     // ADR 0024 (amending 0015): raul approves through talita as the human.
-    let dir = project("human-approve");
+    let (_scratch, dir) = project("human-approve");
     let id = create(&dir, "A human's approval");
     groom(&dir, &id);
     applied(
@@ -1312,7 +1313,7 @@ fn a_human_approves_a_groomed_task() {
 
 #[test]
 fn a_non_holders_finish_is_the_holders_refusal_not_the_gates() {
-    let dir = project("finish-holder");
+    let (_scratch, dir) = project("finish-holder");
     let id = at_work_with_a_round(&dir, "Held by the runner");
 
     // Another runner, and the holder's own actor in another session: both
@@ -1368,7 +1369,7 @@ fn a_non_holders_finish_is_the_holders_refusal_not_the_gates() {
 
 #[test]
 fn a_blocked_or_deferred_task_does_not_start() {
-    let dir = project("parked-start");
+    let (_scratch, dir) = project("parked-start");
     let id = create(&dir, "Parked after the claim");
     groom(&dir, &id);
     approve(&dir, &id);
@@ -1413,7 +1414,7 @@ fn start_after_claim(dir: &Path, id: &str) {
 
 #[test]
 fn a_damaged_dependency_refuses_only_start() {
-    let dir = project("damaged-dependency");
+    let (_scratch, dir) = project("damaged-dependency");
     let first = create(&dir, "The dependency");
     let second = create(&dir, "The dependent");
     edit(&dir, &second, |task| task.depends_on = vec![first.clone()]);
@@ -1431,7 +1432,7 @@ fn a_damaged_dependency_refuses_only_start() {
 
 #[test]
 fn unapprove_returns_an_approved_unclaimed_task_to_grooming() {
-    let dir = project("unapprove");
+    let (_scratch, dir) = project("unapprove");
     let id = create(&dir, "Withdraw the approval");
 
     // Every status but approved is wrong: a draft here, executing below.

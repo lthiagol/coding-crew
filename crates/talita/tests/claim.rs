@@ -52,13 +52,14 @@ const REVIEWER: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-claim-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-claim-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -204,7 +205,7 @@ fn ready(dir: &Path, title: &str) -> String {
 
 #[test]
 fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
-    let dir = project("takeover");
+    let (_scratch, dir) = project("takeover");
     let id = ready(&dir, "Own the claim");
 
     let taken = applied(
@@ -285,7 +286,7 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
 
 #[test]
 fn a_take_refuses_a_live_claim_a_wrong_status_and_an_unclaimable_task() {
-    let dir = project("refusals");
+    let (_scratch, dir) = project("refusals");
 
     // Another runner's live lease holds the task.
     let live = ready(&dir, "Held by another");
@@ -402,7 +403,7 @@ fn a_take_refuses_a_live_claim_a_wrong_status_and_an_unclaimable_task() {
 
 #[test]
 fn only_the_holder_renews_or_releases() {
-    let dir = project("holder");
+    let (_scratch, dir) = project("holder");
     let id = ready(&dir, "Held by the runner");
 
     let taken = applied(
@@ -484,7 +485,7 @@ fn only_the_holder_renews_or_releases() {
 
 #[test]
 fn the_journal_records_claimed_and_released_but_not_renewed() {
-    let dir = project("journal");
+    let (_scratch, dir) = project("journal");
     let id = ready(&dir, "Recorded");
 
     let taken = applied(talita(&dir, &RUNNER, &["claim", "take", &id]), "claim take");
@@ -534,7 +535,7 @@ fn the_journal_records_claimed_and_released_but_not_renewed() {
 
 #[test]
 fn claim_show_reads_the_claim_and_its_liveness() {
-    let dir = project("show");
+    let (_scratch, dir) = project("show");
     let id = ready(&dir, "Shown");
 
     let empty = applied(talita(&dir, &[], &["claim", "show", &id]), "claim show");
@@ -591,7 +592,7 @@ fn claim_show_reads_the_claim_and_its_liveness() {
 
 #[test]
 fn a_non_holder_is_told_who_holds_the_claim() {
-    let dir = project("who-holds");
+    let (_scratch, dir) = project("who-holds");
     let id = ready(&dir, "Named holder");
 
     // Unclaimed: there is no holder to name, so the remedy is the take.
@@ -648,7 +649,7 @@ fn a_non_holder_is_told_who_holds_the_claim() {
 
 #[test]
 fn a_lease_is_read_in_seconds_and_a_zero_one_is_refused() {
-    let dir = project("lease-units");
+    let (_scratch, dir) = project("lease-units");
     let held = ready(&dir, "Lease units");
     let other = ready(&dir, "A zero lease");
 

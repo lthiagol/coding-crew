@@ -87,13 +87,14 @@ const REPLACEMENTS: [[(&str, &str); 3]; 5] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-review-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-review-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -350,7 +351,7 @@ fn input_round_as(
 
 #[test]
 fn the_readme_unit_runs_through_talita() {
-    let dir = project("unit");
+    let (_scratch, dir) = project("unit");
     let id = prepared(&dir);
 
     let filed = self_round(&dir, &id);
@@ -531,7 +532,7 @@ fn the_readme_unit_runs_through_talita() {
 
 #[test]
 fn the_verdict_rules_refuse_both_mismatches() {
-    let dir = project("verdicts");
+    let (_scratch, dir) = project("verdicts");
     let id = to_review(&dir);
 
     // changes-needed with no finding in the round.
@@ -606,7 +607,7 @@ fn the_verdict_rules_refuse_both_mismatches() {
 
 #[test]
 fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
-    let dir = project("filing");
+    let (_scratch, dir) = project("filing");
 
     // An external round in executing: the wrong status.
     let executing = prepared(&dir);
@@ -792,7 +793,7 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
 
 #[test]
 fn round_file_reads_a_closed_input_schema() {
-    let dir = project("input");
+    let (_scratch, dir) = project("input");
     let id = to_review(&dir);
 
     let unknown = json!({
@@ -879,7 +880,7 @@ fn round_file_reads_a_closed_input_schema() {
 
 #[test]
 fn finding_open_is_the_reviewers_and_adds_to_its_round() {
-    let dir = project("findings");
+    let (_scratch, dir) = project("findings");
     let id = to_review(&dir);
     input_round(
         &dir,
@@ -1010,7 +1011,7 @@ fn finding_open_is_the_reviewers_and_adds_to_its_round() {
 
 #[test]
 fn remediation_closes_each_finding_once_in_another_session() {
-    let dir = project("remediation");
+    let (_scratch, dir) = project("remediation");
     let id = to_review(&dir);
 
     refused(
@@ -1165,7 +1166,7 @@ fn remediation_closes_each_finding_once_in_another_session() {
 
 #[test]
 fn comments_are_any_actor_and_outlive_a_closed_finding() {
-    let dir = project("comments");
+    let (_scratch, dir) = project("comments");
     let id = to_review(&dir);
     input_round(
         &dir,
@@ -1234,7 +1235,7 @@ fn comments_are_any_actor_and_outlive_a_closed_finding() {
 
 #[test]
 fn finding_open_refuses_a_round_from_before_the_re_review() {
-    let dir = project("stale-round");
+    let (_scratch, dir) = project("stale-round");
     let id = to_review(&dir);
     input_round(
         &dir,
@@ -1300,7 +1301,7 @@ fn finding_open_refuses_a_round_from_before_the_re_review() {
 
 #[test]
 fn a_replacement_reviewer_files_a_fresh_round_and_the_filer_gives_its_verdict() {
-    let dir = project("replacement");
+    let (_scratch, dir) = project("replacement");
     let id = to_review(&dir);
 
     let first = input_round(
@@ -1377,7 +1378,7 @@ fn a_replacement_reviewer_files_a_fresh_round_and_the_filer_gives_its_verdict() 
 
 #[test]
 fn a_stale_round_in_the_same_second_as_the_entry_is_not_current() {
-    let dir = project("same-second");
+    let (_scratch, dir) = project("same-second");
     let id = to_review(&dir);
     input_round(
         &dir,
@@ -1467,7 +1468,7 @@ fn a_stale_round_in_the_same_second_as_the_entry_is_not_current() {
 
 #[test]
 fn a_spent_budget_leaves_a_round_to_file_and_the_escalation_route() {
-    let dir = project("spent");
+    let (_scratch, dir) = project("spent");
     let id = to_review(&dir);
 
     // A record written before the entry was counted: five rounds, the budget
@@ -1620,7 +1621,7 @@ fn a_spent_budget_leaves_a_round_to_file_and_the_escalation_route() {
 
 #[test]
 fn a_replacement_escalates_when_the_dead_reviewer_filed_the_last_round() {
-    let dir = project("dead-owner-spent");
+    let (_scratch, dir) = project("dead-owner-spent");
     let id = to_review(&dir);
 
     // Five rounds, the budget of five, each changes-needed: the fifth is the
@@ -1700,7 +1701,7 @@ fn a_replacement_escalates_when_the_dead_reviewer_filed_the_last_round() {
 
 #[test]
 fn a_replacement_escalates_when_the_dead_reviewer_filed_a_clean_last_round() {
-    let dir = project("dead-owner-clean");
+    let (_scratch, dir) = project("dead-owner-clean");
     let id = to_review(&dir);
 
     // Round 1 asks for changes; the fix lands and the re-review follows.

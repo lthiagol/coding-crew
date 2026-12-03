@@ -39,16 +39,17 @@ fn env(actor: &str, role: &str, session: &str) -> Vec<(String, String)> {
 }
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-sessions-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-sessions-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(
         talita(&dir, &creator(None), &["project", "init"]),
         "project init",
     );
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(String, String)], args: &[&str]) -> (Value, i32) {
@@ -231,7 +232,7 @@ fn journal(dir: &Path, id: &str) -> Vec<Value> {
 
 #[test]
 fn a_write_records_its_sessions_entry_once() {
-    let dir = project("record");
+    let (_scratch, dir) = project("record");
     let id = create(&dir);
 
     // `task create` does not seed the map: the first write of the session does.
@@ -296,7 +297,7 @@ fn a_write_records_its_sessions_entry_once() {
 
 #[test]
 fn an_existing_task_without_a_map_loads_and_its_file_keeps_the_old_shape_until_a_write() {
-    let dir = project("existing");
+    let (_scratch, dir) = project("existing");
     let id = create(&dir);
     let path = file_of(&dir, &id);
     let mut task: Value =
@@ -323,7 +324,7 @@ fn an_existing_task_without_a_map_loads_and_its_file_keeps_the_old_shape_until_a
 
 #[test]
 fn the_native_session_flag_beats_the_environment() {
-    let dir = project("flags");
+    let (_scratch, dir) = project("flags");
     let id = create(&dir);
     applied(
         talita(
@@ -350,7 +351,7 @@ fn the_native_session_flag_beats_the_environment() {
 
 #[test]
 fn a_later_write_with_a_different_native_id_is_refused_and_writes_nothing() {
-    let dir = project("different");
+    let (_scratch, dir) = project("different");
     let id = create(&dir);
     describe(&dir, &id);
     let before = snapshot(&dir);
@@ -383,7 +384,7 @@ fn a_later_write_with_a_different_native_id_is_refused_and_writes_nothing() {
 
 #[test]
 fn a_native_id_without_a_harness_is_refused_and_writes_nothing() {
-    let dir = project("bare-native");
+    let (_scratch, dir) = project("bare-native");
     let before = snapshot(&dir);
     let mut identity = env("creator-1", "creator", "ses-creator-creator-1-hc3d6ygafk2m");
     identity.push(("TALITA_NATIVE_SESSION".into(), "ses-claude-native".into()));
@@ -408,7 +409,7 @@ fn a_native_id_without_a_harness_is_refused_and_writes_nothing() {
 /// human's event carries neither a session nor a native id (ADR 0021).
 #[test]
 fn a_human_s_write_naming_a_native_id_is_refused_and_writes_nothing() {
-    let dir = project("human-native");
+    let (_scratch, dir) = project("human-native");
     let id = create(&dir);
     let before = snapshot(&dir);
     let events = journal(&dir, &id).len();
@@ -440,7 +441,7 @@ fn a_human_s_write_naming_a_native_id_is_refused_and_writes_nothing() {
 /// orchestrator pass the builder's ids.
 #[test]
 fn the_run_s_start_event_carries_the_orchestrator_s_native_id() {
-    let dir = project("run");
+    let (_scratch, dir) = project("run");
     let id = approved(&dir);
 
     let mut orchestrator = env(
@@ -515,7 +516,7 @@ fn the_run_s_start_event_carries_the_orchestrator_s_native_id() {
 /// not checked (a human's session is not recorded).
 #[test]
 fn identity_refuses_a_session_talita_would_not_mint_and_writes_nothing() {
-    let dir = project("identity");
+    let (_scratch, dir) = project("identity");
     let id = approved(&dir);
     let before = snapshot(&dir);
 

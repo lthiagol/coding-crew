@@ -42,13 +42,14 @@ const ORCH: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-damage-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-damage-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -202,7 +203,7 @@ fn run_remedy(dir: &Path, remedy: &str) {
 
 #[test]
 fn an_unparseable_runtime_is_rebuilt_and_the_next_write_succeeds() {
-    let dir = project("runtime");
+    let (_scratch, dir) = project("runtime");
     let id = create(&dir, "Runs");
     applied(
         talita(&dir, &ORCH, &["run", "start", "--task", &id]),
@@ -263,12 +264,11 @@ fn an_unparseable_runtime_is_rebuilt_and_the_next_write_succeeds() {
             .contains(&json!("runtime.json")),
         "{wrote}"
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_journal_with_an_unknown_kind_and_a_garbage_line_is_repaired() {
-    let dir = project("journal");
+    let (_scratch, dir) = project("journal");
     let id = create(&dir, "Journaled");
     create(&dir, "Also journaled");
     let path = store(&dir).activity_path();
@@ -320,12 +320,11 @@ fn a_journal_with_an_unknown_kind_and_a_garbage_line_is_repaired() {
         .map(|e| e["kind"].as_str().unwrap())
         .collect();
     assert_eq!(kinds, ["created", "created"]);
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_journal_holding_an_unknown_kind_is_repaired_by_the_human() {
-    let dir = project("unknown-kind");
+    let (_scratch, dir) = project("unknown-kind");
     let id = create(&dir, "Journaled");
     let path = store(&dir).activity_path();
     let mut journal: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
@@ -360,12 +359,11 @@ fn a_journal_holding_an_unknown_kind_is_repaired_by_the_human() {
     assert_eq!(again["wrote"], json!([]));
 
     applied(describe(&dir, &id), "task describe");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_corrupt_dependency_is_refused_by_name_until_restored_from_git() {
-    let dir = project("dependency");
+    let (_scratch, dir) = project("dependency");
     let dependency = create(&dir, "Dependency");
     let id = ready(&dir, "Dependent", &dependency);
     let file = store(&dir).load(&dependency).unwrap();
@@ -436,12 +434,11 @@ fn a_corrupt_dependency_is_refused_by_name_until_restored_from_git() {
     applied(describe(&dir, &dependency), "task describe");
     let listed = applied(talita(&dir, &[], &["task", "list"]), "task list");
     assert_eq!(listed["data"]["unreadable"], json!([]));
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_depend_through_a_corrupt_task_is_refused_by_name() {
-    let dir = project("depend");
+    let (_scratch, dir) = project("depend");
     let first = create(&dir, "First");
     let second = create(&dir, "Second");
     let third = create(&dir, "Third");
@@ -489,12 +486,11 @@ fn a_depend_through_a_corrupt_task_is_refused_by_name() {
         "depends.cycle",
         4,
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_task_file_that_is_not_utf8_is_refused_by_name() {
-    let dir = project("utf8");
+    let (_scratch, dir) = project("utf8");
     let id = create(&dir, "Bytes");
     let path = store(&dir).task_path(&store(&dir).load(&id).unwrap());
     let name = path.file_name().unwrap().to_str().unwrap().to_string();
@@ -516,12 +512,11 @@ fn a_task_file_that_is_not_utf8_is_refused_by_name() {
         checked(&dir, &format!("work/{name}"))["remedy"],
         restore.as_str()
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_corrupt_item_is_refused_by_name_until_restored_from_git() {
-    let dir = project("item");
+    let (_scratch, dir) = project("item");
     let id = applied(
         talita(
             &dir,
@@ -563,12 +558,11 @@ fn a_corrupt_item_is_refused_by_name_until_restored_from_git() {
 
     run_remedy(&dir, &restore);
     applied(talita(&dir, &[], &["item", "show", &id]), "item show");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_held_lock_names_its_remedy() {
-    let dir = project("lock");
+    let (_scratch, dir) = project("lock");
     let held = fs::OpenOptions::new()
         .create(true)
         .write(true)
@@ -591,5 +585,4 @@ fn a_held_lock_names_its_remedy() {
         talita(&dir, &env, &["task", "create", "--title", "Blocked"]),
         "task create",
     );
-    let _ = fs::remove_dir_all(&dir);
 }

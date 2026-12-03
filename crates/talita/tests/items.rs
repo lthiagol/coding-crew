@@ -30,13 +30,14 @@ const RUNNER: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-items-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-items-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -108,7 +109,7 @@ fn create(dir: &Path, title: &str, kind: &str) -> String {
 
 #[test]
 fn an_idea_is_shaped_and_promoted_into_a_draft_task() {
-    let dir = project("promote");
+    let (_scratch, dir) = project("promote");
     let c = &CREATOR;
     let body_file = dir.join("body.md");
     fs::write(&body_file, "The config is hand-edited.\n").unwrap();
@@ -222,7 +223,7 @@ fn an_idea_is_shaped_and_promoted_into_a_draft_task() {
 
 #[test]
 fn a_feature_promoted_with_a_parent_becomes_the_parents_child() {
-    let dir = project("promote-parent");
+    let (_scratch, dir) = project("promote-parent");
     let c = &CREATOR;
     applied(
         talita(&dir, c, &["task", "create", "--title", "Cap task"]),
@@ -303,7 +304,7 @@ fn a_feature_promoted_with_a_parent_becomes_the_parents_child() {
 
 #[test]
 fn each_item_refusal_carries_its_code_and_exit() {
-    let dir = project("refusals");
+    let (_scratch, dir) = project("refusals");
     let c = &CREATOR;
     let idea = create(&dir, "An idea", "idea");
     let feature = create(&dir, "A feature", "feature");
@@ -455,7 +456,7 @@ fn each_item_refusal_carries_its_code_and_exit() {
 
 #[test]
 fn item_list_filters_by_status_and_kind_and_orders_ids_numerically() {
-    let dir = project("list");
+    let (_scratch, dir) = project("list");
     for n in 1..=10 {
         let title = format!("Idea {n}");
         let kind = if n == 10 { "feature" } else { "idea" };
@@ -523,7 +524,7 @@ fn item_list_filters_by_status_and_kind_and_orders_ids_numerically() {
 
 #[test]
 fn a_promotion_whose_task_is_refused_leaves_the_item_open() {
-    let dir = project("promote-refused");
+    let (_scratch, dir) = project("promote-refused");
     let c = &CREATOR;
     let first = create(&dir, "Fix the lorem pane", "bug");
     assert_eq!(first, "ITM01");
@@ -558,7 +559,7 @@ fn a_promotion_whose_task_is_refused_leaves_the_item_open() {
 
 #[test]
 fn item_list_names_an_unreadable_item_rather_than_skip_it() {
-    let dir = project("list-unreadable");
+    let (_scratch, dir) = project("list-unreadable");
     let kept = create(&dir, "Kept", "idea");
     let damaged = create(&dir, "Damaged", "idea");
     let file = file_of(&dir, &damaged);

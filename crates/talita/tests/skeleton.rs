@@ -19,11 +19,13 @@ const ENVS: [&str; 7] = [
 ];
 
 /// A fresh, canonical scratch directory for one test.
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    fs::canonicalize(&dir).expect("canonical scratch dir")
+fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
+    (scratch, dir)
 }
 
 /// Run talita in `cwd` with only the given `TALITA_*` env; returns the
@@ -93,7 +95,7 @@ fn init(dir: &Path) {
 
 #[test]
 fn session_show_resolves_flag_over_env() {
-    let dir = scratch("show-flag");
+    let (_scratch, dir) = scratch("show-flag");
     let env = [
         ("TALITA_ACTOR", "env-actor"),
         ("TALITA_ROLE", "reviewer"),
@@ -148,7 +150,7 @@ fn session_show_resolves_flag_over_env() {
 
 #[test]
 fn session_new_mints_an_id_and_its_env_line() {
-    let dir = scratch("session-new");
+    let (_scratch, dir) = scratch("session-new");
     let data = applied(
         talita(
             &dir,
@@ -191,7 +193,7 @@ fn session_new_mints_an_id_and_its_env_line() {
 
 #[test]
 fn session_new_refusals() {
-    let dir = scratch("session-new-refused");
+    let (_scratch, dir) = scratch("session-new-refused");
     let envelope = refused(
         talita(&dir, &[], &["session", "new", "--role", "creator"]),
         "session new",
@@ -223,7 +225,7 @@ fn session_new_refusals() {
 
 #[test]
 fn usage_errors_print_the_envelope() {
-    let dir = scratch("usage");
+    let (_scratch, dir) = scratch("usage");
     refused(
         talita(&dir, &[], &["task", "frobnicate"]),
         "task frobnicate",
@@ -253,7 +255,7 @@ fn usage_errors_print_the_envelope() {
 /// usage error is the call's own words.
 #[test]
 fn a_usage_error_names_the_command_past_a_global_value_flag() {
-    let dir = scratch("usage-flags");
+    let (_scratch, dir) = scratch("usage-flags");
     for flag in [
         "--project",
         "--as",
@@ -293,7 +295,7 @@ fn tree(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
 
 #[test]
 fn expect_revision_is_refused_where_no_task_revision_is_checked() {
-    let dir = scratch("expect-revision");
+    let (_scratch, dir) = scratch("expect-revision");
     init(&dir);
     let mut create = vec!["task", "create", "--title", "A task"];
     create.extend(AGENT);
@@ -350,7 +352,7 @@ fn expect_revision_is_refused_where_no_task_revision_is_checked() {
 
 #[test]
 fn project_init_creates_the_work_folder_with_no_identity() {
-    let dir = scratch("init");
+    let (_scratch, dir) = scratch("init");
     // No --as, --role or --session: init writes no task and no journal, so
     // there is nothing to attribute (ADR 0015).
     let envelope = applied(talita(&dir, &[], &["project", "init"]), "project init");
@@ -376,7 +378,7 @@ fn project_init_creates_the_work_folder_with_no_identity() {
         4,
     );
 
-    let other = scratch("init-path");
+    let (_scratch, other) = scratch("init-path");
     let target = other.join("sub");
     fs::create_dir(&target).unwrap();
     let path = target.to_str().unwrap();
@@ -391,7 +393,7 @@ fn project_init_creates_the_work_folder_with_no_identity() {
 
 #[test]
 fn project_init_keeps_the_lock_file_out_of_git() {
-    let dir = scratch("init-gitignore");
+    let (_scratch, dir) = scratch("init-gitignore");
     applied(talita(&dir, &[], &["project", "init"]), "project init");
     assert_eq!(
         fs::read_to_string(dir.join("coding-crew/.gitignore")).unwrap(),
@@ -403,7 +405,7 @@ fn project_init_keeps_the_lock_file_out_of_git() {
     );
 
     // An existing coding-crew/ refuses, and its own .gitignore stays as it was.
-    let kept = scratch("init-gitignore-kept");
+    let (_scratch, kept) = scratch("init-gitignore-kept");
     fs::create_dir_all(kept.join("coding-crew")).unwrap();
     fs::write(kept.join("coding-crew/.gitignore"), "custom\n").unwrap();
     refused(
@@ -420,7 +422,7 @@ fn project_init_keeps_the_lock_file_out_of_git() {
 
 #[test]
 fn project_init_refusals() {
-    let dir = scratch("init-refused");
+    let (_scratch, dir) = scratch("init-refused");
     // A role word that is not one is still input, even though init needs none.
     refused(
         talita(
@@ -451,14 +453,14 @@ fn project_init_refusals() {
 
 #[test]
 fn project_is_found_by_flag_env_or_walk() {
-    let dir = scratch("locate");
+    let (_scratch, dir) = scratch("locate");
     init(&dir);
     let nested = dir.join("a/b");
     fs::create_dir_all(&nested).unwrap();
     let data = applied(talita(&nested, &[], &["project", "show"]), "project show")["data"].clone();
     assert_eq!(data["project"], dir.to_str().unwrap());
 
-    let elsewhere = scratch("locate-elsewhere");
+    let (_scratch, elsewhere) = scratch("locate-elsewhere");
     let root = dir.to_str().unwrap();
     let data = applied(
         talita(
@@ -492,7 +494,7 @@ fn project_is_found_by_flag_env_or_walk() {
 
 #[test]
 fn project_show_and_check_refuse_without_a_project() {
-    let dir = scratch("no-project");
+    let (_scratch, dir) = scratch("no-project");
     for verb in ["show", "check"] {
         let command = format!("project {verb}");
         refused(
@@ -510,7 +512,7 @@ fn write(dir: &Path, name: &str, json: &str) {
 
 #[test]
 fn project_show_counts_tasks_and_items() {
-    let dir = scratch("show");
+    let (_scratch, dir) = scratch("show");
     init(&dir);
     let data = applied(talita(&dir, &[], &["project", "show"]), "project show")["data"].clone();
     assert_eq!(data["tasks"]["total"], 0);
@@ -540,7 +542,7 @@ fn project_show_counts_tasks_and_items() {
 
 #[test]
 fn project_check_reports_and_writes_nothing() {
-    let dir = scratch("check");
+    let (_scratch, dir) = scratch("check");
     init(&dir);
     let data = applied(talita(&dir, &[], &["project", "check"]), "project check")["data"].clone();
     assert_eq!(data["clean"], true);
@@ -598,7 +600,7 @@ fn project_check_reports_and_writes_nothing() {
 
 #[test]
 fn project_show_from_a_subfolder_names_the_enclosing_project() {
-    let dir = scratch("enclosed");
+    let (_scratch, dir) = scratch("enclosed");
     init(&dir);
     let nested = dir.join("src/deep");
     fs::create_dir_all(&nested).unwrap();
@@ -630,7 +632,7 @@ fn project_show_from_a_subfolder_names_the_enclosing_project() {
 
 #[test]
 fn a_task_verb_typed_at_the_top_level_names_its_noun() {
-    let dir = scratch("misplaced-verb");
+    let (_scratch, dir) = scratch("misplaced-verb");
     // Every task verb with an id takes <TSK>; create and list take none.
     let with_id = [
         "show",

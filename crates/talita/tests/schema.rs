@@ -35,13 +35,14 @@ const ORCH: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-schema-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-schema-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -153,7 +154,7 @@ fn refused_as_newer(dir: &Path, name: &str, command: &str, run: impl FnOnce() ->
 
 #[test]
 fn a_task_keeps_unknown_fields_and_refuses_a_newer_version() {
-    let dir = project("task");
+    let (_scratch, dir) = project("task");
     let id = create(&dir, "Formats");
     let path = work_file(&dir, &id);
     edit(&path, |task| {
@@ -184,12 +185,11 @@ fn a_task_keeps_unknown_fields_and_refuses_a_newer_version() {
     });
     applied(describe(&dir, &id), "task describe");
     assert_eq!(read(&work_file(&dir, &id))["schema_version"], 1);
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn nested_rows_keep_unknown_fields() {
-    let dir = project("nested");
+    let (_scratch, dir) = project("nested");
     let id = create(&dir, "Nested");
     let path = work_file(&dir, &id);
     edit(&path, |task| {
@@ -309,12 +309,11 @@ fn nested_rows_keep_unknown_fields() {
             "{pointer}: {saved}"
         );
     }
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn an_item_keeps_unknown_fields_and_refuses_a_newer_version() {
-    let dir = project("item");
+    let (_scratch, dir) = project("item");
     let item = |title: &str| {
         applied(
             talita(
@@ -367,12 +366,11 @@ fn an_item_keeps_unknown_fields_and_refuses_a_newer_version() {
         ),
         "item dismiss",
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn the_journal_keeps_unknown_fields_and_refuses_a_newer_version() {
-    let dir = project("journal");
+    let (_scratch, dir) = project("journal");
     create(&dir, "Journaled");
     let journal = dir.join("coding-crew/activity.json");
     edit(&journal, |file| {
@@ -400,12 +398,11 @@ fn the_journal_keeps_unknown_fields_and_refuses_a_newer_version() {
     });
     create(&dir, "More");
     assert_eq!(read(&journal)["future"], json!({ "a": 1 }));
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn the_runtime_record_keeps_unknown_fields_and_refuses_a_newer_version() {
-    let dir = project("runtime");
+    let (_scratch, dir) = project("runtime");
     let id = create(&dir, "Runs");
     applied(
         talita(&dir, &ORCH, &["run", "start", "--task", &id]),
@@ -448,12 +445,11 @@ fn the_runtime_record_keeps_unknown_fields_and_refuses_a_newer_version() {
     });
     applied(describe(&dir, &id), "task describe");
     assert_eq!(read(&record)["crew"][0]["future"], "crew");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn journal_repair_keeps_the_journals_unknown_fields() {
-    let dir = project("repair");
+    let (_scratch, dir) = project("repair");
     create(&dir, "Repaired");
     let journal = dir.join("coding-crew/activity.json");
     edit(&journal, |file| {
@@ -472,7 +468,6 @@ fn journal_repair_keeps_the_journals_unknown_fields() {
     let file = read(&journal);
     assert_eq!(file["future"], json!({ "a": 1 }));
     assert_eq!(file["schema_version"], 1);
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -481,7 +476,7 @@ fn a_version_talita_cannot_judge_counts_as_newer() {
         .into_iter()
         .enumerate()
     {
-        let dir = project(&format!("unjudged-{n}"));
+        let (_scratch, dir) = project(&format!("unjudged-{n}"));
         let id = create(&dir, "Judged");
         let journal = dir.join("coding-crew/activity.json");
         edit(&journal, |file| file["schema_version"] = version.clone());
@@ -499,17 +494,15 @@ fn a_version_talita_cannot_judge_counts_as_newer() {
         let path = work_file(&dir, &id);
         edit(&path, |task| task["schema_version"] = version.clone());
         refused_as_newer(&dir, &id, "task describe", || describe(&dir, &id));
-        let _ = fs::remove_dir_all(&dir);
     }
 }
 
 #[test]
 fn a_null_version_reads_as_the_current_one() {
-    let dir = project("null");
+    let (_scratch, dir) = project("null");
     let id = create(&dir, "Nulled");
     let path = work_file(&dir, &id);
     edit(&path, |task| task["schema_version"] = Value::Null);
     applied(describe(&dir, &id), "task describe");
     assert_eq!(read(&work_file(&dir, &id))["schema_version"], 1);
-    let _ = fs::remove_dir_all(&dir);
 }

@@ -136,39 +136,40 @@ mod tests {
         assert!(prose[0].message.contains("'read'"), "{}", prose[0].message);
     }
 
-    /// A scratch folder holding an executable file named `name`.
+    /// A scratch folder holding an executable file named `name`, removed when
+    /// the guard drops.
     #[cfg(unix)]
-    fn executable(name: &str) -> std::path::PathBuf {
+    fn executable(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
         use std::os::unix::fs::PermissionsExt;
-        let dir =
-            std::env::temp_dir().join(format!("talita-verification-{}-{name}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::Builder::new()
+            .prefix("talita-verification-")
+            .tempdir()
+            .expect("a scratch folder");
+        let dir = scratch.path().to_path_buf();
         let file = dir.join(name);
         std::fs::write(&file, "#!/bin/sh\nexit 0\n").expect("the file");
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755))
             .expect("an executable mode");
-        dir
+        (scratch, dir)
     }
 
     #[cfg(unix)]
     #[test]
     fn read_is_warned_even_when_on_path() {
-        let dir = executable("read");
+        let (_scratch, dir) = executable("read");
         assert!(!is_command_on("read", Some(dir.as_os_str())));
         assert!(
             on_path("read", Some(dir.as_os_str())),
             "the scratch read is on PATH"
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(unix)]
     #[test]
     fn a_path_is_warned_unless_it_is_an_executable_file() {
-        let dir = executable("ok.sh");
+        let (_scratch, dir) = executable("ok.sh");
         let ok = dir.join("ok.sh");
         assert!(warnings(root(), ok.to_str().expect("a utf-8 path")).is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
 
         let missing = warnings(root(), "./check.sh");
         assert_eq!(missing[0].code, "criterion.verification_not_command");

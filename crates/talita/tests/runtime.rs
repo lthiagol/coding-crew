@@ -57,13 +57,14 @@ const ORCH: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-runtime-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-runtime-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -404,7 +405,7 @@ fn minutes_ago(minutes: i64) -> String {
 
 #[test]
 fn run_start_writes_a_new_record_and_refuses_a_second() {
-    let dir = project("start");
+    let (_scratch, dir) = project("start");
     let id = create(&dir, "A task");
 
     let done = applied(
@@ -432,7 +433,7 @@ fn run_start_writes_a_new_record_and_refuses_a_second() {
 
     // The unknown id is a fresh project's refusal: an active run refuses
     // first.
-    let fresh = project("start-unknown");
+    let (_scratch, fresh) = project("start-unknown");
     refused(
         talita(&fresh, &ORCH, &["run", "start", "--task", "TSK99"]),
         "run start",
@@ -443,7 +444,7 @@ fn run_start_writes_a_new_record_and_refuses_a_second() {
 
 #[test]
 fn run_stop_stamps_and_idles_every_row_and_keeps_their_holds() {
-    let dir = project("stop");
+    let (_scratch, dir) = project("stop");
     refused(
         talita(&dir, &ORCH, &["run", "stop", "--why", "nothing yet"]),
         "run stop",
@@ -491,7 +492,7 @@ fn run_stop_stamps_and_idles_every_row_and_keeps_their_holds() {
 
 #[test]
 fn run_show_measures_staleness_from_the_records_last_write() {
-    let dir = project("stale");
+    let (_scratch, dir) = project("stale");
     refused(
         talita(&dir, &[], &["run", "show"]),
         "run show",
@@ -571,7 +572,7 @@ fn run_show_measures_staleness_from_the_records_last_write() {
 
 #[test]
 fn every_write_of_the_record_stamps_its_last_write() {
-    let dir = project("stamp");
+    let (_scratch, dir) = project("stamp");
     let a = create(&dir, "First");
     let b = create(&dir, "Second");
 
@@ -666,7 +667,7 @@ fn every_write_of_the_record_stamps_its_last_write() {
 
 #[test]
 fn the_crew_verbs_change_their_rows() {
-    let dir = project("crew");
+    let (_scratch, dir) = project("crew");
     applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
 
     let joined = applied(
@@ -803,7 +804,7 @@ fn the_crew_verbs_change_their_rows() {
     );
 
     // A project with no record has no crew.
-    let fresh = project("crew-absent");
+    let (_scratch, fresh) = project("crew-absent");
     refused(
         talita(
             &fresh,
@@ -828,7 +829,7 @@ fn the_crew_verbs_change_their_rows() {
 
 #[test]
 fn the_queue_verbs_add_insert_skip_and_drop() {
-    let dir = project("queue");
+    let (_scratch, dir) = project("queue");
     applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
     let a = create(&dir, "First");
     let b = create(&dir, "Second");
@@ -917,7 +918,7 @@ fn the_queue_verbs_add_insert_skip_and_drop() {
     );
 
     // A project with no record has an empty queue and no add.
-    let fresh = project("queue-absent");
+    let (_scratch, fresh) = project("queue-absent");
     let shown = applied(talita(&fresh, &[], &["queue", "show"]), "queue show");
     assert_eq!(shown["data"]["queue"], json!([]), "{shown}");
     refused(
@@ -932,7 +933,7 @@ fn the_queue_verbs_add_insert_skip_and_drop() {
 fn queue_show_rows_carry_the_overlays_the_task_file_holds() {
     // An overlay is any actor's and rides beside the status; the row follows
     // the task file on every task write, and a cleared overlay leaves `{}`.
-    let dir = project("queue-overlays");
+    let (_scratch, dir) = project("queue-overlays");
     let id = create(&dir, "Overlaid");
     groom(&dir, &id);
     approve(&dir, &id);
@@ -997,7 +998,7 @@ fn ids(queue: &Value) -> Vec<String> {
 
 #[test]
 fn the_task_verbs_make_their_crew_rows_certain() {
-    let dir = project("effects");
+    let (_scratch, dir) = project("effects");
     let id = create(&dir, "Walk the review");
     groom(&dir, &id);
     approve(&dir, &id);
@@ -1164,7 +1165,7 @@ fn the_task_verbs_make_their_crew_rows_certain() {
 
 #[test]
 fn claim_release_and_task_cancel_release_the_rows() {
-    let dir = project("release");
+    let (_scratch, dir) = project("release");
     applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
     for (actor, role) in [("runner-1", "builder"), ("reviewer-1", "reviewer")] {
         applied(
@@ -1227,7 +1228,7 @@ fn claim_release_and_task_cancel_release_the_rows() {
 
 #[test]
 fn resume_and_reopen_release_the_claim_and_its_rows_so_the_next_runner_takes_over() {
-    let dir = project("resume-release");
+    let (_scratch, dir) = project("resume-release");
     applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
     applied(
         talita(
@@ -1317,7 +1318,7 @@ fn resume_and_reopen_release_the_claim_and_its_rows_so_the_next_runner_takes_ove
 
 #[test]
 fn an_orchestrators_row_takes_the_review_state_when_assigned_to_review() {
-    let dir = project("crew-review");
+    let (_scratch, dir) = project("crew-review");
     applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
     applied(
         talita(
@@ -1392,7 +1393,7 @@ fn an_orchestrators_row_takes_the_review_state_when_assigned_to_review() {
 
 #[test]
 fn a_task_verb_by_an_actor_with_no_row_changes_nothing() {
-    let dir = project("no-row");
+    let (_scratch, dir) = project("no-row");
     applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
     applied(
         talita(
@@ -1427,7 +1428,7 @@ fn a_task_verb_by_an_actor_with_no_row_changes_nothing() {
 
 #[test]
 fn the_derived_fields_follow_the_task_files() {
-    let dir = project("derived");
+    let (_scratch, dir) = project("derived");
     let id = create(&dir, "Measured");
     groom(&dir, &id);
     approve(&dir, &id);
@@ -1568,7 +1569,7 @@ fn the_derived_fields_follow_the_task_files() {
 #[test]
 fn every_task_write_refreshes_the_record_and_no_record_stays_missing() {
     // A project without a record gets none.
-    let none = project("no-record");
+    let (_scratch, none) = project("no-record");
     let bare = create(&none, "No run");
     assert!(
         !store(&none).runtime_path().exists(),
@@ -1585,7 +1586,7 @@ fn every_task_write_refreshes_the_record_and_no_record_stays_missing() {
     assert!(!store(&none).runtime_path().exists());
 
     // A project with one keeps it current through every task write.
-    let dir = project("refresh");
+    let (_scratch, dir) = project("refresh");
     let id = create(&dir, "Current");
     groom(&dir, &id);
     assert_eq!(task_file(&dir, &id).status, Status::Groomed);
@@ -1663,7 +1664,7 @@ fn every_task_write_refreshes_the_record_and_no_record_stays_missing() {
 
 #[test]
 fn run_refresh_rebuilds_the_derived_fields_and_keeps_the_written_ones() {
-    let dir = project("refresh-verb");
+    let (_scratch, dir) = project("refresh-verb");
     let id = create(&dir, "Moved behind the record");
     applied(
         talita(&dir, &ORCH, &["run", "start", "--task", &id]),
@@ -1697,7 +1698,7 @@ fn run_refresh_rebuilds_the_derived_fields_and_keeps_the_written_ones() {
 
 #[test]
 fn an_unreadable_record_refuses_the_write() {
-    let dir = project("unreadable");
+    let (_scratch, dir) = project("unreadable");
     let id = create(&dir, "Untouched");
     groom(&dir, &id);
     approve(&dir, &id);
@@ -1862,7 +1863,7 @@ fn an_unreadable_record_refuses_the_write() {
 
 #[test]
 fn the_flow_verbs_are_the_orchestrators() {
-    let dir = project("roles");
+    let (_scratch, dir) = project("roles");
     refused(
         talita(&dir, &RUNNER, &["run", "start"]),
         "run start",
@@ -1906,7 +1907,7 @@ fn the_flow_verbs_are_the_orchestrators() {
 
 #[test]
 fn crew_join_resolves_the_callers_role_from_the_flag_before_the_noun() {
-    let dir = project("crew-prenoun");
+    let (_scratch, dir) = project("crew-prenoun");
     applied(talita(&dir, &ORCH, &["run", "start"]), "run start");
 
     // The crew's role is the subcommand's flag; the caller's role is the
@@ -1991,7 +1992,7 @@ fn crew_join_resolves_the_callers_role_from_the_flag_before_the_noun() {
 
 #[test]
 fn the_mock_states_record_is_the_mocks_record() {
-    let dir = project("mock");
+    let (_scratch, dir) = project("mock");
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mock-data/coding-crew");
     copy_work(&fixture.join("work"), store(&dir).root());
     mock_state(&dir);

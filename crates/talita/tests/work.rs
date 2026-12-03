@@ -40,13 +40,14 @@ const RUNNER2: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-work-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-work-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -205,7 +206,7 @@ fn at_work(dir: &Path, title: &str, criteria: &[(&str, &str)]) -> String {
 
 #[test]
 fn evidence_run_records_the_real_exit_code_and_summary() {
-    let dir = project("run");
+    let (_scratch, dir) = project("run");
     let id = at_work(
         &dir,
         "Prove the work",
@@ -332,7 +333,7 @@ fn evidence_run_records_the_real_exit_code_and_summary() {
 
 #[test]
 fn a_timeout_is_recorded_unproven_and_refused() {
-    let dir = project("timeout");
+    let (_scratch, dir) = project("timeout");
     let id = at_work(&dir, "Wait on it", &[("it finishes", "sleep 30")]);
 
     let refusal = refused(
@@ -367,7 +368,7 @@ fn a_timeout_is_recorded_unproven_and_refused() {
 
 #[test]
 fn a_zero_timeout_is_refused_before_the_command_runs() {
-    let dir = project("zero-timeout");
+    let (_scratch, dir) = project("zero-timeout");
     let id = at_work(&dir, "Zero timeout", &[("it runs", "touch ran.txt")]);
 
     refused(
@@ -395,7 +396,7 @@ fn a_zero_timeout_is_refused_before_the_command_runs() {
 
 #[test]
 fn an_override_is_a_manual_pass_raul_shows() {
-    let dir = project("override");
+    let (_scratch, dir) = project("override");
     let id = at_work(&dir, "Judge it", &[("it reads well", "false")]);
 
     let passed = applied(
@@ -437,7 +438,7 @@ fn an_override_is_a_manual_pass_raul_shows() {
 
 #[test]
 fn the_step_work_verbs_write_the_status_they_name() {
-    let dir = project("steps");
+    let (_scratch, dir) = project("steps");
     let id = at_work(&dir, "Step through", &[("it works", "true")]);
 
     let began = applied(
@@ -507,7 +508,7 @@ fn the_step_work_verbs_write_the_status_they_name() {
 
 #[test]
 fn a_step_write_needs_the_working_runner_and_a_deviation() {
-    let dir = project("step-refusals");
+    let (_scratch, dir) = project("step-refusals");
     let id = at_work(&dir, "Guard the steps", &[("it works", "true")]);
 
     refused(
@@ -564,7 +565,7 @@ fn a_step_write_needs_the_working_runner_and_a_deviation() {
 
 #[test]
 fn a_deferral_is_mirrored_and_undefer_re_derives_it() {
-    let dir = project("deferral");
+    let (_scratch, dir) = project("deferral");
     let id = at_work(&dir, "Park a criterion", &[("it works", "true")]);
     let follow_up = create(&dir, "The follow-up");
 
@@ -689,7 +690,7 @@ fn a_deferral_is_mirrored_and_undefer_re_derives_it() {
 
 #[test]
 fn explain_writes_a_reason_only_for_a_failed_criterion() {
-    let dir = project("explain");
+    let (_scratch, dir) = project("explain");
     let id = at_work(
         &dir,
         "Explain a failure",
@@ -767,7 +768,7 @@ fn explain_writes_a_reason_only_for_a_failed_criterion() {
 
 #[test]
 fn a_stale_revision_refuses_before_the_command_runs() {
-    let dir = project("stale-revision");
+    let (_scratch, dir) = project("stale-revision");
     let id = at_work(
         &dir,
         "Check the revision first",
@@ -805,7 +806,7 @@ fn a_stale_revision_refuses_before_the_command_runs() {
 
 #[test]
 fn evidence_run_needs_the_working_runner_a_command_and_no_deferral() {
-    let dir = project("evidence-refusals");
+    let (_scratch, dir) = project("evidence-refusals");
     let id = at_work(&dir, "Guard the run", &[("it works", "true")]);
 
     refused(
@@ -890,7 +891,7 @@ fn evidence_run_needs_the_working_runner_a_command_and_no_deferral() {
 
 #[test]
 fn a_failed_step_is_retried_or_skipped_before_step_done_settles_it() {
-    let dir = project("step-failed");
+    let (_scratch, dir) = project("step-failed");
     let id = at_work(&dir, "Retry a step", &[("it works", "true")]);
     applied(
         talita(
@@ -934,7 +935,7 @@ fn a_failed_step_is_retried_or_skipped_before_step_done_settles_it() {
 
 #[test]
 fn an_override_does_not_mask_a_criterion_the_command_proved() {
-    let dir = project("override-proven");
+    let (_scratch, dir) = project("override-proven");
     let id = at_work(&dir, "Proven by its command", &[("it works", "echo ok")]);
     applied(
         talita(&dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-01"]),
@@ -1053,7 +1054,7 @@ fn an_override_does_not_mask_a_criterion_the_command_proved() {
 
 #[test]
 fn a_passing_criterion_clears_the_failure_reason_it_carried() {
-    let dir = project("reason-clears");
+    let (_scratch, dir) = project("reason-clears");
     let id = at_work(&dir, "Pass after a failure", &[("it fails", "exit 3")]);
     applied(
         talita(&dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-01"]),
@@ -1107,7 +1108,7 @@ fn a_passing_criterion_clears_the_failure_reason_it_carried() {
 
 #[test]
 fn a_criterion_is_not_deferred_onto_its_own_task() {
-    let dir = project("self-deferral");
+    let (_scratch, dir) = project("self-deferral");
     let id = at_work(&dir, "Park it on itself", &[("it works", "true")]);
 
     refused(
@@ -1135,7 +1136,7 @@ fn a_criterion_is_not_deferred_onto_its_own_task() {
 
 #[test]
 fn a_verification_that_exits_is_not_a_timeout_though_a_child_holds_its_output() {
-    let dir = project("background");
+    let (_scratch, dir) = project("background");
     let id = at_work(
         &dir,
         "Leave a child behind",
@@ -1162,7 +1163,7 @@ fn a_verification_that_exits_is_not_a_timeout_though_a_child_holds_its_output() 
 
 #[test]
 fn a_signalled_run_takes_its_verification_down_with_it() {
-    let dir = project("signalled");
+    let (_scratch, dir) = project("signalled");
     let marker = format!("sleep 87.{}", std::process::id());
     let verification = format!("{marker}; echo done");
     let id = at_work(&dir, "Interrupt me", &[("it waits", verification.as_str())]);

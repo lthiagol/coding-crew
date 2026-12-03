@@ -32,13 +32,14 @@ const RUNNER: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-content-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-content-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -114,7 +115,7 @@ fn create(dir: &Path, title: &str) -> String {
 
 #[test]
 fn a_task_is_groomed_end_to_end_through_talita() {
-    let dir = project("groom");
+    let (_scratch, dir) = project("groom");
     let c = &CREATOR;
     let created = applied(
         talita(&dir, c, &["task", "create", "--title", "Parse the config"]),
@@ -408,7 +409,7 @@ fn a_task_is_groomed_end_to_end_through_talita() {
 
 #[test]
 fn a_frozen_section_is_refused_with_the_child_task_remedy() {
-    let dir = project("frozen");
+    let (_scratch, dir) = project("frozen");
     let c = &CREATOR;
     create(&dir, "Frozen");
     applied(
@@ -560,7 +561,7 @@ fn a_frozen_section_is_refused_with_the_child_task_remedy() {
 
 #[test]
 fn the_list_filters_on_the_overlays_and_cancelled_is_no_status() {
-    let dir = project("overlay-filter");
+    let (_scratch, dir) = project("overlay-filter");
     let blocked = create(&dir, "Blocked");
     let deferred = create(&dir, "Deferred");
     let cancelled = create(&dir, "Cancelled");
@@ -678,7 +679,7 @@ fn the_list_filters_on_the_overlays_and_cancelled_is_no_status() {
 
 #[test]
 fn steps_after_approval_need_the_working_runner_and_a_deviation() {
-    let dir = project("steps-after");
+    let (_scratch, dir) = project("steps-after");
     create(&dir, "Work");
     set(&dir, "TSK01", |t| {
         t["status"] = "approved".into();
@@ -784,7 +785,7 @@ fn steps_after_approval_need_the_working_runner_and_a_deviation() {
 
 #[test]
 fn each_refusal_carries_its_code_and_exit() {
-    let dir = project("refusals");
+    let (_scratch, dir) = project("refusals");
     let c = &CREATOR;
     create(&dir, "One");
     create(&dir, "Two");
@@ -923,9 +924,10 @@ fn each_refusal_carries_its_code_and_exit() {
         "part.not_found",
         3,
     );
+    let outside = tempfile::tempdir().expect("a folder outside any project");
     refused(
         talita(
-            &std::env::temp_dir(),
+            outside.path(),
             &[("TALITA_PROJECT", "/nonexistent-talita")],
             &["task", "list"],
         ),
@@ -1139,7 +1141,7 @@ fn each_refusal_carries_its_code_and_exit() {
 
 #[test]
 fn a_questions_answer_names_the_human_who_decided_it() {
-    let dir = project("question-human");
+    let (_scratch, dir) = project("question-human");
     let id = create(&dir, "Decide the config format");
     for question in ["TOML or JSON?", "One file or two?"] {
         applied(
@@ -1245,7 +1247,7 @@ fn a_questions_answer_names_the_human_who_decided_it() {
 
 #[test]
 fn criterion_add_warns_when_the_verification_is_not_a_command() {
-    let dir = project("criterion-warns");
+    let (_scratch, dir) = project("criterion-warns");
     let id = create(&dir, "Warned");
     let added = applied(
         talita(
@@ -1278,7 +1280,7 @@ fn criterion_add_warns_when_the_verification_is_not_a_command() {
 
 #[test]
 fn criterion_revise_warns_on_a_path_verification() {
-    let dir = project("criterion-revise-warns");
+    let (_scratch, dir) = project("criterion-revise-warns");
     let id = create(&dir, "Revised");
     applied(
         talita(
@@ -1344,7 +1346,7 @@ fn criterion_revise_warns_on_a_path_verification() {
 fn criterion_verification_on_an_executable_path_gets_no_warning() {
     use std::os::unix::fs::PermissionsExt;
 
-    let dir = project("criterion-executable");
+    let (_scratch, dir) = project("criterion-executable");
     let id = create(&dir, "Executable");
     fs::create_dir_all(dir.join("scripts")).expect("scripts folder");
     let script = dir.join("scripts/check.sh");
@@ -1393,7 +1395,7 @@ fn criterion_verification_on_an_executable_path_gets_no_warning() {
 
 #[test]
 fn criterion_verifications_that_are_commands_get_no_warning() {
-    let dir = project("criterion-silent");
+    let (_scratch, dir) = project("criterion-silent");
     let id = create(&dir, "Silent");
     for (n, verification) in [
         "make check",

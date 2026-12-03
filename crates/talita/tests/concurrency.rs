@@ -38,15 +38,15 @@ const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
 ];
 
-/// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir =
-        std::env::temp_dir().join(format!("talita-concurrency-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+/// A fresh scratch project for one test, removed when the guard drops.
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-concurrency-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -197,7 +197,7 @@ fn ready(dir: &Path, title: &str) -> String {
 
 #[test]
 fn a_held_lock_refuses_a_write_with_conflict_lock_and_writes_nothing() {
-    let dir = project("held");
+    let (_scratch, dir) = project("held");
     create(&dir, "Before the lock");
     let before = snapshot(&dir);
 
@@ -225,12 +225,11 @@ fn a_held_lock_refuses_a_write_with_conflict_lock_and_writes_nothing() {
 
     drop(held);
     assert_eq!(create(&dir, "After the lock"), "TSK02");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn twenty_parallel_creates_give_twenty_ids_and_twenty_events() {
-    let dir = project("creates");
+    let (_scratch, dir) = project("creates");
     let results = parallel(
         &dir,
         20,
@@ -263,12 +262,11 @@ fn twenty_parallel_creates_give_twenty_ids_and_twenty_events() {
     assert_eq!(stored, expected);
     assert!(store(&dir).duplicate_ids().expect("ids").is_empty());
     assert_eq!(count(&kinds(&dir), "created"), 20);
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn ten_parallel_notes_on_one_task_lose_no_note_and_no_event() {
-    let dir = project("notes");
+    let (_scratch, dir) = project("notes");
     let id = create(&dir, "Noted");
     let revision = store(&dir).load(&id).expect("the task").revision;
 
@@ -298,12 +296,11 @@ fn ten_parallel_notes_on_one_task_lose_no_note_and_no_event() {
     assert_eq!(note_ids.len(), 10, "note ids are unique");
     assert_eq!(task.revision, revision + 10);
     assert_eq!(count(&kinds(&dir), "commented"), 10);
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_claim_race_between_two_runners_has_exactly_one_winner() {
-    let dir = project("race");
+    let (_scratch, dir) = project("race");
     let id = ready(&dir, "Contested");
     let results = parallel(
         &dir,
@@ -345,5 +342,4 @@ fn a_claim_race_between_two_runners_has_exactly_one_winner() {
         by
     );
     assert_eq!(count(&kinds(&dir), "claimed"), 1);
-    let _ = fs::remove_dir_all(&dir);
 }

@@ -53,13 +53,14 @@ const REVIEWER: [(&str, &str); 3] = [
 const HUMAN: [(&str, &str); 2] = [("TALITA_ACTOR", "luiz"), ("TALITA_ROLE", "human")];
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-journal-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-journal-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &CREATOR, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
@@ -417,7 +418,7 @@ fn the_t10_run(dir: &Path) -> String {
 
 #[test]
 fn the_t10_run_is_the_journal_in_order() {
-    let dir = project("run");
+    let (_scratch, dir) = project("run");
     let id = the_t10_run(&dir);
 
     let activity = journal(&dir);
@@ -517,7 +518,7 @@ fn the_t10_run_is_the_journal_in_order() {
 
 #[test]
 fn the_t10_run_reaches_rauls_activity_block() {
-    let dir = project("raul");
+    let (_scratch, dir) = project("raul");
     the_t10_run(&dir);
 
     let screen = raul(store(&dir).root());
@@ -583,7 +584,7 @@ fn raul_binary() -> PathBuf {
 
 #[test]
 fn the_overlays_journal_their_reason_and_cancel_releases_the_claim() {
-    let dir = project("overlays");
+    let (_scratch, dir) = project("overlays");
     let held = create(&dir, "Hold me");
 
     for (args, command) in [
@@ -647,7 +648,7 @@ fn the_overlays_journal_their_reason_and_cancel_releases_the_claim() {
 
 #[test]
 fn notes_and_comments_journal_commented() {
-    let dir = project("comments");
+    let (_scratch, dir) = project("comments");
     let id = prepared(&dir);
     let done = applied(
         talita(&dir, &RUNNER, &["note", "add", &id, "--body", "a learning"]),
@@ -686,7 +687,7 @@ fn notes_and_comments_journal_commented() {
 
 #[test]
 fn prioritize_changes_after_approval_are_journaled() {
-    let dir = project("priority");
+    let (_scratch, dir) = project("priority");
     let id = create(&dir, "Reorder the work");
 
     // Before approval it is a content edit: no event.
@@ -806,7 +807,7 @@ fn prioritize_changes_after_approval_are_journaled() {
 
 #[test]
 fn the_approving_humans_name_reaches_the_approved_note() {
-    let dir = project("approved");
+    let (_scratch, dir) = project("approved");
     let id = create(&dir, "Approve with a name");
     groom(&dir, &id);
     let done = approve_instructed(&dir, &id, "hannah");
@@ -854,7 +855,7 @@ fn the_approving_humans_name_reaches_the_approved_note() {
 
 #[test]
 fn escalating_resuming_and_reopening_carry_their_note() {
-    let dir = project("resume");
+    let (_scratch, dir) = project("resume");
     let id = to_review(&dir);
     edit(&dir, &id, |task| task.review.max_rounds = 1);
     input_round(
@@ -970,7 +971,7 @@ fn escalating_resuming_and_reopening_carry_their_note() {
 
 #[test]
 fn a_promoted_item_journals_created_on_its_task() {
-    let dir = project("promote");
+    let (_scratch, dir) = project("promote");
     let item = applied(
         talita(
             &dir,
@@ -1028,7 +1029,7 @@ fn a_promoted_item_journals_created_on_its_task() {
 
 #[test]
 fn content_and_part_writes_are_not_journaled() {
-    let dir = project("content");
+    let (_scratch, dir) = project("content");
     let id = create(&dir, "Written content");
     let before = fs::read(journal_path(&dir)).expect("the journal");
 
@@ -1137,7 +1138,7 @@ fn content_and_part_writes_are_not_journaled() {
 
 #[test]
 fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
-    let dir = project("show");
+    let (_scratch, dir) = project("show");
     let journal = Activity {
         events: vec![
             event(
@@ -1303,7 +1304,7 @@ fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
     );
 
     // A project with no journal has an empty one, not an error.
-    let empty = project("empty");
+    let (_scratch, empty) = project("empty");
     let shown = applied(talita(&empty, &[], &["journal", "show"]), "journal show");
     assert_eq!(shown["data"]["events"], json!([]), "{shown}");
     assert_eq!(shown["data"]["unreadable"], 0, "{shown}");
@@ -1325,7 +1326,7 @@ fn event(at: &str, kind: EventKind, task: &str, by: &str, note: Option<&str>) ->
 
 #[test]
 fn an_unreadable_journal_refuses_every_write() {
-    let dir = project("refusals");
+    let (_scratch, dir) = project("refusals");
     let id = create(&dir, "Untouched");
     let task_path = store(&dir).task_path(&read(&dir, &id));
     let task_before = fs::read(&task_path).expect("the task file");
@@ -1413,7 +1414,7 @@ fn an_unreadable_journal_refuses_every_write() {
 /// env, and a call that names neither writes neither (ADR 0018).
 #[test]
 fn a_journal_event_carries_the_model_and_the_harness_the_call_named() {
-    let dir = project("model");
+    let (_scratch, dir) = project("model");
     let env = [
         ("TALITA_ACTOR", "creator-1"),
         ("TALITA_ROLE", "creator"),
@@ -1475,7 +1476,7 @@ fn a_journal_event_carries_the_model_and_the_harness_the_call_named() {
 /// ADR 0015).
 #[test]
 fn a_journal_event_carries_the_acting_agents_session() {
-    let dir = project("session");
+    let (_scratch, dir) = project("session");
     let id = to_review(&dir);
     for event in journal(&dir).events {
         let expected = match event.by.as_str() {

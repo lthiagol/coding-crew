@@ -27,13 +27,14 @@ struct Who {
 }
 
 /// A fresh scratch project for one test.
-fn project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("talita-flow-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("scratch dir");
-    let dir = fs::canonicalize(&dir).expect("canonical scratch dir");
+fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("talita-flow-{name}-"))
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
     applied(talita(&dir, &HUMAN, &["project", "init"]), "project init");
-    dir
+    (scratch, dir)
 }
 
 fn talita<K: AsRef<str>, V: AsRef<str>>(cwd: &Path, env: &[(K, V)], args: &[&str]) -> (Value, i32) {
@@ -283,7 +284,7 @@ fn remediate(dir: &Path, fixer: &Who, id: &str) {
 
 #[test]
 fn the_main_path_and_its_branches_run_through_talita() {
-    let dir = project("main");
+    let (_scratch, dir) = project("main");
     let creator = Who::new(&dir, "creator-1", "creator");
     let orchestrator = Who::new(&dir, "orchestrator", "orchestrator");
     let builder = Who::new(&dir, "builder-1", "builder");
@@ -476,7 +477,7 @@ fn the_main_path_and_its_branches_run_through_talita() {
 /// W22–W24 during code-review and remediating, with a live `runtime.json`.
 #[test]
 fn overlays_hold_a_task_in_review_and_remediation_while_a_run_lives() {
-    let dir = project("overlays");
+    let (_scratch, dir) = project("overlays");
     let creator = Who::new(&dir, "creator-1", "creator");
     let orchestrator = Who::new(&dir, "orchestrator", "orchestrator");
     let builder = Who::new(&dir, "builder-1", "builder");
@@ -605,7 +606,7 @@ fn overlays_hold_a_task_in_review_and_remediation_while_a_run_lives() {
 /// (TSK19).
 #[test]
 fn a_spent_budget_resume_and_reopen_leave_a_round_to_file() {
-    let dir = project("spent");
+    let (_scratch, dir) = project("spent");
     let creator = Who::new(&dir, "creator-1", "creator");
     let orchestrator = Who::new(&dir, "orchestrator", "orchestrator");
     let builder = Who::new(&dir, "builder-1", "builder");

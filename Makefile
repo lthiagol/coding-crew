@@ -54,6 +54,11 @@ test: ## Run the test suite in a fresh temp folder under $TMPDIR (default /tmp),
 	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/coding-crew-test.XXXXXX") || exit 1; \
 	trap 'rm -rf "$${tmp:?}"' EXIT; \
 	TMPDIR="$$tmp" $(CARGO) test --workspace; rc=$$?; \
+	left=$$(find "$$tmp" -mindepth 1 -maxdepth 1); \
+	if [ $$rc -eq 0 ] && [ -n "$$left" ]; then \
+		echo "tests left files in the temp folder:" >&2; \
+		echo "$$left" | sed 's/^/  /' >&2; rc=1; \
+	fi; \
 	rm -rf "$${tmp:?}"; exit $$rc
 
 test-scripts: ## Run the shell script tests
