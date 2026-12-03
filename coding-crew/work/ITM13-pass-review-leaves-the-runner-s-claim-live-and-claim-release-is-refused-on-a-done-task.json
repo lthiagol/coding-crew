@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM13",
+  "title": "pass-review leaves the runner's claim live, and claim release is refused on a done task",
+  "slug": "pass-review-leaves-the-runner-s-claim-live-and-claim-release-is-refused-on-a-done-task",
+  "kind": "bug",
+  "status": "open",
+  "body": "Seen on TSK67, 2026-12-03: after task pass-review the claim show reports live:true until its lease expires; talita claim release TSK67 --reason 'task done' fails with status.wrong 'claim release cannot hold TSK67 in done'. Other done tasks show live:false. Expected: reaching done (or finish) clears the claim, or release is allowed in done.",
+  "scope": [
+    "crates/talita"
+  ],
+  "tags": [],
+  "created": "2026-12-03T17:40:52Z",
+  "updated": "2026-12-03T17:40:52Z",
+  "dismissed_reason": ""
+}
