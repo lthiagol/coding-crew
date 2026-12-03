@@ -12,22 +12,22 @@ in [vocabulary.md](../vocabulary.md); the roles are in
 ## The window
 
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│ ◆ coding-crew · ~/projects/app                                     │
-│  ▦ Overview ◉ Needs you 8 ⑂ Path ☑ Tasks ≡ Backlog 11 ⚙ Settings   │
-│─▔▔▔▔▔▔▔▔▔▔▔▔───────────────────────────────────────────────────────│
-│                                                                    │
-│  content pane — rows of the active tab                             │
-│                                                                    │
-├────────────────────────────────────────────────────────────────────┤
-│         enter open · o/O sort · / filter · ? help · q quit         │
-└────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ◆ coding-crew · ~/projects/app                                              │
+│ ▦ Overview ◉ Needs you 8 ⑂ Path ☑ Tasks ≡ Backlog 11 ⧉ Batches ⚙ Settings   │
+│─▔▔▔▔▔▔▔▔▔▔▔▔────────────────────────────────────────────────────────────────│
+│                                                                             │
+│  content pane — rows of the active tab                                      │
+│                                                                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│              enter open · o/O sort · / filter · ? help · q quit             │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | part | behaviour |
 |---|---|
 | header | the app's icon and name, a dim `·`, then the folder the tool reads |
-| tab bar | the six tabs, each its icon and name; `Needs you` and `Backlog` carry their counts as badges; the active tab is bold and underlined by a `▔` on the rule under the bar; `1`–`6`, `←`/`→`, `h`/`l`, `tab`/`shift+tab` on every tab, Settings included |
+| tab bar | the seven tabs, each its icon and name; `Needs you` and `Backlog` carry their counts as badges; the active tab is bold and underlined by a `▔` on the rule under the bar; `1`–`7`, `←`/`→`, `h`/`l`, `tab`/`shift+tab` on every tab, Settings included |
 | content pane | the active tab's rows; `↑`/`↓`, `j`/`k`, `pgup`/`pgdn`, `g`/`G` |
 | detail pane | `enter` on a row opens the task as a full-screen overlay; `esc` returns to the tab and the selection it came from, and `enter` again reopens |
 | footer | the active tab's own keys, centred under a thin rule, then `? help · q quit` — never a key that does nothing. Navigation keys are in the `?` overlay, not the footer. When the content pane has no room for the hidden-rows announcement, the footer carries that count first, and the content pane says nothing about it — the same fact is never painted twice. A narrow footer drops whole keys, the context's first, and says so: its line ends in `+N keys`, N the keys it leaves out. The count takes room of its own, so a key gives way to it; the hidden-rows count gives way last |
@@ -50,6 +50,7 @@ row. The cursor is never on a row the pane does not show.
 | Path | what happens next, in order | claimable, in flight, blocked — with the reason |
 | Tasks | what tasks exist, in any state | every task file, searchable and sortable |
 | Backlog | what is not a task yet | smaller tasks and draft tasks |
+| Batches | what runs, in what order | each batch and its members, in run order |
 | Settings | how the tool behaves | the configuration file, as a file |
 
 The automation is not a raul tab. Its questions — the order, the queue, the
@@ -249,10 +250,9 @@ The run order, written down ([ADR 0024](../decisions/0024-batches.md), TM
 § 10a): each batch with its members in order and its derived status. The tab
 is where the human makes the plan the run follows; hugo runs it as written.
 
-Designed, not built. Built, it is the seventh tab, between Backlog and
-Settings — `⧉ Batches`, `6`, with Settings on `7` — and it answers *what runs,
-in what order*. The window sketch, the tab table, the `1`–`6` keys and
-`--tab batches` change with the code: a test pins them to it.
+The seventh tab, between Backlog and Settings — `⧉ Batches`, `6`, with
+Settings on `7` — answers *what runs, in what order*. The rows are built; the
+acts below are designed, not built, and the footer names none of them yet.
 
 raul reads `coding-crew/batches/` as it reads `work/`, and derives each
 batch's status with core's one rule — the members' statuses and overlays and
@@ -519,12 +519,12 @@ It is how a prototype is captured and how a snapshot test is written — the
 sketch is the tool's own output, not a drawing of it.
 
 `--tab NAME` renders another tab — `overview`, `needs-you`, `path`,
-`tasks`, `backlog`, `settings` — in the same bounded plain render.
+`tasks`, `backlog`, `batches`, `settings` — in the same bounded plain render.
 
-`scripts/pty-sweep.py` renders the screen at every width from 40 to 120, keeps
-one file per width, and fails when a line is wider than its width. The gate
-runs it. The Overview is pinned byte for byte at 40, 60 and 100 columns in
-`crates/raul/tests/snapshots/`, and so is the detail pane of TSK13 at 100 columns
+`scripts/pty-sweep.py` renders the Overview, Tasks and Batches at every width
+from 40 to 120, keeps one file per width, and fails when a line is wider than
+its width. The gate runs it. The Overview and Batches are pinned byte for byte
+at 40, 60 and 100 columns in `crates/raul/tests/snapshots/`, and so is the detail pane of TSK13 at 100 columns
 (`detail.txt`). The detail document reads at 16 columns and up: below that a comment's id, nested
 at the third list depth, is wider than the pane.
 

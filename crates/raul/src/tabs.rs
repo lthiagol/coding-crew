@@ -1,4 +1,4 @@
-//! The six tabs of the window.
+//! The seven tabs of the window.
 
 /// A tab of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -8,16 +8,18 @@ pub enum Tab {
     Path,
     Tasks,
     Backlog,
+    Batches,
     Settings,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 6] = [
+    pub const ALL: [Tab; 7] = [
         Tab::Overview,
         Tab::NeedsYou,
         Tab::Path,
         Tab::Tasks,
         Tab::Backlog,
+        Tab::Batches,
         Tab::Settings,
     ];
 
@@ -28,6 +30,7 @@ impl Tab {
             Tab::Path => "Path",
             Tab::Tasks => "Tasks",
             Tab::Backlog => "Backlog",
+            Tab::Batches => "Batches",
             Tab::Settings => "Settings",
         }
     }
@@ -59,6 +62,7 @@ impl Tab {
             Tab::Path => "path",
             Tab::Tasks => "tasks",
             Tab::Backlog => "backlog",
+            Tab::Batches => "batches",
             Tab::Settings => "settings",
         }
     }
@@ -71,10 +75,11 @@ impl Tab {
     /// Whether enter opens a row on this tab.
     ///
     /// The Settings tab is a list too, but it reads: enter opens nothing.
+    /// On Batches, enter opens a member; a batch row opens nothing.
     pub fn opens(&self) -> bool {
         match self {
             Tab::Overview | Tab::Settings => false,
-            Tab::NeedsYou | Tab::Path | Tab::Tasks | Tab::Backlog => true,
+            Tab::NeedsYou | Tab::Path | Tab::Tasks | Tab::Backlog | Tab::Batches => true,
         }
     }
 
@@ -88,46 +93,51 @@ impl Tab {
 mod tests {
     use super::*;
 
-    const LABELS: [&str; 6] = [
+    const LABELS: [&str; 7] = [
         "Overview",
         "Needs you",
         "Path",
         "Tasks",
         "Backlog",
+        "Batches",
         "Settings",
     ];
-    const NAMES: [&str; 6] = [
+    const NAMES: [&str; 7] = [
         "overview",
         "needs-you",
         "path",
         "tasks",
         "backlog",
+        "batches",
         "settings",
     ];
 
     #[test]
-    fn the_window_has_six_tabs_in_order() {
-        assert_eq!(Tab::ALL.len(), 6);
+    fn the_window_has_seven_tabs_in_order() {
+        assert_eq!(Tab::ALL.len(), 7);
         assert_eq!(Tab::ALL.map(|tab| tab.label()), LABELS);
         assert_eq!(Tab::ALL.map(|tab| tab.name()), NAMES);
         for (index, tab) in Tab::ALL.iter().enumerate() {
             assert_eq!(tab.index(), index);
             assert_eq!(Tab::from_index(index), *tab);
         }
-        assert!(Tab::from_name("autopilot").is_none(), "a sixth tab remains");
+        assert!(
+            Tab::from_name("autopilot").is_none(),
+            "the dropped tab remains"
+        );
     }
 
     #[test]
     fn only_the_tabs_with_tasks_open_a_row() {
         // The Overview is a summary and the Settings tab reads: enter opens
-        // a record on the four tabs whose rows are tasks, and nowhere else.
+        // a record on the five tabs whose rows are tasks, and nowhere else.
         assert_eq!(
             Tab::ALL.map(|tab| tab.opens()),
-            [false, true, true, true, true, false]
+            [false, true, true, true, true, true, false]
         );
         assert_eq!(
             Tab::ALL.map(|tab| tab.lists()),
-            [false, true, true, true, true, true]
+            [false, true, true, true, true, true, true]
         );
     }
 

@@ -984,6 +984,7 @@ mod tests {
             root: std::path::PathBuf::new(),
             tasks,
             items: Vec::new(),
+            batches: Vec::new(),
             errors: Vec::new(),
             activity: None,
             missing: None,

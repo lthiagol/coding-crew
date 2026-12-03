@@ -92,6 +92,8 @@ pub enum Icon {
     TabTasks,
     /// The Backlog tab.
     TabBacklog,
+    /// The Batches tab.
+    TabBatches,
     /// The Settings tab.
     TabSettings,
     /// The draft phase.
@@ -170,7 +172,7 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, in the order of the spec's table.
-    pub const ALL: [Icon; 44] = [
+    pub const ALL: [Icon; 45] = [
         Icon::AppRaul,
         Icon::AppHugo,
         Icon::TabOverview,
@@ -178,6 +180,7 @@ impl Icon {
         Icon::TabPath,
         Icon::TabTasks,
         Icon::TabBacklog,
+        Icon::TabBatches,
         Icon::TabSettings,
         Icon::StatusDraft,
         Icon::StatusGroomed,
@@ -259,7 +262,7 @@ impl Icon {
 
 /// The icon table: each icon, its name in the spec, and its glyph in the
 /// nerd and unicode sets. Its order is the spec's.
-const TABLE: [(Icon, &str, &str, &str); 44] = [
+const TABLE: [(Icon, &str, &str, &str); 45] = [
     (Icon::AppRaul, "app_raul", "\u{F0645}", "◆"),
     (Icon::AppHugo, "app_hugo", "\u{F06A9}", "◇"),
     (Icon::TabOverview, "tab_overview", "\u{F056E}", "▦"),
@@ -267,6 +270,7 @@ const TABLE: [(Icon, &str, &str, &str); 44] = [
     (Icon::TabPath, "tab_path", "\u{F062C}", "⑂"),
     (Icon::TabTasks, "tab_tasks", "\u{F0AE7}", "☑"),
     (Icon::TabBacklog, "tab_backlog", "\u{F0687}", "≡"),
+    (Icon::TabBatches, "tab_batches", "\u{F03D7}", "⧉"),
     (Icon::TabSettings, "tab_settings", "\u{F0493}", "⚙"),
     (Icon::StatusDraft, "status_draft", "\u{F0766}", "○"),
     (Icon::StatusGroomed, "status_groomed", "\u{F0AA5}", "◔"),

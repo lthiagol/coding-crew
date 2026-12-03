@@ -1,0 +1,40 @@
+ 󰙅 raul · mock-data/coding-crew/work             8 need you
+ ‹ 󰏗 Batches ›
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔─────────────────────────────────────────────
+╭─ 󰏗 batches ──────────────────────────────────────────────╮
+│▌BAT01  The fixtures hold their gates  ready · 1 of 2 done│
+│   1 󰄬 TSK26  The store skips a broken file and nam…  done│
+│   2 󰄲 TSK29  The fixtures keep their gates       approved│
+│ BAT02  The Path tree and its revi…  running · 1 of 3 done│
+│   1 󰄬 TSK23  The Needs you age says under a minute   done│
+│   2 󰐊 TSK11  The Path tree announces a droppe…  executing│
+│   3 󰖷 TSK16  The round table fits the pane …  remediating│
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+╰──────────────────────────────────────────────────────────╯
+────────────────────────────────────────────────────────────
+                       ? help · q quit

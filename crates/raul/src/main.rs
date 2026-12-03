@@ -5,6 +5,7 @@
 mod announce;
 mod app;
 mod backlog;
+mod batches;
 mod config;
 mod data;
 mod detail;

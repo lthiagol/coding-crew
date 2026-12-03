@@ -7,7 +7,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use coding_crew_core::batch::Batch;
 use coding_crew_core::lifecycle;
+use coding_crew_core::store::Store;
 use coding_crew_core::store::{ACTIVITY_FILE, activity_path, by_number, is_newer};
 use coding_crew_core::task::by_urgency;
 use coding_crew_core::{Activity, ActivityError, Item, ItemKind, Status, Task};
@@ -51,6 +53,8 @@ pub struct Work {
     pub root: PathBuf,
     pub tasks: Vec<Task>,
     pub items: Vec<Item>,
+    /// The batches beside the work folder that parse, in id order.
+    pub batches: Vec<Batch>,
     pub errors: Vec<ReadError>,
     /// The project's journal, when it has one.
     pub activity: Option<Activity>,
@@ -141,6 +145,31 @@ impl Work {
         work.tasks = newest_per_id(std::mem::take(&mut work.tasks));
         work.tasks.sort_by(|a, b| by_number(&a.id, &b.id));
         work.items.sort_by(|a, b| by_number(&a.id, &b.id));
+        // The batches live beside the work folder; a file that does not parse
+        // is named, as an unreadable task is.
+        let store = Store::new(root);
+        match store.list_batches() {
+            Ok(batches) => {
+                work.batches = batches;
+                for batch in &mut work.batches {
+                    batch.title = printable(&batch.title);
+                }
+            }
+            Err(error) => work.errors.push(ReadError {
+                file: coding_crew_core::batch::BATCHES_DIR.to_string(),
+                error: error.to_string(),
+            }),
+        }
+        if let Ok(broken) = store.unreadable_batches() {
+            for (_, path, error) in broken {
+                work.errors.push(ReadError {
+                    file: path
+                        .file_name()
+                        .map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+                    error,
+                });
+            }
+        }
         // The journal is optional: a project without one has no activity,
         // not a broken one. A journal that is there but does not parse is a
         // file that could not be read, like a task that does not parse.
@@ -157,6 +186,14 @@ impl Work {
         work.errors
             .sort_by(|a, b| a.file.cmp(&b.file).then_with(|| a.error.cmp(&b.error)));
         work
+    }
+
+    /// The batch files that could not be read, and the batches folder when it
+    /// could not be listed.
+    pub fn batch_errors(&self) -> impl Iterator<Item = &ReadError> {
+        self.errors.iter().filter(|error| {
+            error.file.starts_with("BAT") || error.file == coding_crew_core::batch::BATCHES_DIR
+        })
     }
 
     pub fn is_empty(&self) -> bool {
@@ -389,6 +426,7 @@ mod tests {
             root: PathBuf::new(),
             tasks,
             items: Vec::new(),
+            batches: Vec::new(),
             errors: Vec::new(),
             activity: None,
             missing: None,
@@ -830,6 +868,27 @@ mod tests {
             .map(|error| error.file.as_str())
             .collect();
         assert_eq!(files, support::NAME_ORDER);
+    }
+
+    #[test]
+    fn the_batch_errors_keep_the_batch_files_and_the_batches_folder() {
+        let mut work = work_of(Vec::new());
+        work.errors = vec![
+            ReadError {
+                file: "TSK01-broken.json".into(),
+                error: "not json".into(),
+            },
+            ReadError {
+                file: "BAT09-broken.json".into(),
+                error: "not json".into(),
+            },
+            ReadError {
+                file: "batches".into(),
+                error: "permission denied".into(),
+            },
+        ];
+        let files: Vec<&str> = work.batch_errors().map(|e| e.file.as_str()).collect();
+        assert_eq!(files, ["BAT09-broken.json", "batches"]);
     }
 
     #[test]

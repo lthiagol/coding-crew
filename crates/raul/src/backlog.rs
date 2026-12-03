@@ -1221,6 +1221,7 @@ mod tests {
             root: PathBuf::new(),
             tasks,
             items,
+            batches: Vec::new(),
             errors: Vec::new(),
             activity: None,
             missing: None,

@@ -68,7 +68,7 @@ impl Tab {
             Tab::NeedsYou => Sort::LongestWait,
             Tab::Path => Sort::Dependency,
             Tab::Tasks => Sort::Tasks,
-            Tab::Backlog => Sort::Id,
+            Tab::Backlog | Tab::Batches => Sort::Id,
             Tab::Settings => Sort::File,
         }
     }
@@ -97,6 +97,7 @@ mod tests {
             Tab::NeedsYou,
             Tab::Tasks,
             Tab::Backlog,
+            Tab::Batches,
             Tab::Settings,
         ] {
             assert!(tab.sort().branches().is_empty(), "{tab:?}");

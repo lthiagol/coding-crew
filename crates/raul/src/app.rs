@@ -10,6 +10,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph, Wrap};
 
 use crate::backlog;
+use crate::batches;
 use crate::data::Work;
 use crate::detail::{self, Detail};
 use crate::filter::Filter;
@@ -381,7 +382,9 @@ impl App {
                 // row: the pane opens from every tab whose rows are tasks,
                 // and nowhere else.
                 if let Some(id) = self.open_target(work, now) {
-                    self.selection = Some(id.clone());
+                    // A Batches member's row names its batch too: esc returns
+                    // to that row, not to the task's id.
+                    self.selection = self.cursor(work, now);
                     self.detail = Some(Detail::opened(id, self.tab, self.selection.clone()));
                 }
                 Action::Redraw
@@ -616,7 +619,15 @@ impl App {
         if !self.tab.opens() {
             return None;
         }
-        self.cursor(work, now)
+        let cursor = self.cursor(work, now)?;
+        if self.tab == Tab::Batches {
+            // A member opens its task; a batch row, or a task the folder
+            // lacks, opens nothing.
+            return batches::task_of(&cursor)
+                .filter(|id| work.task(id).is_some())
+                .map(str::to_string);
+        }
+        Some(cursor)
     }
 
     /// The row the cursor is on: the selection, or the tab's first row when
@@ -775,6 +786,16 @@ impl App {
                 self.icons,
                 selected,
                 &mut self.view,
+            ),
+            Tab::Batches => batches::render_view(
+                frame,
+                body,
+                work,
+                &self.theme,
+                self.icons,
+                selected,
+                &mut self.view,
+                now,
             ),
             Tab::Settings => settings::render_view(
                 frame,
@@ -952,10 +973,10 @@ impl App {
     /// carry it as a badge. The active tab's label is underlined: the rule
     /// is `─`, broken by a `▔` under that label.
     ///
-    /// A terminal too narrow for the six tabs gets the active tab alone.
+    /// A terminal too narrow for the seven tabs gets the active tab alone.
     /// The parts are dropped whole: no label is ever cut in half.
     /// The tab bar and the rule under it, and the columns each tab's label takes
-    /// on the bar, as `(start, columns, tab)`. A bar too narrow for the six tabs
+    /// on the bar, as `(start, columns, tab)`. A bar too narrow for the seven tabs
     /// shows the active one alone and takes no clicks.
     fn tab_bar(
         &self,
@@ -993,7 +1014,7 @@ impl App {
             }
             return (Line::from(spans), self.rule(width, underline), labels);
         }
-        // Too narrow for the six tabs: the active tab, marked. The parts
+        // Too narrow for the seven tabs: the active tab, marked. The parts
         // are dropped whole, from the least to the most useful.
         let name = format!(
             "{} {}",
@@ -1055,7 +1076,7 @@ impl App {
             Tab::NeedsYou | Tab::Backlog => {
                 rows_of(work, tab, now, self.order, &self.filter).map(|ids| ids.len())
             }
-            Tab::Overview | Tab::Path | Tab::Tasks | Tab::Settings => None,
+            Tab::Overview | Tab::Path | Tab::Tasks | Tab::Batches | Tab::Settings => None,
         }
     }
 
@@ -1161,7 +1182,7 @@ impl App {
             .is_some_and(|ids| !ids.is_empty());
         // Enter is named only where it opens: the Settings tab is a list
         // whose rows are facts, and the tab reads.
-        if has_rows && self.tab.opens() {
+        if has_rows && self.open_target(work, now).is_some() {
             actions.push(chip("enter", "open"));
         }
         if self.tab == Tab::Tasks {
@@ -1285,6 +1306,7 @@ fn tab_icon(tab: Tab) -> Icon {
         Tab::Path => Icon::TabPath,
         Tab::Tasks => Icon::TabTasks,
         Tab::Backlog => Icon::TabBacklog,
+        Tab::Batches => Icon::TabBatches,
         Tab::Settings => Icon::TabSettings,
     }
 }
@@ -1327,6 +1349,7 @@ fn rows_of(work: &Work, tab: Tab, now: &str, order: Order, filter: &str) -> Opti
         Tab::Path => Some(path::row_ids(work, now)),
         Tab::Tasks => Some(tasks::row_ids(work, order, filter)),
         Tab::Backlog => Some(backlog::row_ids(work)),
+        Tab::Batches => Some(batches::row_ids(work, now)),
         // The Settings rows are the file's value lines: see `App::ids`.
         Tab::Settings | Tab::Overview => None,
     }
@@ -1415,7 +1438,7 @@ fn help_lines(
     settings: bool,
 ) -> Vec<Line<'static>> {
     let line = |key: &str, says: &str| help_line(key, says, theme);
-    let mut lines = vec![line("1-6", "jump to a tab")];
+    let mut lines = vec![line("1-7", "jump to a tab")];
     lines.push(line("← →", "switch tab"));
     lines.push(line("h l", "switch tab"));
     if settings {
@@ -1715,6 +1738,7 @@ mod tests {
             root: PathBuf::new(),
             tasks: vec![task],
             items: Vec::new(),
+            batches: Vec::new(),
             errors: Vec::new(),
             activity: None,
             missing: None,
@@ -1787,7 +1811,7 @@ mod tests {
                 [
                     format!(" {left} {glyph} Overview {right} "),
                     format!(" {glyph} Overview "),
-                    "1/6".to_string(),
+                    "1/7".to_string(),
                     String::new(),
                 ]
                 .contains(&text),
@@ -1861,8 +1885,8 @@ mod tests {
     }
 
     #[test]
-    fn the_tab_bar_shows_six_tabs_in_key_order() {
-        // The six tabs, in the order the keys 1 to 6 reach them: the bar
+    fn the_tab_bar_shows_seven_tabs_in_key_order() {
+        // The seven tabs, in the order the keys 1 to 7 reach them: the bar
         // is the visible face of Tab::ALL. Each carries its icon, and the two
         // whose counts matter carry the count of their rows.
         let work = mock_work();
@@ -1879,11 +1903,12 @@ mod tests {
             format!(" {} Path ", glyph(Icon::TabPath)),
             format!(" {} Tasks ", glyph(Icon::TabTasks)),
             format!(" {} Backlog {backlog} ", glyph(Icon::TabBacklog)),
+            format!(" {} Batches ", glyph(Icon::TabBatches)),
             format!(" {} Settings ", glyph(Icon::TabSettings)),
         ]
         .join(" ");
         // A bar that drops, adds or reorders a tab disagrees with a window
-        // that has six.
+        // that has seven.
         assert_eq!(
             bar,
             expected.trim_end(),
@@ -1891,14 +1916,14 @@ mod tests {
         );
         // The dropped tab is not back.
         assert!(!bar.contains("Autopilot"), "{bar}");
-        // Too narrow for the bar, the index counts to six.
+        // Too narrow for the bar, the index counts to seven.
         let (narrow, _, _) = app().tab_bar(8, &work, now());
         let text = narrow
             .spans
             .iter()
             .map(|span| span.content.to_string())
             .collect::<String>();
-        assert_eq!(text, "1/6", "the narrow tab bar counts another window");
+        assert_eq!(text, "1/7", "the narrow tab bar counts another window");
     }
 
     #[test]
@@ -1921,7 +1946,7 @@ mod tests {
     }
 
     #[test]
-    fn the_keys_one_to_six_reach_the_six_tabs_and_seven_does_not() {
+    fn the_keys_one_to_seven_reach_the_seven_tabs_and_eight_does_not() {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         for (offset, tab) in Tab::ALL.iter().enumerate() {
@@ -1930,15 +1955,15 @@ mod tests {
             app.on_key(key(KeyCode::Char(digit)), &work, now());
             assert_eq!(app.tab, *tab, "the key {digit} did not reach {tab:?}");
         }
-        // 7 names no tab: the window stays where it is.
+        // 8 names no tab: the window stays where it is.
         let mut app = window(&theme, Tab::Path, false);
-        app.on_key(key(KeyCode::Char('7')), &work, now());
-        assert_eq!(app.tab, Tab::Path, "7 moved the window");
+        app.on_key(key(KeyCode::Char('8')), &work, now());
+        assert_eq!(app.tab, Tab::Path, "8 moved the window");
     }
 
     #[test]
     fn the_footer_names_no_dead_tab_key() {
-        // The footer and the help name the keys that work: 1-6, never a
+        // The footer and the help name the keys that work: 1-7, never a
         // numbering that a tab is not reached by.
         let theme = Theme::preset(Preset::Dark);
         for tab in Tab::ALL {
@@ -1946,10 +1971,10 @@ mod tests {
                 let rows = render(&mut window(&theme, tab, help), 100, 20).0;
                 let text = rows.join("\n");
                 if help {
-                    assert!(text.contains("1-6"), "{tab:?}: the help omits 1-6: {text}");
+                    assert!(text.contains("1-7"), "{tab:?}: the help omits 1-7: {text}");
                 }
                 assert!(
-                    !text.contains("1-7"),
+                    !text.contains("1-8"),
                     "{tab:?} help={help}: the footer names a dead key: {text}"
                 );
                 assert!(
@@ -2034,7 +2059,7 @@ mod tests {
         assert!(!footer.contains("switch tab"), "{footer}");
         app.help = true;
         let help = render(&mut app, 160, 40).0.join("\n");
-        for works in ["pick", "edit", "move", "page", "top/bottom", "1-6"] {
+        for works in ["pick", "edit", "move", "page", "top/bottom", "1-7"] {
             assert!(
                 help.contains(works),
                 "{works} is missing from the help: {help}"
@@ -2334,10 +2359,10 @@ mod tests {
         app.settings = settings_panel("arrows");
         app.selection = Some("raul.icons".to_string());
         app.on_key(key(KeyCode::Left), &work, now());
-        assert_eq!(app.tab, Tab::Backlog, "← did not switch tabs");
-        app.on_key(key(KeyCode::Char('6')), &work, now());
+        assert_eq!(app.tab, Tab::Batches, "← did not switch tabs");
+        app.on_key(key(KeyCode::Char('7')), &work, now());
         app.on_key(key(KeyCode::Char('h')), &work, now());
-        assert_eq!(app.tab, Tab::Backlog, "h did not switch tabs");
+        assert_eq!(app.tab, Tab::Batches, "h did not switch tabs");
         assert!(!app.settings.unsaved(), "an arrow changed a value");
     }
 
@@ -2381,8 +2406,8 @@ mod tests {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         let mut app = window(&theme, Tab::Overview, false);
-        app.on_key(key(KeyCode::Char('6')), &work, now());
-        assert_eq!(app.tab, Tab::Settings, "6 did not reach Settings");
+        app.on_key(key(KeyCode::Char('7')), &work, now());
+        assert_eq!(app.tab, Tab::Settings, "7 did not reach Settings");
         let (rows, paint) = render(&mut app, 100, 20);
         let bar = rows.get(1).expect("the tab bar");
         let column = bar.find(" Settings ").expect("the Settings label");
@@ -2404,7 +2429,7 @@ mod tests {
                 }
                 event
             }
-            keys::Chord::Digits => KeyEvent::from(KeyCode::Char('6')),
+            keys::Chord::Digits => KeyEvent::from(KeyCode::Char('7')),
             keys::Chord::Typed => KeyEvent::from(KeyCode::Char('x')),
         }
     }
@@ -2707,7 +2732,7 @@ mod tests {
     fn a_key_the_table_does_not_list_does_nothing() {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
-        for code in [KeyCode::Char('7'), KeyCode::Char('x'), KeyCode::Char('c')] {
+        for code in [KeyCode::Char('8'), KeyCode::Char('x'), KeyCode::Char('c')] {
             let mut app = window(&theme, Tab::Path, false);
             let before = (app.tab, app.selection.clone(), app.detail.clone(), app.help);
             let action = app.on_key(key(code), &work, now());
@@ -3229,7 +3254,7 @@ mod tests {
                 assert!(app.help, "{width}x{height}: a movement key closed the help");
             }
             // A narrow popup wraps a line's words, so the keys are searched for.
-            for key in ["1-6", "g/G", "this help", "quit"] {
+            for key in ["1-7", "g/G", "this help", "quit"] {
                 assert!(seen.contains(key), "{width}x{height}: {key} never shown");
             }
         }
@@ -3317,7 +3342,7 @@ mod tests {
             assert!(text.contains("?  this help"), "{width}x{height}: G: {text}");
             app.on_key(key(KeyCode::Char('g')), &work, now());
             let text = help_popup_rows(&render(&mut app, width, height).0).join("\n");
-            assert!(text.contains("1-6  jump"), "{width}x{height}: g: {text}");
+            assert!(text.contains("1-7  jump"), "{width}x{height}: g: {text}");
             assert_eq!(app.on_key(key(KeyCode::Esc), &work, now()), Action::Redraw);
             assert!(!app.help, "{width}x{height}: esc did not close the help");
         }
@@ -3443,7 +3468,8 @@ mod tests {
             app.on_key(key(KeyCode::PageUp), &work, now());
             assert_eq!(
                 app.selection.as_deref(),
-                ids.get(ids.len() - 1 - page).map(String::as_str),
+                ids.get((ids.len() - 1).saturating_sub(page))
+                    .map(String::as_str),
                 "{tab:?}: pgup did not move a page back"
             );
             for _ in 0..ids.len() {
@@ -3479,7 +3505,7 @@ mod tests {
             let mut app = window(&theme, tab, false);
             let rows = render(&mut app, 100, 20).0;
             let footer = rows.last().expect("a footer row").trim_end().to_string();
-            for key in ["↑↓", "j/k", "pgup/pgdn", "g/G", "1-6"] {
+            for key in ["↑↓", "j/k", "pgup/pgdn", "g/G", "1-7"] {
                 assert!(
                     !footer.contains(key),
                     "{tab:?}: {key} is in the footer: {footer}"
@@ -4414,6 +4440,8 @@ mod tests {
     /// on more than one line names no row, so the row is not found rather
     /// than guessed.
     fn row_cell(rows: &[String], work: &Work, id: &str, by_title: bool) -> Option<(u16, u16)> {
+        // A Batches member's row draws its task's id, not its batch's.
+        let id = batches::task_of(id).unwrap_or(id);
         let needle = if by_title {
             work.record_title(id)?.chars().take(12).collect()
         } else {

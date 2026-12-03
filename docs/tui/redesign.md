@@ -37,6 +37,7 @@ paint and never the words. This redesign adds glyphs, not words.
 | `tab_path` | `󰘬` U+F062C | `⑂` | Path tab |
 | `tab_tasks` | `󰫧` U+F0AE7 | `☑` | Tasks tab |
 | `tab_backlog` | `󰚇` U+F0687 | `≡` | Backlog tab |
+| `tab_batches` | `󰏗` U+F03D7 | `⧉` | Batches tab |
 | `tab_settings` | `󰒓` U+F0493 | `⚙` | Settings tab |
 | `status_draft` | `󰝦` U+F0766 | `○` | draft |
 | `status_groomed` | `󰪥` U+F0AA5 | `◔` | groomed |

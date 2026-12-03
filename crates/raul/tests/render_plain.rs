@@ -770,6 +770,73 @@ fn the_settings_tab_matches_the_snapshot_at_40_and_100_columns() {
 }
 
 #[test]
+fn the_batches_tab_matches_the_snapshot_at_every_canonical_width() {
+    // Each batch with its derived status and `n of m done`, its members in
+    // run order under it, from the fixtures.
+    for width in [40u16, 60, 100] {
+        let text = render_tab("batches", width);
+        let name = format!("batches-{width}.txt");
+        let path = snapshot_path(&name);
+        let snapshot =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert_eq!(
+            text, snapshot,
+            "the Batches tab at width {width} differs from {name}"
+        );
+        assert!(text.contains("BAT01") && text.contains("BAT02"), "{text}");
+    }
+}
+
+#[test]
+fn the_batches_tab_says_when_there_are_none() {
+    let dir = std::env::temp_dir().join(format!("raul-no-batches-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let work = dir.join("coding-crew/work");
+    fs::create_dir_all(&work).expect("a work folder");
+    fs::copy(fixture_path("TSK29"), work.join("TSK29-fixture.json")).expect("a task");
+    let work_arg = work.to_string_lossy().into_owned();
+    let output = run(&[
+        "--render", "--plain", "--tab", "batches", "--width", "60", "--height", "12", &work_arg,
+    ]);
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(text.contains("no batches yet"), "{text}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_unreadable_batch_file_is_named_and_the_rest_still_renders() {
+    let dir = std::env::temp_dir().join(format!("raul-broken-batch-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let work = dir.join("coding-crew/work");
+    let batches = dir.join("coding-crew/batches");
+    fs::create_dir_all(&work).expect("a work folder");
+    fs::create_dir_all(&batches).expect("a batches folder");
+    let mock = repo_root().join(WORK);
+    for entry in fs::read_dir(&mock).expect("the mock work folder") {
+        let path = entry.expect("an entry").path();
+        fs::copy(&path, work.join(path.file_name().expect("a name"))).expect("a copy");
+    }
+    for entry in fs::read_dir(mock.parent().expect("mock").join("batches")).expect("batches") {
+        let path = entry.expect("an entry").path();
+        fs::copy(&path, batches.join(path.file_name().expect("a name"))).expect("a copy");
+    }
+    fs::write(batches.join("BAT09-broken.json"), "{ not json").expect("a broken file");
+    let work_arg = work.to_string_lossy().into_owned();
+    let output = run(&[
+        "--render", "--plain", "--tab", "batches", "--width", "100", "--height", "20", &work_arg,
+    ]);
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("BAT09-broken.json"),
+        "the broken file is not named: {text}"
+    );
+    assert!(text.contains("BAT01") && text.contains("BAT02"), "{text}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_overview_matches_the_snapshot_at_every_canonical_width() {
     // Widths the sweep and the reviewers read: the narrow design width, the
     // two-column layout, and the default. A rendering regression that the

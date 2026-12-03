@@ -1,0 +1,40 @@
+ 󰙅 raul · mock-data/coding-crew/work
+ ‹ 󰏗 Batches ›
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔─────────────────────────
+╭─ 󰏗 batches ──────────────────────────╮
+│▌BAT01  The fixt…  ready · 1 of 2 done│
+│   1 󰄬 TSK26  The store skips a…  done│
+│   2 󰄲 TSK29  The fixtures …  approved│
+│ BAT02  The Path tree and it…  running│
+│   1 󰄬 TSK23  The Needs you age…  done│
+│   2 󰐊 TSK11  The Path tre…  executing│
+│   3 󰖷 TSK16  The round …  remediating│
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+│                                      │
+╰──────────────────────────────────────╯
+────────────────────────────────────────
+             ? help · q quit

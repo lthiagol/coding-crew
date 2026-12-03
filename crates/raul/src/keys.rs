@@ -572,8 +572,8 @@ mod tests {
     }
 
     #[test]
-    fn the_digits_name_every_tab_and_no_sixth() {
-        // The digits stop at the last tab: the seventh names no tab.
+    fn the_digits_name_every_tab_and_no_eighth() {
+        // The digits stop at the last tab: the eighth names no tab.
         for index in 0..Tab::ALL.len() {
             let name = char::from(b'1' + index as u8);
             let event = press(KeyCode::Char(name));
@@ -581,8 +581,8 @@ mod tests {
             assert_eq!(binding.act, Act::JumpTab, "{name}");
             assert_eq!(digit(&event), Some(index + 1));
         }
-        let seven = press(KeyCode::Char('7'));
-        assert!(binding(Scope::Window, &seven).is_none(), "7 does something");
+        let eight = press(KeyCode::Char('8'));
+        assert!(binding(Scope::Window, &eight).is_none(), "8 does something");
     }
 
     #[test]
