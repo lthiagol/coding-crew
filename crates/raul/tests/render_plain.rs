@@ -95,15 +95,61 @@ fn run(args: &[&str]) -> Output {
 }
 
 fn run_in(dir: &Path, args: &[&str]) -> Output {
+    let talita = stand_in_talita();
+    run_on_path(dir, &talita, args)
+}
+
+/// raul in `dir`, with PATH the one folder `path`: the Batches acts are on
+/// when it holds a `talita`, whatever the machine has.
+fn run_on_path(dir: &Path, path: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_raul"))
         .current_dir(dir)
         // The variable names a set only when no flag does: a developer's own
         // choice must not change a snapshot that is recorded in nerd.
         .env_remove(ICONS_ENV)
         .env("HOME", render_home())
+        .env("PATH", path)
         .args(args)
         .output()
         .expect("running raul")
+}
+
+/// A scratch folder, removed when the guard drops, even on a failed test.
+struct Scratch(PathBuf);
+
+impl std::ops::Deref for Scratch {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// An empty scratch folder of its own for one call.
+fn scratch(name: &str) -> Scratch {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("raul-render-{name}-{}-{n}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("a scratch folder");
+    Scratch(dir)
+}
+
+/// A folder holding a stand-in `talita`: a render runs no act, so the
+/// stand-in answers nothing.
+fn stand_in_talita() -> Scratch {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("talita");
+    let script = dir.join("talita");
+    fs::write(&script, "#!/bin/sh\nexit 1\n").expect("the stand-in");
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("executable");
+    dir
 }
 
 /// The home folder the renders read their configuration from. A developer's
@@ -802,6 +848,26 @@ fn the_batches_tab_says_when_there_are_none() {
     let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
     assert!(text.contains("no batches yet"), "{text}");
     let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn without_talita_on_path_the_batches_tab_says_its_acts_are_off() {
+    let empty = scratch("no-talita");
+    let output = run_on_path(
+        &repo_root(),
+        &empty,
+        &[
+            "--render", "--plain", "--tab", "batches", "--width", "100", "--height", "20", WORK,
+        ],
+    );
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("talita is not on PATH: the acts need it"),
+        "{text}"
+    );
+    let footer = text.lines().last().expect("a footer").trim();
+    assert_eq!(footer, "? help · q quit");
 }
 
 #[test]

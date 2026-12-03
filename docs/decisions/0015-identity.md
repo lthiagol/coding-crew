@@ -111,7 +111,7 @@ talita task approve TSK04 --instructed-by luiz
 recorded in the journal event's note. `question answer` writes it on the
 question's own `instructed_by`: questions are not journaled (ADR 0018), so the
 question is where the name can live (the human's ruling, 2026-11-23). Core
-keeps refusing a human actor on role-gated events: the human's route is
+keeps refusing a human actor on role-gated events (save `approve`, ADR 0024): the human's route is
 the creator, as ADR 0007 already implies.
 
 A human may also call talita directly (`--role human`) for what core lets
@@ -131,7 +131,7 @@ talita never reads `HUGO_SESSION`. hugo renames it `HUGO_CREW` so
 | Env only | subagent shells lose env between calls; a silent fallback would then be a missing session |
 | A session registry (`sessions.json`) with `session start/end` | a write per session for no gate that needs it; talita still could not prove who calls |
 | Derive the session from the process (PID, tty, herdr pane id) | not stable across tool calls, not portable outside herdr |
-| Let a human actor perform `resume_work`/`approve` directly | changes core's `NotAnAgent` rule and ADR 0005's "agent roles only"; the creator relay already exists |
+| Let a human actor perform `resume_work`/`approve` directly | changes core's `NotAnAgent` rule and ADR 0005's "agent roles only"; the creator relay already exists. **Amended by:** [0024](0024-batches.md) — a human approves directly |
 | Default role from the noun | an agent with a wrong env would act in a role it did not choose |
 
 ### Settled 2026-11-22

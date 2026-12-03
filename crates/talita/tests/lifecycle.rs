@@ -1245,25 +1245,6 @@ fn a_human_is_pointed_at_the_creators_route() {
         "{remedy}"
     );
 
-    // `task approve`: the creator agent acts with the human's name.
-    let refusal = refused(
-        talita(&dir, &HUMAN, &["task", "approve", &id]),
-        "task approve",
-        "actor.not_agent",
-        5,
-    );
-    let remedy = refusal["error"]["remedy"].as_str().expect("a remedy");
-    assert!(
-        remedy.contains("talita task approve")
-            && remedy.contains(&id)
-            && remedy.contains("--instructed-by"),
-        "{remedy}"
-    );
-    assert!(
-        !remedy.contains("act as an agent"),
-        "the human is told to be what was refused: {remedy}"
-    );
-
     // `task start` has no human route: it names the role that owns it.
     applied(
         talita(
@@ -1284,6 +1265,49 @@ fn a_human_is_pointed_at_the_creators_route() {
         refusal["error"]["remedy"], "act as --role runner",
         "{refusal}"
     );
+}
+
+#[test]
+fn a_human_approves_a_groomed_task() {
+    // ADR 0024 (amending 0015): raul approves through talita as the human.
+    let dir = project("human-approve");
+    let id = create(&dir, "A human's approval");
+    groom(&dir, &id);
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "step",
+                "add",
+                &id,
+                "--action",
+                "do the work",
+                "--done-when",
+                "the work is done",
+                "--covers",
+                "ACCEPT-01",
+            ],
+        ),
+        "step add",
+    );
+    let done = applied(
+        talita(&dir, &HUMAN, &["task", "approve", &id]),
+        "task approve",
+    );
+    assert_eq!(done["data"]["status"], "approved", "{done}");
+    assert_eq!(done["journal"], serde_json::json!(["approved"]), "{done}");
+    assert_eq!(read(&dir, &id).planned_by.as_deref(), Some("luiz"));
+    let journal = Activity::read(&store(&dir).activity_path()).expect("the journal");
+    let event = journal
+        .events
+        .iter()
+        .rev()
+        .find(|event| event.task == id)
+        .expect("the approval in the journal");
+    assert_eq!(event.kind, EventKind::Approved, "{event:?}");
+    assert_eq!(event.by, "human", "{event:?}");
+    assert_eq!(event.session, None, "{event:?}");
 }
 
 #[test]

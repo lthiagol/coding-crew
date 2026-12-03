@@ -9,6 +9,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph, Wrap};
 
+use crate::acts::{self, Acts, Said};
 use crate::backlog;
 use crate::batches;
 use crate::data::Work;
@@ -90,6 +91,8 @@ pub struct App {
     pub notice: Option<String>,
     /// The configuration file, as the Settings tab shows and edits it.
     pub settings: settings::Panel,
+    /// The Batches tab's acts: talita, the line typed, the call running.
+    pub acts: Acts,
     /// The regions the last frame drew, that a mouse event is answered from.
     hits: Hits,
 }
@@ -112,6 +115,9 @@ impl App {
             typing: false,
             notice: None,
             settings: settings::Panel::open(None, settings::Overrides::default()),
+            // The window loop looks talita up on PATH; a window made here
+            // has no talita, so its acts are off until one is given.
+            acts: Acts::with(None, acts::actor()),
             hits: Hits::default(),
         }
     }
@@ -164,6 +170,18 @@ impl App {
                 }
                 Some(Act::Stay) => {
                     self.settings.stay();
+                    Action::Redraw
+                }
+                _ => Action::Redraw,
+            };
+        }
+        if let Some(task) = self.acts.confirm.take() {
+            // The approval waits for its answer: `y` approves, and any other
+            // key stays. `ctrl-c` still quits.
+            return match keys::binding(Scope::Confirming, &key).map(|binding| binding.act) {
+                Some(Act::Exit) => Action::Quit,
+                Some(Act::Confirm) => {
+                    self.acts.start(&self.project(), acts::approve(&task));
                     Action::Redraw
                 }
                 _ => Action::Redraw,
@@ -273,6 +291,34 @@ impl App {
                 _ => Action::Redraw,
             };
         }
+        if let Some((ask, text)) = self.acts.input.as_mut() {
+            // The line above the footer takes the keys as its text, as a
+            // Settings value does: enter runs the call, esc drops it.
+            return match keys::binding(Scope::Value, &key).map(|binding| binding.act) {
+                Some(Act::Exit) => Action::Quit,
+                Some(Act::Keep) => {
+                    let call = ask.call(text);
+                    self.acts.input = None;
+                    self.acts.start(&self.project(), call);
+                    Action::Redraw
+                }
+                Some(Act::Drop) => {
+                    self.acts.input = None;
+                    Action::Redraw
+                }
+                Some(Act::EraseValue) => {
+                    erase_grapheme(text);
+                    Action::Redraw
+                }
+                Some(Act::TypeValue) => {
+                    if let Some(letter) = keys::typed(&key) {
+                        text.push(letter);
+                    }
+                    Action::Redraw
+                }
+                _ => Action::Redraw,
+            };
+        }
         if self.settings.picking() {
             // A pick takes the keys that move over its choices and keep or drop
             // it: the window's keys wait until it closes.
@@ -354,6 +400,11 @@ impl App {
                     .then(|| keys::binding(Scope::Tasks, &key))
                     .flatten()
             })
+            .or_else(|| {
+                (self.tab == Tab::Batches)
+                    .then(|| keys::binding(Scope::Batches, &key))
+                    .flatten()
+            })
             .map(|binding| binding.act);
         match act {
             Some(Act::Quit) => self.quit(),
@@ -433,6 +484,22 @@ impl App {
                 }
                 Action::Redraw
             }
+            Some(Act::LookAgain) => {
+                self.acts.look();
+                Action::Redraw
+            }
+            Some(
+                act @ (Act::NewBatch
+                | Act::Retitle
+                | Act::AddTasks
+                | Act::RemoveTask
+                | Act::MoveDown
+                | Act::MoveUp
+                | Act::Approve),
+            ) => {
+                self.batch_act(act, work, now);
+                Action::Redraw
+            }
             // The keys of a pick, a value being typed and the question answer
             // are in their own scopes, and the filter's keys answer in theirs.
             Some(
@@ -447,9 +514,116 @@ impl App {
                 | Act::Drop
                 | Act::EraseValue
                 | Act::TypeValue
-                | Act::Stay,
+                | Act::Stay
+                | Act::Confirm,
             )
             | None => Action::Redraw,
+        }
+    }
+
+    /// The project talita is called on: the work folder's grandparent. The
+    /// root is made absolute first: a relative `coding-crew/work` has `""`
+    /// for a grandparent.
+    fn project(&self) -> PathBuf {
+        let root = std::path::absolute(&self.root).unwrap_or_else(|_| self.root.clone());
+        root.parent()
+            .and_then(std::path::Path::parent)
+            .map_or_else(|| root.clone(), std::path::Path::to_path_buf)
+    }
+
+    /// Take the answer of a talita call that is back. Returns whether one
+    /// arrived: the window reads the folder again and redraws.
+    pub fn settle(&mut self) -> bool {
+        self.acts.settle()
+    }
+
+    /// Whether a talita call is running: the loop wakes to take its answer.
+    pub fn waiting(&self) -> bool {
+        self.acts.running().is_some()
+    }
+
+    /// The Batches acts that work on the cursor's row, in the footer's
+    /// order. None while talita is missing or a call runs.
+    fn batch_acts(&self, work: &Work, now: &str) -> Vec<Act> {
+        if self.tab != Tab::Batches || !self.acts.ready() {
+            return Vec::new();
+        }
+        let mut found = vec![Act::NewBatch];
+        let Some(row) = self
+            .cursor(work, now)
+            .and_then(|row| batches::cursor_of(work, now, &row))
+        else {
+            return found;
+        };
+        if !row.writable {
+            return found;
+        }
+        match row.member {
+            None => found.extend([Act::Retitle, Act::AddTasks]),
+            Some((position, status)) => {
+                found.extend([Act::AddTasks, Act::RemoveTask]);
+                if position + 1 < row.members.len() {
+                    found.push(Act::MoveDown);
+                }
+                if position > 0 {
+                    found.push(Act::MoveUp);
+                }
+                if status == Some(coding_crew_core::Status::Groomed) {
+                    found.push(Act::Approve);
+                }
+            }
+        }
+        found
+    }
+
+    /// Do a Batches act on the cursor's row, when it works there: open the
+    /// line it is typed on, ask the approval, or start its call.
+    fn batch_act(&mut self, act: Act, work: &Work, now: &str) {
+        if !self.batch_acts(work, now).contains(&act) {
+            return;
+        }
+        self.acts.said = None;
+        if act == Act::NewBatch {
+            self.acts.input = Some((acts::Ask::Create, String::new()));
+            return;
+        }
+        let Some(row) = self
+            .cursor(work, now)
+            .and_then(|row| batches::cursor_of(work, now, &row))
+        else {
+            return;
+        };
+        let task = row.task().map(str::to_string);
+        let batch = row.batch.clone();
+        match (act, task) {
+            (Act::Retitle, _) => {
+                let title = work
+                    .batches
+                    .iter()
+                    .find(|b| b.id == batch)
+                    .map(|b| b.title.clone())
+                    .unwrap_or_default();
+                self.acts.input = Some((acts::Ask::Retitle(batch), title));
+            }
+            (Act::AddTasks, after) => {
+                self.acts.input = Some((acts::Ask::Add { batch, after }, String::new()));
+            }
+            (Act::RemoveTask, Some(task)) => {
+                self.acts
+                    .start(&self.project(), acts::remove(&batch, &task));
+            }
+            (Act::MoveDown | Act::MoveUp, Some(task)) => {
+                let (position, _) = row.member.expect("a member's row");
+                let after = if act == Act::MoveDown {
+                    Some(row.members[position + 1].as_str())
+                } else {
+                    position.checked_sub(2).map(|at| row.members[at].as_str())
+                };
+                self.acts
+                    .start(&self.project(), acts::move_after(&batch, &task, after));
+            }
+            (Act::Approve, Some(task)) => self.acts.confirm = Some(task),
+            _ => {}
         }
     }
 
@@ -796,6 +970,7 @@ impl App {
                 selected,
                 &mut self.view,
                 now,
+                self.acts.talita.is_some(),
             ),
             Tab::Settings => settings::render_view(
                 frame,
@@ -862,7 +1037,8 @@ impl App {
             let opens = self.tab.opens();
             let tasks = self.tab == Tab::Tasks;
             let settings = self.tab == Tab::Settings;
-            let lines = help_lines(&self.theme, has_rows, opens, tasks, settings);
+            let batch = (self.tab == Tab::Batches).then_some(self.acts.talita.is_some());
+            let lines = help_lines(&self.theme, has_rows, opens, tasks, settings, batch);
             render_help(frame, area, &self.theme, lines, &mut self.help_scroll);
         }
     }
@@ -1151,6 +1327,22 @@ impl App {
                 Vec::new(),
             );
         }
+        if let Some(task) = &self.acts.confirm {
+            // The approval is the footer: it freezes the task.
+            let question = vec![Span::styled(
+                format!("approve {task}? it freezes intent, scope and criteria"),
+                self.theme.text.normal,
+            )];
+            let actions = vec![question, chip("y", "approve"), chip("esc", "stay")];
+            return (Vec::new(), actions, Vec::new());
+        }
+        if self.acts.input.is_some() {
+            return (
+                Vec::new(),
+                vec![chip("enter", "run"), chip("esc", "drop")],
+                Vec::new(),
+            );
+        }
         let closing = vec![chip("?", "help"), chip("q", "quit")];
         if self.help {
             return (Vec::new(), vec![chip("esc", "close help")], closing);
@@ -1191,6 +1383,23 @@ impl App {
             }
             actions.push(chip("/", "filter"));
         }
+        let found = self.batch_acts(work, now);
+        for (act, key, says) in [
+            (Act::NewBatch, "n", "new"),
+            (Act::Retitle, "t", "title"),
+            (Act::AddTasks, "a", "add"),
+            (Act::RemoveTask, "x", "remove"),
+        ] {
+            if found.contains(&act) {
+                actions.push(chip(key, says));
+            }
+        }
+        if found.contains(&Act::MoveDown) || found.contains(&Act::MoveUp) {
+            actions.push(chip("+ -", "order"));
+        }
+        if found.contains(&Act::Approve) {
+            actions.push(chip("A", "approve"));
+        }
         (lead, actions, closing)
     }
 
@@ -1214,6 +1423,11 @@ impl App {
         if self.settings.asking() || self.settings.editing() {
             return None;
         }
+        if self.tab == Tab::Batches
+            && let Some(line) = self.batch_note()
+        {
+            return Some(line);
+        }
         if self.typing || (self.tab == Tab::Tasks && self.filter_in_force()) {
             let spans = self
                 .filter_parts(work, usize::from(width))
@@ -1230,6 +1444,41 @@ impl App {
             notice.to_string(),
             self.theme.semantic.warn,
         )))
+    }
+
+    /// The Batches tab's note: the line being typed, the call running, what
+    /// the last call said, or that talita is missing.
+    fn batch_note(&self) -> Option<Line<'static>> {
+        let theme = &self.theme;
+        if let Some((ask, text)) = &self.acts.input {
+            return Some(Line::from(vec![
+                Span::styled(ask.prompt(), theme.text.dim),
+                Span::styled(text.clone(), theme.text.strong),
+                Span::styled(" ", Style::default().add_modifier(Modifier::REVERSED)),
+            ]));
+        }
+        if let Some(words) = self.acts.running() {
+            return Some(Line::from(Span::styled(
+                format!("{words}…"),
+                theme.text.dim,
+            )));
+        }
+        if let Some(said) = &self.acts.said {
+            return Some(match said {
+                Said::Done(text) => Line::from(Span::styled(text.clone(), theme.semantic.ok)),
+                Said::Refused { message, remedy } => {
+                    let text = match remedy {
+                        Some(remedy) => format!("{message} → {remedy}"),
+                        None => message.clone(),
+                    };
+                    Line::from(Span::styled(text, theme.semantic.error))
+                }
+            });
+        }
+        self.acts
+            .talita
+            .is_none()
+            .then(|| Line::from(Span::styled(acts::MISSING, theme.text.dim)))
     }
 
     /// The footer's parts for the filter: the line, with a cursor while it is
@@ -1436,6 +1685,7 @@ fn help_lines(
     opens: bool,
     tasks: bool,
     settings: bool,
+    batches: Option<bool>,
 ) -> Vec<Line<'static>> {
     let line = |key: &str, says: &str| help_line(key, says, theme);
     let mut lines = vec![line("1-7", "jump to a tab")];
@@ -1464,6 +1714,20 @@ fn help_lines(
         lines.push(line("/", "filter"));
         lines.push(line("enter", "keep the filter"));
         lines.push(line("esc", "clear the filter"));
+    }
+    match batches {
+        // The acts, each where the cursor's row takes it; without talita,
+        // the key that looks for it again.
+        Some(true) => {
+            lines.push(line("n", "new batch"));
+            lines.push(line("t", "retitle the batch"));
+            lines.push(line("a", "add tasks"));
+            lines.push(line("x", "remove the member"));
+            lines.push(line("+ -", "move the member down or up"));
+            lines.push(line("A", "approve the groomed member"));
+        }
+        Some(false) => lines.push(line("r", "look for talita again")),
+        None => {}
     }
     lines.push(line("q", "quit"));
     lines.push(line("?", "this help"));
@@ -2472,7 +2736,6 @@ mod tests {
         // The keys group lists the table; the handling reads the table. A
         // row that does nothing, or a key that does something the table
         // does not say, fails here.
-        let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         for binding in &keys::BINDINGS {
             for scope in binding.scopes {
@@ -2483,12 +2746,35 @@ mod tests {
                     Scope::Settings | Scope::Picking | Scope::Value | Scope::Asking => {
                         Tab::Settings
                     }
+                    Scope::Batches | Scope::Confirming => Tab::Batches,
                     _ => Tab::Path,
                 };
                 let mut app = window(&theme, tab, false);
+                // The stand-in lives as long as this binding's check.
+                let mut _talita = None;
+                let work = if tab == Tab::Batches {
+                    let talita = acts::stand_in::folder("every", acts::stand_in::OK);
+                    app.acts = Acts::with(Some(talita.join(acts::TALITA)), "luiz".into());
+                    _talita = Some(talita);
+                    groomed_work()
+                } else {
+                    mock_work()
+                };
                 let ids = rows_of(&work, tab, now(), Order::default(), "")
                     .unwrap_or_else(|| app.ids(&work, now()).expect("a row tab"));
-                if *scope == Scope::Detail {
+                if tab == Tab::Batches {
+                    app.selection = Some(
+                        if binding.act == Act::Retitle {
+                            "BAT02"
+                        } else {
+                            "BAT02/TSK11"
+                        }
+                        .to_string(),
+                    );
+                    if *scope == Scope::Confirming {
+                        app.acts.confirm = Some("TSK11".to_string());
+                    }
+                } else if *scope == Scope::Detail {
                     let mut detail = Detail::opened("TSK13".to_string(), tab, None);
                     detail.scroll = 5;
                     app.detail = Some(detail);
@@ -2654,6 +2940,46 @@ mod tests {
                             named(binding)
                         );
                     }
+                    Act::NewBatch => {
+                        assert_eq!(
+                            app.acts.input,
+                            Some((acts::Ask::Create, String::new())),
+                            "{}",
+                            named(binding)
+                        );
+                    }
+                    Act::Retitle => {
+                        assert!(
+                            matches!(app.acts.input, Some((acts::Ask::Retitle(_), _))),
+                            "{}",
+                            named(binding)
+                        );
+                    }
+                    Act::AddTasks => {
+                        assert!(
+                            matches!(app.acts.input, Some((acts::Ask::Add { .. }, _))),
+                            "{}",
+                            named(binding)
+                        );
+                    }
+                    Act::RemoveTask | Act::MoveDown | Act::MoveUp | Act::Confirm => {
+                        assert!(app.waiting(), "{} started no call", named(binding));
+                        // The stand-in writes its argv while the call runs:
+                        // wait for it, or its folder is removed under it.
+                        app.acts.wait(std::time::Duration::from_secs(5));
+                    }
+                    Act::Approve => {
+                        assert_eq!(
+                            app.acts.confirm.as_deref(),
+                            Some("TSK11"),
+                            "{}",
+                            named(binding)
+                        );
+                    }
+                    Act::LookAgain => {
+                        let path = std::env::var_os("PATH").unwrap_or_default();
+                        assert_eq!(app.acts.talita, acts::find(&path), "{}", named(binding));
+                    }
                     Act::Move(step) => {
                         if *scope == Scope::Detail {
                             let scroll = 5i64 + step as i64;
@@ -2710,6 +3036,225 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The mock work with TSK11, BAT02's second member, groomed: a member
+    /// `A` approves.
+    fn groomed_work() -> Work {
+        let mut work = mock_work();
+        let task = work
+            .tasks
+            .iter_mut()
+            .find(|task| task.id == "TSK11")
+            .expect("TSK11");
+        task.status = coding_crew_core::Status::Groomed;
+        work
+    }
+
+    /// A window on the Batches tab whose talita is a stand-in answering
+    /// `reply`, with the cursor on `row`.
+    fn batches_window(name: &str, reply: &str, row: &str) -> (App, acts::stand_in::Folder) {
+        let talita = acts::stand_in::folder(name, reply);
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Batches, false);
+        app.acts = Acts::with(Some(talita.join(acts::TALITA)), "luiz".into());
+        app.selection = Some(row.to_string());
+        (app, talita)
+    }
+
+    #[test]
+    fn a_relative_work_folder_names_its_absolute_project() {
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Batches, false);
+        app.root = PathBuf::from("coding-crew/work");
+        let cwd = std::env::current_dir().expect("a working directory");
+        assert_eq!(app.project(), cwd);
+        app.root = PathBuf::from("work");
+        assert_eq!(app.project(), cwd.parent().expect("a parent"));
+    }
+
+    /// The argv the stand-in saw after the identity: the act's own words.
+    fn act_words(app: &mut App, talita: &std::path::Path) -> Vec<String> {
+        app.acts.wait(std::time::Duration::from_secs(5));
+        let argv = acts::stand_in::argv(talita);
+        assert_eq!(
+            argv[..6],
+            ["--project", "/tmp", "--role", "human", "--as", "luiz"],
+            "{argv:?}"
+        );
+        argv[6..].to_vec()
+    }
+
+    #[test]
+    fn each_batch_act_calls_talita_with_its_words() {
+        let work = groomed_work();
+        let words = |row: &str, keys: &[KeyCode], text: &str| {
+            let (mut app, talita) = batches_window("words", acts::stand_in::OK, row);
+            for (at, code) in keys.iter().enumerate() {
+                if at == 1 {
+                    type_text(&mut app, &work, text);
+                }
+                app.on_key(key(*code), &work, now());
+            }
+            act_words(&mut app, &talita)
+        };
+        assert_eq!(
+            words("BAT01", &[KeyCode::Char('n'), KeyCode::Enter], "The plan"),
+            ["batch", "create", "--title", "The plan"]
+        );
+        // The old title is in the input: typing goes after it.
+        assert_eq!(
+            words("BAT01", &[KeyCode::Char('t'), KeyCode::Enter], "!"),
+            [
+                "batch",
+                "retitle",
+                "BAT01",
+                "--title",
+                "The fixtures hold their gates!"
+            ]
+        );
+        assert_eq!(
+            words(
+                "BAT01",
+                &[KeyCode::Char('a'), KeyCode::Enter],
+                "TSK40 TSK41"
+            ),
+            [
+                "batch", "add", "BAT01", "--task", "TSK40", "--task", "TSK41"
+            ]
+        );
+        assert_eq!(
+            words(
+                "BAT02/TSK11",
+                &[KeyCode::Char('a'), KeyCode::Enter],
+                "TSK40"
+            ),
+            [
+                "batch", "add", "BAT02", "--task", "TSK40", "--after", "TSK11"
+            ]
+        );
+        assert_eq!(
+            words("BAT02/TSK11", &[KeyCode::Char('x')], ""),
+            ["batch", "remove", "BAT02", "--task", "TSK11"]
+        );
+        assert_eq!(
+            words("BAT02/TSK11", &[KeyCode::Char('+')], ""),
+            ["batch", "move", "BAT02", "TSK11", "--after", "TSK16"]
+        );
+        assert_eq!(
+            words("BAT02/TSK11", &[KeyCode::Char('-')], ""),
+            ["batch", "move", "BAT02", "TSK11", "--first"]
+        );
+        assert_eq!(
+            words("BAT02/TSK16", &[KeyCode::Char('-')], ""),
+            ["batch", "move", "BAT02", "TSK16", "--after", "TSK23"]
+        );
+        assert_eq!(
+            words("BAT02/TSK11", &[KeyCode::Char('A'), KeyCode::Char('y')], ""),
+            ["task", "approve", "TSK11"]
+        );
+    }
+
+    #[test]
+    fn approval_asks_first_and_any_key_but_y_stays() {
+        let work = groomed_work();
+        let (mut app, talita) = batches_window("approve", acts::stand_in::OK, "BAT02/TSK11");
+        app.on_key(key(KeyCode::Char('A')), &work, now());
+        let footer = render_work(&mut app, &work, 120, 20, now()).0;
+        let footer = footer.last().expect("a footer").trim().to_string();
+        assert_eq!(
+            footer,
+            "approve TSK11? it freezes intent, scope and criteria · y approve · esc stay"
+        );
+        for code in [KeyCode::Esc, KeyCode::Char('n')] {
+            app.on_key(key(code), &work, now());
+            assert!(app.acts.confirm.is_none(), "{code:?} kept the question");
+            assert!(!app.waiting(), "{code:?} approved");
+            assert!(app.acts.input.is_none(), "{code:?} did its own act");
+            app.on_key(key(KeyCode::Char('A')), &work, now());
+        }
+        app.on_key(key(KeyCode::Char('y')), &work, now());
+        assert_eq!(act_words(&mut app, &talita), ["task", "approve", "TSK11"]);
+        assert_eq!(
+            app.acts.said,
+            Some(acts::Said::Done("approved TSK11".to_string()))
+        );
+        assert!(
+            note_row(&render_work(&mut app, &work, 120, 20, now()).0).contains("approved TSK11")
+        );
+    }
+
+    #[test]
+    fn a_refusal_is_drawn_with_its_remedy_above_the_footer() {
+        let work = groomed_work();
+        let reply = r#"{"ok":false,"error":{"code":"batch.order","message":"TSK11 depends on TSK23, which comes after it","remedy":"talita batch move BAT02 TSK11 --after TSK23"}}"#;
+        let (mut app, _talita) = batches_window("refused", reply, "BAT02/TSK11");
+        app.on_key(key(KeyCode::Char('-')), &work, now());
+        app.acts.wait(std::time::Duration::from_secs(5));
+        let (rows, paint) = render_work(&mut app, &work, 140, 20, now());
+        let note = note_row(&rows);
+        assert_eq!(
+            note,
+            "batch.order: TSK11 depends on TSK23, which comes after it → talita batch move BAT02 TSK11 --after TSK23"
+        );
+        let (y, x) = cell_of(&rows, "batch.order").expect("the note");
+        assert_eq!(paint[y][x], paint_of(app.theme.semantic.error));
+        // The line stays until the next act.
+        app.on_key(key(KeyCode::Down), &work, now());
+        assert!(note_of(&mut app).contains("batch.order"));
+        app.on_key(key(KeyCode::Char('n')), &work, now());
+        assert!(app.acts.said.is_none(), "the next act clears it");
+    }
+
+    #[test]
+    fn the_footer_names_the_acts_the_cursors_row_takes() {
+        let work = groomed_work();
+        let footer = |row: &str| {
+            let (mut app, _talita) = batches_window("footer", acts::stand_in::OK, row);
+            let rows = render_work(&mut app, &work, 140, 20, now()).0;
+            rows.last().expect("a footer").trim().to_string()
+        };
+        assert_eq!(footer("BAT01"), "n new · t title · a add · ? help · q quit");
+        assert_eq!(
+            footer("BAT02/TSK11"),
+            "enter open · n new · a add · x remove · + - order · A approve · ? help · q quit"
+        );
+        assert_eq!(
+            footer("BAT02/TSK23"),
+            "enter open · n new · a add · x remove · + - order · ? help · q quit"
+        );
+    }
+
+    #[test]
+    fn without_talita_the_acts_are_off_and_the_tab_says_so() {
+        let work = groomed_work();
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Batches, false);
+        app.selection = Some("BAT02/TSK11".to_string());
+        let rows = render_work(&mut app, &work, 120, 20, now()).0;
+        assert_eq!(note_row(&rows), acts::MISSING);
+        assert_eq!(
+            rows.last().expect("a footer").trim(),
+            "enter open · ? help · q quit"
+        );
+        for code in ['n', 't', 'a', 'x', '+', '-', 'A'] {
+            app.on_key(key(KeyCode::Char(code)), &work, now());
+            assert!(
+                app.acts.input.is_none() && app.acts.confirm.is_none() && !app.waiting(),
+                "{code} acted without talita"
+            );
+        }
+    }
+
+    #[test]
+    fn esc_drops_the_typed_line_and_runs_nothing() {
+        let work = groomed_work();
+        let (mut app, talita) = batches_window("drop", acts::stand_in::OK, "BAT01");
+        app.on_key(key(KeyCode::Char('n')), &work, now());
+        type_text(&mut app, &work, "qx");
+        assert_eq!(note_of(&mut app), "new batch title: qx");
+        assert_eq!(app.tab, Tab::Batches, "q typed, did not quit");
+        app.on_key(key(KeyCode::Esc), &work, now());
+        assert!(app.acts.input.is_none());
+        assert!(!app.waiting());
+        assert!(acts::stand_in::argv(&talita).is_empty());
     }
 
     #[test]
@@ -3216,7 +3761,7 @@ mod tests {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         let mut app = window(&theme, Tab::Tasks, true);
-        let lines = help_lines(&theme, true, true, true, false).len();
+        let lines = help_lines(&theme, true, true, true, false, None).len();
         let rows = render(&mut app, 100, 60).0;
         let popup = help_popup_rows(&rows);
         assert_eq!(popup.len(), lines + 2, "{}", popup.join("\n"));

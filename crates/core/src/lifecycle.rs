@@ -227,7 +227,9 @@ pub fn transition(
     ctx: &TransitionContext<'_>,
     now: &str,
 ) -> Result<(), TransitionError> {
-    if let Some(role) = event.required_role() {
+    // A human approves directly (ADR 0024, amending 0015): raul calls it.
+    let human_approves = event == Event::Approve && actor.kind == ActorKind::Human;
+    if let Some(role) = event.required_role().filter(|_| !human_approves) {
         if actor.kind != ActorKind::Agent {
             return Err(TransitionError::NotAnAgent);
         }
@@ -266,6 +268,10 @@ pub fn transition(
     // The task enters its new status now: the wait in it begins now. The
     // records the move owes are written with it, under the same instant.
     match event {
+        // A human names no session: the approval records the human's id.
+        Event::Approve if actor.kind == ActorKind::Human => {
+            task.planned_by = Some(actor.id.clone())
+        }
         Event::Approve => task.planned_by = actor.session.clone(),
         Event::Unapprove => task.planned_by = None,
         Event::ReReview => task.review.re_reviews.push(ReReview {

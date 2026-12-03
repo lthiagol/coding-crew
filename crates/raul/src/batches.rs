@@ -4,7 +4,7 @@
 //! done` — with its members under it, one row each, in run order. Open
 //! batches come first; done and cancelled ones follow under `CLOSED`. The
 //! status is core's one rule over the work folder: no runtime record is read.
-//! The tab reads; its acts are talita calls, not built yet.
+//! The tab reads; its acts are talita calls (`crate::acts`).
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -131,6 +131,53 @@ pub fn row_ids(work: &Work, now: &str) -> Vec<String> {
         .collect()
 }
 
+/// The row under the cursor, as the acts read it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cursor {
+    /// The batch of the row.
+    pub batch: String,
+    /// Whether the batch takes writes: a cancelled one refuses them all.
+    pub writable: bool,
+    /// The batch's members, in run order.
+    pub members: Vec<String>,
+    /// The member's position and status, on a member's row.
+    pub member: Option<(usize, Option<Status>)>,
+}
+
+impl Cursor {
+    /// The member's task, on a member's row.
+    pub fn task(&self) -> Option<&str> {
+        self.member
+            .map(|(position, _)| self.members[position].as_str())
+    }
+}
+
+/// The row with the id `row`, as the acts read it.
+pub fn cursor_of(work: &Work, now: &str, row: &str) -> Option<Cursor> {
+    let (open, closed) = entries(work, now);
+    let (batch, task) = match row.split_once(SEPARATOR) {
+        Some((batch, task)) => (batch, Some(task)),
+        None => (row, None),
+    };
+    let entry = open
+        .into_iter()
+        .chain(closed)
+        .find(|entry| entry.id == batch)?;
+    let member = match task {
+        Some(task) => {
+            let position = entry.members.iter().position(|m| m.id == task)?;
+            Some((position, entry.members[position].status))
+        }
+        None => None,
+    };
+    Some(Cursor {
+        batch: entry.id,
+        writable: entry.status != BatchStatus::Cancelled,
+        members: entry.members.into_iter().map(|m| m.id).collect(),
+        member,
+    })
+}
+
 /// One line of the tab before the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Cell {
@@ -193,7 +240,14 @@ pub fn render_view(
     selected: Option<&str>,
     view: &mut View,
     now: &str,
+    acts: bool,
 ) -> Option<usize> {
+    // The empty state names the act that ends it, when the acts are on.
+    let empty = if acts {
+        "no batches yet · n new batch"
+    } else {
+        "no batches yet"
+    };
     let block = chrome::pane("batches", Icon::TabBatches, icons, false, theme);
     if let Some(missing) = work.missing {
         frame.render_widget(
@@ -216,7 +270,7 @@ pub fn render_view(
         .collect();
     if work.batches.is_empty() && unreadable.is_empty() {
         frame.render_widget(
-            Paragraph::new(Line::from(Span::styled("no batches yet", theme.text.dim))).block(block),
+            Paragraph::new(Line::from(Span::styled(empty, theme.text.dim))).block(block),
             area,
         );
         return None;
@@ -596,6 +650,7 @@ mod tests {
                     None,
                     &mut view,
                     NOW,
+                    false,
                 );
             })
             .expect("a frame");

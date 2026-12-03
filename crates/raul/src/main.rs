@@ -1,7 +1,9 @@
 //! raul — the TUI for the work.
 //!
-//! raul reads a work folder and shows it. It writes nothing.
+//! raul reads a work folder and shows it. It writes nothing itself: the
+//! Batches tab's acts are talita calls.
 
+mod acts;
 mod announce;
 mod app;
 mod backlog;
@@ -52,6 +54,8 @@ const DEFAULT_HEIGHT: u16 = 40;
 /// `width × height` cells, so an unbounded pair can ask for more memory than
 /// the machine has and abort.
 const MAX_DIMENSION: u16 = 1000;
+/// How often the loop looks for the answer of a talita call that runs.
+const SETTLE: Duration = Duration::from_millis(50);
 
 fn main() -> Result<()> {
     let options = parse_args(std::env::args().skip(1))?;
@@ -335,6 +339,7 @@ fn run(
     app.order = look.order;
     app.notice = look.problem;
     app.settings = panel;
+    app.acts = acts::Acts::looked();
     loop {
         let work = Work::load_missing(&app.root, reason);
         // One clock read per frame: the draw and the key that answers it
@@ -349,6 +354,14 @@ fn run(
             // The key that woke the loop, and every key already queued behind
             // it, are answered before the next draw: a burst of wheel scrolls
             // costs one redraw, not one per key.
+            // While a talita call runs, the loop wakes to take its answer:
+            // the folder is read again once it is back.
+            if app.waiting() && !event::poll(SETTLE)? {
+                if app.settle() {
+                    break;
+                }
+                continue;
+            }
             let mut keys = vec![event::read()?];
             while event::poll(Duration::ZERO)? {
                 keys.push(event::read()?);
@@ -370,7 +383,7 @@ fn run(
                     _ => changed = true,
                 }
             }
-            if changed {
+            if changed || app.settle() {
                 break;
             }
         }
@@ -395,6 +408,7 @@ fn render_plain(options: Options, look: Look, panel: settings::Panel) -> Result<
     app.order = look.order;
     app.settings = panel;
     app.tab = options.tab;
+    app.acts = acts::Acts::looked();
     let work = Work::load_missing(&app.root, options.reason);
     if let Some(id) = &options.detail {
         if work.record_title(id).is_none() {

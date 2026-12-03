@@ -251,8 +251,8 @@ The run order, written down ([ADR 0024](../decisions/0024-batches.md), TM
 is where the human makes the plan the run follows; hugo runs it as written.
 
 The seventh tab, between Backlog and Settings — `⧉ Batches`, `6`, with
-Settings on `7` — answers *what runs, in what order*. The rows are built; the
-acts below are designed, not built, and the footer names none of them yet.
+Settings on `7` — answers *what runs, in what order*. The rows and the acts
+are built.
 
 raul reads `coding-crew/batches/` as it reads `work/`, and derives each
 batch's status with core's one rule — the members' statuses and overlays and
@@ -305,15 +305,17 @@ when talita names one — `batch.order: TSK45 depends on TSK44, which comes
 after it → talita batch move BAT02 TSK45 --after TSK44`. A call that succeeds
 says what it did on `semantic.ok`, `added TSK44 to BAT02`, and the rows
 redraw from disk. The line stays until the next act. A call runs beside the
-window, which keeps drawing; a second act waits for the first.
+window, which keeps drawing, and says `talita batch add…`, dim, on that row;
+until it is back the acts are off and the footer names none of them.
 
 **Without talita** the tab still reads: the rows are raul's own read. The
 acts are off and the footer names none of them; the row above the footer
 says `talita is not on PATH: the acts need it`, dim. raul looks again on `r`.
 
 No batch yet is the named empty state `no batches yet · n new batch`. The
-footer: `n new · t title · a add · x remove · + - order · A approve`, each
-when it can act on the cursor's row, then `? help · q quit`.
+footer: `enter open` on a member, then `n new · t title · a add · x remove ·
++ - order · A approve`, each when it can act on the cursor's row — none on a
+cancelled batch — then `? help · q quit`.
 
 ### Settings
 

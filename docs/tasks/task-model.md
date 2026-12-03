@@ -131,7 +131,7 @@ A role may not write another role's section.
 | `status_since` | timestamp | RFC 3339. When the task entered the status it is in. Moves on every status transition; it does not move on any other write. A file written before the field existed falls back to `created` — the wait it names is then a **lower bound**, not the wait |
 | `overlays` | three slots | orthogonal to the status. Each slot holds `{reason, by, at}` or null |
 | `claim` | object or null | `{by, session, at, lease_expires_at}` — who holds the task and in which session |
-| `planned_by` | session or null | the creator session that wrote the task. Used by the review-independence gate |
+| `planned_by` | session, a human's actor id ([ADR 0024](../decisions/0024-batches.md)), or null | the session that approved the task, or the human who did. Used by the review-independence gate |
 | `meta.priority` | `urgent` \| `high` \| `normal` \| `low` | |
 | `meta.effort` | `S` \| `M` \| `L` | |
 | `meta.tags[]` | strings | free |
@@ -246,7 +246,7 @@ defined once, in [§ 3.3](#33-gates).
 |---|---|---|---|
 | — → `draft` | create | creator | a title |
 | `draft` → `groomed` | `groom` | creator | `intent.outcome` set, ≥1 acceptance criterion, ≥1 `out_of_scope` entry |
-| `groomed` → `approved` | `approve` | creator | no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
+| `groomed` → `approved` | `approve` | creator, or a human (ADR 0024) | no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
 | `approved` → `groomed` | `unapprove` | creator | no live claim; a human instructed it |
 | `approved` → `executing` | `start` | runner | not blocked or deferred, task claimed, dependencies satisfied |
 | `executing` → `code-review` | `finish` | runner, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred; ≥1 `self` round filed; acting in the claiming session — **a small task has no steps to settle** |
@@ -340,8 +340,9 @@ Three rules, each enforced as a gate:
 | The session that **executed** a task never **reviews** it | `review.independent` |
 | The session that **executed** a task never **remediates** its findings | `remediation.session_distinct` |
 
-The task records the planning session in `planned_by`; the claim records the
-execution session in `claim.session`. A reviewer is ideally a different
+The task records the planning session in `planned_by`, or a human's actor id
+when a human approved it ([ADR 0024](../decisions/0024-batches.md)); the claim
+records the execution session in `claim.session`. A reviewer is ideally a different
 *model*, not only a different session — the diversity is what surfaces
 uncorrelated bugs.
 

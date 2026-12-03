@@ -32,6 +32,11 @@ pub enum Scope {
     Value,
     /// The question about unsaved changes: save, then quit or reload, or stay.
     Asking,
+    /// The Batches tab: its keys are talita calls.
+    Batches,
+    /// The approval asked on the Batches tab: `y` approves, any other key
+    /// stays.
+    Confirming,
 }
 
 /// What a key asks the window to do.
@@ -99,6 +104,24 @@ pub enum Act {
     TypeValue,
     /// Do not quit: the question about unsaved changes is answered with stay.
     Stay,
+    /// Type the title of a new batch.
+    NewBatch,
+    /// Type a new title for the cursor's batch.
+    Retitle,
+    /// Type the ids of tasks to add to the cursor's batch.
+    AddTasks,
+    /// Remove the cursor's member from its batch.
+    RemoveTask,
+    /// Move the cursor's member one place down.
+    MoveDown,
+    /// Move the cursor's member one place up.
+    MoveUp,
+    /// Ask to approve the cursor's member.
+    Approve,
+    /// Answer the approval asked with yes.
+    Confirm,
+    /// Look for talita on PATH again.
+    LookAgain,
 }
 
 /// A key, or the keys that share one binding: `Control` says the key is
@@ -161,7 +184,7 @@ impl Binding {
 
 /// The keys of the window, in the order the groups read them: the window
 /// first, then the rows, then the filter line, then the detail pane.
-pub const BINDINGS: [Binding; 51] = [
+pub const BINDINGS: [Binding; 60] = [
     Binding {
         scopes: &[Scope::Window, Scope::Detail],
         chords: &[Chord::Key(KeyCode::Char('q'), false)],
@@ -324,6 +347,46 @@ pub const BINDINGS: [Binding; 51] = [
         act: Act::Reload,
     },
     Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('n'), false)],
+        act: Act::NewBatch,
+    },
+    Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('t'), false)],
+        act: Act::Retitle,
+    },
+    Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('a'), false)],
+        act: Act::AddTasks,
+    },
+    Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('x'), false)],
+        act: Act::RemoveTask,
+    },
+    Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('+'), false)],
+        act: Act::MoveDown,
+    },
+    Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('-'), false)],
+        act: Act::MoveUp,
+    },
+    Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('A'), false)],
+        act: Act::Approve,
+    },
+    Binding {
+        scopes: &[Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('r'), false)],
+        act: Act::LookAgain,
+    },
+    Binding {
         scopes: &[Scope::Detail],
         chords: &[Chord::Key(KeyCode::Esc, false)],
         act: Act::Back,
@@ -441,9 +504,14 @@ pub const BINDINGS: [Binding; 51] = [
         act: Act::Stay,
     },
     Binding {
-        scopes: &[Scope::Asking],
+        scopes: &[Scope::Asking, Scope::Confirming],
         chords: &[Chord::Key(KeyCode::Char('c'), true)],
         act: Act::Exit,
+    },
+    Binding {
+        scopes: &[Scope::Confirming],
+        chords: &[Chord::Key(KeyCode::Char('y'), false)],
+        act: Act::Confirm,
     },
 ];
 
@@ -527,9 +595,9 @@ mod tests {
         // them.
         let rank = |scope: Scope| match scope {
             Scope::Window => 0,
-            Scope::Rows | Scope::Tasks | Scope::Filter | Scope::Settings => 1,
+            Scope::Rows | Scope::Tasks | Scope::Filter | Scope::Settings | Scope::Batches => 1,
             Scope::Detail => 2,
-            Scope::Picking | Scope::Value | Scope::Asking => 3,
+            Scope::Picking | Scope::Value | Scope::Asking | Scope::Confirming => 3,
         };
         let mut last = 0;
         for binding in BINDINGS {
@@ -566,6 +634,8 @@ mod tests {
             Scope::Picking,
             Scope::Value,
             Scope::Asking,
+            Scope::Batches,
+            Scope::Confirming,
         ] {
             assert!(scopes.contains(&scope), "{scope:?} has no key");
         }
