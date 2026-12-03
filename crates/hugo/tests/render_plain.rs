@@ -10,8 +10,6 @@ mod fake_talita;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use coding_crew_theme::text::text_width;
 
@@ -28,24 +26,31 @@ fn mock_project() -> PathBuf {
     repo_root().join("mock-data")
 }
 
-/// A scratch home every render shares: hugo writes its configuration home,
+/// A scratch folder whose name starts with `prefix`, removed when the guard
+/// drops, a failed assertion included.
+fn scratch(prefix: &str) -> (tempfile::TempDir, PathBuf) {
+    let guard = tempfile::Builder::new()
+        .prefix(prefix)
+        .tempdir()
+        .expect("a scratch folder");
+    let dir = guard.path().to_path_buf();
+    (guard, dir)
+}
+
+/// A scratch home for one render: hugo writes its configuration home into it,
 /// and the test's own home folder must not be where it lands.
-fn home() -> PathBuf {
-    static HOME: OnceLock<PathBuf> = OnceLock::new();
-    HOME.get_or_init(|| {
-        let dir = std::env::temp_dir().join(format!("hugo-render-home-{}", std::process::id()));
-        fs::create_dir_all(&dir).expect("a scratch home");
-        dir
-    })
-    .clone()
+fn scratch_home() -> (tempfile::TempDir, PathBuf) {
+    scratch("hugo-render-home-")
 }
 
 fn run(args: &[&str]) -> Output {
-    run_in(&mock_project(), &home(), args)
+    let (_scratch, home) = scratch_home();
+    run_in(&mock_project(), &home, args)
 }
 
 fn run_in(dir: &Path, home: &Path, args: &[&str]) -> Output {
-    run_with(dir, home, &fake_talita::quiet("render_plain"), args)
+    let (_fake, talita) = fake_talita::quiet("render_plain");
+    run_with(dir, home, &talita, args)
 }
 
 /// A render with `talita` as the talita on PATH.
@@ -68,21 +73,23 @@ fn snapshot_path(name: &str) -> PathBuf {
 }
 
 fn screen(width: u16, height: u16) -> String {
-    screen_with(&fake_talita::quiet("render_plain"), width, height)
+    let (_fake, talita) = fake_talita::quiet("render_plain");
+    screen_with(&talita, width, height)
 }
 
 /// The same screen with the mock queue's titles, as talita's list names them.
 /// The pinned screens are titled, so a title is pinned too.
 fn titled_screen(width: u16, height: u16) -> String {
-    let talita = fake_talita::listed("render_plain_titled", fake_talita::MOCK_LIST);
+    let (_fake, talita) = fake_talita::listed("render_plain_titled", fake_talita::MOCK_LIST);
     screen_with(&talita, width, height)
 }
 
 fn screen_with(talita: &Path, width: u16, height: u16) -> String {
     let (width, height) = (width.to_string(), height.to_string());
+    let (_scratch, home) = scratch_home();
     let output = run_with(
         &mock_project(),
-        &home(),
+        &home,
         talita,
         &[
             "--render", "--plain", "--width", &width, "--height", &height,
@@ -265,37 +272,31 @@ fn the_crew_leads_the_main_pane_the_shell_has_content() {
 fn a_project_without_a_record_shows_the_named_empty_state() {
     // A folder with no coding-crew folder above it is not a project: there is
     // nothing to read and the pane says so.
-    let home = home();
-    let outside = outside_any_project("no-project");
+    let (_scratch, home) = scratch_home();
+    let (_outside, outside) = outside_any_project("no-project");
     let text = screen_in(&outside, &home);
     assert!(text.contains("nothing is running"), "{text}");
     // The configuration is the tool's, not the project's: a project without a
     // record still shows the configuration the tool wrote.
     assert!(text.contains("build-and-fix rounds"), "{text}");
-    let _ = fs::remove_dir_all(&outside);
 
     // The same through a project whose coding-crew folder holds no record.
-    let dir = std::env::temp_dir().join(format!("hugo-no-record-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(dir.join("coding-crew/work")).expect("a project");
+    let (_project, dir) = project_with("no-record", None);
     let text = screen_in(&dir, &home);
     assert!(text.contains("nothing is running"), "{text}");
     assert!(text.contains("build-and-fix rounds"), "{text}");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_record_that_cannot_be_read_is_named_not_swallowed_as_no_run() {
     // The files a writer bug leaves behind: malformed JSON, and a record
     // without its required stamp. Both are unreadable, never "no run".
-    let home = home();
+    let (_scratch, home) = scratch_home();
     for (name, record) in [
         ("broken", "{ not json"),
         ("no-stamp", r#"{"started_at": "2026-11-19T09:00:00Z"}"#),
     ] {
-        let dir = std::env::temp_dir().join(format!("hugo-{name}-record-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(dir.join("coding-crew/work")).expect("a project");
+        let (_project, dir) = project_with(&format!("{name}-record"), None);
         fs::write(dir.join("coding-crew/runtime.json"), record).expect("a broken record");
         let output = run_in(
             &dir,
@@ -310,7 +311,6 @@ fn a_record_that_cannot_be_read_is_named_not_swallowed_as_no_run() {
             !text.contains("nothing is running"),
             "{name}: an unreadable record reads as no run: {text}"
         );
-        let _ = fs::remove_dir_all(&dir);
     }
 }
 
@@ -438,8 +438,8 @@ fn a_dimension_is_bounded_before_rendering() {
 fn with_a_temporary_home_running_hugo_leaves_the_configuration_folder_there() {
     // The tool creates its home rather than failing: the home does not exist
     // at all before the run, and the run makes it.
-    let home = std::env::temp_dir().join(format!("hugo-home-created-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&home);
+    let (_scratch, scratch_dir) = scratch_home();
+    let home = scratch_dir.join("home");
     let config = home.join(".config").join("coding-crew");
     assert!(!config.exists(), "the test home is not fresh");
     let output = run_in(&mock_project(), &home, &["--render", "--plain"]);
@@ -449,7 +449,6 @@ fn with_a_temporary_home_running_hugo_leaves_the_configuration_folder_there() {
         "hugo did not create {}: {output:?}",
         config.display()
     );
-    let _ = fs::remove_dir_all(&home);
 }
 
 #[test]
@@ -457,9 +456,11 @@ fn the_shell_runs_without_a_home_folder() {
     // A machine with no home has nowhere for hugo to write, and that is not
     // a reason to fail: the flow still shows, and the sidebar says there is
     // no configuration.
+    let (_outside, outside) = outside_any_project("no-home");
+    let (_fake, fake) = fake_talita::quiet("no-home");
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
-        .current_dir(outside_any_project("no-home"))
-        .env("PATH", fake_talita::path(&fake_talita::quiet("no-home")))
+        .current_dir(outside)
+        .env("PATH", fake_talita::path(&fake))
         .env_remove("HOME")
         .args(["--render", "--plain", "--width", "100", "--height", "20"])
         .output()
@@ -474,7 +475,7 @@ fn the_shell_runs_without_a_home_folder() {
 fn an_absent_configuration_is_written_with_the_defaults() {
     // The tool writes the defaults into the home it creates, and the sidebar
     // shows them. The agents are the project's own flow.
-    let home = fresh_home("defaults");
+    let (_scratch, home) = fresh_home("defaults");
     let config = home.join(".config").join("coding-crew").join("config.toml");
     assert!(!config.exists(), "the test home is not fresh");
     let text = screen_in(&mock_project(), &home);
@@ -499,14 +500,13 @@ fn an_absent_configuration_is_written_with_the_defaults() {
         coding_crew_core::Config::read(&config).expect("the configuration parses"),
         coding_crew_core::Config::default()
     );
-    let _ = fs::remove_dir_all(&home);
 }
 
 #[test]
 fn a_configuration_that_is_there_is_read_and_never_overwritten() {
     // A human's configuration is the one the pane shows, and the tool writes
     // nothing over it — not even when it differs from the defaults.
-    let home = fresh_home("kept");
+    let (_scratch, home) = fresh_home("kept");
     let config = home.join(".config").join("coding-crew").join("config.toml");
     fs::create_dir_all(config.parent().expect("the home")).expect("the configuration home");
     let mut mine = coding_crew_core::Config {
@@ -527,7 +527,6 @@ fn a_configuration_that_is_there_is_read_and_never_overwritten() {
         before,
         "hugo overwrote a configuration that was there"
     );
-    let _ = fs::remove_dir_all(&home);
 }
 
 #[test]
@@ -535,7 +534,7 @@ fn a_configuration_that_cannot_be_read_is_named_and_left_alone() {
     // Absent and unreadable are different states: a file that does not parse
     // is named with its error, the defaults are shown beside it, and the tool
     // does not replace it.
-    let home = fresh_home("broken");
+    let (_scratch, home) = fresh_home("broken");
     let config = home.join(".config").join("coding-crew").join("config.toml");
     fs::create_dir_all(config.parent().expect("the home")).expect("the configuration home");
     fs::write(&config, "round_limit = \n").expect("a broken configuration");
@@ -554,14 +553,13 @@ fn a_configuration_that_cannot_be_read_is_named_and_left_alone() {
         "round_limit = \n",
         "hugo overwrote a configuration it could not read"
     );
-    let _ = fs::remove_dir_all(&home);
 }
 
 #[test]
 fn an_old_json_configuration_is_named_and_not_read() {
     // The old file is not converted and not silently ignored: hugo names it
     // and uses the defaults, which it writes beside it.
-    let home = fresh_home("legacy");
+    let (_scratch, home) = fresh_home("legacy");
     let dir = home.join(".config").join("coding-crew");
     fs::create_dir_all(&dir).expect("the configuration home");
     let old = dir.join("config.json");
@@ -582,24 +580,17 @@ fn an_old_json_configuration_is_named_and_not_read() {
         old_text,
         "hugo converted the old configuration"
     );
-    let _ = fs::remove_dir_all(&home);
 }
 
 /// A scratch folder under the system's temporary folder, which has no
 /// coding-crew folder above it: a run from here is not inside any project.
-fn outside_any_project(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("hugo-{name}-outside-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a scratch folder");
-    dir
+fn outside_any_project(name: &str) -> (tempfile::TempDir, PathBuf) {
+    scratch(&format!("hugo-{name}-outside-"))
 }
 
 /// A scratch home of this test's own: the configuration is written into it.
-fn fresh_home(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("hugo-{name}-home-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a scratch home");
-    dir
+fn fresh_home(name: &str) -> (tempfile::TempDir, PathBuf) {
+    scratch(&format!("hugo-{name}-home-"))
 }
 
 /// The 100-by-40 screen, in a project and a home of the caller's choosing.
@@ -614,21 +605,21 @@ fn screen_in(dir: &Path, home: &Path) -> String {
 }
 
 /// A project with a work folder and, when given, a runtime record.
-fn project_with(name: &str, record: Option<&str>) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("hugo-hq-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+fn project_with(name: &str, record: Option<&str>) -> (tempfile::TempDir, PathBuf) {
+    let (guard, dir) = scratch(&format!("hugo-hq-{name}-"));
     fs::create_dir_all(dir.join("coding-crew/work")).expect("a project");
     if let Some(record) = record {
         fs::write(dir.join("coding-crew/runtime.json"), record).expect("a record");
     }
-    dir
+    (guard, dir)
 }
 
 /// A plain render in `dir`, with `fake` as the talita on PATH.
 fn render_with_talita(dir: &Path, fake: &Path) -> String {
+    let (_scratch, home) = scratch_home();
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(dir)
-        .env("HOME", home())
+        .env("HOME", &home)
         .env("PATH", fake_talita::path(fake))
         .env_remove("CODING_CREW_ICONS")
         .args(["--render", "--plain", "--width", "100", "--height", "40"])
@@ -660,8 +651,8 @@ fn answer_listed(fake: &std::path::Path) {
 
 #[test]
 fn with_no_record_the_queue_is_talitas_approved_claimable_tasks() {
-    let dir = project_with("fresh", None);
-    let fake = fake_talita::folder("fresh");
+    let (_project, dir) = project_with("fresh", None);
+    let (_fake, fake) = fake_talita::folder("fresh");
     answer_listed(&fake);
     let text = render_with_talita(&dir, &fake);
     assert!(!text.contains("nothing is running"), "{text}");
@@ -678,27 +669,25 @@ fn with_no_record_the_queue_is_talitas_approved_claimable_tasks() {
         text.lines().last().expect("a footer").contains("tab queue"),
         "{text}"
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn with_no_record_and_no_task_to_queue_nothing_is_running() {
-    let dir = project_with("none-approved", None);
-    let fake = fake_talita::quiet("none-approved");
+    let (_project, dir) = project_with("none-approved", None);
+    let (_fake, fake) = fake_talita::quiet("none-approved");
     let text = render_with_talita(&dir, &fake);
     assert!(text.contains("nothing is running"), "{text}");
     assert!(
         !text.lines().last().expect("a footer").contains("tab queue"),
         "{text}"
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_talita_that_fails_is_named_and_nothing_is_queued() {
     // The fake answers only `batch list`: every other call is refused.
-    let dir = project_with("talita-fails", None);
-    let fake = fake_talita::folder("talita-fails");
+    let (_project, dir) = project_with("talita-fails", None);
+    let (_fake, fake) = fake_talita::folder("talita-fails");
     let text = render_with_talita(&dir, &fake);
     assert!(text.contains("talita cannot list the tasks"), "{text}");
     assert!(
@@ -709,22 +698,21 @@ fn a_talita_that_fails_is_named_and_nothing_is_queued() {
         !text.lines().last().expect("a footer").contains("tab queue"),
         "{text}"
     );
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_talita_not_on_path_is_named() {
-    let dir = project_with("no-talita", None);
+    let (_project, dir) = project_with("no-talita", None);
+    let (_scratch, home) = scratch_home();
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(&dir)
-        .env("HOME", home())
+        .env("HOME", &home)
         .env("PATH", "/nonexistent")
         .args(["--render", "--plain", "--width", "100", "--height", "20"])
         .output()
         .expect("running hugo");
     let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
     assert!(text.contains("talita is not on PATH"), "{text}");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -739,8 +727,8 @@ fn a_stopped_or_stale_run_keeps_its_stack_and_queues_talitas_tasks() {
         ("stopped", stopped, false, "the queue is done"),
         ("stale", running, true, "the run's record is stale"),
     ] {
-        let dir = project_with(name, Some(record));
-        let fake = fake_talita::folder(name);
+        let (_project, dir) = project_with(name, Some(record));
+        let (_fake, fake) = fake_talita::folder(name);
         answer_listed(&fake);
         fake_talita::answer(
             &fake,
@@ -761,7 +749,6 @@ fn a_stopped_or_stale_run_keeps_its_stack_and_queues_talitas_tasks() {
         assert!(row.contains("not claimable"), "{name}: {row}");
         assert!(text.contains("TSK01"), "{name}: {text}");
         assert!(text.contains(why), "{name}: {text}");
-        let _ = fs::remove_dir_all(&dir);
     }
 }
 
@@ -770,22 +757,22 @@ fn a_live_run_keeps_its_record_as_the_queue() {
     let running = r#"{"started_at":"2026-11-19T09:00:00Z","crew":[],
         "queue":[{"id":"TSK99","status":"approved","claimable":true}],
         "stamp":{"runs":true}}"#;
-    let dir = project_with("live", Some(running));
-    let fake = fake_talita::folder("live");
+    let (_project, dir) = project_with("live", Some(running));
+    let (_fake, fake) = fake_talita::folder("live");
     answer_listed(&fake);
     fake_talita::answer(&fake, "run-show", r#"{"ok":true,"data":{"stale":false}}"#);
     let text = render_with_talita(&dir, &fake);
     assert!(text.contains("TSK99"), "{text}");
     assert!(!text.contains("TSK01"), "{text}");
-    let _ = fs::remove_dir_all(&dir);
 }
 
 /// A plain render of `width` by 40 in `dir`, with `fake` as the talita on PATH.
 fn render_sized(dir: &Path, fake: &Path, width: u16) -> String {
     let width = width.to_string();
+    let (_scratch, home) = scratch_home();
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(dir)
-        .env("HOME", home())
+        .env("HOME", &home)
         .env("PATH", fake_talita::path(fake))
         .env_remove("CODING_CREW_ICONS")
         .args(["--render", "--plain", "--width", &width, "--height", "40"])
@@ -795,38 +782,20 @@ fn render_sized(dir: &Path, fake: &Path, width: u16) -> String {
     String::from_utf8(output.stdout).expect("the plain render is UTF-8")
 }
 
-static NEXT_BATCHES: AtomicUsize = AtomicUsize::new(0);
-
-/// Removes its folders when dropped, a failed assertion included.
-struct Removed(Vec<PathBuf>);
-
-impl Drop for Removed {
-    fn drop(&mut self) {
-        for dir in &self.0 {
-            let _ = fs::remove_dir_all(dir);
-        }
-    }
-}
-
 /// A fake listing BAT01 (ready) and BAT02 (draft) beside one loose task.
-fn batch_fake(name: &str) -> PathBuf {
-    let fake = fake_talita::folder(name);
+fn batch_fake(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let (guard, fake) = fake_talita::folder(name);
     fake_talita::answer(&fake, "task-list", fake_talita::BATCH_TASKS);
     fake_talita::answer(&fake, "batch-list", fake_talita::BATCH_LIST);
-    fake
+    (guard, fake)
 }
 
 #[test]
 fn a_batch_is_one_queue_row_before_a_run_at_every_canonical_width() {
     // A fixed leaf under a folder of the run's own: the title line names the
     // leaf, so the snapshots are the same bytes on every run.
-    let parent = std::env::temp_dir().join(format!(
-        "hugo-batches-{}-{}",
-        std::process::id(),
-        NEXT_BATCHES.fetch_add(1, Ordering::Relaxed)
-    ));
-    let fake = batch_fake("batches");
-    let _guard = Removed(vec![parent.clone(), fake.clone()]);
+    let (_parent, parent) = scratch("hugo-batches-");
+    let (_fake, fake) = batch_fake("batches");
     let dir = parent.join("hugo-batches");
     fs::create_dir_all(dir.join("coding-crew/work")).expect("a project");
     for (width, name) in [
@@ -874,8 +843,8 @@ fn a_batch_is_one_queue_row_before_a_run_at_every_canonical_width() {
 
 #[test]
 fn a_batch_list_talita_refuses_is_named_on_the_note_row_and_the_tasks_still_queue() {
-    let dir = project_with("batch-refused", None);
-    let fake = fake_talita::folder("batch-refused");
+    let (_project, dir) = project_with("batch-refused", None);
+    let (_fake, fake) = fake_talita::folder("batch-refused");
     answer_listed(&fake);
     fs::remove_file(fake.join("batch-list.json")).expect("no batch list");
     let text = render_with_talita(&dir, &fake);
@@ -884,5 +853,4 @@ fn a_batch_list_talita_refuses_is_named_on_the_note_row_and_the_tasks_still_queu
         "{text}"
     );
     assert!(text.contains("TSK01"), "{text}");
-    let _ = fs::remove_dir_all(&dir);
 }

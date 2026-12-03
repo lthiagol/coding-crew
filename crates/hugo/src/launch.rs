@@ -996,17 +996,16 @@ exit "$(cat "$dir/reply-$n.code")"
     /// launcher runs it as herdr, so the real sequence, bounds and reading of
     /// the answers are what the tests drive.
     struct Scripted {
+        /// The folder holding the stand-in and its replies, removed when the
+        /// guard drops.
+        _scratch: tempfile::TempDir,
         dir: PathBuf,
         program: String,
     }
 
     impl Scripted {
         fn new(name: &str, replies: &[Reply]) -> Self {
-            let tool = crate::catalog::scratch_tool_under(
-                &std::env::temp_dir(),
-                &format!("herdr-{name}"),
-                SCRIPT,
-            );
+            let (scratch, tool) = crate::catalog::scratch_tool(&format!("herdr-{name}"), SCRIPT);
             let dir = tool.parent().expect("the tool's folder").to_path_buf();
             for (index, reply) in replies.iter().enumerate() {
                 let n = index + 1;
@@ -1018,6 +1017,7 @@ exit "$(cat "$dir/reply-$n.code")"
                 write("code", &reply.code.to_string());
             }
             Self {
+                _scratch: scratch,
                 dir,
                 program: tool.to_string_lossy().into_owned(),
             }
@@ -1037,12 +1037,6 @@ exit "$(cat "$dir/reply-$n.code")"
                 .lines()
                 .map(str::to_string)
                 .collect()
-        }
-    }
-
-    impl Drop for Scripted {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.dir);
         }
     }
 

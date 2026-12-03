@@ -1005,7 +1005,9 @@ mod tests {
     fn a_long_path_does_not_hide_why_the_configuration_is_unreadable() {
         // The macOS temp path fills the sidebar's line: the reason leads, so
         // the error stays on screen and the file follows it.
-        let file = std::env::temp_dir()
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let file = scratch
+            .path()
             .join(format!("hugo-sidebar-path-{}", "x".repeat(80)))
             .join("config.toml");
         let error = crate::app::ReadError {
@@ -1024,9 +1026,11 @@ mod tests {
     fn a_long_home_that_cannot_be_made_keeps_the_reason_on_the_sidebar() {
         // A file where the configuration folder must go: the reader names the
         // long home, and the sidebar still says why it cannot be read.
-        let home = std::env::temp_dir().join(format!("hugo-sidebar-home-{}", "x".repeat(80)));
-        let _ = fs::remove_dir_all(&home);
-        fs::create_dir_all(&home).expect("the home");
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("hugo-sidebar-home-{}", "x".repeat(80)))
+            .tempdir()
+            .expect("the home");
+        let home = scratch.path().to_path_buf();
         fs::write(home.join(CONFIG_DIR), "not a folder").expect("a blocking file");
         let state = crate::config::load_at(&home);
         let ConfigState::Unreadable(error) = &state.state else {
@@ -1038,7 +1042,6 @@ mod tests {
             rows[1].contains(reason),
             "the reason {reason:?} is cut: {rows:#?}"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -1091,7 +1094,9 @@ mod tests {
         // A one-row pane names what it hides with each prefix row's short name.
         // The error's marker is the file's name, not its path, so the marker
         // itself is not cut at a long home.
-        let file = std::env::temp_dir()
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let file = scratch
+            .path()
             .join(format!("hugo-sidebar-path-{}", "x".repeat(80)))
             .join("config.toml");
         let error = crate::app::ReadError {

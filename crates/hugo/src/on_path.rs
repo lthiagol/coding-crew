@@ -73,12 +73,14 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    /// A fresh folder for a test, empty.
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("hugo-on-path-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
-        dir
+    /// A fresh folder for a test, empty, removed when the guard drops.
+    fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("hugo-on-path-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let dir = scratch.path().to_path_buf();
+        (scratch, dir)
     }
 
     /// A `hugo` file in `dir`, executable as a binary is.
@@ -105,7 +107,7 @@ mod tests {
 
     #[test]
     fn refuses_when_no_hugo_is_on_path_and_names_the_running_hugos_folder() {
-        let root = scratch("missing");
+        let (_scratch, root) = scratch("missing");
         let bin = root.join("bin");
         let exe = binary(&bin);
         let empty = root.join("empty");
@@ -120,7 +122,7 @@ mod tests {
 
     #[test]
     fn refuses_when_another_hugo_comes_first_and_names_the_running_hugos_folder() {
-        let root = scratch("shadowed");
+        let (_scratch, root) = scratch("shadowed");
         let bin = root.join("bin");
         let exe = binary(&bin);
         let other = binary(&root.join("other"));
@@ -136,7 +138,7 @@ mod tests {
 
     #[test]
     fn starts_when_the_path_holds_this_hugo() {
-        let root = scratch("this");
+        let (_scratch, root) = scratch("this");
         let bin = root.join("bin");
         let exe = binary(&bin);
         assert_eq!(check(&path_of(&[&bin]), &exe), Ok(()));
@@ -144,7 +146,7 @@ mod tests {
 
     #[test]
     fn starts_when_the_path_reaches_this_hugo_through_a_symlink() {
-        let root = scratch("symlink");
+        let (_scratch, root) = scratch("symlink");
         let bin = root.join("bin");
         let exe = binary(&bin);
         let links = root.join("links");
@@ -155,7 +157,7 @@ mod tests {
 
     #[test]
     fn starts_when_this_hugo_was_replaced_on_disk_while_running() {
-        let root = scratch("replaced");
+        let (_scratch, root) = scratch("replaced");
         let bin = root.join("bin");
         binary(&bin);
         // Linux reports the old file of a running binary with this suffix.
@@ -165,7 +167,7 @@ mod tests {
 
     #[test]
     fn a_hugo_that_is_not_executable_does_not_shadow_this_one() {
-        let root = scratch("inert");
+        let (_scratch, root) = scratch("inert");
         let bin = root.join("bin");
         let exe = binary(&bin);
         let inert = root.join("inert");

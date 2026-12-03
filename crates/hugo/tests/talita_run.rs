@@ -40,12 +40,15 @@ const REVIEWER: Who = Who {
     session: "ses-reviewer-rev-1-md7rtz3pcyhs",
 };
 
-/// A fresh scratch folder for one test, and its home.
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("hugo-talita-run-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a scratch folder");
-    fs::canonicalize(&dir).expect("the scratch folder")
+/// A fresh scratch folder for one test, canonical, removed when the guard
+/// drops.
+fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let guard = tempfile::Builder::new()
+        .prefix(&format!("hugo-talita-run-{name}-"))
+        .tempdir()
+        .expect("a scratch folder");
+    let dir = fs::canonicalize(guard.path()).expect("the scratch folder");
+    (guard, dir)
 }
 
 /// One talita call through the library: the flags name the caller, `--project`
@@ -253,9 +256,10 @@ fn reviewed(project: &Path, id: &str, verdict: &str, findings: serde_json::Value
 
 /// The main pane, drawn plain by hugo in `project`, at a width the rows fit.
 fn render(project: &Path, home: &Path) -> String {
+    let (_fake, fake) = fake_talita::quiet("talita_run");
     let output: Output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(project)
-        .env("PATH", fake_talita::path(&fake_talita::quiet("talita_run")))
+        .env("PATH", fake_talita::path(&fake))
         .env("HOME", home)
         .env_remove("CODING_CREW_ICONS")
         .args(["--render", "--plain", "--width", "120", "--height", "60"])
@@ -274,8 +278,8 @@ fn row<'a>(text: &'a str, needles: &[&str]) -> &'a str {
 
 #[test]
 fn the_pane_shows_the_crew_round_budget_and_findings_talita_wrote() {
-    let project = scratch("pane");
-    let home = scratch("pane-home");
+    let (_project, project) = scratch("pane");
+    let (_home, home) = scratch("pane-home");
     talita(&project, &CREATOR, &["project", "init"]);
     run_with_a_review_round(&project);
     let record = project.join("coding-crew").join("runtime.json");
@@ -303,15 +307,12 @@ fn the_pane_shows_the_crew_round_budget_and_findings_talita_wrote() {
     assert!(row(&text, &["rounds", "2 of 5"]).contains("2 of 5"));
     // The findings: two open, by severity.
     row(&text, &["2 open findings · 1 high · 0 medium · 1 low"]);
-
-    let _ = fs::remove_dir_all(&project);
-    let _ = fs::remove_dir_all(&home);
 }
 
 #[test]
 fn a_stopped_run_is_not_drawn_with_a_crew_or_budget_it_no_longer_has() {
-    let project = scratch("stopped");
-    let home = scratch("stopped-home");
+    let (_project, project) = scratch("stopped");
+    let (_home, home) = scratch("stopped-home");
     talita(&project, &CREATOR, &["project", "init"]);
     run_done(&project);
     talita(
@@ -329,7 +330,4 @@ fn a_stopped_run_is_not_drawn_with_a_crew_or_budget_it_no_longer_has() {
     // the record's empty 0 of 0.
     assert!(!text.contains("0 of 0"), "{text}");
     assert!(row(&text, &["rounds", "of 5"]).contains("0 of 5"));
-
-    let _ = fs::remove_dir_all(&project);
-    let _ = fs::remove_dir_all(&home);
 }

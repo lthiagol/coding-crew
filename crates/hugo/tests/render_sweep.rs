@@ -48,24 +48,27 @@ fn repo_root() -> PathBuf {
         .expect("the repository root")
 }
 
-/// The configuration home renders read. A developer's own file must not
-/// change what is measured, so the renders never read `$HOME`.
-fn render_home() -> PathBuf {
-    let home = std::env::temp_dir().join(format!("hugo-render-home-{}", std::process::id()));
-    std::fs::create_dir_all(&home).expect("a scratch home");
-    home
+/// The configuration home a render reads, removed when the guard drops. A
+/// developer's own file must not change what is measured, so the renders
+/// never read `$HOME`.
+fn render_home() -> (tempfile::TempDir, PathBuf) {
+    let guard = tempfile::Builder::new()
+        .prefix("hugo-render-home-")
+        .tempdir()
+        .expect("a scratch home");
+    let home = guard.path().to_path_buf();
+    (guard, home)
 }
 
 /// One plain render of the window at `width` by `height` in `icons`.
 fn render(width: u16, height: u16, icons: &str) -> String {
+    let (_fake, fake) = fake_talita::listed("render_sweep", SWEEP_LIST);
+    let (_home, home) = render_home();
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(repo_root().join("mock-data"))
-        .env(
-            "PATH",
-            fake_talita::path(&fake_talita::listed("render_sweep", SWEEP_LIST)),
-        )
+        .env("PATH", fake_talita::path(&fake))
         .env_remove(ICONS_ENV)
-        .env("HOME", render_home())
+        .env("HOME", &home)
         .args([
             "--render",
             "--plain",

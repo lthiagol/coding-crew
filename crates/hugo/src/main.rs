@@ -758,7 +758,7 @@ mod tests {
             {"id":"TSK01","title":"first","status":"approved","claimable":true}]}}"#;
         let (dir, program) = tasks::tests::fake("titles-talita", reply, 0);
         let mut talita = Talita::new(&program);
-        let titles = talita.titles(&dir);
+        let titles = talita.titles(dir.path());
         assert_eq!(titles.get("TSK01").map(String::as_str), Some("first"));
     }
 
@@ -954,17 +954,19 @@ mod tests {
         );
     }
 
-    /// A scratch folder for the reader's tests.
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("hugo-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("a scratch folder");
-        dir
+    /// A scratch folder for the reader's tests, removed when the guard drops.
+    fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("hugo-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let dir = scratch.path().to_path_buf();
+        (scratch, dir)
     }
 
     #[test]
     fn an_absent_record_is_not_an_unreadable_one() {
-        let dir = scratch("runtime-absent");
+        let (_scratch, dir) = scratch("runtime-absent");
         let path = dir.join("runtime.json");
         // No file: the empty state.
         assert_eq!(
@@ -980,14 +982,13 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_missing_stamp_is_unreadable_not_no_run() {
         // The stamp is required: a record without one is not a run that is
         // silent, it is a record that cannot be read.
-        let dir = scratch("runtime-no-stamp");
+        let (_scratch, dir) = scratch("runtime-no-stamp");
         let path = dir.join("runtime.json");
         std::fs::write(&path, r#"{"started_at": "2026-11-19T09:00:00Z"}"#)
             .expect("a record without its stamp");
@@ -998,14 +999,13 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_project_created_after_hugo_opened_is_found_on_the_next_look() {
         // The location is not resolved once before the loop: while it is
         // absent, the tick and every key look again.
-        let dir = scratch("runtime-later");
+        let (_scratch, dir) = scratch("runtime-later");
         assert!(matches!(locate_runtime_at(&dir), Located::Absent));
         std::fs::create_dir_all(dir.join("coding-crew")).expect("a project");
         let found = locate_runtime_at(&dir);
@@ -1013,7 +1013,6 @@ mod tests {
             matches!(&found, Located::Found(path) if path.ends_with("coding-crew/runtime.json")),
             "the project is not found after it was created"
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1067,7 +1066,7 @@ mod tests {
     fn a_stopped_record_does_not_hold_a_task_talita_offers_the_next_run() {
         // The record's crew still holds TSK29 from the run that stopped; the
         // queue under it is talita's, and its approved task is offered.
-        let dir = scratch("stopped-holds");
+        let (_scratch, dir) = scratch("stopped-holds");
         let project = dir.join("coding-crew");
         std::fs::create_dir_all(&project).expect("a project");
         std::fs::write(
@@ -1093,7 +1092,6 @@ mod tests {
         };
         let offered: Vec<&str> = record.claimable().map(|item| item.id.as_str()).collect();
         assert_eq!(offered, ["TSK29"]);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

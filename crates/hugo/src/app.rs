@@ -3737,12 +3737,14 @@ mod tests {
         KeyEvent::new(code, KeyModifiers::NONE)
     }
 
-    /// A scratch home folder for one test.
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("hugo-app-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch home");
-        dir
+    /// A scratch home folder for one test, removed when the guard drops.
+    fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("hugo-app-{name}-"))
+            .tempdir()
+            .expect("a scratch home");
+        let dir = scratch.path().to_path_buf();
+        (scratch, dir)
     }
 
     /// Whether `id` is a uuid v4: 36 characters, with the version and variant
@@ -5194,7 +5196,7 @@ mod tests {
         // The row-level wording and the real reader's wording are one: the
         // file is read through the pipeline, and what the sidebar paints is
         // what that reader said.
-        let home = scratch("error-pinned");
+        let (_scratch, home) = scratch("error-pinned");
         fs::create_dir_all(config::home_at(&home)).expect("the home");
         let path = config::config_path(&home);
         fs::write(&path, "round_limit = \n").expect("a broken configuration");
@@ -5217,7 +5219,6 @@ mod tests {
             "the screen does not carry {visible:?}: {}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -5490,7 +5491,7 @@ mod tests {
 
     /// A scratch tool that answers `answer` only once the test releases it:
     /// it waits for the `release` file beside it.
-    fn held_tool(name: &str, answer: &str) -> std::path::PathBuf {
+    fn held_tool(name: &str, answer: &str) -> (tempfile::TempDir, std::path::PathBuf) {
         let script = format!(
             "#!/bin/sh\n\
              dir=$(dirname \"$0\")\n\
@@ -5525,7 +5526,7 @@ mod tests {
     fn enter_opens_the_choice_before_the_catalogue_is_read() {
         // The catalogue is a subprocess: the choice opens at once and the list
         // lands when the tool answers. The window is never held on the tool.
-        let tool = held_tool("app-reading", "p/m0");
+        let (_scratch, tool) = held_tool("app-reading", "p/m0");
         let mut window = on_orchestrator_with(&tool);
         assert_eq!(
             window.on_key(press(KeyCode::Enter)),
@@ -5553,13 +5554,12 @@ mod tests {
             "the catalogue did not land in the choice: {}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn a_catalogue_that_cannot_be_read_is_named_in_the_choice() {
         // A tool that fails is an error the choice shows, end to end.
-        let tool = crate::catalog::scratch_tool(
+        let (_scratch, tool) = crate::catalog::scratch_tool(
             "app-failing",
             "#!/bin/sh\necho 'no harness here' >&2\nexit 9\n",
         );
@@ -5587,7 +5587,6 @@ mod tests {
         window.on_key(press(KeyCode::Esc));
         window.on_key(press(KeyCode::Esc));
         assert!(window.choice.is_none());
-        let _ = fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
@@ -5614,9 +5613,12 @@ mod tests {
     fn a_long_tool_path_does_not_hide_why_the_catalogue_failed() {
         // The macOS temp path fills the choice's line: the reason leads, so
         // `failed:` and the tool's own words stay on screen.
-        let base = std::env::temp_dir().join(format!("hugo-catalog-long-{}", "x".repeat(80)));
+        let base = tempfile::Builder::new()
+            .prefix(&format!("hugo-catalog-long-{}", "x".repeat(80)))
+            .tempdir()
+            .expect("a scratch folder");
         let tool = crate::catalog::scratch_tool_under(
-            &base,
+            base.path(),
             "app-long",
             "#!/bin/sh\necho 'no harness here' >&2\nexit 9\n",
         );
@@ -5632,12 +5634,11 @@ mod tests {
             text.contains("no harness here"),
             "the tool's words are cut: {text}"
         );
-        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
     fn a_catalogue_that_lands_after_esc_does_not_reopen_the_choice() {
-        let tool = held_tool("app-late", "p/m0");
+        let (_scratch, tool) = held_tool("app-late", "p/m0");
         let mut window = on_orchestrator_with(&tool);
         window.on_key(press(KeyCode::Enter));
         assert!(window.catalog_pending());
@@ -5649,12 +5650,11 @@ mod tests {
         );
         // Let the tool finish, so it does not spin on after the test.
         release(&tool);
-        let _ = fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn r_reads_the_configuration_again_and_the_sidebar_shows_it_at_once() {
-        let home = scratch("reload");
+        let (_scratch, home) = scratch("reload");
         let path = config::config_path(&home);
         let mut app = App::new(
             theme(),
@@ -5682,14 +5682,13 @@ mod tests {
             "{}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_reload_that_does_not_parse_is_handled_as_at_startup() {
         // The file is named with its error, left alone, and the defaults are
         // shown beside it — the same state a broken file has at launch.
-        let home = scratch("reload-broken");
+        let (_scratch, home) = scratch("reload-broken");
         fs::create_dir_all(config::home_at(&home)).expect("the home");
         let path = config::config_path(&home);
         let broken = "round_limit = \n";
@@ -5713,12 +5712,11 @@ mod tests {
             broken,
             "the reload wrote over a file it could not read"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_reload_with_no_configuration_writes_the_defaults() {
-        let home = scratch("reload-absent");
+        let (_scratch, home) = scratch("reload-absent");
         let mut app = App::new(
             theme(),
             IconSet::Nerd,
@@ -5737,12 +5735,11 @@ mod tests {
             "{}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn the_choice_lists_the_catalogue_and_starts_on_the_model_in_force() {
-        let home = scratch("choice");
+        let (_scratch, home) = scratch("choice");
         let mut app = on_orchestrator(Some(home.clone()));
         answer_choice(
             &mut app,
@@ -5771,12 +5768,11 @@ mod tests {
         for model in models {
             assert!(text.contains(&model), "{model} is not in the list: {text}");
         }
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_pick_is_made_in_the_session_and_the_file_is_not_written() {
-        let home = scratch("pick");
+        let (_scratch, home) = scratch("pick");
         let mut app = on_orchestrator(Some(home.clone()));
         answer_choice(
             &mut app,
@@ -5839,14 +5835,13 @@ mod tests {
             "the sidebar does not tag the pick: {}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn picking_the_model_in_force_keeps_its_variant() {
         // The catalogue lists base ids. The orchestrator runs glm-5.3#high:
         // enter on that model in force must not save it without its variant.
-        let home = scratch("pick-in-force");
+        let (_scratch, home) = scratch("pick-in-force");
         let mut app = on_orchestrator(Some(home.clone()));
         answer_choice(
             &mut app,
@@ -5863,7 +5858,6 @@ mod tests {
             !config::config_path(&home).exists(),
             "the pick wrote the configuration"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -5871,8 +5865,8 @@ mod tests {
         // The choice opens on a read that has not answered. Enter does nothing
         // then: the read is not abandoned and no model is saved. Once the list
         // is in, enter picks.
-        let home = scratch("choice-enter-reading");
-        let tool = held_tool("app-enter-reading", "p/m0");
+        let (_scratch, home) = scratch("choice-enter-reading");
+        let (_scratch, tool) = held_tool("app-enter-reading", "p/m0");
         let mut window = on_orchestrator_with(&tool);
         window.home = Some(home.clone());
         window.on_key(press(KeyCode::Enter));
@@ -5926,13 +5920,11 @@ mod tests {
             !config::config_path(&home).exists(),
             "the pick wrote the configuration"
         );
-        let _ = fs::remove_dir_all(&home);
-        let _ = fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn esc_closes_the_choice_and_saves_nothing() {
-        let home = scratch("choice-esc");
+        let (_scratch, home) = scratch("choice-esc");
         let mut app = on_orchestrator(Some(home.clone()));
         answer_choice(
             &mut app,
@@ -5950,12 +5942,11 @@ mod tests {
             Some("claude-opus-5-5"),
             "esc changed the model in force"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_choice_with_no_catalogue_says_why_and_picks_nothing() {
-        let home = scratch("choice-error");
+        let (_scratch, home) = scratch("choice-error");
         let mut app = on_orchestrator(Some(home.clone()));
         answer_choice(&mut app, Err("opencode models: not found".to_string()));
         let (rows, _) = render_app(&mut app, 100, 40, &RuntimeRead::Absent);
@@ -5971,20 +5962,18 @@ mod tests {
         app.on_key(press(KeyCode::Esc));
         app.on_key(press(KeyCode::Esc));
         assert!(app.choice.is_none());
-        let _ = fs::remove_dir_all(&home);
 
         // A catalogue that lists nothing says so, rather than opening blank.
-        let home = scratch("choice-empty");
+        let (_scratch, home) = scratch("choice-empty");
         let mut app = on_orchestrator(Some(home.clone()));
         answer_choice(&mut app, Ok(Catalog::default()));
         let (rows, _) = render_app(&mut app, 100, 40, &RuntimeRead::Absent);
         assert!(text_of(&rows).contains(NO_MODELS), "{}", text_of(&rows));
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn the_choice_scrolls_to_keep_its_cursor_on_screen() {
-        let home = scratch("choice-scroll");
+        let (_scratch, home) = scratch("choice-scroll");
         let mut app = on_orchestrator(Some(home.clone()));
         let list: String = (0..40)
             .map(|index| format!("provider/model-{index:02}\n"))
@@ -6007,7 +5996,6 @@ mod tests {
             "{}",
             rows.last().expect("a footer")
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -6104,7 +6092,7 @@ mod tests {
     fn r_starts_the_session_over_from_the_file() {
         // A pick lasts until the file is read again: reload drops the picks,
         // and the sidebar shows the file's values.
-        let home = scratch("reload-picks");
+        let (_scratch, home) = scratch("reload-picks");
         let mut app = on_orchestrator(Some(home.clone()));
         answer_choice(
             &mut app,
@@ -6122,14 +6110,13 @@ mod tests {
         );
         let (rows, _) = render_app(&mut app, 100, 40, &RuntimeRead::Absent);
         assert!(!text_of(&rows).contains("session"), "{}", text_of(&rows));
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_crew_no_size_names_opens_unpicked_and_enter_waits_for_a_move() {
         // An orchestrator and a reviewer is no size the selector names: enter
         // on the opening cursor must not park the reviewer. A move picks.
-        let home = scratch("crew-size-odd");
+        let (_scratch, home) = scratch("crew-size-odd");
         let mut app = on_orchestrator(Some(home.clone()));
         let mut config = Config::default();
         config
@@ -6154,7 +6141,6 @@ mod tests {
         app.on_key(press(KeyCode::Enter));
         assert!(app.crew_cursor.is_none(), "enter left the selector open");
         assert_eq!(roles(&app), [FlowRole::Orchestrator, FlowRole::Builder]);
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -6162,7 +6148,7 @@ mod tests {
         // A crew no size names paints no size, so the screen shows none picked.
         // ↑ on the top row is no move: enter after it still does nothing, and
         // ↓ is the first real move that paints a size.
-        let home = scratch("crew-size-unpainted");
+        let (_scratch, home) = scratch("crew-size-unpainted");
         let mut app = on_orchestrator(Some(home.clone()));
         let mut config = Config::default();
         config
@@ -6197,7 +6183,6 @@ mod tests {
         app.on_key(press(KeyCode::Down));
         assert!(selected(&mut app, "orchestrator also reviews"));
         assert!(!selected(&mut app, "single agent"));
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -6205,7 +6190,7 @@ mod tests {
         // c opens the selector on the crew in force; enter on the first size
         // takes the builder and the reviewer off the session's crew, and the
         // file is not written.
-        let home = scratch("crew-size");
+        let (_scratch, home) = scratch("crew-size");
         let mut app = on_orchestrator(Some(home.clone()));
         app.on_key(press(KeyCode::Char('c')));
         assert_eq!(
@@ -6233,14 +6218,13 @@ mod tests {
         let text = text_of(&rows);
         assert!(text.contains("AGENTS session"), "{text}");
         assert_eq!(text.matches("harness claude").count(), 1, "{text}");
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_crew_size_takes_a_role_back_with_the_values_it_had() {
         // A builder's model picked this session survives leaving the crew and
         // coming back: the crew parks it rather than losing it.
-        let home = scratch("crew-park");
+        let (_scratch, home) = scratch("crew-park");
         let mut window = on_builder(&home, Field::Model);
         answer_choice_for(
             &mut window,
@@ -6265,7 +6249,6 @@ mod tests {
             !config::config_path(&home).exists(),
             "the crew wrote the file"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -6273,7 +6256,7 @@ mod tests {
         // The selector is a popup over the window: each size shows its roles
         // as icons, empty circles for the roles it leaves out, and its hint.
         for width in [40u16, 100] {
-            let home = scratch("crew-picker");
+            let (_scratch, home) = scratch("crew-picker");
             let mut window = on_orchestrator(Some(home.clone()));
             window.on_key(press(KeyCode::Char('c')));
             let (rows, _) = render_app(&mut window, width, 40, &RuntimeRead::Absent);
@@ -6292,7 +6275,6 @@ mod tests {
                 text.contains(&format!("{one}{absent}{absent} single agent")),
                 "{width}: {text}"
             );
-            let _ = fs::remove_dir_all(&home);
         }
     }
 
@@ -6301,7 +6283,7 @@ mod tests {
         // The orchestrator's tab carries the session's crew, so its skill
         // prints the crew the session runs, not the file's. The variable is
         // HUGO_CREW, and the tab sets no HUGO_SESSION (ADR 0015).
-        let home = scratch("crew-launch");
+        let (_scratch, home) = scratch("crew-launch");
         let mut window = on_orchestrator(Some(home.clone()));
         window.queued = vec!["TSK29".to_string()];
         window.root = Some(home.clone());
@@ -6323,14 +6305,13 @@ mod tests {
         );
         let crew = config::decode_crew(&value).expect("the crew decodes");
         assert_eq!(crew.agents.len(), 1, "{crew:?}");
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn s_hands_the_orchestrator_its_talita_identity_with_a_session_it_minted() {
         // The tab carries the orchestrator's identity, so its talita calls
         // need no session of their own: hugo mints it at `s` (Q7).
-        let home = scratch("talita-identity");
+        let (_scratch, home) = scratch("talita-identity");
         let mut window = on_orchestrator(Some(home.clone()));
         window.queued = vec!["TSK29".to_string()];
         window.root = Some(home.clone());
@@ -6353,7 +6334,6 @@ mod tests {
         assert!(is_uuid_v4(&first["TALITA_NATIVE_SESSION"]), "{first:?}");
         // Each `s` is a start of its own: its session is not the last one's.
         assert_ne!(first["TALITA_SESSION"], env_of(&window)["TALITA_SESSION"]);
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -6361,7 +6341,7 @@ mod tests {
         // The orchestrator's own talita calls name the model and harness it
         // runs on, as the start env its skill prints does for the agents it
         // starts.
-        let home = scratch("talita-model");
+        let (_scratch, home) = scratch("talita-model");
         let mut window = on_orchestrator(Some(home.clone()));
         window.queued = vec!["TSK29".to_string()];
         window.root = Some(home.clone());
@@ -6385,14 +6365,13 @@ mod tests {
         assert_eq!(value("TALITA_HARNESS"), Some(orchestrator.harness.clone()));
         let native = value("TALITA_NATIVE_SESSION").expect("a native id");
         assert!(is_uuid_v4(&native), "{native}");
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn an_opencode_orchestrator_starts_with_its_native_id_in_the_args_and_the_environment() {
         // The id is shaped for the harness: opencode takes it as `--session`
         // under its `ses_` prefix, and the tab carries the same one.
-        let home = scratch("native-opencode");
+        let (_scratch, home) = scratch("native-opencode");
         let mut window = on_orchestrator(Some(home.clone()));
         window.queued = vec!["TSK29".to_string()];
         window.root = Some(PathBuf::from("/work/project"));
@@ -6418,7 +6397,6 @@ mod tests {
             .find(|(key, _)| key == "TALITA_NATIVE_SESSION")
             .map(|(_, value)| value.clone());
         assert_eq!(carried.as_deref(), Some(native.as_str()));
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -6439,7 +6417,7 @@ mod tests {
             ),
         ];
         for (size, roles) in cases {
-            let home = scratch(&format!("crew-table-{size}"));
+            let (_scratch, home) = scratch(&format!("crew-table-{size}"));
             let fake = Arc::new(FakeLauncher::default());
             let mut window = on_orchestrator(Some(home.clone())).with_launcher(Some(fake.clone()));
             window.root = Some(PathBuf::from("/work/project"));
@@ -6495,7 +6473,6 @@ mod tests {
             let started_roles: Vec<FlowRole> =
                 started.agents.iter().map(|agent| agent.role).collect();
             assert_eq!(started_roles, roles, "size {size}: the roles s starts");
-            let _ = fs::remove_dir_all(&home);
         }
     }
 
@@ -6504,7 +6481,7 @@ mod tests {
         // A human's configuration stays byte for byte through every pick: a
         // harness, a model, an effort and the crew size. Each pick is made
         // and checked on the session before the file is compared.
-        let home = scratch("picks-keep-file");
+        let (_scratch, home) = scratch("picks-keep-file");
         let path = config::config_path(&home);
         fs::create_dir_all(config::home_at(&home)).expect("the home");
         let mine = Config {
@@ -6513,7 +6490,8 @@ mod tests {
         };
         mine.write(&path).expect("the human's configuration");
         let before = fs::read_to_string(&path).expect("the file");
-        let tool = crate::catalog::scratch_tool("picks-keep-file", "#!/bin/sh\necho p/m0\n");
+        let (_scratch, tool) =
+            crate::catalog::scratch_tool("picks-keep-file", "#!/bin/sh\necho p/m0\n");
         let mut window = on_builder(&home, Field::Harness);
         window.config = config::load_at(&home);
         window.session = Some(mine);
@@ -6595,8 +6573,6 @@ mod tests {
             before,
             "a pick wrote the configuration"
         );
-        let _ = fs::remove_dir_all(&home);
-        let _ = fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
@@ -7751,7 +7727,7 @@ mod tests {
 
     #[test]
     fn the_harness_choice_lists_the_table_and_a_missing_harness_cannot_be_picked() {
-        let home = scratch("harness-choice");
+        let (_scratch, home) = scratch("harness-choice");
         let mut window = on_builder(&home, Field::Harness);
         window.present = Some(all_but_opencode);
         window.on_key(press(KeyCode::Enter));
@@ -7784,15 +7760,15 @@ mod tests {
             !config::config_path(&home).exists(),
             "a missing harness was picked"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn picking_a_harness_clears_a_model_the_new_harness_does_not_list() {
         // The builder runs claude-haiku-5-5 at high. opencode does not list
         // that model: the switch clears it, keeps high, and says so on the row.
-        let home = scratch("switch-clears");
-        let tool = crate::catalog::scratch_tool("switch-clears", "#!/bin/sh\necho p/m0\n");
+        let (_scratch, home) = scratch("switch-clears");
+        let (_scratch, tool) =
+            crate::catalog::scratch_tool("switch-clears", "#!/bin/sh\necho p/m0\n");
         let mut window = on_builder(&home, Field::Harness);
         window.present = Some(all_present);
         window.catalog_tool = Some(tool.clone());
@@ -7825,8 +7801,6 @@ mod tests {
             !config::config_path(&home).exists(),
             "the switch wrote the configuration"
         );
-        let _ = fs::remove_dir_all(&home);
-        let _ = fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
@@ -7835,8 +7809,8 @@ mod tests {
         // The builder runs at xhigh, which claude takes and opencode does not:
         // the switch resets the effort to opencode's default level and keeps
         // the model, which opencode lists.
-        let home = scratch("switch-keeps");
-        let tool = crate::catalog::scratch_tool(
+        let (_scratch, home) = scratch("switch-keeps");
+        let (_scratch, tool) = crate::catalog::scratch_tool(
             "switch-keeps",
             "#!/bin/sh\necho claude-haiku-5-5\necho p/m0\n",
         );
@@ -7867,15 +7841,13 @@ mod tests {
         assert_eq!(builder.model, "claude-haiku-5-5");
         // The listing gives the model no levels, so the effort does not carry.
         assert_eq!(builder.effort, None);
-        let _ = fs::remove_dir_all(&home);
-        let _ = fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn a_harness_switch_whose_catalogue_cannot_be_read_saves_nothing() {
         // The switch cannot tell what the model keeps: it is refused, the
         // reason is named in the choice, and the configuration stays.
-        let home = scratch("switch-refused");
+        let (_scratch, home) = scratch("switch-refused");
         let mut window = on_builder(&home, Field::Harness);
         window.present = Some(all_present);
         window.catalog_tool = Some(PathBuf::from("/nonexistent/coding-crew-tool"));
@@ -7901,12 +7873,11 @@ mod tests {
             window.session().expect("the configuration").agents[1].harness,
             "claude"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn the_model_choice_lists_the_catalogue_and_type_an_id_last() {
-        let home = scratch("model-choice-type");
+        let (_scratch, home) = scratch("model-choice-type");
         let mut window = on_builder(&home, Field::Model);
         answer_choice_for(&mut window, 1, Ok(Catalog::from_lines("p/m0\np/m1\n")));
         assert_eq!(
@@ -7923,14 +7894,13 @@ mod tests {
             "{}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn type_an_id_takes_its_letters_as_text_and_saves_a_shaped_id() {
         // The input takes every key but ctrl-c: a `q` typed into an id is a
         // letter, not the window's quit.
-        let home = scratch("type-an-id");
+        let (_scratch, home) = scratch("type-an-id");
         let mut window = on_builder(&home, Field::Model);
         answer_choice_for(&mut window, 1, Ok(Catalog::from_lines("p/m0\n")));
         window.on_key(press(KeyCode::Down));
@@ -7961,12 +7931,11 @@ mod tests {
             !config::config_path(&home).exists(),
             "the id was written to the configuration"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn an_id_that_is_not_shaped_as_a_model_id_is_not_picked() {
-        let home = scratch("type-an-id-shape");
+        let (_scratch, home) = scratch("type-an-id-shape");
         let mut window = on_builder(&home, Field::Model);
         answer_choice_for(&mut window, 1, Ok(Catalog::from_lines("p/m0\n")));
         window.on_key(press(KeyCode::Down));
@@ -7994,14 +7963,13 @@ mod tests {
         );
         window.on_key(press(KeyCode::Esc));
         assert!(window.choice.is_none());
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_model_catalogue_that_cannot_be_read_still_lets_an_id_be_typed() {
         // The reason is named above the list, and `type an id…` is the way past
         // a catalogue that does not work.
-        let home = scratch("model-choice-failed");
+        let (_scratch, home) = scratch("model-choice-failed");
         let mut window = on_builder(&home, Field::Model);
         answer_choice_for(&mut window, 1, Err("opencode timed out".to_string()));
         let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
@@ -8026,14 +7994,13 @@ mod tests {
         window.on_key(press(KeyCode::Enter));
         assert!(window.choice.is_none(), "enter did not pick the typed id");
         assert_eq!(model_of(&window, "builder"), Some("opencode-go/glm-5.3"));
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn esc_from_the_id_input_goes_back_to_the_failure_it_opened_from() {
         // The reason the catalogue failed stays on the choice when the id
         // input is opened and closed again.
-        let home = scratch("model-choice-esc");
+        let (_scratch, home) = scratch("model-choice-esc");
         let mut window = on_builder(&home, Field::Model);
         answer_choice_for(&mut window, 1, Err("opencode timed out".to_string()));
         window.on_key(press(KeyCode::Enter));
@@ -8048,14 +8015,13 @@ mod tests {
         assert!(text.contains(CATALOG_UNREADABLE), "{text}");
         assert!(text.contains("opencode timed out"), "{text}");
         assert!(text.contains(pick::TYPE_AN_ID), "{text}");
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_model_pick_clears_an_effort_the_new_model_does_not_take() {
         // The builder runs high. A model that takes high keeps it; one that
         // lists only low and medium, or none, clears it.
-        let home = scratch("model-pick-levels");
+        let (_scratch, home) = scratch("model-pick-levels");
         let mut window = on_builder(&home, Field::Model);
         window.on_key(press(KeyCode::Enter));
         let listed = Catalog::from_curated(&[
@@ -8088,13 +8054,12 @@ mod tests {
         window.on_key(press(KeyCode::Down));
         window.on_key(press(KeyCode::Enter));
         assert_eq!(builder(&window), ("p/low".to_string(), None));
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn the_effort_choice_lists_the_model_levels_and_saves_the_one_picked() {
         // The builder runs haiku, which takes three levels, not five.
-        let home = scratch("effort-choice");
+        let (_scratch, home) = scratch("effort-choice");
         let mut window = on_builder(&home, Field::Effort);
         window.on_key(press(KeyCode::Enter));
         wait_for_catalog(&mut window);
@@ -8125,7 +8090,6 @@ mod tests {
             !config::config_path(&home).exists(),
             "the effort was written to the configuration"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -8134,7 +8098,7 @@ mod tests {
         // it keeps its title and its entries, and at 100 it keeps them too.
         for width in [40u16, 100] {
             for field in [Field::Harness, Field::Model, Field::Effort] {
-                let home = scratch("picker-width");
+                let (_scratch, home) = scratch("picker-width");
                 let mut window = on_builder(&home, field);
                 window.present = Some(all_present);
                 if field == Field::Model {
@@ -8154,7 +8118,6 @@ mod tests {
                         "{width} {field:?}: {row:?}"
                     );
                 }
-                let _ = fs::remove_dir_all(&home);
             }
         }
     }
@@ -8210,7 +8173,7 @@ mod tests {
     fn an_unlisted_model_is_offered_the_harness_levels_none_and_a_typed_level() {
         // The builder's model is not in the catalogue, so its levels are not
         // known: the list is the harness's levels, then `none`, then the input.
-        let home = scratch("effort-unlisted");
+        let (_scratch, home) = scratch("effort-unlisted");
         let mut window = on_unlisted_builder_effort(&home);
         window.on_key(press(KeyCode::Enter));
         wait_for_catalog(&mut window);
@@ -8232,12 +8195,11 @@ mod tests {
             "{}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn none_on_an_unlisted_model_completes_its_effort_and_says_none() {
-        let home = scratch("effort-unlisted-none");
+        let (_scratch, home) = scratch("effort-unlisted-none");
         let mut window = on_unlisted_builder_effort(&home);
         window.on_key(press(KeyCode::Enter));
         wait_for_catalog(&mut window);
@@ -8259,12 +8221,11 @@ mod tests {
             "{}",
             text_of(&rows)
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn type_a_level_takes_a_typed_level_for_an_unlisted_model_and_keeps_its_shape() {
-        let home = scratch("effort-typed-level");
+        let (_scratch, home) = scratch("effort-typed-level");
         let mut window = on_unlisted_builder_effort(&home);
         window.on_key(press(KeyCode::Enter));
         wait_for_catalog(&mut window);
@@ -8298,7 +8259,6 @@ mod tests {
                 .and_then(|agent| agent.effort.clone()),
             Some("ultra".to_string())
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     /// Open the choice of an agent's model as a catalogue read that answered
@@ -8566,7 +8526,7 @@ mod tests {
 
     #[test]
     fn a_click_on_a_choice_entry_moves_the_cursor_and_a_second_picks_it_at_40_and_100() {
-        let home = scratch("choice-mouse");
+        let (_scratch, home) = scratch("choice-mouse");
         for width in [40u16, 100] {
             let mut window = on_orchestrator(Some(home.clone()));
             answer_choice(

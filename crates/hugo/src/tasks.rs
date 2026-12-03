@@ -379,20 +379,20 @@ pub fn queue_record(queue: Vec<QueueItem>) -> Runtime {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use std::fs;
-    use std::path::PathBuf;
 
-    /// A scripted talita: prints `reply` and exits `code`.
-    pub(crate) fn fake(name: &str, reply: &str, code: i32) -> (PathBuf, String) {
-        let dir = std::env::temp_dir().join(format!("hugo-tasks-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
-        let script = dir.join("talita");
+    /// A scripted talita: prints `reply` and exits `code`. The folder holding
+    /// it is removed when the guard drops.
+    pub(crate) fn fake(name: &str, reply: &str, code: i32) -> (tempfile::TempDir, String) {
+        let dir = tempfile::Builder::new()
+            .prefix(&format!("hugo-tasks-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let script = dir.path().join("talita");
         write_script(
             &script,
             &format!("#!/bin/sh\ncat <<'EOF'\n{reply}\nEOF\nexit {code}\n"),
         );
-        (dir.clone(), script.display().to_string())
+        (dir, script.display().to_string())
     }
 
     /// Write an executable script through a short-lived `sh`, so this process
@@ -429,7 +429,7 @@ pub(crate) mod tests {
             {"id":"TSK03","status":"approved","claimable":false,"priority":"normal"},
             {"id":"TSK10","status":"approved","claimable":true,"priority":"normal"}]}}"#;
         let (dir, program) = fake("list", reply, 0);
-        let queue = read_queue(&program, &dir, NOW).expect("a queue");
+        let queue = read_queue(&program, dir.path(), NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK01", "TSK10"]);
         let record = queue_record(queue);
@@ -456,7 +456,7 @@ pub(crate) mod tests {
             {"id":"TSK11","status":"executing","overlays":{},"claimable":false,"priority":"normal",
              "claim":{"by":"b2","at":"2026-12-01T10:00:00Z","lease_expires_at":"2026-12-01T12:00:00Z"}}]}}"#;
         let (dir, program) = fake("resumable", reply, 0);
-        let queue = read_queue(&program, &dir, NOW).expect("a queue");
+        let queue = read_queue(&program, dir.path(), NOW).expect("a queue");
         let rows: Vec<(&str, Status)> = queue
             .iter()
             .map(|item| (item.id.as_str(), item.status))
@@ -487,7 +487,7 @@ pub(crate) mod tests {
             {"id":"TSK9","status":"approved","claimable":true,"priority":"normal"},
             {"id":"TSK10","status":"approved","claimable":true,"priority":"normal"}]}}"#;
         let (dir, program) = fake("priority", reply, 0);
-        let queue = read_queue(&program, &dir, NOW).expect("a queue");
+        let queue = read_queue(&program, dir.path(), NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(
             ids,
@@ -505,7 +505,7 @@ pub(crate) mod tests {
             {"id":"TSK03","status":"approved","claimable":true,"priority":"high"},
             {"id":"TSK04","status":"approved","claimable":true,"priority":"low"}]}}"#;
         let (dir, program) = fake("no-priority", reply, 0);
-        let queue = read_queue(&program, &dir, NOW).expect("a queue");
+        let queue = read_queue(&program, dir.path(), NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK03", "TSK01", "TSK02", "TSK04"]);
     }
@@ -525,10 +525,10 @@ pub(crate) mod tests {
             {"id":"TSK99","status":"draft","claimable":false},
             {"id":"TSK25","status":"approved","claimable":false,"overlays":{"blocked":{"reason":"x"}},"depends_on":["TSK20"]}]}}"#;
         let (dir, program) = fake("waits", reply, 0);
-        let queue = read_queue(&program, &dir, NOW).expect("a queue");
+        let queue = read_queue(&program, dir.path(), NOW).expect("a queue");
         let ids: Vec<&str> = queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK20", "TSK21", "TSK22"]);
-        let data = list(&program, &dir).expect("the list");
+        let data = list(&program, dir.path()).expect("the list");
         let waits = waits_on(&data);
         assert_eq!(waits["TSK21"], ["TSK20"]);
         assert_eq!(waits["TSK23"], ["TSK99"]);
@@ -581,7 +581,7 @@ pub(crate) mod tests {
         let reply = r#"{"ok":true,"data":{"tasks":[
             {"id":"TSK04","status":"remediating","overlays":{"cancelled":{"reason":"stop"}},"claimable":false}]}}"#;
         let (dir, program) = fake("cancelled", reply, 0);
-        assert_eq!(read_queue(&program, &dir, NOW), Ok(Vec::new()));
+        assert_eq!(read_queue(&program, dir.path(), NOW), Ok(Vec::new()));
     }
 
     #[test]
@@ -589,7 +589,7 @@ pub(crate) mod tests {
         let reply = r#"{"ok":false,"error":{"code":"project.not_found","message":"/x holds no coding-crew folder"}}"#;
         let (dir, program) = fake("refused", reply, 3);
         assert_eq!(
-            read_queue(&program, &dir, NOW),
+            read_queue(&program, dir.path(), NOW),
             Err("/x holds no coding-crew folder".to_string())
         );
     }
@@ -607,7 +607,7 @@ pub(crate) mod tests {
             {"id":"TSK02","title":"","status":"draft","claimable":false},
             {"id":"TSK03","status":"done","claimable":false}]}}"#;
         let (dir, program) = fake("titles", reply, 0);
-        let data = list(&program, &dir).expect("the list");
+        let data = list(&program, dir.path()).expect("the list");
         let map = titles(&data);
         assert_eq!(map.len(), 1, "{map:?}");
         assert_eq!(map["TSK01"], "first");
@@ -616,12 +616,12 @@ pub(crate) mod tests {
     #[test]
     fn stale_reads_run_show() {
         let (dir, program) = fake("stale", r#"{"ok":true,"data":{"stale":true}}"#, 0);
-        assert_eq!(stale(&program, &dir), Some(true));
+        assert_eq!(stale(&program, dir.path()), Some(true));
         let (dir, program) = fake(
             "absent",
             r#"{"ok":false,"error":{"message":"no record"}}"#,
             3,
         );
-        assert_eq!(stale(&program, &dir), None);
+        assert_eq!(stale(&program, dir.path()), None);
     }
 }

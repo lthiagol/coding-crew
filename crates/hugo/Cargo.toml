@@ -23,3 +23,4 @@ serde_json.workspace = true
 [dev-dependencies]
 # The tests write a runtime record through talita's verbs, then hugo reads it.
 coding-crew-talita = { path = "../talita" }
+tempfile.workspace = true

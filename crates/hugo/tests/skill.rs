@@ -19,12 +19,15 @@ fn skill_text(role: &str) -> String {
     fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
-/// A scratch home of this test's own, fresh on every call.
-fn fresh_home(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("hugo-skill-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a scratch home");
-    dir
+/// A scratch home of this test's own, fresh on every call, removed when the
+/// guard drops.
+fn fresh_home(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let guard = tempfile::Builder::new()
+        .prefix(&format!("hugo-skill-{name}-"))
+        .tempdir()
+        .expect("a scratch home");
+    let dir = guard.path().to_path_buf();
+    (guard, dir)
 }
 
 /// The configuration file under a home, its folder made.
@@ -38,8 +41,9 @@ fn run(home: Option<&Path>, args: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_hugo"));
     // Run from a folder that is no project, so the runtime is never read. The
     // crew variables are cleared: the file's crew is what these tests pin.
+    let cwd = tempfile::tempdir().expect("a scratch folder");
     command
-        .current_dir(std::env::temp_dir())
+        .current_dir(cwd.path())
         .env_remove("CODING_CREW_ICONS")
         .env_remove("HUGO_CREW")
         .env_remove("HUGO_SESSION")
@@ -55,8 +59,9 @@ fn run(home: Option<&Path>, args: &[&str]) -> Output {
 /// otherwise cleared, so the case is the only crew in force.
 fn run_with_crew(home: &Path, name: &str, value: &str, args: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_hugo"));
+    let cwd = tempfile::tempdir().expect("a scratch folder");
     command
-        .current_dir(std::env::temp_dir())
+        .current_dir(cwd.path())
         .env_remove("CODING_CREW_ICONS")
         .env_remove("HUGO_CREW")
         .env_remove("HUGO_SESSION")
@@ -106,7 +111,7 @@ fn is_uuid_v4(id: &str) -> bool {
 
 #[test]
 fn no_role_lists_the_three_roles_and_exits_zero() {
-    let home = fresh_home("list");
+    let (_scratch, home) = fresh_home("list");
     let output = run(Some(&home), &["--skill"]);
     let text = stdout_of(&output);
     for role in ROLES {
@@ -124,7 +129,7 @@ fn no_role_lists_the_three_roles_and_exits_zero() {
 
 #[test]
 fn each_role_prints_the_crew_and_then_its_text() {
-    let home = fresh_home("roles");
+    let (_scratch, home) = fresh_home("roles");
     for role in ROLES {
         let joined_form = format!("--skill={role}");
         let spaced = stdout_of(&run(Some(&home), &["--skill", role]));
@@ -144,7 +149,7 @@ fn each_role_prints_the_crew_and_then_its_text() {
 
 #[test]
 fn the_crew_header_reflects_a_configuration_that_is_not_the_default() {
-    let home = fresh_home("configured");
+    let (_scratch, home) = fresh_home("configured");
     let mut config = Config {
         round_limit: 2,
         ..Config::default()
@@ -173,7 +178,7 @@ fn the_crew_header_reflects_a_configuration_that_is_not_the_default() {
 
 #[test]
 fn an_unreadable_configuration_prints_the_defaults_and_says_so_in_one_line() {
-    let home = fresh_home("unreadable");
+    let (_scratch, home) = fresh_home("unreadable");
     let config = config_file(&home);
     fs::write(&config, "round_limit = \n").expect("a broken configuration");
 
@@ -204,7 +209,7 @@ fn a_machine_with_no_home_prints_the_defaults_and_says_so() {
 fn the_orchestrator_names_its_agents_by_a_rule_not_fixed_ids() {
     // Herdr's agent names share one namespace across projects and runs: the
     // skill names each agent from the run's tag, and checks herdr for a free name.
-    let home = fresh_home("names");
+    let (_scratch, home) = fresh_home("names");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     assert!(text.contains("herdr agent list"), "{text}");
     assert!(text.contains("TALITA_SESSION"), "{text}");
@@ -239,7 +244,7 @@ fn the_orchestrator_prompts_with_a_wait_and_sends_a_lost_prompt_once_more() {
     // A prompt is confirmed taken: herdr waits for the agent to be seen working
     // or blocked, and a prompt left idle is sent once more. An agent that then
     // sits idle or done with no REPORT is dead, not polled forever.
-    let home = fresh_home("prompt-wait");
+    let (_scratch, home) = fresh_home("prompt-wait");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = section(&text, "### Build", "### Review");
     let prompt = build
@@ -264,7 +269,7 @@ fn the_orchestrator_prompts_with_a_wait_and_sends_a_lost_prompt_once_more() {
 fn the_orchestrator_skill_waits_re_arm_while_the_agent_is_alive() {
     // TSK44: a wait with no cap re-arms on expiry while the agent is working;
     // only a dead agent escalates: a journal note and a question to the human.
-    let home = fresh_home("wait-re-arm");
+    let (_scratch, home) = fresh_home("wait-re-arm");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = section(&text, "### Build", "### Review")
         .split_whitespace()
@@ -286,7 +291,7 @@ fn the_orchestrator_skill_waits_re_arm_while_the_agent_is_alive() {
 fn the_orchestrator_has_one_rule_for_a_blocked_agent() {
     // Q10 A: a blocked agent is stalled and the run stopped; the prompt is
     // never answered. § Build and § When it goes wrong say the same words.
-    let home = fresh_home("blocked-rule");
+    let (_scratch, home) = fresh_home("blocked-rule");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = section(&text, "### Build", "### Review");
     assert!(
@@ -316,7 +321,7 @@ fn the_orchestrator_has_one_rule_for_a_blocked_agent() {
 fn the_orchestrator_checks_herdr_before_it_creates_a_session() {
     // The name is chosen and checked before `talita session new --as` runs:
     // the herdr check is the first line of the Build and Review blocks.
-    let home = fresh_home("check-first");
+    let (_scratch, home) = fresh_home("check-first");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     for section in ["### Build", "### Review"] {
         let block = text
@@ -337,7 +342,7 @@ fn the_orchestrator_checks_herdr_s_session_against_the_record_after_the_start() 
     // TSK48: after the start, herdr's agent_session for the builder's pane is
     // compared with the native id the claim recorded for the session. A
     // mismatch is noted and told to the human; neither id is written.
-    let home = fresh_home("herdr-record");
+    let (_scratch, home) = fresh_home("herdr-record");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = section(&text, "### Build", "### Review");
     let start = build.find("herdr agent start").expect("the start");
@@ -383,7 +388,7 @@ fn the_orchestrator_checks_a_reviewers_herdr_session_after_its_first_round() {
     // TSK54: after the reviewer session's first round of the run, the same check
     // runs against its record. A mismatch is noted and told to the human; neither
     // id is written. Its pane is kept in the round folder when its tab opens.
-    let home = fresh_home("herdr-reviewer-record");
+    let (_scratch, home) = fresh_home("herdr-reviewer-record");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
     let wait = review.find("Wait for OUTFILE").expect("the wait");
@@ -433,7 +438,7 @@ fn a_refused_session_capture_stops_the_block() {
     // D1: `jq -r` prints "null" when talita refuses, and talita then takes
     // "null" as a session. Every capture of a session or a claim's session
     // uses `jq -er`, which exits non-zero on null, and stops on failure.
-    let home = fresh_home("capture-guard");
+    let (_scratch, home) = fresh_home("capture-guard");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let captures = [
         ("talita session new --as", "| jq -er .data.session) || {"),
@@ -455,7 +460,7 @@ fn a_refused_session_capture_stops_the_block() {
 fn no_skill_types_a_session_id_and_the_agents_take_theirs_from_the_env() {
     // TSK48: no skill carries a session id to copy or fill by hand. The
     // orchestrator captures the session it mints; the agents read their tab's env.
-    let home = fresh_home("no-typed-session");
+    let (_scratch, home) = fresh_home("no-typed-session");
     for role in ROLES {
         let text = skill_text(role);
         for placeholder in ["<s>", "REPLACE", "ses-"] {
@@ -490,7 +495,7 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
     // A builder left to claim its own task can skip it, as dogfooding showed.
     // The orchestrator claims and starts under the builder's identity, and the
     // tab opens on an `executing` task.
-    let home = fresh_home("claim-first");
+    let (_scratch, home) = fresh_home("claim-first");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = text
         .split("### Build")
@@ -542,7 +547,7 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
 fn the_orchestrator_that_builds_itself_claims_and_starts_before_any_edit() {
     // With no builder in the crew the orchestrator builds; the builder
     // skill's first check stops a job whose claim does not name the builder.
-    let home = fresh_home("self-build-claim");
+    let (_scratch, home) = fresh_home("self-build-claim");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let path = text
         .split("With no builder in the crew")
@@ -579,7 +584,7 @@ fn the_orchestrator_that_builds_itself_claims_and_starts_before_any_edit() {
 fn a_fix_job_does_not_claim_and_checks_remediating_before_its_tab() {
     // The claim stays with the execution session: talita refuses a take on a
     // `remediating` task. The orchestrator checks the status instead.
-    let home = fresh_home("fix-check");
+    let (_scratch, home) = fresh_home("fix-check");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let fix = text
         .split("### Fix")
@@ -604,7 +609,7 @@ fn a_fix_job_does_not_claim_and_checks_remediating_before_its_tab() {
 fn the_native_id_is_minted_for_a_harness_and_shaped_as_it_takes_it() {
     // hugo mints the harness's own session id, so the orchestrator's skill
     // needs no uuid tool (ADR 0021, TSK33).
-    let home = fresh_home("native-id");
+    let (_scratch, home) = fresh_home("native-id");
     let claude = stdout_of(&run(Some(&home), &["--native-id", "--harness", "claude"]));
     let claude = claude.trim();
     assert!(is_uuid_v4(claude), "{claude}");
@@ -623,7 +628,7 @@ fn the_native_id_is_minted_for_a_harness_and_shaped_as_it_takes_it() {
 
 #[test]
 fn an_unknown_harness_is_refused_and_the_harnesses_are_named() {
-    let home = fresh_home("native-unknown");
+    let (_scratch, home) = fresh_home("native-unknown");
     let output = run(Some(&home), &["--native-id", "--harness", "aider"]);
     assert!(!output.status.success(), "an unknown harness was taken");
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -636,7 +641,7 @@ fn an_unknown_harness_is_refused_and_the_harnesses_are_named() {
 fn the_crew_prints_the_native_id_placeholder_in_the_start_args_and_env() {
     // The crew is printed once for the run, so it names the id's place, not an
     // id: one token in the args and the env, so one substitution fills both.
-    let home = fresh_home("native-crew");
+    let (_scratch, home) = fresh_home("native-crew");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let crew = section(&text, "# Crew", "# Skill: orchestrator");
     for role in ROLES {
@@ -656,7 +661,7 @@ fn the_crew_prints_the_native_id_placeholder_in_the_start_args_and_env() {
 fn the_orchestrator_mints_a_native_id_per_agent_and_its_calls_carry_that_agents_identity() {
     // D-F13: the first write of a session records its identity, so the claim
     // and the start must name the agent's model, harness and native id.
-    let home = fresh_home("native-skill");
+    let (_scratch, home) = fresh_home("native-skill");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
@@ -724,7 +729,7 @@ fn the_orchestrator_mints_a_native_id_per_agent_and_its_calls_carry_that_agents_
 
 #[test]
 fn the_orchestrator_closes_every_tab_at_stop_including_its_own_pane() {
-    let home = fresh_home("native-stop");
+    let (_scratch, home) = fresh_home("native-stop");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let stop = section(&text, "## Stop", "## When it goes wrong");
     let flat = stop.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -749,7 +754,7 @@ fn the_builder_stops_when_the_claim_does_not_name_it() {
     // The orchestrator dispatches a claimed, executing task. The builder's
     // first step is the check, and a mismatch stops it before it touches
     // anything; it never claims or starts a build job itself.
-    let home = fresh_home("builder-check");
+    let (_scratch, home) = fresh_home("builder-check");
     let text = stdout_of(&run(Some(&home), &["--skill", "builder"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let check = text.find("talita claim show").expect("the claim check");
@@ -777,7 +782,7 @@ fn the_crew_is_read_from_hugo_crew_and_hugo_session_is_ignored() {
     // The orchestrator's tab carries the session's crew in HUGO_CREW (ADR
     // 0015). The old name is not read: a tab that still sets it gets the
     // file's crew, not the stale one.
-    let home = fresh_home("crew-env");
+    let (_scratch, home) = fresh_home("crew-env");
     let mut crew = Config::default();
     crew.agents.truncate(1);
     crew.round_limit = 2;
@@ -822,7 +827,7 @@ fn the_crew_is_read_from_hugo_crew_and_hugo_session_is_ignored() {
 
 #[test]
 fn an_unknown_role_fails_and_names_the_three() {
-    let home = fresh_home("unknown");
+    let (_scratch, home) = fresh_home("unknown");
     for args in [vec!["--skill", "runner"], vec!["--skill=runner"]] {
         let output = run(Some(&home), &args);
         assert!(!output.status.success(), "{args:?} succeeded");
@@ -836,7 +841,7 @@ fn an_unknown_role_fails_and_names_the_three() {
 
 #[test]
 fn a_skill_is_not_a_render() {
-    let home = fresh_home("render");
+    let (_scratch, home) = fresh_home("render");
     let output = run(Some(&home), &["--skill", "builder", "--render", "--plain"]);
     assert!(!output.status.success(), "the skill rendered");
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -849,7 +854,7 @@ fn the_orchestrator_leaves_a_clean_tree_at_every_exit() {
     // D-F4: a task that does not pass used to leave its code and task file in
     // the tree, for the next task's reviewer. The rule is one per exit, and the
     // orchestrator does the revert: a builder cannot `git checkout`.
-    let home = fresh_home("clean-tree");
+    let (_scratch, home) = fresh_home("clean-tree");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
 
     let pass = section(
@@ -901,7 +906,7 @@ fn the_baseline_is_persisted_beside_the_tree_and_a_takeover_reads_it() {
     // FIND-01: a baseline that lives only in the orchestrator's context is lost
     // with it, and the fresh one a takeover takes reads the in-flight task's own
     // work as other work. It is written at Build, where a takeover finds it.
-    let home = fresh_home("baseline");
+    let (_scratch, home) = fresh_home("baseline");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
 
     let build = section(&text, "### Build", "### Review");
@@ -961,7 +966,7 @@ fn the_baseline_is_persisted_beside_the_tree_and_a_takeover_reads_it() {
 fn the_revert_removes_a_created_directory_as_a_directory() {
     // FIND-02: `git status --porcelain` lists a created directory as `?? <dir>/`,
     // and `rm --` refuses a directory: the revert would error and leave the work.
-    let home = fresh_home("created-dir");
+    let (_scratch, home) = fresh_home("created-dir");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let other = section(
         &text,
@@ -984,7 +989,7 @@ fn the_fix_job_takes_a_baseline_when_the_settle_removed_it() {
     // FIND-03: an escalated task's settle deletes the baseline, and the resumed
     // fix job used to write no new one, so Pass and Every other exit read a file
     // that was not there. Fix takes a fresh one before the fix builder's tab.
-    let home = fresh_home("fix-baseline");
+    let (_scratch, home) = fresh_home("fix-baseline");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
 
     let fix = section(&text, "### Fix", "### Pass and commit");
@@ -1038,7 +1043,7 @@ fn the_fix_job_takes_a_baseline_when_the_settle_removed_it() {
 fn the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it() {
     // D-F16: the gate is the project's, read from its `AGENTS.md`, not a
     // command the skill hard-codes.
-    let home = fresh_home("gate-name");
+    let (_scratch, home) = fresh_home("gate-name");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
@@ -1063,7 +1068,7 @@ fn the_orchestrator_attributes_a_red_gate_and_holds_on_a_serious_one() {
     // trivial and held for a question when serious. A hold commits nothing and
     // reverts nothing. A repair whose paths overlap the task's or the baseline's
     // work is not trivial, and the repair is its own commit.
-    let home = fresh_home("gate-red-head");
+    let (_scratch, home) = fresh_home("gate-red-head");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
@@ -1112,7 +1117,7 @@ fn the_orchestrator_finishes_a_held_task_before_it_takes_new_work() {
     // TSK43: a serious hold leaves the task `done` with its diff and baseline in
     // the tree. It is journalled and named in the stop reason, and the next run's
     // Pick finds its baseline file and settles it before any queue item.
-    let home = fresh_home("held-resume");
+    let (_scratch, home) = fresh_home("held-resume");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let pick = section(&text, "### Pick", "### Resume");
     let flat = pick.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1155,7 +1160,7 @@ fn a_pass_deletes_the_baseline_before_the_push_and_journals_a_held_task() {
     // FIND-06: a committed task never keeps its baseline, so a refused push
     // cannot leave one behind. A held task's Pass journals a note before its
     // commit, so `held:` is no longer its last note.
-    let home = fresh_home("pass-baseline");
+    let (_scratch, home) = fresh_home("pass-baseline");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let pass = section(
         &text,
@@ -1179,7 +1184,7 @@ fn a_pass_deletes_the_baseline_before_the_push_and_journals_a_held_task() {
 fn the_orchestrator_pushes_after_a_passed_task_and_a_refused_push_stops_the_run() {
     // TSK11: each passed task's commit goes to the remote. A refused push is
     // reported and stops the loop; it is never forced.
-    let home = fresh_home("push");
+    let (_scratch, home) = fresh_home("push");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let pass = section(
         &text,
@@ -1204,7 +1209,7 @@ fn the_skills_leave_the_dead_reviewer_read_the_record_and_check_the_limit_once()
     // TSK19: the Pick check binds a first start only, the dead reviewer is left
     // before its replacement joins, the budget is the record's and not the
     // runtime's, and the replacement files a fresh round that spends it.
-    let home = fresh_home("spent-budget");
+    let (_scratch, home) = fresh_home("spent-budget");
 
     let orchestrator = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let pick = section(&orchestrator, "### Pick", "### Resume")
@@ -1260,7 +1265,7 @@ fn the_skills_leave_the_dead_reviewer_read_the_record_and_check_the_limit_once()
 fn the_pick_skips_an_overlaid_item_and_the_waits_read_the_overlays() {
     // D-F3, D-F9: an in-flight item a human set aside is skipped, not resumed,
     // and the waits read `queue show`, so a cancel shows whatever the status.
-    let home = fresh_home("overlay-pick");
+    let (_scratch, home) = fresh_home("overlay-pick");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let pick = section(&text, "### Pick", "### Resume")
         .split_whitespace()
@@ -1287,7 +1292,7 @@ fn a_build_that_stops_short_is_released_before_it_is_taken_over_or_blocked() {
     // D-F5: a REPORT with the task still executing releases the live claim
     // under the builder's identity and leaves the crew; a refusal releases
     // before it blocks.
-    let home = fresh_home("stopped-short");
+    let (_scratch, home) = fresh_home("stopped-short");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let wrong = text
         .split("## When it goes wrong")
@@ -1323,7 +1328,7 @@ fn the_builder_says_what_a_self_round_verdict_is_for() {
     // The self round is the builder's progress report: ok when nothing was
     // found, changes-needed when something was found and fixed, then finish.
     // A stop short files no round, and a cancel is named, not retried.
-    let home = fresh_home("self-round");
+    let (_scratch, home) = fresh_home("self-round");
     let text = stdout_of(&run(Some(&home), &["--skill", "builder"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
@@ -1345,7 +1350,7 @@ fn the_builder_says_what_a_self_round_verdict_is_for() {
 fn the_orchestrator_does_not_fault_a_changes_needed_self_round() {
     // A changes-needed self round before a finish that reached code-review is
     // the builder's fix, not a skipped gate.
-    let home = fresh_home("orchestrator-self-round");
+    let (_scratch, home) = fresh_home("orchestrator-self-round");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
@@ -1360,7 +1365,7 @@ fn the_orchestrator_does_not_fault_a_changes_needed_self_round() {
 fn the_reviewer_handles_a_refused_call() {
     // D-F9: a refusal is read by its remedy; a cancel gives no verdict, and
     // the reviewer replies `refused` or `cancelled`, which the orchestrator reads.
-    let home = fresh_home("reviewer-refusal");
+    let (_scratch, home) = fresh_home("reviewer-refusal");
     let text = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
@@ -1383,7 +1388,7 @@ fn planner_flat() -> String {
 
 #[test]
 fn planner_prints_its_text_alone_for_the_creator_role() {
-    let home = fresh_home("planner");
+    let (_scratch, home) = fresh_home("planner");
     let spaced = stdout_of(&run(Some(&home), &["--skill", "planner"]));
     let joined = stdout_of(&run(Some(&home), &["--skill=planner"]));
     assert_eq!(spaced, joined);

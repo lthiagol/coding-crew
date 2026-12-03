@@ -203,12 +203,14 @@ mod tests {
     use super::*;
     use coding_crew_core::config::{CONFIG_DIR, LEGACY_CONFIG_FILE};
 
-    /// A scratch home folder for one test.
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("hugo-home-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch home");
-        dir
+    /// A scratch home folder for one test, removed when the guard drops.
+    fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("hugo-home-{name}-"))
+            .tempdir()
+            .expect("a scratch home");
+        let dir = scratch.path().to_path_buf();
+        (scratch, dir)
     }
 
     #[test]
@@ -229,18 +231,17 @@ mod tests {
 
     #[test]
     fn an_absent_home_is_created() {
-        let home = scratch("created");
+        let (_scratch, home) = scratch("created");
         let dir = ensure_at(&home).expect("the home");
         assert_eq!(dir, home.join(".config").join("coding-crew"));
         assert!(dir.is_dir(), "the folder is not there");
         // The tool created the parent too, not only the leaf.
         assert!(home.join(".config").is_dir());
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn creating_the_home_twice_leaves_it_alone() {
-        let home = scratch("twice");
+        let (_scratch, home) = scratch("twice");
         let first = ensure_at(&home).expect("the first home");
         let marker = first.join("a-file");
         fs::write(&marker, "kept").expect("a file in the home");
@@ -250,24 +251,22 @@ mod tests {
             fs::read_to_string(&marker).expect("the file is still there"),
             "kept"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_home_that_cannot_be_created_is_an_error() {
         // A file where the configuration folder must go is not silently
         // treated as an existing home.
-        let home = scratch("blocked");
+        let (_scratch, home) = scratch("blocked");
         let config = home.join(CONFIG_DIR);
         fs::write(&config, "not a folder").expect("a blocking file");
         let error = ensure_at(&home).expect_err("a file is not a folder");
         assert!(error.to_string().contains("coding-crew"), "{error}");
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_configuration_that_is_absent_is_written_with_the_defaults() {
-        let home = scratch("written");
+        let (_scratch, home) = scratch("written");
         match load_at(&home) {
             ConfigRead {
                 state: ConfigState::Config(config),
@@ -282,12 +281,11 @@ mod tests {
             Config::read(&path).expect("the configuration"),
             Config::default()
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_configuration_that_is_there_is_read_and_left_alone() {
-        let home = scratch("kept");
+        let (_scratch, home) = scratch("kept");
         fs::create_dir_all(home_at(&home)).expect("the home");
         let path = config_path(&home);
         let kept = Config {
@@ -308,12 +306,11 @@ mod tests {
             before,
             "the load wrote over a configuration that was there"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn a_configuration_that_cannot_be_read_is_named_and_left_alone() {
-        let home = scratch("broken");
+        let (_scratch, home) = scratch("broken");
         fs::create_dir_all(home_at(&home)).expect("the home");
         let path = config_path(&home);
         fs::write(&path, "round_limit = \n").expect("a broken configuration");
@@ -332,13 +329,12 @@ mod tests {
             "round_limit = \n",
             "the load wrote over a configuration it could not read"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn an_odd_table_loads_and_its_warning_is_kept_for_the_sidebar() {
         // A table the crew has no role for is read past, and the read says so.
-        let home = scratch("odd-table");
+        let (_scratch, home) = scratch("odd-table");
         fs::create_dir_all(home_at(&home)).expect("the home");
         let path = config_path(&home);
         let text = format!(
@@ -358,13 +354,12 @@ mod tests {
             "{:?}",
             read.warnings
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[cfg(unix)]
     #[test]
     fn a_dangling_link_is_named_and_the_defaults_are_not_written_through_it() {
-        let home = scratch("dangling");
+        let (_scratch, home) = scratch("dangling");
         fs::create_dir_all(home_at(&home)).expect("the home");
         let path = config_path(&home);
         let missing = home.join("gone").join("hugo.toml");
@@ -387,14 +382,13 @@ mod tests {
             !missing.exists(),
             "the defaults were written through the link"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn an_old_json_that_is_a_directory_is_still_named() {
         // The old file is named by its existence, not by being a regular
         // file: a human who left a directory there is still told.
-        let home = scratch("legacy-dir");
+        let (_scratch, home) = scratch("legacy-dir");
         fs::create_dir_all(home_at(&home)).expect("the home");
         fs::create_dir_all(home_at(&home).join(LEGACY_CONFIG_FILE)).expect("a directory");
         match load_at(&home) {
@@ -403,12 +397,11 @@ mod tests {
             } => assert_eq!(file, LEGACY_CONFIG_FILE),
             other => panic!("{other:?}"),
         }
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn an_old_json_configuration_is_named_not_read() {
-        let home = scratch("legacy");
+        let (_scratch, home) = scratch("legacy");
         fs::create_dir_all(home_at(&home)).expect("the home");
         let old = home_at(&home).join(LEGACY_CONFIG_FILE);
         let old_text = r#"{"round_limit": 9}"#;
@@ -433,7 +426,6 @@ mod tests {
             old_text,
             "the old file was converted"
         );
-        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
@@ -461,7 +453,7 @@ mod tests {
     fn a_home_that_cannot_be_made_is_an_unreadable_configuration() {
         // A file where the configuration folder must go is not an empty
         // state: the sidebar names the home and the error.
-        let home = scratch("blocked-home");
+        let (_scratch, home) = scratch("blocked-home");
         fs::write(home.join(CONFIG_DIR), "not a folder").expect("a blocking file");
         match load_at(&home) {
             ConfigRead {
@@ -473,6 +465,5 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
-        let _ = fs::remove_dir_all(&home);
     }
 }
