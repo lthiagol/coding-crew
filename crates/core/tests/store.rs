@@ -9,22 +9,29 @@ use coding_crew_core::{
     Activity, ActivityEvent, EventKind, Item, Runtime, Store, StoreError, Task,
 };
 
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("coding-crew-store-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a scratch folder");
-    // macOS's temp dir is behind a symlink (/var -> /private/var); discovery
-    // returns canonical paths.
-    dir.canonicalize().expect("a canonical scratch folder")
+/// A scratch folder, removed when the guard drops. The path is canonical:
+/// macOS's temp dir is behind a symlink (/var -> /private/var), and discovery
+/// returns canonical paths.
+fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("coding-crew-store-{name}-"))
+        .tempdir()
+        .expect("a scratch folder");
+    let path = dir
+        .path()
+        .canonicalize()
+        .expect("a canonical scratch folder");
+    (dir, path)
 }
 
 /// A work folder inside a scratch project. The store's lock sits beside
 /// `work/`, so a store rooted at the bare scratch folder would lock a file in
 /// the shared temp dir.
-fn work_scratch(name: &str) -> PathBuf {
-    let work = scratch(name).join(DATA_DIR).join(WORK_DIR);
+fn work_scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let (dir, project) = scratch(name);
+    let work = project.join(DATA_DIR).join(WORK_DIR);
     fs::create_dir_all(&work).expect("a work folder");
-    work
+    (dir, work)
 }
 
 /// A task write under the project lock, as every write is made (ADR 0016).
@@ -66,7 +73,7 @@ impl Drop for Cwd {
 
 #[test]
 fn a_nested_start_finds_the_nearest_project() {
-    let project = scratch("nested");
+    let (_dir, project) = scratch("nested");
     let work = project.join(DATA_DIR).join(WORK_DIR);
     fs::create_dir_all(&work).expect("a work folder");
     let start = project.join("crates").join("raul");
@@ -86,7 +93,7 @@ fn a_nested_start_finds_the_nearest_project() {
 fn the_nearest_project_wins_over_an_outer_one() {
     // Both projects hold work: the walk must stop at the inner one instead
     // of reaching the outer one, which also has a store.
-    let outer = scratch("inner-outer");
+    let (_dir, outer) = scratch("inner-outer");
     let outer_work = outer.join(DATA_DIR).join(WORK_DIR);
     fs::create_dir_all(&outer_work).expect("the outer work folder");
 
@@ -110,7 +117,7 @@ fn the_nearest_project_wins_over_an_outer_one() {
 
 #[test]
 fn a_project_without_work_does_not_borrow_an_ancestor() {
-    let ancestor = scratch("ancestor");
+    let (_dir, ancestor) = scratch("ancestor");
     let ancestor_work = ancestor.join(DATA_DIR).join(WORK_DIR);
     fs::create_dir_all(&ancestor_work).expect("the ancestor's work folder");
 
@@ -142,7 +149,7 @@ fn a_relative_start_with_a_parent_dir_selects_the_outer_project() {
     // base holds the outer project. base/work is the cwd and holds a sibling
     // project. base/project/src is the resolved start, so its ancestor chain
     // meets base and never meets base/work.
-    let base = scratch("cwd-relative");
+    let (_dir, base) = scratch("cwd-relative");
     let outer_work = base.join(DATA_DIR).join(WORK_DIR);
     fs::create_dir_all(&outer_work).expect("the outer project");
     let cwd = base.join("work");
@@ -173,13 +180,12 @@ fn a_relative_start_with_a_parent_dir_selects_the_outer_project() {
     );
 
     drop(guard);
-    let _ = fs::remove_dir_all(&base);
 }
 
 #[cfg(unix)]
 #[test]
 fn an_absolute_start_with_a_parent_dir_selects_the_outer_project() {
-    let base = scratch("cwd-absolute");
+    let (_dir, base) = scratch("cwd-absolute");
     let outer_work = base.join(DATA_DIR).join(WORK_DIR);
     fs::create_dir_all(&outer_work).expect("the outer project");
     let sibling = base.join("work").join(DATA_DIR).join(WORK_DIR);
@@ -206,13 +212,11 @@ fn an_absolute_start_with_a_parent_dir_selects_the_outer_project() {
         outer_work,
         "the resolved start selects the outer project, not the sibling"
     );
-
-    let _ = fs::remove_dir_all(&base);
 }
 
 #[test]
 fn dots_and_a_missing_tail_still_find_the_project() {
-    let project = scratch("dots");
+    let (_dir, project) = scratch("dots");
     let work = project.join(DATA_DIR).join(WORK_DIR);
     fs::create_dir_all(&work).expect("a work folder");
 
@@ -228,14 +232,13 @@ fn dots_and_a_missing_tail_still_find_the_project() {
             .root(),
         work
     );
-
-    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]
 fn saving_a_task_keeps_tasks_whose_ids_only_start_with_its_id() {
     // TSK03.1 and TSK030 start with TSK03 but are other tasks.
-    let store = Store::new(work_scratch("prefix-save"));
+    let (_dir, work) = work_scratch("prefix-save");
+    let store = Store::new(work);
     save(&store, &mut Task::new("TSK03.1", "child"));
     save(&store, &mut Task::new("TSK030", "other"));
     save(&store, &mut Task::new("TSK03", "parent"));
@@ -251,7 +254,8 @@ fn saving_a_task_keeps_tasks_whose_ids_only_start_with_its_id() {
 
 #[test]
 fn load_returns_only_the_task_it_names() {
-    let store = Store::new(work_scratch("prefix-load"));
+    let (_dir, work) = work_scratch("prefix-load");
+    let store = Store::new(work);
     save(&store, &mut Task::new("TSK03.1", "child"));
 
     assert!(matches!(store.load("TSK03"), Err(StoreError::NotFound(_))));
@@ -261,7 +265,8 @@ fn load_returns_only_the_task_it_names() {
 #[test]
 fn load_checks_the_id_inside_the_file() {
     // A file named for TSK03 whose record says TSK03.1 is not TSK03.
-    let store = Store::new(work_scratch("load-content"));
+    let (_dir, work) = work_scratch("load-content");
+    let store = Store::new(work);
     let mut child = Task::new("TSK03.1", "child");
     save(&store, &mut child);
     fs::rename(
@@ -278,7 +283,8 @@ fn a_damaged_copy_refuses_the_load_and_the_save_keeps_it() {
     // A second file for TSK01 does not parse. The other copy parses, but the
     // damaged one may hold the newer record: the load refuses by name, and a
     // save leaves both files as they are.
-    let store = Store::new(work_scratch("damaged-copy"));
+    let (_dir, work) = work_scratch("damaged-copy");
+    let store = Store::new(work);
     let created = store.create("first").expect("a task");
     let first = store.task_path(&created);
     let mut stale = store.load("TSK01").expect("the task");
@@ -309,7 +315,8 @@ fn a_damaged_copy_refuses_the_load_and_the_save_keeps_it() {
 
 #[test]
 fn load_item_returns_only_the_item_it_names() {
-    let store = Store::new(work_scratch("item-prefix"));
+    let (_dir, work) = work_scratch("item-prefix");
+    let store = Store::new(work);
     let item = store.create_item("first").expect("an item");
 
     assert!(matches!(
@@ -323,7 +330,7 @@ fn load_item_returns_only_the_item_it_names() {
 fn a_file_that_does_not_parse_still_holds_its_id() {
     // A corrupt record keeps its id: the next id must not reuse it, and the
     // save must not delete it.
-    let root = work_scratch("corrupt-id");
+    let (_dir, root) = work_scratch("corrupt-id");
     fs::write(root.join("TSK05-broken.json"), "{ not json").expect("a corrupt task");
     fs::write(root.join("ITM05-broken.json"), "{ not json").expect("a corrupt item");
     let store = Store::new(&root);
@@ -351,7 +358,7 @@ fn two_writers_creating_at_once_take_no_duplicate_id() {
     // did not wait would scan the same folder, take the same id and write it
     // while the first writer still holds it. No timing is involved: the
     // second create is either blocked by the lock or it finishes at once.
-    let project = scratch("two-creators");
+    let (_dir, project) = scratch("two-creators");
     let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
 
     let first = store.lock().expect("the project lock");
@@ -388,8 +395,6 @@ fn two_writers_creating_at_once_take_no_duplicate_id() {
         .map(|task| task.id)
         .collect();
     assert_eq!(ids, ["TSK01", "TSK02"], "two tasks share an id");
-
-    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]
@@ -397,7 +402,7 @@ fn two_writers_appending_to_the_journal_lose_no_event() {
     // Each append reads the journal, adds an event and rewrites it. Without
     // the lock held across the read, two appends read the same journal and
     // one event is lost.
-    let project = scratch("two-journal");
+    let (_dir, project) = scratch("two-journal");
     let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
     let path = store.activity_path();
 
@@ -432,13 +437,13 @@ fn two_writers_appending_to_the_journal_lose_no_event() {
 
     let journal = Activity::read(&path).expect("the journal");
     assert_eq!(journal.events.len(), 50, "an event was lost");
-    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]
 fn ids_sort_by_number_not_by_text() {
     // TSK100 is after TSK99, and TSK03.1 after TSK03; text order says otherwise.
-    let store = Store::new(work_scratch("numeric-order"));
+    let (_dir, work) = work_scratch("numeric-order");
+    let store = Store::new(work);
     for id in ["TSK100", "TSK99", "TSK03.1", "TSK03"] {
         save(&store, &mut Task::new(id, id));
     }
@@ -470,7 +475,8 @@ fn ids_sort_by_number_not_by_text() {
 #[test]
 fn saving_a_renamed_item_removes_its_old_file() {
     // An item renamed by its slug leaves no second file for the same id.
-    let store = Store::new(work_scratch("item-rename"));
+    let (_dir, work) = work_scratch("item-rename");
+    let store = Store::new(work);
     let mut item = store.create_item("first").expect("an item");
     item.slug = "second".to_string();
     store
@@ -499,7 +505,7 @@ fn the_journal_and_the_runtime_record_round_trip_through_their_writers() {
     let journal = Activity::read(&mock.join("activity.json")).expect("the journal");
     let runtime = Runtime::read(&mock.join("runtime.json")).expect("the record");
 
-    let project = scratch("round-trip");
+    let (_dir, project) = scratch("round-trip");
     let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
     let lock = store.lock().expect("the project lock");
     lock.write_activity(&journal).expect("the journal");
@@ -515,14 +521,13 @@ fn the_journal_and_the_runtime_record_round_trip_through_their_writers() {
         runtime
     );
     assert!(!store.activity_path().with_extension("json.tmp").exists());
-    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]
 fn a_journal_with_events_it_cannot_read_is_not_rewritten() {
     // Rewriting would drop the unreadable events, so the write is refused and
     // the file stays as it was.
-    let project = scratch("unreadable-journal");
+    let (_dir, project) = scratch("unreadable-journal");
     let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
     let path = store.activity_path();
     let text = r#"{"events": [{"at": "2026-11-23T10:00:00Z", "kind": "from_the_future", "task": "TSK01", "by": "runner"}]}"#;
@@ -539,14 +544,14 @@ fn a_journal_with_events_it_cannot_read_is_not_rewritten() {
         Err(StoreError::JournalUnreadable(1))
     ));
     assert_eq!(fs::read_to_string(&path).expect("the journal"), text);
-    let _ = fs::remove_dir_all(&project);
 }
 
 #[test]
 fn a_writer_holding_a_stale_revision_is_refused() {
     // Two writers read revision 1. The first write moves the file to 2; the
     // second, still holding 1, is refused and the file keeps the first's text.
-    let store = Store::new(work_scratch("stale-revision"));
+    let (_dir, work) = work_scratch("stale-revision");
+    let store = Store::new(work);
     let created = store.create("first").expect("a task");
     assert_eq!(created.revision, 1);
 
@@ -581,7 +586,7 @@ fn two_writers_editing_one_task_lose_no_change() {
     // Each edit loads the task under the lock, adds a tag and saves. Loading
     // before the lock would let two edits read the same task, and one tag
     // would be lost.
-    let project = scratch("two-editors");
+    let (_dir, project) = scratch("two-editors");
     let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
     store.create("shared").expect("a task");
 
@@ -602,7 +607,6 @@ fn two_writers_editing_one_task_lose_no_change() {
     let task = store.load("TSK01").expect("the task");
     assert_eq!(task.meta.tags.len(), 50, "an edit was lost");
     assert_eq!(task.revision, 51, "every write moved the revision on");
-    let _ = fs::remove_dir_all(&project);
 }
 
 fn item(id: &str) -> Item {

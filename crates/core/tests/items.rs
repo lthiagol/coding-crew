@@ -1,14 +1,16 @@
 use coding_crew_core::store::{DATA_DIR, WORK_DIR};
 use coding_crew_core::{Item, ItemError, ItemKind, ItemStatus, Store, StoreError, Task, TaskKind};
-use std::path::PathBuf;
 
 /// A store inside a scratch project. The store's lock sits beside `work/`, so
 /// the work folder must not be the bare scratch folder: that would lock a file
-/// in the shared temp dir. Returns the project folder, for cleanup.
-fn temp_store(name: &str) -> (Store, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("coding-crew-items-{name}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    let work = dir.join(DATA_DIR).join(WORK_DIR);
+/// in the shared temp dir. Returns the project folder: it is removed when
+/// dropped.
+fn temp_store(name: &str) -> (Store, tempfile::TempDir) {
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("coding-crew-items-{name}-"))
+        .tempdir()
+        .expect("a scratch project");
+    let work = dir.path().join(DATA_DIR).join(WORK_DIR);
     std::fs::create_dir_all(&work).expect("a work folder");
     (Store::new(work), dir)
 }
@@ -81,7 +83,7 @@ fn a_settled_item_is_settled() {
 
 #[test]
 fn the_store_keeps_items_and_tasks_apart() {
-    let (store, dir) = temp_store("store");
+    let (store, _dir) = temp_store("store");
 
     store.create("A task").unwrap();
     store.create_item("An item").unwrap();
@@ -90,13 +92,11 @@ fn the_store_keeps_items_and_tasks_apart() {
     assert_eq!(store.list_items().unwrap().len(), 1);
     assert_eq!(store.next_id().unwrap(), "TSK02");
     assert_eq!(store.next_item_id().unwrap(), "ITM02");
-
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn promotion_through_the_store_records_the_trail() {
-    let (store, dir) = temp_store("promote");
+    let (store, _dir) = temp_store("promote");
 
     let mut item = store.create_item("Fix the lorem pane").unwrap();
     item.shape(ItemKind::Bug, vec![]).unwrap();
@@ -110,13 +110,11 @@ fn promotion_through_the_store_records_the_trail() {
     let stored = store.load_item("ITM01").unwrap();
     assert_eq!(stored.status, ItemStatus::Promoted);
     assert_eq!(stored.promoted_to.as_deref(), Some("TSK01"));
-
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_refused_task_write_puts_the_item_back_as_it_was() {
-    let (store, dir) = temp_store("promote-refused");
+    let (store, _dir) = temp_store("promote-refused");
 
     let mut item = store.create_item("Fix the lorem pane").unwrap();
     item.shape(ItemKind::Bug, vec![]).unwrap();
@@ -138,13 +136,11 @@ fn a_refused_task_write_puts_the_item_back_as_it_was() {
     std::fs::remove_dir(&blocker).unwrap();
     let task = store.promote_item("ITM01").expect("promotion");
     assert_eq!(task.id, "TSK01");
-
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_promotion_whose_restore_is_refused_too_names_both_causes() {
-    let (store, dir) = temp_store("promote-stranded");
+    let (store, _dir) = temp_store("promote-stranded");
 
     let mut item = store.create_item("Fix the lorem pane").unwrap();
     item.shape(ItemKind::Bug, vec![]).unwrap();
@@ -183,13 +179,11 @@ fn a_promotion_whose_restore_is_refused_too_names_both_causes() {
     let stored = store.load_item("ITM01").unwrap();
     assert_eq!(stored.promoted_to.as_deref(), Some("TSK01"));
     assert!(store.load("TSK01").is_err());
-
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn a_refused_promotion_whose_task_file_is_on_disk_keeps_the_item_promoted() {
-    let (store, dir) = temp_store("promote-landed");
+    let (store, _dir) = temp_store("promote-landed");
 
     let mut item = store.create_item("Fix the lorem pane").unwrap();
     item.shape(ItemKind::Bug, vec![]).unwrap();
@@ -211,6 +205,4 @@ fn a_refused_promotion_whose_task_file_is_on_disk_keeps_the_item_promoted() {
     let stored = store.load_item("ITM01").unwrap();
     assert_eq!(stored.status, ItemStatus::Promoted);
     assert_eq!(stored.promoted_to.as_deref(), Some("TSK01"));
-
-    let _ = std::fs::remove_dir_all(&dir);
 }

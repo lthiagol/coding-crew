@@ -489,16 +489,13 @@ mod tests {
 
     #[test]
     fn a_journal_that_does_not_parse_is_a_parse_failure() {
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-broken-journal-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("a folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let path = dir.join("activity.json");
         std::fs::write(&path, "{ not json").expect("a broken journal");
         let error = Activity::read(&path).expect_err("a broken journal");
         assert!(matches!(&error, ActivityError::Parse(_)), "{error:?}");
         assert!(error.to_string().contains("parse"), "{error}");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -529,9 +526,8 @@ mod tests {
 
     #[test]
     fn a_journal_that_is_not_there_is_an_io_failure() {
-        let path = std::env::temp_dir()
-            .join(format!("coding-crew-no-journal-{}", std::process::id()))
-            .join("activity.json");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let path = scratch.path().join("no-journal").join("activity.json");
         let error = Activity::read(&path).expect_err("no journal");
         assert!(matches!(&error, ActivityError::Io(_)), "{error:?}");
         assert!(error.to_string().contains("read"), "{error}");
@@ -541,10 +537,8 @@ mod tests {
     fn a_parse_failure_is_a_parse_failure_in_both_readers() {
         // The journal's reader and the runtime record's reader agree in
         // kind: a file that does not parse is a parse failure in both.
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-parse-failure-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("a folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let journal = dir.join("activity.json");
         let record = dir.join("runtime.json");
         std::fs::write(&journal, "{").expect("a broken journal");
@@ -556,6 +550,5 @@ mod tests {
             matches!(&record, crate::RuntimeError::Parse(_)),
             "{record:?}"
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

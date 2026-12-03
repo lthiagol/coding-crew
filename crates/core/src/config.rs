@@ -1172,16 +1172,14 @@ mod tests {
 
     #[test]
     fn a_configuration_round_trips_through_its_file() {
-        let dir = std::env::temp_dir().join(format!("coding-crew-config-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let path = dir.join(CONFIG_FILE);
         let config = Config::default();
         config.write(&path).expect("the configuration");
         let text = fs::read_to_string(&path).expect("the file");
         assert!(text.ends_with('\n'), "the file has no final newline");
         assert_eq!(Config::read(&path).expect("the record"), config);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[cfg(unix)]
@@ -1189,10 +1187,8 @@ mod tests {
     fn a_write_goes_through_a_symbolic_link() {
         // The link is the human's: the file it names changes, and the link
         // stays where it was.
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-config-link-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let target = dir.join("dotfiles-hugo.toml");
         fs::write(&target, "round_limit = 1\n").expect("the target");
         let path = dir.join(CONFIG_FILE);
@@ -1209,7 +1205,6 @@ mod tests {
             fs::read_to_string(&target).expect("the target"),
             "round_limit = 2\n"
         );
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[cfg(unix)]
@@ -1217,25 +1212,20 @@ mod tests {
     fn a_write_keeps_the_mode_of_the_file_it_replaces() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-config-mode-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let path = dir.join(CONFIG_FILE);
         fs::write(&path, "round_limit = 1\n").expect("the file");
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).expect("a private mode");
         Config::write_text(&path, "round_limit = 2\n").expect("the write");
         let mode = fs::metadata(&path).expect("the file").permissions().mode() & 0o777;
         assert_eq!(mode, 0o600, "the write reset the mode");
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_write_waits_for_the_lock_and_writes_nothing_while_it_is_held() {
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-config-lock-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let path = dir.join(CONFIG_FILE);
         fs::write(&path, "round_limit = 1\n").expect("the file");
         // Another writer holds the lock beside the file.
@@ -1254,7 +1244,6 @@ mod tests {
             fs::read_to_string(&path).expect("the file"),
             "round_limit = 2\n"
         );
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1286,21 +1275,18 @@ mod tests {
     fn a_failed_write_leaves_no_temporary_file() {
         // A folder where the file must go makes the rename fail, after the
         // temporary file has been written beside it.
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-config-failed-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let path = dir.join(CONFIG_FILE);
         fs::create_dir_all(&path).expect("a folder where the file goes");
         assert!(Config::write_text(&path, "round_limit = 2\n").is_err());
-        let leftovers: Vec<String> = fs::read_dir(&dir)
+        let leftovers: Vec<String> = fs::read_dir(dir)
             .expect("the folder")
             .flatten()
             .map(|entry| entry.file_name().to_string_lossy().into_owned())
             .filter(|name| name.ends_with(".tmp"))
             .collect();
         assert!(leftovers.is_empty(), "{leftovers:?}");
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1619,28 +1605,22 @@ gates = []
 
     /// A scratch folder holding one configuration file. The folder is removed
     /// when the test ends.
-    struct Scratch(PathBuf);
+    struct Scratch(tempfile::TempDir);
 
     impl Scratch {
         fn path(&self) -> PathBuf {
-            self.0.join(CONFIG_FILE)
-        }
-    }
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
+            self.0.path().join(CONFIG_FILE)
         }
     }
 
     /// A scratch folder whose configuration file holds `text`.
     fn scratch_file(name: &str, text: &str) -> Scratch {
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-config-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
-        fs::write(dir.join(CONFIG_FILE), text).expect("the file");
-        Scratch(dir)
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("coding-crew-config-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        fs::write(scratch.path().join(CONFIG_FILE), text).expect("the file");
+        Scratch(scratch)
     }
 
     /// Pick `model` for the orchestrator of the file holding `text`, and
@@ -2079,10 +2059,8 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
     fn two_writers_of_one_configuration_do_not_collide() {
         // Two instances on a fresh home wrote to one fixed temporary name:
         // the loser's rename failed. Each write has its own name now.
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-config-race-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let path = dir.join(CONFIG_FILE);
         let mut handles = Vec::new();
         for n in 0..8u32 {
@@ -2102,14 +2080,13 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let saved = Config::read(&path).expect("the configuration");
         assert!((0..8).contains(&saved.round_limit));
         // The temporary files are gone: each writer renamed its own.
-        let leftovers: Vec<String> = fs::read_dir(&dir)
+        let leftovers: Vec<String> = fs::read_dir(dir)
             .expect("the folder")
             .flatten()
             .map(|entry| entry.file_name().to_string_lossy().into_owned())
             .filter(|name| name.ends_with(".tmp"))
             .collect();
         assert!(leftovers.is_empty(), "{leftovers:?}");
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -2310,8 +2287,8 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
     fn a_missing_harness_is_set_and_saved_through_the_writer() {
         // raul's row for a missing harness is saved by the configuration's own
         // writer: the key is added to the agent's table, and nothing else moves.
-        let dir = std::env::temp_dir().join(format!("cc-missing-harness-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
         let path = dir.join("config.toml");
         let text = Config::default().to_toml().replacen(
             "[agents.builder]\nharness = \"claude\"\n",
@@ -2338,7 +2315,6 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         assert!(table.contains("model = \"claude-haiku-5-5\""), "{table}");
         let reread = Config::from_toml(&saved).expect("the saved file reads");
         assert_eq!(reread, config);
-        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

@@ -439,18 +439,16 @@ mod tests {
 
     #[test]
     fn a_run_starts_in_the_directory_it_names() {
-        let dir = std::env::temp_dir().join(format!("bounded-cwd-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("a scratch folder");
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let dir = scratch.path();
 
         let answer =
-            run_in(Some(&dir), "sh", ["-c", "pwd"], Duration::from_secs(10)).expect("an answer");
+            run_in(Some(dir), "sh", ["-c", "pwd"], Duration::from_secs(10)).expect("an answer");
         let printed = String::from_utf8_lossy(&answer.stdout);
         assert_eq!(
             std::fs::canonicalize(printed.trim()).expect("the printed folder"),
-            std::fs::canonicalize(&dir).expect("the scratch folder")
+            std::fs::canonicalize(dir).expect("the scratch folder")
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A process that ran a guarded run is still ended by SIGTERM: the child

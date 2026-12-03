@@ -849,19 +849,20 @@ pub fn file_name(task: &Task) -> String {
 mod tests {
     use super::*;
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-walk-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).expect("a scratch folder");
-        dir
+    fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let dir = tempfile::Builder::new()
+            .prefix(&format!("coding-crew-walk-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let path = dir.path().to_path_buf();
+        (dir, path)
     }
 
     #[test]
     fn the_walk_does_not_leave_its_own_boundary() {
         // An unrelated coding-crew folder above the boundary must not
         // change the result: the tests own this walk.
-        let root = scratch("boundary");
+        let (_dir, root) = scratch("boundary");
         let start = root.join("src");
         fs::create_dir_all(&start).expect("a nested folder");
 
@@ -870,18 +871,16 @@ mod tests {
             matches!(error, StoreError::NoDataFolder),
             "expected the no-data error, got {error:?}"
         );
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn a_project_at_the_boundary_is_found() {
-        let root = scratch("boundary-project");
+        let (_dir, root) = scratch("boundary-project");
         let work = root.join(DATA_DIR).join(WORK_DIR);
         fs::create_dir_all(&work).expect("a work folder");
 
         let data = nearest_project(&root, Some(&root)).expect("the project");
         assert_eq!(data, root.join(DATA_DIR));
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -918,7 +917,7 @@ mod tests {
     #[test]
     fn a_held_lock_refuses_a_second_writer_once_its_wait_runs_out() {
         // Two open files conflict even in one process, as two writers would.
-        let root = scratch("held-lock");
+        let (_dir, root) = scratch("held-lock");
         fs::create_dir_all(&root).expect("a folder");
         let path = root.join(LOCK_FILE);
 
@@ -929,7 +928,6 @@ mod tests {
         ));
         drop(held);
         acquire(&path, Duration::ZERO).expect("the lock is free again");
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -948,10 +946,11 @@ mod tests {
     }
 
     /// A work folder inside a scratch project, so the lock sits beside it.
-    fn work_folder(name: &str) -> PathBuf {
-        let work = scratch(name).join(DATA_DIR).join(WORK_DIR);
+    fn work_folder(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let (dir, project) = scratch(name);
+        let work = project.join(DATA_DIR).join(WORK_DIR);
         fs::create_dir_all(&work).expect("a work folder");
-        work
+        (dir, work)
     }
 
     #[test]
@@ -959,7 +958,7 @@ mod tests {
         // A rename writes the new file, then removes the old. A crash between
         // the two leaves both: readers keep the newer record, and the next
         // save removes the stale copy.
-        let work = work_folder("crash-rename");
+        let (_dir, work) = work_folder("crash-rename");
         let store = Store::new(&work);
         let task = store.create("first").expect("a task");
         assert_eq!(task.revision, 1);
@@ -987,7 +986,6 @@ mod tests {
             .expect("a save");
         assert!(store.duplicate_ids().expect("the ids").is_empty());
         assert!(!work.join("TSK01-first.json").exists());
-        let _ = fs::remove_dir_all(work.parent().and_then(Path::parent).unwrap());
     }
 
     #[test]

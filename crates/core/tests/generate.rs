@@ -23,30 +23,18 @@ fn names(dir: &Path) -> Vec<String> {
     names
 }
 
-/// Removes the scratch folder when it is dropped, so a failed assertion
-/// cannot leave it behind.
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
 #[test]
 fn the_generator_reproduces_the_committed_tree_byte_for_byte() {
     let root = repo_root();
     let source = root.join("mock-data/generate.py");
     let committed = root.join("mock-data/coding-crew/work");
-    let scratch = std::env::temp_dir().join(format!("coding-crew-generate-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&scratch);
-    let _cleanup = Scratch(scratch.clone());
-    fs::create_dir_all(&scratch).expect("a scratch folder");
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let scratch = dir.path();
     fs::copy(&source, scratch.join("generate.py")).expect("copying the generator");
 
     let output = Command::new("python3")
         .arg("generate.py")
-        .current_dir(&scratch)
+        .current_dir(scratch)
         .output()
         .expect("running the generator");
     assert!(

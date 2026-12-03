@@ -483,11 +483,10 @@ fn an_overlay_does_not_move_the_status_stamp() {
 
 #[test]
 fn store_round_trips_tasks() {
-    let dir = std::env::temp_dir().join(format!("coding-crew-store-test-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = tempfile::tempdir().unwrap();
     // The store's lock sits beside `work/`: keep the work folder inside the
     // scratch project, not the shared temp dir.
-    let work = dir.join(DATA_DIR).join(WORK_DIR);
+    let work = dir.path().join(DATA_DIR).join(WORK_DIR);
     std::fs::create_dir_all(&work).unwrap();
     let store = Store::new(&work);
 
@@ -508,8 +507,6 @@ fn store_round_trips_tasks() {
         store.load("TSK01").unwrap().status_since,
         "2026-11-13T12:00:00Z"
     );
-
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

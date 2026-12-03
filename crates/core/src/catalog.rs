@@ -432,12 +432,13 @@ mod tests {
     const OPENCODE_LIST: &str = include_str!("../tests/listings/opencode-model-list.json");
 
     /// A scratch folder holding an executable tool that answers with the
-    /// script's own words. The caller removes the folder.
-    fn scratch_tool(name: &str, script: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("core-catalog-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("a scratch folder");
-        let path = dir.join("a-tool");
+    /// script's own words. The folder is removed when the guard drops.
+    fn scratch_tool(name: &str, script: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+        let dir = tempfile::Builder::new()
+            .prefix(&format!("core-catalog-{name}-"))
+            .tempdir()
+            .expect("a scratch folder");
+        let path = dir.path().join("a-tool");
         // A short-lived `sh` writes the tool, so this process never holds it open
         // for writing: a test thread forking meanwhile would carry that handle into
         // its child, and running the tool would fail with "Text file busy".
@@ -452,7 +453,7 @@ mod tests {
             .status()
             .expect("sh writes the tool");
         assert!(status.success(), "the tool is written");
-        path
+        (dir, path)
     }
 
     fn levels(catalog: &Catalog, model: &str) -> Vec<String> {
@@ -722,7 +723,7 @@ mod tests {
 
     #[test]
     fn a_tool_that_answers_is_read_without_waiting_for_the_bound() {
-        let tool = scratch_tool("answers", "#!/bin/sh\necho p/m0\necho p/m1\n");
+        let (_dir, tool) = scratch_tool("answers", "#!/bin/sh\necho p/m0\necho p/m1\n");
         let started = Instant::now();
         let catalog = Catalog::read_command(
             &tool.to_string_lossy(),
@@ -736,12 +737,11 @@ mod tests {
             started.elapsed() < Duration::from_secs(10),
             "a read that answered was held to its bound"
         );
-        let _ = std::fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn a_tool_that_answers_in_the_wrong_format_is_an_error_that_names_the_tool() {
-        let tool = scratch_tool("wrong", "#!/bin/sh\necho '<html>'\n");
+        let (_dir, tool) = scratch_tool("wrong", "#!/bin/sh\necho '<html>'\n");
         let error = Catalog::read_command(
             &tool.to_string_lossy(),
             &[],
@@ -751,14 +751,13 @@ mod tests {
         .expect_err("an HTML page is not a model list");
         assert!(error.contains("a-tool"), "{error}");
         assert!(error.contains("not JSON"), "{error}");
-        let _ = std::fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn a_tool_that_hangs_is_given_up_at_the_bound() {
         // A bound on the wait, not on the tool: a tool that never answers is
         // an error the caller can show, returned inside the bound.
-        let tool = scratch_tool("hangs", "#!/bin/sh\nexec sleep 30\n");
+        let (_dir, tool) = scratch_tool("hangs", "#!/bin/sh\nexec sleep 30\n");
         let started = Instant::now();
         let error = Catalog::read_command(
             &tool.to_string_lossy(),
@@ -774,12 +773,11 @@ mod tests {
             "the read outlived its bound: {:?}",
             started.elapsed()
         );
-        let _ = std::fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn a_tool_that_fails_names_why() {
-        let tool = scratch_tool(
+        let (_dir, tool) = scratch_tool(
             "fails",
             "#!/bin/sh\necho 'the harness is not configured' >&2\nexit 3\n",
         );
@@ -792,14 +790,13 @@ mod tests {
         .expect_err("a failing tool cannot be read");
         assert!(error.contains("failed"), "{error}");
         assert!(error.contains("the harness is not configured"), "{error}");
-        let _ = std::fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 
     #[test]
     fn a_tool_that_prints_more_than_a_pipe_holds_is_read_whole() {
         // The output is drained while the tool runs: a tool that fills the
         // pipe would otherwise block until the bound killed it.
-        let tool = scratch_tool(
+        let (_dir, tool) = scratch_tool(
             "long",
             "#!/bin/sh\nawk 'BEGIN { for (i = 0; i < 12000; i++) print \"p/m\" i }'\n",
         );
@@ -812,6 +809,5 @@ mod tests {
         .expect("the long catalogue");
         assert_eq!(catalog.models().len(), 12000);
         assert_eq!(catalog.ids().last().copied(), Some("p/m11999"));
-        let _ = std::fs::remove_dir_all(tool.parent().expect("the scratch folder"));
     }
 }

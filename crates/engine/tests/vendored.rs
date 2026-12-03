@@ -239,7 +239,8 @@ fn manifest_matches_the_vendored_bytes() {
 
 #[cfg(unix)]
 struct SyncFixture {
-    temp: PathBuf,
+    // Holds the scratch folder until the fixture drops.
+    _scratch: tempfile::TempDir,
     engine: PathBuf,
     upstream: PathBuf,
     bin: PathBuf,
@@ -251,8 +252,11 @@ impl SyncFixture {
     fn new(label: &str) -> Self {
         use std::os::unix::fs::PermissionsExt;
 
-        let temp = std::env::temp_dir().join(format!("engine-sync-{label}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&temp);
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("engine-sync-{label}-"))
+            .tempdir()
+            .unwrap();
+        let temp = scratch.path().to_path_buf();
         let engine = temp.join("crates/engine");
         fs::create_dir_all(engine.join("src/markdown")).unwrap();
         fs::copy(manifest_dir().join("sync.sh"), engine.join("sync.sh")).unwrap();
@@ -292,7 +296,7 @@ esac\n",
         fs::set_permissions(&fake_git, fs::Permissions::from_mode(0o755)).unwrap();
 
         let fixture = Self {
-            temp,
+            _scratch: scratch,
             engine,
             upstream,
             bin,
@@ -348,13 +352,6 @@ esac\n",
             .env("FAKE_UPSTREAM", &self.upstream)
             .output()
             .expect("run sync.sh")
-    }
-}
-
-#[cfg(unix)]
-impl Drop for SyncFixture {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.temp);
     }
 }
 

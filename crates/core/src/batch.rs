@@ -793,17 +793,18 @@ mod tests {
         assert_eq!(codes, ["batch.not_found", "batch.not_member"]);
     }
 
-    fn project(name: &str) -> Store {
-        let dir =
-            std::env::temp_dir().join(format!("coding-crew-batch-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(dir.join("coding-crew/work")).expect("a scratch project");
-        Store::new(dir.join("coding-crew/work"))
+    fn project(name: &str) -> (Store, tempfile::TempDir) {
+        let dir = tempfile::Builder::new()
+            .prefix(&format!("coding-crew-batch-{name}-"))
+            .tempdir()
+            .expect("a scratch project");
+        fs::create_dir_all(dir.path().join("coding-crew/work")).expect("a scratch project");
+        (Store::new(dir.path().join("coding-crew/work")), dir)
     }
 
     #[test]
     fn batches_are_written_beside_work_and_ids_are_never_reused() {
-        let store = project("ids");
+        let (store, _dir) = project("ids");
         assert!(store.list_batches().unwrap().is_empty());
         let lock = store.lock().unwrap();
         let first = lock.create_batch("The first").unwrap();
@@ -843,7 +844,7 @@ mod tests {
 
     #[test]
     fn a_newer_batch_file_is_not_rewritten() {
-        let store = project("newer");
+        let (store, _dir) = project("newer");
         let lock = store.lock().unwrap();
         let mut batch = Batch::new("BAT01", "B");
         batch.schema_version = BATCH_SCHEMA_VERSION + 1;
