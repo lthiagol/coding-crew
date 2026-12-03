@@ -1,6 +1,6 @@
 # talita — command reference
 
-Accepted 2026-11-22. Built: `session`, `project` (T5); `task` create and content, `show` and `list`, `scope`, `criterion add|revise|remove`, `step add|revise|remove`, `question`, `note` (T6); the `task` lifecycle verbs and overlays (T7); the `claim` verbs (T8); the `step` and `criterion` work verbs and the `evidence` verbs (T9); the `round`, `finding` and `comment` verbs (T10); the journal writer and `journal show` (T11); the runtime writer, `run`, `crew` and `queue` (T12); the `item` verbs (T13). The grammar is [ADR 0012](../decisions/0012-noun-verb-grammar.md);
+Accepted 2026-11-22. Built: `session`, `project` (T5); `task` create and content, `show` and `list`, `scope`, `criterion add|revise|remove`, `step add|revise|remove`, `question`, `note` (T6); the `task` lifecycle verbs and overlays (T7); the `claim` verbs (T8); the `step` and `criterion` work verbs and the `evidence` verbs (T9); the `round`, `finding` and `comment` verbs (T10); the journal writer and `journal show` (T11); the runtime writer, `run`, `crew` and `queue` (T12); the `item` verbs (T13); the `batch` verbs and `run start --batch` (B3). The grammar is [ADR 0012](../decisions/0012-noun-verb-grammar.md);
 the output and errors [ADR 0014](../decisions/0014-output-and-errors.md);
 identity [ADR 0015](../decisions/0015-identity.md). Gate names are task-model
 § 3.3's. "TM" is `docs/tasks/task-model.md`, "LC" `crates/core/src/lifecycle.rs`.
@@ -90,8 +90,8 @@ Pinned to talita's code enum by a test:
 |---:|---|---|
 | 1 | internal | `internal` |
 | 2 | usage or input | `usage.invalid`, `input.invalid` |
-| 3 | not found | `project.not_found`, `task.not_found`, `part.not_found`, `item.not_found`, `run.absent`, `crew.unknown`, `queue.not_queued` |
-| 4 | refused by a rule | `status.wrong`, `gate.refused`, `section.frozen`, `task.cancelled`, `review.verdict_mismatch`, `review.budget_spent`, `review.round_filed`, `finding.closed`, `question.resolved`, `claim.held`, `claim.not_claimable`, `criterion.covered`, `criterion.not_failed`, `criterion.deferred`, `depends.cycle`, `overlay.absent`, `item.not_open`, `item.is_idea`, `item.already_shaped`, `evidence.timeout`, `project.exists`, `run.active`, `crew.exists` |
+| 3 | not found | `project.not_found`, `task.not_found`, `part.not_found`, `item.not_found`, `run.absent`, `crew.unknown`, `queue.not_queued`, `batch.not_found`, `batch.not_member` |
+| 4 | refused by a rule | `status.wrong`, `gate.refused`, `section.frozen`, `task.cancelled`, `review.verdict_mismatch`, `review.budget_spent`, `review.round_filed`, `finding.closed`, `question.resolved`, `claim.held`, `claim.not_claimable`, `criterion.covered`, `criterion.not_failed`, `criterion.deferred`, `depends.cycle`, `overlay.absent`, `item.not_open`, `item.is_idea`, `item.already_shaped`, `evidence.timeout`, `project.exists`, `run.active`, `crew.exists`, `batch.order`, `batch.member_open`, `batch.member_status`, `batch.cancelled` |
 | 5 | identity | `identity.missing`, `identity.invalid`, `identity.conflict`, `role.wrong`, `actor.not_agent`, `section.not_owned`, `claim.not_holder` |
 | 6 | conflict | `conflict.lock`, `conflict.revision` |
 | 7 | damaged store | `store.unreadable` |
@@ -447,8 +447,7 @@ Refusals, each with its remedy:
 | `batch.member_status` (4) | an added task is started, done or cancelled; or a removed member has started | none: a started member stays; a done one is no new work |
 | `batch.cancelled` (4) | the batch is cancelled | `talita batch create` |
 
-The `batch` codes are not built yet: they join the code table, pinned to
-talita's enum, when the verbs are. A task named in `--task` that does not
+A task named in `--task` that does not
 exist is `task.not_found` (3). `task depend` on a member of an open batch
 also checks the order, and refuses with `batch.order` (4).
 

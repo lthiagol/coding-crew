@@ -14,7 +14,7 @@ use crate::parts::{self, StepFields};
 use crate::project::{self, Project};
 use crate::review::RoundFlags;
 use crate::write::{Call, Ran};
-use crate::{claim, evidence, item, journal, lifecycle, review, runtime, session, task};
+use crate::{batch, claim, evidence, item, journal, lifecycle, review, runtime, session, task};
 
 /// Task Administration, Lifecycle & Interaction Terminal Application — the CLI
 /// tool of coding-crew. Every call prints one JSON object on stdout.
@@ -128,6 +128,11 @@ enum Noun {
     Item {
         #[command(subcommand)]
         verb: ItemVerb,
+    },
+    /// An ordered package of tasks, run as one (BAT*).
+    Batch {
+        #[command(subcommand)]
+        verb: BatchVerb,
     },
     /// The flow's run: start it, stop it, read it, repair it.
     Run {
@@ -629,6 +634,65 @@ enum ItemVerb {
 }
 
 #[derive(Debug, Subcommand)]
+enum BatchVerb {
+    /// A new BATnn; its members the --task flags, in order.
+    Create {
+        #[arg(long)]
+        title: String,
+        #[arg(long = "task", value_name = "TSK")]
+        tasks: Vec<String>,
+    },
+    /// A new title; the file is renamed.
+    Retitle {
+        id: String,
+        #[arg(long)]
+        title: String,
+    },
+    /// Insert tasks, in the order given, after --after or at the end.
+    Add {
+        id: String,
+        #[arg(long = "task", value_name = "TSK", num_args = 1.., required = true)]
+        tasks: Vec<String>,
+        #[arg(long, value_name = "TSK")]
+        after: Option<String>,
+    },
+    /// Remove members; a started one stays.
+    Remove {
+        id: String,
+        #[arg(long = "task", value_name = "TSK", num_args = 1.., required = true)]
+        tasks: Vec<String>,
+    },
+    /// Move one member after another, or to the front.
+    Move {
+        id: String,
+        #[arg(id = "member", value_name = "TSK")]
+        task: String,
+        #[arg(
+            long,
+            value_name = "TSK",
+            conflicts_with = "first",
+            required_unless_present = "first"
+        )]
+        after: Option<String>,
+        #[arg(long)]
+        first: bool,
+    },
+    /// Cancel it; the members are free to join another batch.
+    Cancel {
+        id: String,
+        #[arg(long)]
+        reason: String,
+    },
+    /// The batch as stored, its derived status and members.
+    Show { id: String },
+    /// Batch summaries, in id order.
+    List {
+        #[arg(long = "status")]
+        statuses: Vec<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
 enum JournalVerb {
     /// The events oldest first, and the count this reader cannot read.
     Show {
@@ -655,6 +719,8 @@ enum RunVerb {
     Start {
         #[arg(long = "task", value_name = "TSK")]
         tasks: Vec<String>,
+        #[arg(long = "batch", value_name = "BAT")]
+        batches: Vec<String>,
     },
     /// Stop the run; the reason is required.
     Stop {
@@ -791,7 +857,7 @@ pub fn run(args: Vec<OsString>) -> i32 {
         .remedy("drop --expect-revision");
         return envelope::emit(&command, &Err(failure));
     }
-    let (command, result) = dispatch(&talita, first_role(&args));
+    let (command, result) = dispatch(&talita, first_role(&args), &args);
     envelope::emit(command, &result)
 }
 
@@ -818,6 +884,7 @@ fn checks_revision(noun: &Noun) -> bool {
         Noun::Session { .. }
         | Noun::Project { .. }
         | Noun::Item { .. }
+        | Noun::Batch { .. }
         | Noun::Run { .. }
         | Noun::Crew { .. }
         | Noun::Queue { .. }
@@ -825,7 +892,11 @@ fn checks_revision(noun: &Noun) -> bool {
     }
 }
 
-fn dispatch(talita: &Talita, caller_role: Option<String>) -> (&'static str, Result<Done, Failure>) {
+fn dispatch(
+    talita: &Talita,
+    caller_role: Option<String>,
+    args: &[OsString],
+) -> (&'static str, Result<Done, Failure>) {
     let flags = Flags {
         actor: talita.actor.clone(),
         role: talita.role.clone(),
@@ -1119,10 +1190,14 @@ fn dispatch(talita: &Talita, caller_role: Option<String>) -> (&'static str, Resu
             }
         }
         Noun::Item { verb } => item_verb(verb, project_flag, identity),
+        Noun::Batch { verb } => batch_verb(verb, project_flag, identity),
         Noun::Run { verb } => {
             let run = writer(project_flag, identity, None);
             match verb {
-                RunVerb::Start { tasks } => ("run start", run(&|c| runtime::start(c, tasks))),
+                RunVerb::Start { tasks, batches } => {
+                    let picks = run_picks(args, tasks, batches);
+                    ("run start", run(&|c| runtime::start(c, &picks)))
+                }
                 RunVerb::Stop { why } => ("run stop", run(&|c| runtime::stop(c, why))),
                 RunVerb::Show => (
                     "run show",
@@ -1394,6 +1469,105 @@ fn item_verb(
             run(&|c| item::promote(c, id, parent.as_deref())),
         ),
     }
+}
+
+fn batch_verb(
+    verb: &BatchVerb,
+    project_flag: Option<&std::path::Path>,
+    identity: Result<Resolved, Failure>,
+) -> (&'static str, Result<Done, Failure>) {
+    let read = |f: &dyn Fn(&Project) -> Result<Done, Failure>| {
+        project::locate(project_flag).and_then(|p| f(&p))
+    };
+    let run = writer(project_flag, identity, None);
+    match verb {
+        BatchVerb::Create { title, tasks } => {
+            ("batch create", run(&|c| batch::create(c, title, tasks)))
+        }
+        BatchVerb::Retitle { id, title } => {
+            ("batch retitle", run(&|c| batch::retitle(c, id, title)))
+        }
+        BatchVerb::Add { id, tasks, after } => (
+            "batch add",
+            run(&|c| batch::add(c, id, tasks, after.as_deref())),
+        ),
+        BatchVerb::Remove { id, tasks } => ("batch remove", run(&|c| batch::remove(c, id, tasks))),
+        BatchVerb::Move {
+            id,
+            task,
+            after,
+            first,
+        } => (
+            "batch move",
+            run(&|c| batch::move_member(c, id, task, after.as_deref(), *first)),
+        ),
+        BatchVerb::Cancel { id, reason } => {
+            ("batch cancel", run(&|c| batch::cancel(c, id, reason)))
+        }
+        BatchVerb::Show { id } => ("batch show", read(&|p| batch::show(p, id))),
+        BatchVerb::List { statuses } => ("batch list", read(&|p| batch::list(p, statuses))),
+    }
+}
+
+/// `run start`'s `--task` and `--batch` flags in the order the call gave
+/// them. clap keeps each flag's values apart, so the order is read from the
+/// command line; when that reading disagrees with clap's, tasks come first.
+fn run_picks(args: &[OsString], tasks: &[String], batches: &[String]) -> Vec<runtime::Pick> {
+    let mut picks = Vec::new();
+    let words: Vec<String> = args
+        .iter()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    let start = words
+        .iter()
+        .position(|w| w == "start")
+        .map_or(words.len(), |at| at + 1);
+    let mut at = start;
+    while at < words.len() {
+        let word = &words[at];
+        let (flag, value) = match word.split_once('=') {
+            Some((flag, value)) => (flag, Some(value.to_string())),
+            None => (word.as_str(), None),
+        };
+        let value = || value.clone().or_else(|| words.get(at + 1).cloned());
+        match flag {
+            "--task" => picks.push(runtime::Pick::Task(value().unwrap_or_default())),
+            "--batch" => picks.push(runtime::Pick::Batch(value().unwrap_or_default())),
+            _ => {}
+        }
+        at += if word.contains('=') {
+            1
+        } else if matches!(flag, "--task" | "--batch") {
+            2
+        } else {
+            1
+        };
+    }
+    let read_tasks: Vec<&String> = picks
+        .iter()
+        .filter_map(|p| match p {
+            runtime::Pick::Task(id) => Some(id),
+            _ => None,
+        })
+        .collect();
+    let read_batches: Vec<&String> = picks
+        .iter()
+        .filter_map(|p| match p {
+            runtime::Pick::Batch(id) => Some(id),
+            _ => None,
+        })
+        .collect();
+    if read_tasks.iter().copied().eq(tasks.iter())
+        && read_batches.iter().copied().eq(batches.iter())
+    {
+        return picks;
+    }
+    tasks
+        .iter()
+        .cloned()
+        .map(runtime::Pick::Task)
+        .chain(batches.iter().cloned().map(runtime::Pick::Batch))
+        .collect()
 }
 
 /// The caller's role on a `crew join` call: its `--role` before the crew

@@ -2,7 +2,7 @@
 //! `queue add|drop|show`: the runtime record's written fields, and the
 //! derived fields every talita write recomputes (ADR 0018).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -20,6 +20,13 @@ use crate::envelope::Done;
 use crate::error::{Code, Failure, RUNTIME_REMEDY, task_remedy};
 use crate::project::Project;
 use crate::write::{Call, required_text};
+
+/// One `run start` flag, in the order given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pick {
+    Task(String),
+    Batch(String),
+}
 
 // ---- the write path
 
@@ -243,7 +250,7 @@ fn derived(mut record: Runtime, tasks: &[Task], now: &str) -> Runtime {
 // ---- run
 
 /// `run start`: a new record for a new run.
-pub fn start(call: &Call, ids: &[String]) -> Result<Done, Failure> {
+pub fn start(call: &Call, picks: &[Pick]) -> Result<Done, Failure> {
     orchestrator(&call.actor, "run start")?;
     let lock = call.project.store.lock()?;
     if let Some(record) = read(&lock)?
@@ -255,20 +262,47 @@ pub fn start(call: &Call, ids: &[String]) -> Result<Done, Failure> {
         )
         .remedy("talita run stop --why <t>"));
     }
-    let mut queue = Vec::new();
-    let mut seen = BTreeSet::new();
-    for id in ids {
-        if !seen.insert(id.as_str()) {
-            continue;
+    let mut queue: Vec<coding_crew_core::QueueItem> = Vec::new();
+    let mut push = |task: Task, batch: Option<&str>| -> Result<(), Failure> {
+        if queue.iter().any(|item| item.id == task.id) {
+            let through = match batch {
+                Some(batch) => format!(" (through {batch})"),
+                None => String::new(),
+            };
+            return Err(Failure::new(
+                Code::InputInvalid,
+                format!(
+                    "{} is named twice{through}; a run queues each task once",
+                    task.id
+                ),
+            ));
         }
-        let task = lock.load(id)?;
-        queue.push(coding_crew_core::QueueItem {
+        let mut item = coding_crew_core::QueueItem {
             extra: Default::default(),
             id: task.id,
             status: task.status,
             claimable: false,
             overlays: task.overlays.clone(),
-        });
+        };
+        item.set_batch(batch);
+        queue.push(item);
+        Ok(())
+    };
+    for pick in picks {
+        match pick {
+            Pick::Task(id) => push(lock.load(id)?, None)?,
+            Pick::Batch(id) => {
+                let batch = crate::batch::load(&lock, id)?;
+                coding_crew_core::batch::check_writable(&batch)
+                    .map_err(|e| crate::batch::failure(id, e))?;
+                for member in &batch.tasks {
+                    let task = lock.load(member)?;
+                    if task.status != Status::Done {
+                        push(task, Some(&batch.id))?;
+                    }
+                }
+            }
+        }
     }
     let now = coding_crew_core::now_rfc3339();
     let record = Runtime {

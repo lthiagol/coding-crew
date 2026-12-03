@@ -42,6 +42,12 @@ pub enum Code {
     ProjectExists,
     RunActive,
     CrewExists,
+    BatchNotFound,
+    BatchNotMember,
+    BatchOrder,
+    BatchMemberOpen,
+    BatchMemberStatus,
+    BatchCancelled,
     IdentityMissing,
     IdentityInvalid,
     IdentityConflict,
@@ -56,7 +62,7 @@ pub enum Code {
 
 impl Code {
     #[cfg(test)]
-    pub const ALL: [Code; 43] = [
+    pub const ALL: [Code; 49] = [
         Code::Internal,
         Code::UsageInvalid,
         Code::InputInvalid,
@@ -90,6 +96,12 @@ impl Code {
         Code::ProjectExists,
         Code::RunActive,
         Code::CrewExists,
+        Code::BatchNotFound,
+        Code::BatchNotMember,
+        Code::BatchOrder,
+        Code::BatchMemberOpen,
+        Code::BatchMemberStatus,
+        Code::BatchCancelled,
         Code::IdentityMissing,
         Code::IdentityInvalid,
         Code::IdentityConflict,
@@ -137,6 +149,12 @@ impl Code {
             Code::ProjectExists => "project.exists",
             Code::RunActive => "run.active",
             Code::CrewExists => "crew.exists",
+            Code::BatchNotFound => "batch.not_found",
+            Code::BatchNotMember => "batch.not_member",
+            Code::BatchOrder => "batch.order",
+            Code::BatchMemberOpen => "batch.member_open",
+            Code::BatchMemberStatus => "batch.member_status",
+            Code::BatchCancelled => "batch.cancelled",
             Code::IdentityMissing => "identity.missing",
             Code::IdentityInvalid => "identity.invalid",
             Code::IdentityConflict => "identity.conflict",
@@ -161,7 +179,9 @@ impl Code {
             | Code::ItemNotFound
             | Code::RunAbsent
             | Code::CrewUnknown
-            | Code::QueueNotQueued => 3,
+            | Code::QueueNotQueued
+            | Code::BatchNotFound
+            | Code::BatchNotMember => 3,
             Code::StatusWrong
             | Code::GateRefused
             | Code::SectionFrozen
@@ -184,7 +204,11 @@ impl Code {
             | Code::EvidenceTimeout
             | Code::ProjectExists
             | Code::RunActive
-            | Code::CrewExists => 4,
+            | Code::CrewExists
+            | Code::BatchOrder
+            | Code::BatchMemberOpen
+            | Code::BatchMemberStatus
+            | Code::BatchCancelled => 4,
             Code::IdentityMissing
             | Code::IdentityInvalid
             | Code::IdentityConflict

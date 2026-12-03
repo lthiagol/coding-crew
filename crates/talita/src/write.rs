@@ -230,15 +230,48 @@ pub fn append_journal(
     if events.is_empty() {
         return Ok(Vec::new());
     }
+    let events = events
+        .into_iter()
+        .map(|event| (task.to_string(), event))
+        .collect();
+    append_events(lock, journal, None, actor, ran, at, events)
+}
+
+/// Append a batch write's events, each naming `batch` and its member when it
+/// names one (an empty task), and write the journal (TM § 11.1).
+pub fn append_batch_journal(
+    lock: &ProjectLock<'_>,
+    journal: &mut Activity,
+    batch: &str,
+    actor: &Actor,
+    ran: &Ran,
+    at: &str,
+    events: Vec<(String, NewEvent)>,
+) -> Result<Vec<String>, Failure> {
+    append_events(lock, journal, Some(batch), actor, ran, at, events)
+}
+
+fn append_events(
+    lock: &ProjectLock<'_>,
+    journal: &mut Activity,
+    batch: Option<&str>,
+    actor: &Actor,
+    ran: &Ran,
+    at: &str,
+    events: Vec<(String, NewEvent)>,
+) -> Result<Vec<String>, Failure> {
+    if events.is_empty() {
+        return Ok(Vec::new());
+    }
     let by = by(actor);
     let mut kinds = Vec::with_capacity(events.len());
-    for event in events {
+    for (task, event) in events {
         kinds.push(event.kind.as_str().to_string());
         let mut appended = ActivityEvent {
             extra: Default::default(),
             at: at.to_string(),
             kind: event.kind,
-            task: task.to_string(),
+            task,
             by: by.clone(),
             model: ran.model.clone(),
             harness: ran.harness.clone(),
@@ -246,6 +279,7 @@ pub fn append_journal(
             note: event.note,
         };
         appended.set_native(ran.native.as_deref());
+        appended.set_batch(batch);
         journal.events.push(appended);
     }
     lock.write_activity(journal)?;

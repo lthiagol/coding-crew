@@ -5,6 +5,7 @@
 //! The binary is a thin caller of [`run`]. The library exists so other crates'
 //! tests can drive talita's verbs against a scratch project.
 
+mod batch;
 mod claim;
 mod cli;
 mod envelope;
