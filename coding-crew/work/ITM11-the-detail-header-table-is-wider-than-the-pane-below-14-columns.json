@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM11",
+  "title": "The detail header table is wider than the pane below 14 columns",
+  "slug": "the-detail-header-table-is-wider-than-the-pane-below-14-columns",
+  "kind": "idea",
+  "status": "open",
+  "body": "In raul's detail document, below 16 columns a comment's id at the third list depth, and below 14 the header table, are wider than the inner width (crates/raul/src/detail.rs test comment). Formerly a TODO.md follow-up.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-03T12:51:23Z",
+  "updated": "2026-12-03T12:51:23Z",
+  "dismissed_reason": ""
+}

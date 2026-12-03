@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM06",
+  "title": "The tests leak their temp folders into /tmp",
+  "slug": "the-tests-leak-their-temp-folders-into-tmp",
+  "kind": "bug",
+  "status": "open",
+  "body": "On 2026-12-03 ~183,000 leaked /tmp/hugo-*, raul-*, talita-*, coding-crew-* dirs filled /tmp's inodes (tmpfs, 1,048,576) with 2 GB still free: make check failed with ENOSPC and Claude Code could not start a command. They regrow at ~50-60k inodes/hour while crews run the gate; worst is hugo-fake-talita-render_sweep-* (~324 inodes each). Cause: tests make temp_dir()/<name>-<pid>, clean only before use, never after; the pid changes per run. ~50 files use std::env::temp_dir() (grep -rn 'temp_dir()' crates): crates/hugo/tests/support/fake_talita.rs folder(), raul and hugo render_plain.rs, raul settings.rs and data.rs, core config.rs and bounded.rs, talita tests helpers, hugo and raul main.rs unit tests. scripts/test-pty-sweep.sh does it right (mktemp -d + trap rm -rf). Fix: 1) contain it: TMPDIR under target/test-tmp, wiped each run (Makefile test target, and .cargo/config.toml [env] TMPDIR relative so a bare cargo test is covered; the dir must exist). 2) real fix: tempfile dev-dependency, a TempDir guard held for the test's life. B4 and B6 already clean up their own new tests.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-03T12:51:23Z",
+  "updated": "2026-12-03T12:51:23Z",
+  "dismissed_reason": ""
+}

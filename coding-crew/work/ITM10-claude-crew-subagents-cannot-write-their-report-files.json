@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM10",
+  "title": "claude-crew subagents cannot write their report files",
+  "slug": "claude-crew-subagents-cannot-write-their-report-files",
+  "kind": "idea",
+  "status": "open",
+  "body": "The subagents' Write tool refuses files in the round folder (subagents should return findings as text); every builder and reviewer of B1-B7 returned its report as a message and the orchestrator saved it. Fix in the global claude-crew skill or its agent definitions (outside this repository): make the hand-off the final message, or allow the round folder.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-03T12:51:23Z",
+  "updated": "2026-12-03T12:51:23Z",
+  "dismissed_reason": ""
+}

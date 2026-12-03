@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM12",
+  "title": "Settings: a value written inline or dotted is a stop of its own",
+  "slug": "settings-a-value-written-inline-or-dotted-is-a-stop-of-its-own",
+  "kind": "idea",
+  "status": "open",
+  "body": "raul's Settings shows a TOML value written inline or as a dotted key as text, not as editable stops (crates/raul/src/settings.rs test a_value_written_inline_or_dotted_is_text_not_a_stop). Formerly a TODO.md follow-up.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-03T12:51:23Z",
+  "updated": "2026-12-03T12:51:23Z",
+  "dismissed_reason": ""
+}

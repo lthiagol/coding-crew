@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM09",
+  "title": "Grok Build as a harness",
+  "slug": "grok-build-as-a-harness",
+  "kind": "feature",
+  "status": "open",
+  "body": "Dropped by ADR 0023 (2026-12-02). Returns when herdr's detection of it and a native session flag are checked.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-03T12:51:23Z",
+  "updated": "2026-12-03T12:51:23Z",
+  "dismissed_reason": ""
+}

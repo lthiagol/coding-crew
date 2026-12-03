@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM08",
+  "title": "Unknown fields nested inside a task are dropped on save",
+  "slug": "unknown-fields-nested-inside-a-task-are-dropped-on-save",
+  "kind": "bug",
+  "status": "open",
+  "body": "Only top-level fields and journal/runtime rows keep unknown fields; fields nested in criteria, steps and the other sections are dropped on save (TH5b, 2026-11-29). A newer schema bumps schema_version, which is refused.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-03T12:51:23Z",
+  "updated": "2026-12-03T12:51:23Z",
+  "dismissed_reason": ""
+}
