@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM29",
+  "title": "where: crates/hugo/skills/orchestrator.md:366 (primary rule) and docs/talita/flow.md:405 (W18a), against the full statement at crates/hugo/skills/orchestrator.md:386",
+  "slug": "where-crates-hugo-skills-orchestrator-md-366-primary-rule-and-docs-talita-flow-md-405-w18a-against-the-full-statement-at-crates-hugo-skills-orchestrator-md-386",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK76, finding FIND-12 (low), at the last review round.\n\nwhere: crates/hugo/skills/orchestrator.md:366 (primary rule) and docs/talita/flow.md:405 (W18a), against the full statement at crates/hugo/skills/orchestrator.md:386\ndefect: \"the last round\" — the budget's last external round filed in this code-review, the task's open findings all low or medium, at least one — is written out twelve times across the orchestrator skill, docs/hugo/orchestrator.md and docs/talita/flow.md, in at least three phrasings; review.round_current (\"filed in this code-review\") and review.findings_exist (\"at least one\") are in the recovery paragraph, the wait paragraphs and the gone row, but not in the primary § Review rule, the refusal row, W18a or W13's table row.\nscenario: an orchestrator that follows the primary rule or W18a in an entry whose budget is spent with no round filed in it — the state a re-review after the last round leaves — attempts talita task settle, which review.round_current refuses with the remedy talita task escalate, a reviewer's call it may not run, so the run stops for the human instead of the replacement's escalation the gone row names.\nfix: name the predicate once per file and have the other places reference it, so the two gate conjuncts cannot drift out of a copy — rounds 2, 3 and 4 each found a copy that had diverged.",
+  "scope": [
+    "crates/hugo/skills/orchestrator.md:366 (primary rule) and docs/talita/flow.md:405 (W18a), against the full statement at crates/hugo/skills/orchestrator.md:386"
+  ],
+  "tags": [],
+  "created": "2026-12-04T06:12:40Z",
+  "updated": "2026-12-04T06:12:40Z",
+  "dismissed_reason": ""
+}

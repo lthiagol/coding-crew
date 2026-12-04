@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM30",
+  "title": "where: crates/hugo/skills/reviewer.md:70 (the \"Either way … reply … refused\" sentence) against crates/hugo/skills/orchestrator.md:390",
+  "slug": "where-crates-hugo-skills-reviewer-md-70-the-either-way-reply-refused-sentence-against-crates-hugo-skills-orchestrator-md-390",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK76, finding FIND-13 (low), at the last review round.\n\nwhere: crates/hugo/skills/reviewer.md:70 (the \"Either way … reply … refused\" sentence) against crates/hugo/skills/orchestrator.md:390\ndefect: at the last round with no high finding open the reviewer writes OUTFILE with no VERDICT line and replies refused — the same reply it gives for a refusal the orchestrator must stop the run for — so the reply carries no information and the orchestrator re-derives settle-or-stop from what the OUTFILE names and from the record, in prose that took two rounds to get right.\nscenario: a last-round refusal of request-changes and a last-round refusal of finding dismiss both arrive as \"OUTFILE and refused\"; only the named call in the OUTFILE separates the settle from the run stop, so a reviewer that names the call loosely, or an orchestrator that reads the reply first, takes the wrong one.\nfix: give the last-round refusal its own reply word (or a VERDICT line naming the last round), so the orchestrator's wait keys on the reply and not on a re-reading of the record.",
+  "scope": [
+    "crates/hugo/skills/reviewer.md:70 (the \"Either way … reply … refused\" sentence) against crates/hugo/skills/orchestrator.md:390"
+  ],
+  "tags": [],
+  "created": "2026-12-04T06:12:40Z",
+  "updated": "2026-12-04T06:12:40Z",
+  "dismissed_reason": ""
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM28",
+  "title": "where: crates/hugo/skills/reviewer.md:70",
+  "slug": "where-crates-hugo-skills-reviewer-md-70",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK76, finding FIND-11 (medium), at the last review round.\n\nwhere: crates/hugo/skills/reviewer.md:70\ndefect: the carve-out exempts \"a verdict call refused at the budget's last round\" from the remedy rule, so every other refused call at the last round is still chased, and round file's refusal at a spent budget names talita task escalate as its remedy — a reviewer's call that succeeds and moves the task to needs-human with no high finding open.\nscenario, run end to end: max_rounds 1, the reviewer files the last round changes-needed with one low finding, then calls talita round file again (a second round, or one to carry a finding it found late): review.budget_spent, remedy talita task escalate <TSK>. The remedy is a reviewer's call, so the skill has it run that: ok, needs-human, one low finding open — the outcome ADR 0025 removes, and the orchestrator's settle rules never apply.\nfix: at the budget's last round, with no open finding on the task high, chase no refusal whose remedy is an escalation — round file included, not only the verdict calls: give no transition, write OUTFILE naming the refused call, and report back for the orchestrator's settle.",
+  "scope": [
+    "crates/hugo/skills/reviewer.md:70"
+  ],
+  "tags": [],
+  "created": "2026-12-04T06:12:40Z",
+  "updated": "2026-12-04T06:12:40Z",
+  "dismissed_reason": ""
+}

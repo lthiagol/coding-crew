@@ -1857,3 +1857,147 @@ fn the_orchestrator_reports_by_batch_and_stops_when_a_member_fails() {
     );
     assert!(flat.contains("or a batch member fails"), "{flat}");
 }
+
+#[test]
+fn orchestrator_settles_the_last_review_round() {
+    // ITM22, ADR 0025: on the last round the reviewer reports back and the
+    // orchestrator settles the low and medium findings as items; a high finding
+    // is still the reviewer's escalation.
+    let (_scratch, home) = fresh_home("settle-last-round");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let review = section(&text, "### Review", "### Fix")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "**The last round is yours.**",
+        "the external rounds of `review.max_rounds` are filed",
+        "the reviewer gave no transition",
+        "still reads `code-review`",
+        "Only low and medium open",
+        "`talita task settle <TSK>`",
+        "turns each into an item and closes the task",
+        "name the items in the report",
+        "Pass and commit and the next task",
+        "Any high open: the reviewer escalates instead",
+        "`needs-human` is § Needs a human",
+        // The record is the trigger: no OUTFILE is needed for the settle.
+        "Settle on the record alone: the OUTFILE is the reviewer's report, not the gate",
+        "that is the last round, settled as above with or without an OUTFILE",
+        // D1: the reviewer's liveness is checked ahead of the settle, so a
+        // reviewer still making calls is never settled under.
+        "A reviewer still `working` re-arms the wait, even when the last round is filed. Settle on the record only once it has reported back or is gone (`crew leave`d, or out of `herdr agent list`)",
+        // D1: only a verdict call refused at the spent budget is settled; any
+        // other named refusal keeps the refusal row's stop.
+        "An OUTFILE with no `VERDICT` line after that last round file is settled only when it names the verdict call itself — `request-changes` or `pass-review` — refused at the spent budget, with no high finding open",
+        // D2 (round 4): `escalate` is not among them: it passes every gate at
+        // the spent budget, so a refusal of it cannot happen.
+        "An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is not settled here",
+        "Any other named refusal — `finding dismiss`, a harness permission prompt — keeps the refusal row's stop, to the human",
+        // D2: the cancel carve-out survives the override.
+        "A refusal naming `task.cancelled` is the cancel row whatever round was filed",
+        "refusal row does not apply",
+        // D3: the gates are task-wide, not the last round's.
+        "the task's open findings, every open finding it lists, an earlier round's included",
+    ] {
+        assert!(
+            review.contains(expected),
+            "{expected} is missing:\n{review}"
+        );
+    }
+    let human = section(&text, "### Needs a human", "## Stop")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        human.contains("the reviewer escalated a high finding at the last round of the budget"),
+        "§ Needs a human does not name the high finding:\n{human}"
+    );
+    // A reviewer dead after its last round file leaves the round to the
+    // orchestrator, not to a replacement whose only route is the escalation.
+    let gone = section(
+        &text,
+        "Reviewer gone after `round file`, before its verdict",
+        "Task not claimable",
+    )
+    .split_whitespace()
+    .collect::<Vec<_>>()
+    .join(" ");
+    for expected in [
+        "the last round is yours",
+        "settle it under § Review's last round rule, with or without an OUTFILE",
+        "send no replacement",
+        // D3: a high finding left by an earlier round of the entry escalates.
+        "A high finding open, at the last round or left by an earlier one, is the replacement's escalation",
+        "the task's open findings — every open finding, an earlier round's included",
+    ] {
+        assert!(gone.contains(expected), "{expected} is missing:\n{gone}");
+    }
+    // D1/D2: the refusal row orders the verdict refusal, the cancel row and
+    // every other named refusal.
+    let refused = section(
+        &text,
+        "Reviewer refused a call",
+        "Same findings on an unchanged tree after a fix",
+    )
+    .split_whitespace()
+    .collect::<Vec<_>>()
+    .join(" ");
+    for expected in [
+        "After the budget's last round file a refusal of the verdict call itself — `request-changes` or `pass-review`, refused at the spent budget — is the last round",
+        "with no high finding open, settle it under § Review",
+        "with a high finding open, leave it to the replacement's escalation",
+        // D2: the cancel carve-out is the row's first clause, whatever round
+        // was filed.
+        "`task.cancelled` is the cancel row above, whatever round was filed",
+        // D1: any other named refusal is this row's stop.
+        "Any other named refusal — `finding dismiss`, a harness permission prompt — is this row",
+        // D2 (round 4): `escalate` is not a refused verdict call either.
+        "An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is this row's stop",
+    ] {
+        assert!(
+            refused.contains(expected),
+            "{expected} is missing:\n{refused}"
+        );
+    }
+}
+
+#[test]
+fn reviewer_leaves_the_last_round_to_the_orchestrator() {
+    // ITM22, ADR 0025: the reviewer files the last round and its verdict and
+    // gives no transition when only low and medium findings are open; the
+    // orchestrator settles it. A high finding is still the reviewer's to escalate.
+    let (_scratch, home) = fresh_home("reviewer-last-round");
+    let text = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "File the round and its verdict",
+        "When the round you file brings the external rounds filed to `review.max_rounds`, it is the last of the budget",
+        "when its verdict is `changes-needed` and no open finding on the task is high",
+        "an earlier round's included, as `talita task show` lists them",
+        "give no transition",
+        "report back",
+        "the orchestrator settles it",
+        "A high finding stays yours to escalate",
+        "`talita task escalate <TSK>`",
+        "changes-needed, budget spent, a high finding open",
+        // D1: the refusal's OUTFILE names the refused call, so the orchestrator
+        // can tell a verdict refused at the budget from any other refusal.
+        "naming the call that was refused and its refusal",
+        // D1 (round 4): the budget's last round is carved out of the remedy
+        // rule — a refused verdict call there is not chased into round file and
+        // escalate; the reviewer reports back and the orchestrator settles it.
+        "Run the remedy if it is a reviewer's call — except a verdict call refused at the budget's last round",
+        "do not chase that refusal",
+        "give no transition, write `OUTFILE` naming the refused call, and report back for the orchestrator's settle",
+        "Only a high finding open escalates there",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+    // The trigger is read after `round file`; the condition before it is one
+    // `round file` refuses at a spent budget.
+    assert!(
+        !flat.contains("the external rounds filed equal"),
+        "the last-round trigger is stated before the round is filed:\n{text}"
+    );
+}

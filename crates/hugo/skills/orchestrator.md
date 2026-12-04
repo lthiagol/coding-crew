@@ -364,16 +364,40 @@ The reviewer does the rest under its skill (`talita task show`, the diff,
 OUTFILE, `round file`, one verdict verb). With no reviewer in the crew, you do
 the same under the reviewer skill's calls.
 
-Wait for OUTFILE and for the status to move to `done`, `remediating` or
-`needs-human` (3-agent), by the wait rule in § Build. In the 2- and 1-agent
-crews your review is synchronous. An OUTFILE with no `VERDICT` line is a reviewer
-that refused a call: go to § When it goes wrong.
+**The last round is yours.** When the round just filed is the last of the
+budget — the external rounds of `review.max_rounds` are filed — and the reviewer
+gave no transition, `talita task show <TSK>` still reads `code-review`: read the
+task's open findings, every open finding it lists, an earlier round's included.
+Only low and medium open (at least one): `talita task settle <TSK>`, which turns
+each into an item and closes the task; name the items in the report, then Pass
+and commit and the next task. Any high open: the reviewer escalates instead, and
+`needs-human` is § Needs a human. Settle on the record alone: the OUTFILE is the
+reviewer's report, not the gate. A reviewer still `working` re-arms the wait,
+even when the last round is filed, because a finding it opens outside the round
+stays open to it after the round file.
 
-OUTFILE exists and the status has not moved to `done`, `remediating` or
-`needs-human`: read `talita round show <TSK>`; an external round with no
-verdict is the Reviewer-gone-after-round-file row, none filed is the
-Reviewer-gone-before-round-file row, a reviewer still `working` re-arms
-the wait.
+Wait for OUTFILE and for the status to move to `done`, `remediating` or
+`needs-human`, or for the last round's report back (3-agent), by the wait rule in
+§ Build. In the 2- and 1-agent crews your review is synchronous.
+
+The wait is over and the status has not moved to `done`, `remediating` or
+`needs-human`: read `talita round show <TSK>` and `herdr agent list`. A reviewer
+still `working` re-arms the wait, even when the last round is filed. Settle on
+the record only once it has reported back or is gone (`crew leave`d, or out of
+`herdr agent list`): when the budget's last external round is filed in this
+`code-review` and the task's open findings are low or medium, at least one, that
+is the last round, settled as above with or without an OUTFILE. An OUTFILE with
+no `VERDICT` line after that last round file is settled only when it names the
+verdict call itself — `request-changes` or `pass-review` — refused at the spent
+budget, with no high finding open: that is not a refusal of the review, settle
+it, and § When it goes wrong's refusal row does not apply. An OUTFILE naming
+`escalate` is not a refused verdict call — `escalate` passes every gate at the
+spent budget — and is not settled here. A refusal naming `task.cancelled` is the
+cancel row whatever round was filed. Any other
+named refusal — `finding dismiss`, a harness permission prompt — keeps the
+refusal row's stop, to the human. Otherwise an external round with no verdict is
+the Reviewer-gone-after-round-file row, none filed is the
+Reviewer-gone-before-round-file row.
 
 **The herdr check (3-agent).** Its record is written at the reviewer session's
 first round file, so the check runs after the first wait of the run that finds a
@@ -572,10 +596,10 @@ git worktree remove --force <dir>
 
 ### Needs a human
 
-Status `needs-human`: the budget is spent and findings stay open. Write the reason
-in the report, and name the saved patch and its path (§ Every other exit leaves
-the tree clean), so the human knows the reviewed work is kept. Do not request
-changes. Commit the task file and the two records,
+Status `needs-human`: the reviewer escalated a high finding at the last round of
+the budget. Write the reason in the report, and name the saved patch and its path
+(§ Every other exit leaves the tree clean), so the human knows the reviewed work
+is kept. Do not request changes. Commit the task file and the two records,
 and revert its code (§ Every other exit leaves the tree clean); then continue with
 the next claimable task, unless it is a batch member, which stops the run
 (§ Open the run); the escalated task's dependents stay unclaimable. The
@@ -643,11 +667,18 @@ id keeps each transcript reachable.
   `idle`/`done` with no OUTFILE after one re-prompt): `talita crew leave <dead>`
   first, then a new reviewer session under the next suffix (`k3f9ds-r-2`,
   § Names), `crew join`, and Review.
-- **Reviewer gone after `round file`, before its verdict**: re-prompt the same
-  reviewer if its pane lives. Else `talita crew leave <dead>`, a replacement
+- **Reviewer gone after `round file`, before its verdict**: read the record
+  first. When the round just filed is the budget's last and the task's open
+  findings — every open finding, an earlier round's included — are low or
+  medium, at least one, the last round is yours: settle it under
+  § Review's last round rule, with or without an OUTFILE, and send no
+  replacement, whose round file a spent budget refuses and whose only route is
+  the escalation. A high finding open, at the last round or left by an earlier
+  one, is the replacement's escalation, § Needs a human. Otherwise re-prompt the
+  same reviewer if its pane lives. Else `talita crew leave <dead>`, a replacement
   under the next suffix, `crew join`, and Review: it files a fresh round and
-  gives the verdict, and that round spends budget like any other (Q9, the
-  ruling of 2026-11-30).
+  gives the verdict, and that round spends budget like any other (Q9, the ruling
+  of 2026-11-30).
 - **Task not claimable** (blocked, deferred, dependency not done): skip it in
   order; name it in the report.
 - **Builder refuses for a reason the docs settle**: `talita claim release <TSK> --reason "…"`
@@ -659,9 +690,16 @@ id keeps each transcript reachable.
   cleared the holds; the run's reviewer and the orchestrator's own row stay. Commit
   the task file and the two records and revert its code (§ Every other exit leaves the
   tree clean), then `talita queue drop <TSK>`; go on to the next task.
-- **Reviewer refused a call** (OUTFILE has no `VERDICT` line): `task.cancelled` is the
-  cancel row above. Any other refusal: `talita run stop --why "<reviewer> refused"`, and ask
-  the human. Never force it.
+- **Reviewer refused a call** (OUTFILE has no `VERDICT` line, naming the refusal):
+  `task.cancelled` is the cancel row above, whatever round was filed. After the
+  budget's last round file a refusal of the verdict call itself —
+  `request-changes` or `pass-review`, refused at the spent budget — is the last
+  round: with no high finding open, settle it under § Review; with a high finding
+  open, leave it to the replacement's escalation (§ Needs a human). An OUTFILE
+  naming `escalate` is not a refused verdict call — `escalate` passes every gate
+  at the spent budget — and is this row's stop. Any other named refusal —
+  `finding dismiss`, a harness permission prompt — is this row:
+  `talita run stop --why "<reviewer> refused"`, and ask the human. Never force it.
 - **Same findings on an unchanged tree after a fix**: stop for the human.
 - **A refusal from talita**: read `error.gates` and `error.remedy`. Act on the remedy if
   it is yours; otherwise stop. Never force it.

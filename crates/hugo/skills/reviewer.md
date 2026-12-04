@@ -49,7 +49,7 @@ talita round file <TSK> --input <INPUT>
 talita finding open <TSK> --severity <low|medium|high> --description "…"   # a finding outside the round
 talita comment add <TSK> <FIND> --body "…"
 talita task request-changes <TSK>   # changes-needed, budget left
-talita task escalate <TSK>          # changes-needed, budget spent
+talita task escalate <TSK>          # changes-needed, budget spent, a high finding open
 talita task pass-review <TSK>       # ok, no open findings
 ```
 
@@ -60,11 +60,24 @@ left, equal is spent. Do not read it from `run show`: the runtime counts a round
 in flight while any crew row reviews, a dead row's included, so it reads one
 high and the verdict comes a round early.
 
-A refused call: read `error.gates` and `error.remedy`. Run the remedy if
-it is a reviewer's call; otherwise stop. A refusal naming `task.cancelled` means
-the task was cancelled mid-review: file no round and give no verdict. Either way,
-write `OUTFILE` with no `VERDICT` line, naming the refusal, and reply with one
-line: `OUTFILE` and `refused`, or `cancelled`.
+File the round and its verdict. When the round you file brings the external
+rounds filed to `review.max_rounds`, it is the last of the budget: when its
+verdict is `changes-needed` and no open finding on the task is high — an earlier
+round's included, as `talita task show` lists them — give no transition: report
+back, and the orchestrator settles it. A high finding stays yours to escalate:
+`talita task escalate <TSK>`.
+
+A refused call: read `error.gates` and `error.remedy`. Run the remedy if it is
+a reviewer's call — except a verdict call refused at the budget's last round,
+the round you filed bringing the external rounds filed to `review.max_rounds`,
+with no open finding on the task high: do not chase that refusal; give no
+transition, write `OUTFILE` naming the refused call, and report back for the
+orchestrator's settle. Only a high finding open escalates there: `talita task
+escalate <TSK>`. A refusal of a call that is not a reviewer's is not chased:
+stop. A refusal naming `task.cancelled` means the task was cancelled mid-review:
+file no round and give no verdict. Either way, write `OUTFILE` with no `VERDICT`
+line, naming the call that was refused and its refusal, and reply with one line:
+`OUTFILE` and `refused`, or `cancelled`.
 
 One round to a `code-review` entry: the session that filed it gives its verdict,
 and that is your call. A replacement reviewer, in a session of its own, files a

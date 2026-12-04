@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:48:49Z",
-  "updated": "2026-12-04T00:49:04Z",
-  "revision": 17,
-  "status": "approved",
-  "status_since": "2026-12-04T00:49:04Z",
+  "updated": "2026-12-04T06:12:40Z",
+  "revision": 79,
+  "status": "done",
+  "status_since": "2026-12-04T06:12:40Z",
   "overlays": {},
+  "claim": {
+    "by": "ecoyzq-b-tsk76-0",
+    "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+    "at": "2026-12-04T04:35:23Z",
+    "lease_expires_at": "2026-12-04T06:35:23Z"
+  },
   "planned_by": "ses-creator-creator-uezvocbkwczf",
   "meta": {
     "priority": "high",
@@ -40,24 +46,189 @@
       "id": "ACCEPT-01",
       "description": "The orchestrator skill settles the last round as the policy says",
       "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_settles_the_last_review_round passed",
+          "at": "2026-12-04T04:39:15Z",
+          "by": "ecoyzq-b-tsk76-0",
+          "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_settles_the_last_review_round passed",
+          "at": "2026-12-04T04:50:59Z",
+          "by": "ecoyzq-b-tsk76-0",
+          "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_settles_the_last_review_round passed",
+          "at": "2026-12-04T05:12:14Z",
+          "by": "ecoyzq-b-tsk76-2",
+          "session": "ses-runner-ecoyzq-b-tsk76-2-p7y66fd37frj",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_settles_the_last_review_round passed",
+          "at": "2026-12-04T05:30:52Z",
+          "by": "ecoyzq-b-tsk76-3",
+          "session": "ses-runner-ecoyzq-b-tsk76-3-dbyi46c767ij",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_settles_the_last_review_round passed",
+          "at": "2026-12-04T05:47:20Z",
+          "by": "ecoyzq-b-tsk76-4",
+          "session": "ses-runner-ecoyzq-b-tsk76-4-zvmjabfs5mw6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_settles_the_last_review_round passed",
+          "at": "2026-12-04T06:02:13Z",
+          "by": "ecoyzq-b-tsk76-5",
+          "session": "ses-runner-ecoyzq-b-tsk76-5-ggeiqzcwjmrg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The reviewer skill leaves the last round's outcome to the orchestrator",
       "verification": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
+          "exit_code": 0,
+          "summary": "reviewer_leaves_the_last_round_to_the_orchestrator passed",
+          "at": "2026-12-04T04:39:15Z",
+          "by": "ecoyzq-b-tsk76-0",
+          "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
+          "exit_code": 0,
+          "summary": "reviewer_leaves_the_last_round_to_the_orchestrator passed",
+          "at": "2026-12-04T04:50:59Z",
+          "by": "ecoyzq-b-tsk76-0",
+          "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
+          "exit_code": 0,
+          "summary": "reviewer_leaves_the_last_round_to_the_orchestrator passed",
+          "at": "2026-12-04T05:12:16Z",
+          "by": "ecoyzq-b-tsk76-2",
+          "session": "ses-runner-ecoyzq-b-tsk76-2-p7y66fd37frj",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
+          "exit_code": 0,
+          "summary": "reviewer_leaves_the_last_round_to_the_orchestrator passed",
+          "at": "2026-12-04T05:30:54Z",
+          "by": "ecoyzq-b-tsk76-3",
+          "session": "ses-runner-ecoyzq-b-tsk76-3-dbyi46c767ij",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
+          "exit_code": 0,
+          "summary": "reviewer_leaves_the_last_round_to_the_orchestrator passed",
+          "at": "2026-12-04T05:47:20Z",
+          "by": "ecoyzq-b-tsk76-4",
+          "session": "ses-runner-ecoyzq-b-tsk76-4-zvmjabfs5mw6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
+          "exit_code": 0,
+          "summary": "reviewer_leaves_the_last_round_to_the_orchestrator passed",
+          "at": "2026-12-04T06:02:15Z",
+          "by": "ecoyzq-b-tsk76-5",
+          "session": "ses-runner-ecoyzq-b-tsk76-5-ggeiqzcwjmrg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T04:46:40Z",
+          "by": "ecoyzq-b-tsk76-0",
+          "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T04:54:39Z",
+          "by": "ecoyzq-b-tsk76-0",
+          "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T05:15:46Z",
+          "by": "ecoyzq-b-tsk76-2",
+          "session": "ses-runner-ecoyzq-b-tsk76-2-p7y66fd37frj",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T05:34:27Z",
+          "by": "ecoyzq-b-tsk76-3",
+          "session": "ses-runner-ecoyzq-b-tsk76-3-dbyi46c767ij",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T05:50:49Z",
+          "by": "ecoyzq-b-tsk76-4",
+          "session": "ses-runner-ecoyzq-b-tsk76-4-zvmjabfs5mw6",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T06:05:50Z",
+          "by": "ecoyzq-b-tsk76-5",
+          "session": "ses-runner-ecoyzq-b-tsk76-5-ggeiqzcwjmrg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -74,7 +245,7 @@
         "docs/talita/flow.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -88,7 +259,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -100,12 +271,328 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-b-tsk76-0",
+        "session": "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T04:54:47Z",
+        "notes": "Clarified that the last-round test is about open findings and that settle needs at least one open finding.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T05:02:37Z",
+        "notes": "Skill text and both docs match ADR 0025's gates and writes (review.round_left, review.round_current, review.findings_exist, review.finding_high; one item per open finding, finding fixed with resolution item ITMnn, item_raised per item then settled, task done in the same write, rows released). Both new tests pass and the gate is green (make check, exit 0). Three findings: the settle path is reachable only through the reviewer's OUTFILE, so a reviewer dead after the last round file still escalates low and medium findings; the reviewer skill's last-round trigger names a state round file refuses; the W13 row's journal column omits finding_raised. docs/talita/commands.md still describes the old filer's route out at a spent budget; it is outside the brief's files and is left as the builder noted it.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T05:22:15Z",
+        "notes": "Round 1's D1/D2/D3 are fixed and verified: the settle is record-based, the reviewer's last-round trigger is read after round file, W13's journal column names finding_raised. Both tests pass; make check exits 0. Three edge-case findings remain: the record-based settle is evaluated before the liveness check and can close a task over a reviewer still working; it collides with the reviewer-refused row for an OUTFILE with no VERDICT line; and both settle conditions scope findings to the last round while review.finding_high and review.findings_exist are task-wide.",
+        "findings": [
+          "FIND-04",
+          "FIND-05",
+          "FIND-06"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T05:40:35Z",
+        "notes": "Rounds 1 and 2's findings are fixed and verified: the liveness check precedes the settle, the refusal rules are ordered, and both settle conditions read the task's open findings. Both tests pass; make check exits 0. The change is skill text, docs and text-pinning tests only, with no talita code and no new write, and settle's gates and writes match ADR 0025, so the security surface is the authority the text grants. Two findings: the refusal override settles without reading the refusal the OUTFILE names, and § Review's override drops the task.cancelled carve-out the refusal row keeps.",
+        "findings": [
+          "FIND-07",
+          "FIND-08"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T05:54:27Z",
+        "notes": "Rounds 1-3's findings are fixed and verified; both tests pass, make check exits 0, and the phrases the tests pin are absent from HEAD's skill text. Empirical check in a scratch project driven with target/debug/talita (the talita on PATH is 0.1.9 and has no task settle — an environment fact, not a defect of this change): the happy path holds (settle returns done, one bug item per open finding titled from the heading with its where as scope, findings fixed with resolution item ITMnn, journal item_raised per item then settled); finding open succeeds after the last round file and its finding is settled; an earlier round's open high finding in the same entry refuses the settle with review.finding_high and the remedy talita task escalate; W13's journal column holds. Two findings: at the last round the reviewer skill's remedy rule escalates a task whose open findings are all low or medium (chain run end to end), and escalate is listed among the verdict calls that can be refused at the spent budget, where it never is.",
+        "findings": [
+          "FIND-09",
+          "FIND-10"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T06:11:58Z",
+        "notes": "The budget's last round: the round is filed with its verdict and no transition follows — no open finding is high, so the orchestrator settles. Rounds 1-4's findings are fixed and verified (the last-round carve-out is in the reviewer skill's refused-call rule; the settle-on-refusal names request-changes and pass-review only); both tests pass and make check exits 0. Three findings: the carve-out covers only a refused verdict call, so a refused round file at the last round still chases its remedy into an escalation (run end to end); the last-round predicate is restated a dozen times in three variants with two gate conjuncts missing from some copies; and the reviewer's reply for a last-round refusal is the same word that means stop the run.",
+        "findings": [
+          "FIND-11",
+          "FIND-12",
+          "FIND-13"
+        ]
+      }
+    ],
+    "verdict": "changes-needed",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:381 (also docs/hugo/orchestrator.md:356)\ndefect: the settle path is reachable only through an OUTFILE carrying a VERDICT line, while the sibling rule at orchestrator.md:367 triggers on \"the reviewer gave no transition\", and the gone-reviewer row (orchestrator.md:655) sends a replacement whose round file is refused at a spent budget with the remedy talita task escalate.\nscenario: max_rounds 5, five external rounds filed, the last changes-needed with only low findings; the reviewer dies after round file and before writing review5.md — no OUTFILE, so the wait ends in \"Reviewer gone after round file\", the replacement's round file is refused (review.budget_spent, remedy talita task escalate since the entry's round is not its own) and the run stops needs-human on findings ADR 0025 makes items.\nfix: let the orchestrator settle from the record alone — the budget's last external round filed in this code-review, no open high finding — with or without an OUTFILE, and say in § When it goes wrong that a reviewer dead after the last round file leaves the last round to the orchestrator rather than to a replacement's escalation.",
+        "created": "2026-12-04T05:02:37Z",
+        "resolved": "2026-12-04T05:12:06Z",
+        "resolution": "The last round settles on the record alone: § Review's \"The last round is yours\" reads the filed round and its findings, the OUTFILE being the reviewer's report, not the gate; the recovery paragraph settles with or without an OUTFILE; § When it goes wrong's reviewer-gone-after-'round file' row settles a low/medium last round under § Review and sends no replacement. crates/hugo/skills/orchestrator.md and docs/hugo/orchestrator.md follow; pinned by orchestrator_settles_the_last_review_round.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/reviewer.md:63\ndefect: \"At the last round of the budget — the external rounds filed equal review.max_rounds — file the round and its verdict\" states the trigger before the action, but round file refuses once the filed rounds reach review.max_rounds (review.budget_spent, crates/talita/src/review.rs:127), so the condition holds only after the round is filed — the reverse of the order the sentence reads in, and of the sibling wording in orchestrator.md:367 and docs/talita/flow.md:385.\nscenario: a reviewer at four of five rounds reads the budget before filing, finds the stated condition false, files round five with low findings and calls talita task request-changes, which review.budget_left refuses; it must re-read the paragraph to learn the round it just filed is the last one.\nfix: phrase it as the round just filed — \"the round you file brings the external rounds filed to review.max_rounds\" — so the condition is checked after round file, as the orchestrator skill and flow.md already say.",
+        "created": "2026-12-04T05:02:37Z",
+        "resolved": "2026-12-04T05:12:09Z",
+        "resolution": "crates/hugo/skills/reviewer.md now phrases the last-round trigger as the round just filed — \"when the round you file brings the external rounds filed to review.max_rounds\" — checked after round file, and the old \"external rounds filed equal\" trigger is absent; pinned by reviewer_leaves_the_last_round_to_the_orchestrator.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/talita/flow.md:247\ndefect: the new row's Journal column reads \"round_filed alone\", but a changes-needed round must name at least one finding (review.verdict_mismatch otherwise) and round file writes finding_raised per finding beside round_filed, as W12 already states.\nscenario: a reader checking the journal of a last round with two low findings expects one round_filed event and finds round_filed plus two finding_raised.\nfix: write \"round_filed and finding_raised per finding; no verdict event\".",
+        "created": "2026-12-04T05:02:37Z",
+        "resolved": "2026-12-04T05:12:11Z",
+        "resolution": "docs/talita/flow.md W13's journal column now reads \"round_filed and finding_raised per finding; no verdict event\".",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:381\ndefect: the last-round branch is evaluated ahead of \"a reviewer still `working` re-arms the wait\" and explicitly settles \"with or without an OUTFILE\", so the orchestrator may settle while the reviewer is alive and still making calls; finding open is the reviewer's call for a finding outside the round and stays open to it after the last round file.\nscenario: the reviewer files the budget's last round with one low finding, goes briefly idle with no OUTFILE (the wait rule's dead path), then opens a high finding outside the round and escalates — the orchestrator settles in between on the record alone, the task is done, and talita finding open is refused (status.wrong, \"a finding is opened in code-review\"), so the high defect reaches no human and no item.\nfix: keep the liveness check ahead of the settle — settle on the record only once the reviewer has reported back or is gone (crew leave'd, or out of herdr agent list); a reviewer still working re-arms the wait even when the last round is filed.",
+        "created": "2026-12-04T05:22:15Z",
+        "resolved": "2026-12-04T05:30:45Z",
+        "resolution": "§ Review and the reviewer-gone row now check liveness ahead of the settle: a reviewer still `working` re-arms the wait even when the last round is filed, and the record settles only once it has reported back or is gone (crew leave'd, or out of herdr agent list). docs/hugo/orchestrator.md and docs/talita/flow.md follow; pinned by orchestrator_settles_the_last_review_round.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:381 against crates/hugo/skills/orchestrator.md:678\ndefect: an OUTFILE with no VERDICT line is \"a reviewer that refused a call: go to § When it goes wrong\", whose row stops the run and asks the human (\"Never force it\"), while the recovery paragraph settles the same state \"with or without an OUTFILE\"; the skill says neither wins.\nscenario: the reviewer files the budget's last round with low and medium findings, then calls talita task request-changes, which review.budget_left refuses; its skill makes it write OUTFILE with no VERDICT line and reply refused. Reading § Review the orchestrator settles and the run goes on; reading the refusal row it runs talita run stop --why \"<reviewer> refused\" and stops on findings ADR 0025 turns into items.\nfix: order the two — say that the record-based settle covers a reviewer gone or silent, and that an OUTFILE naming a refusal is the refusal row, or say that a refusal after the last round file with no high finding open is settled rather than stopping the run.",
+        "created": "2026-12-04T05:22:15Z",
+        "resolved": "2026-12-04T05:30:47Z",
+        "resolution": "The record-based settle and the refusal row are ordered: after the budget's last round file, an OUTFILE with no VERDICT and no high finding open is the verdict call refused at a spent budget, settled under § Review, not a refusal; with a high finding open it goes to the replacement's escalation. § Review, § When it goes wrong and the docs say it; pinned by orchestrator_settles_the_last_review_round.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:381 and crates/hugo/skills/orchestrator.md:657\ndefect: both rules read \"its open findings are low or medium, at least one\" — the last round's — but the gates scan every open finding on the task, and an earlier round of the same code-review entry keeps its findings open (a replacement reviewer's fresh round is filed in the same entry).\nscenario: reviewer A files round 4 with a high finding and dies before its verdict; replacement B files round 5, the budget's last, with only a low finding, and dies too. The record reads \"the last round's open findings are low or medium\", the orchestrator settles, and review.finding_high refuses with the remedy talita task escalate — a reviewer's call it may not run, so it stops for the human instead of sending the replacement that escalates.\nfix: say \"the task's open findings\" (every open finding, as talita task show lists them) in both rules, so a high finding left by an earlier round of the entry sends the orchestrator to the replacement's escalation.",
+        "created": "2026-12-04T05:22:15Z",
+        "resolved": "2026-12-04T05:30:49Z",
+        "resolution": "Both settle rules read the task's open findings — every open finding `talita task show` lists, an earlier round's included — so a high finding left by an earlier round sends the orchestrator to the replacement's escalation; the reviewer skill says the same. docs/hugo/orchestrator.md and docs/talita/flow.md follow; pinned by both named tests.",
+        "comments": []
+      },
+      {
+        "id": "FIND-07",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:389 and crates/hugo/skills/orchestrator.md:687\ndefect: the rule declares every OUTFILE with no VERDICT line after the last round file \"the verdict call refused at a spent budget, not a refusal of the review\" and settles it, although the reviewer skill requires that OUTFILE to name the refusal; so a refusal of any other call is overridden unread, and the refusal row's stop — talita run stop, ask the human, \"Never force it\" — is skipped.\nscenario: at the budget's last round, with only low and medium findings open, the reviewer judges a finding invalid and calls talita finding dismiss, which status.wrong refuses (\"a finding is closed in remediating\") with a remedy that is not a reviewer's call; its skill makes it write OUTFILE with no VERDICT line naming that refusal. The orchestrator settles: the task closes done, its code is committed and pushed, an item is raised for the finding the reviewer refused to carry, and the refusal never reaches the human. The same holds for a refusal that is not talita's — a harness permission prompt named in the OUTFILE, which § When it goes wrong's \"Agent blocked\" row exists to stop on.\nfix: settle only when the OUTFILE names a verdict call refused at the spent budget (request-changes, pass-review, escalate); any other named refusal keeps the refusal row's stop, and say so in the row as well.",
+        "created": "2026-12-04T05:40:35Z",
+        "resolved": "2026-12-04T05:47:16Z",
+        "resolution": "Settle only when the refused OUTFILE names the verdict call itself (request-changes, pass-review, escalate) refused at the spent budget; any other named refusal keeps the refusal row's stop in § Review and in the row. reviewer.md asks the OUTFILE to name the refused call. Pinned by orchestrator_settles_the_last_review_round and reviewer_leaves_the_last_round_to_the_orchestrator.",
+        "comments": []
+      },
+      {
+        "id": "FIND-08",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:389 against crates/hugo/skills/orchestrator.md:687\ndefect: § Review settles an OUTFILE with no VERDICT line after the last round file and says \"the refusal row does not apply\", without the row's first clause that a task.cancelled refusal is the cancel row — and the cancel row asks for crew leave, a revert and talita queue drop, not a settle.\nscenario: the human cancels the task mid-review; the reviewer has filed the last round with one low finding and writes OUTFILE naming task.cancelled. § Review sends the orchestrator to talita task settle, which talita refuses (task.cancelled — \"A cancelled task refuses every event\", no remedy), and § Review routes that refusal nowhere, so the cancel row's revert and queue drop are skipped unless the orchestrator re-reads § When it goes wrong.\nfix: keep the cancel carve-out in § Review: a refusal naming task.cancelled is the cancel row whatever round was filed.",
+        "created": "2026-12-04T05:40:35Z",
+        "resolved": "2026-12-04T05:47:16Z",
+        "resolution": "§ Review keeps the cancel carve-out: a refusal naming task.cancelled is the cancel row whatever round was filed, as the refusal row says. docs/hugo/orchestrator.md and docs/talita/flow.md follow; pinned by orchestrator_settles_the_last_review_round.",
+        "comments": []
+      },
+      {
+        "id": "FIND-09",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/reviewer.md:70 (against the last-round rule at crates/hugo/skills/reviewer.md:63)\ndefect: the refused-call rule says to run the remedy when it is a reviewer's call, with no carve-out for the budget's last round, so a refused verdict call there is chased into round file and then into escalate — and escalate succeeds at a spent budget with no high finding open.\nscenario, run end to end: max_rounds 1, the reviewer files the last round changes-needed with one low finding and calls talita task pass-review, which review.verdict_ok and review.no_open_findings refuse with the remedy \"talita round file <TSK> --kind external --focus <f> --verdict ok; talita finding resolve …\". round file is a reviewer's call, so the skill has it run that: review.budget_spent, remedy talita task escalate <TSK>. escalate is a reviewer's call too, so it runs that: the task goes needs-human with one low finding open, and the orchestrator's settle rules never apply.\nfix: carve the last round out of the remedy rule — at the budget's last round, with no high finding open on the task, a refused verdict call is not chased: give no transition, write OUTFILE naming the refused call, and report back for the orchestrator's settle; only a high finding open escalates.",
+        "created": "2026-12-04T05:54:27Z",
+        "resolved": "2026-12-04T06:02:08Z",
+        "resolution": "The reviewer skill's refused-call rule now carves out the budget's last round — the round just filed brings the external rounds filed to review.max_rounds — when no open finding on the task is high: a refused verdict call is not chased then (no transition, an OUTFILE naming the refused call, and a report back for the orchestrator's settle); only a high finding open escalates. Pinned by reviewer_leaves_the_last_round_to_the_orchestrator.",
+        "comments": []
+      },
+      {
+        "id": "FIND-10",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:391 and crates/hugo/skills/orchestrator.md:694 (mirrored at docs/hugo/orchestrator.md:368 and docs/hugo/orchestrator.md:564)\ndefect: the settle-on-refusal rule admits an OUTFILE naming request-changes, pass-review or escalate refused at the spent budget, but at a spent budget with the entry's round its own escalate passes every gate and moves the task to needs-human.\nscenario, run: max_rounds 1, the last round filed changes-needed with one low finding, talita task escalate as that reviewer returns ok and needs-human — so the only calls a reviewer can have refused in the state the rule settles are request-changes (review.budget_left) and pass-review (review.verdict_ok, review.no_open_findings).\nfix: name request-changes and pass-review only, and say that an OUTFILE naming escalate is not a refused verdict call.",
+        "created": "2026-12-04T05:54:27Z",
+        "resolved": "2026-12-04T06:02:10Z",
+        "resolution": "The settle-on-refusal rule names request-changes and pass-review only. § Review and the refusal row both say an OUTFILE naming escalate is not a refused verdict call — escalate passes every gate at the spent budget — and is not settled here (the row's stop). docs/hugo/orchestrator.md and docs/talita/flow.md follow; pinned by orchestrator_settles_the_last_review_round.",
+        "comments": []
+      },
+      {
+        "id": "FIND-11",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/reviewer.md:70\ndefect: the carve-out exempts \"a verdict call refused at the budget's last round\" from the remedy rule, so every other refused call at the last round is still chased, and round file's refusal at a spent budget names talita task escalate as its remedy — a reviewer's call that succeeds and moves the task to needs-human with no high finding open.\nscenario, run end to end: max_rounds 1, the reviewer files the last round changes-needed with one low finding, then calls talita round file again (a second round, or one to carry a finding it found late): review.budget_spent, remedy talita task escalate <TSK>. The remedy is a reviewer's call, so the skill has it run that: ok, needs-human, one low finding open — the outcome ADR 0025 removes, and the orchestrator's settle rules never apply.\nfix: at the budget's last round, with no open finding on the task high, chase no refusal whose remedy is an escalation — round file included, not only the verdict calls: give no transition, write OUTFILE naming the refused call, and report back for the orchestrator's settle.",
+        "created": "2026-12-04T06:11:58Z",
+        "resolved": "2026-12-04T06:12:40Z",
+        "resolution": "item ITM28",
+        "comments": []
+      },
+      {
+        "id": "FIND-12",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:366 (primary rule) and docs/talita/flow.md:405 (W18a), against the full statement at crates/hugo/skills/orchestrator.md:386\ndefect: \"the last round\" — the budget's last external round filed in this code-review, the task's open findings all low or medium, at least one — is written out twelve times across the orchestrator skill, docs/hugo/orchestrator.md and docs/talita/flow.md, in at least three phrasings; review.round_current (\"filed in this code-review\") and review.findings_exist (\"at least one\") are in the recovery paragraph, the wait paragraphs and the gone row, but not in the primary § Review rule, the refusal row, W18a or W13's table row.\nscenario: an orchestrator that follows the primary rule or W18a in an entry whose budget is spent with no round filed in it — the state a re-review after the last round leaves — attempts talita task settle, which review.round_current refuses with the remedy talita task escalate, a reviewer's call it may not run, so the run stops for the human instead of the replacement's escalation the gone row names.\nfix: name the predicate once per file and have the other places reference it, so the two gate conjuncts cannot drift out of a copy — rounds 2, 3 and 4 each found a copy that had diverged.",
+        "created": "2026-12-04T06:11:58Z",
+        "resolved": "2026-12-04T06:12:40Z",
+        "resolution": "item ITM29",
+        "comments": []
+      },
+      {
+        "id": "FIND-13",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/reviewer.md:70 (the \"Either way … reply … refused\" sentence) against crates/hugo/skills/orchestrator.md:390\ndefect: at the last round with no high finding open the reviewer writes OUTFILE with no VERDICT line and replies refused — the same reply it gives for a refusal the orchestrator must stop the run for — so the reply carries no information and the orchestrator re-derives settle-or-stop from what the OUTFILE names and from the record, in prose that took two rounds to get right.\nscenario: a last-round refusal of request-changes and a last-round refusal of finding dismiss both arrive as \"OUTFILE and refused\"; only the named call in the OUTFILE separates the settle from the run stop, so a reviewer that names the call loosely, or an orchestrator that reads the reply first, takes the wrong one.\nfix: give the last-round refusal its own reply word (or a VERDICT line naming the last round), so the orchestrator's wait keys on the reply and not on a re-reading of the record.",
+        "created": "2026-12-04T06:11:58Z",
+        "resolved": "2026-12-04T06:12:40Z",
+        "resolution": "item ITM30",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-04T05:15:49Z",
+        "after_round": 1,
+        "by": "ecoyzq-b-tsk76-2",
+        "session": "ses-runner-ecoyzq-b-tsk76-2-p7y66fd37frj"
+      },
+      {
+        "at": "2026-12-04T05:34:29Z",
+        "after_round": 2,
+        "by": "ecoyzq-b-tsk76-3",
+        "session": "ses-runner-ecoyzq-b-tsk76-3-dbyi46c767ij"
+      },
+      {
+        "at": "2026-12-04T05:50:52Z",
+        "after_round": 3,
+        "by": "ecoyzq-b-tsk76-4",
+        "session": "ses-runner-ecoyzq-b-tsk76-4-zvmjabfs5mw6"
+      },
+      {
+        "at": "2026-12-04T06:06:00Z",
+        "after_round": 4,
+        "by": "ecoyzq-b-tsk76-5",
+        "session": "ses-runner-ecoyzq-b-tsk76-5-ggeiqzcwjmrg"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2Q (ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k)",
+      "at": "2026-12-04T04:35:30Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ecoyzq-b-tsk76-0",
+      "body": "Reviewer files the budget's last round and gives no transition when the verdict is changes-needed with no open high finding; the orchestrator settles low/medium as items, a high finding still escalates. Both new tests fail on HEAD's skill text and pass now; make check green.",
+      "at": "2026-12-04T04:54:45Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2R (ses-runner-ecoyzq-b-tsk76-1-y57suavdgkcz)",
+      "at": "2026-12-04T05:03:10Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk76-1-y57suavdgkcz",
+      "at": "2026-12-04T05:03:10Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2S (ses-runner-ecoyzq-b-tsk76-2-p7y66fd37frj)",
+      "at": "2026-12-04T05:11:42Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk76-2-p7y66fd37frj",
+      "at": "2026-12-04T05:11:42Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2T (ses-runner-ecoyzq-b-tsk76-3-dbyi46c767ij)",
+      "at": "2026-12-04T05:22:47Z"
+    },
+    {
+      "id": "NOTE-08",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk76-3-dbyi46c767ij",
+      "at": "2026-12-04T05:22:47Z"
+    },
+    {
+      "id": "NOTE-09",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2V (ses-runner-ecoyzq-b-tsk76-4-zvmjabfs5mw6)",
+      "at": "2026-12-04T05:41:03Z"
+    },
+    {
+      "id": "NOTE-10",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk76-4-zvmjabfs5mw6",
+      "at": "2026-12-04T05:41:03Z"
+    },
+    {
+      "id": "NOTE-11",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2W (ses-runner-ecoyzq-b-tsk76-5-ggeiqzcwjmrg)",
+      "at": "2026-12-04T05:54:55Z"
+    },
+    {
+      "id": "NOTE-12",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk76-5-ggeiqzcwjmrg",
+      "at": "2026-12-04T05:54:55Z"
+    }
+  ],
   "depends_on": [
     "TSK75"
   ],
@@ -116,6 +603,55 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-jfefy5ecoyzq": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_a00a1f35-8955-462c-850a-aa82f36c279c"
+    },
+    "ses-reviewer-ecoyzq-r-fnlt45b2dxk6": {
+      "actor": "ecoyzq-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_81acb2c7-36b8-430a-af7b-65aabb642d2c"
+    },
+    "ses-runner-ecoyzq-b-tsk76-0-qejwnfcvkb7k": {
+      "actor": "ecoyzq-b-tsk76-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_ecf49e4e-a77f-4856-89ab-4cf68b8cfc73"
+    },
+    "ses-runner-ecoyzq-b-tsk76-2-p7y66fd37frj": {
+      "actor": "ecoyzq-b-tsk76-2",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_bce5e062-d72f-4754-807d-fa457e2dcc09"
+    },
+    "ses-runner-ecoyzq-b-tsk76-3-dbyi46c767ij": {
+      "actor": "ecoyzq-b-tsk76-3",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_e4b41a40-809f-4a5f-8a5a-490e6767dc41"
+    },
+    "ses-runner-ecoyzq-b-tsk76-4-zvmjabfs5mw6": {
+      "actor": "ecoyzq-b-tsk76-4",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_cf33ea77-251a-4077-a44c-57c3716e99f1"
+    },
+    "ses-runner-ecoyzq-b-tsk76-5-ggeiqzcwjmrg": {
+      "actor": "ecoyzq-b-tsk76-5",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_1af13c54-c7aa-4f36-8989-395cabdaba7b"
     }
   }
 }
