@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM17",
+  "title": "Starting BAT01 showed 'no task available' before the run started",
+  "slug": "starting-bat01-showed-no-task-available-before-the-run-started",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). The human saw 'no task available' when starting BAT01 in hugo; the run then started fine at 19:23. Source not found in hugo or talita strings; reproduce and find where it is printed.",
+  "scope": [
+    "crates/hugo"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM20",
+  "title": "A builder files its self round as changes-needed after fixing what it found",
+  "slug": "a-builder-files-its-self-round-as-changes-needed-after-fixing-what-it-found",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). TSK24's self round: verdict changes-needed, notes 'fixed the fix-job brief number…'. The builder had fixed it, so the verdict reads wrong; talita let finish through. The builder skill should say what a self round's verdict means (ADR 0017: self rounds carry no findings): ok once its own fixes are in.",
+  "scope": [
+    "crates/hugo/skills/builder.md"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

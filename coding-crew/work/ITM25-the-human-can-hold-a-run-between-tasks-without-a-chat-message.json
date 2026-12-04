@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "ITM25",
+  "title": "The human can hold a run between tasks without a chat message",
+  "slug": "the-human-can-hold-a-run-between-tasks-without-a-chat-message",
+  "kind": "idea",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). A human instruction to the orchestrator's pane queues behind its running command: 'stop before TSK64' arrived after it had claimed and started TSK64, so it killed the builder and released. Idea: a run-level hold (e.g. talita run hold --why, shown and set from hugo) that the orchestrator checks at Pick and before each dispatch.",
+  "scope": [
+    "crates/talita",
+    "crates/hugo",
+    "crates/hugo/skills/orchestrator.md"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

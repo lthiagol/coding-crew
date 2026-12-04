@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "ITM22",
+  "title": "Review rounds converge: after round 1 a round reviews the fixes, and a wide task is split",
+  "slug": "review-rounds-converge-after-round-1-a-round-reviews-the-fixes-and-a-wide-task-is-split",
+  "kind": "idea",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). TSK24 (four full-review items in one skill rewrite) took 7 rounds: findings 2,4,2,2,1,1,0 — each fix opened the next round's finding, and the focus rotation (spec, edge-cases, security, empirical, design) found a fresh angle each round. A builder on the reviewer's model (m4-review) showed the same pattern, so the model was not the cause. The human's ruling for round 7 (verify fixes, findings only for high severity, lower edges as observations) closed it. Ideas: rounds after the first review the fixes and their regressions; new low findings become items; the planner splits a task per independent item; the orchestrator escalates early when a round's findings come from the last fix.",
+  "scope": [
+    "crates/hugo/skills/orchestrator.md",
+    "crates/hugo/skills/reviewer.md",
+    "crates/hugo/skills/planner.md"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

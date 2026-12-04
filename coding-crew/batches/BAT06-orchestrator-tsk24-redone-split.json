@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "BAT06",
+  "title": "Orchestrator: TSK24 redone, split",
+  "slug": "orchestrator-tsk24-redone-split",
+  "tasks": [
+    "TSK68",
+    "TSK69",
+    "TSK70",
+    "TSK71"
+  ],
+  "created": "2026-12-04T00:12:57Z",
+  "updated": "2026-12-04T00:12:57Z",
+  "overlays": {}
+}

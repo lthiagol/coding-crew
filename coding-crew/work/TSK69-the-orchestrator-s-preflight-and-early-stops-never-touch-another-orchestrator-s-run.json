@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "id": "TSK69",
+  "title": "The orchestrator's Preflight and early stops never touch another orchestrator's run",
+  "slug": "the-orchestrator-s-preflight-and-early-stops-never-touch-another-orchestrator-s-run",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:12:27Z",
+  "updated": "2026-12-04T00:12:57Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-12-04T00:12:57Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "orchestrator",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "Preflight's live-run check ignores the caller's own pane, and § Stop's early cases ('run start refuses an active run', 'a second orchestrator') stop without talita run stop and without committing the record.",
+    "problem": "Full review D-F10 (split from TSK24): hugo names every orchestrator 'orchestrator', so herdr lists the caller too and neither Preflight branch is true; § Stop's early cases run stop and commit another orchestrator's run (orchestrator.md Preflight step 4, § Stop)."
+  },
+  "scope": {
+    "in_scope": [
+      "Preflight: another orchestrator is an agent named orchestrator whose pane is not HERDR_PANE_ID",
+      "§ Stop: 'run start refuses an active run' and 'a second orchestrator' report to the human and stop the turn, with no talita run stop and no commit of the records"
+    ],
+    "out_of_scope": [
+      "talita code; the builder skill; recording a reused reviewer's native id (TSK64)",
+      "the other D-F items split from TSK24 (TSK68-TSK71), each its own task"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Preflight checks for an agent named orchestrator other than its own pane (HERDR_PANE_ID); § Stop's early cases stop with no run stop and no record commit; the skill test orchestrator_ignores_its_own_pane_and_never_stops_another_run pins it",
+      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_ignores_its_own_pane_and_never_stops_another_run -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_ignores_its_own_pane_and_never_stops_another_run passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite Preflight step 4's live branch to 'an agent named orchestrator in a pane other than HERDR_PANE_ID' and § Stop's two early cases to report only: no talita run stop, no record commit; docs/hugo/orchestrator.md and docs/talita/flow.md say the same; add the test orchestrator_ignores_its_own_pane_and_never_stops_another_run to crates/hugo/tests/skill.rs",
+      "done_when": "orchestrator_ignores_its_own_pane_and_never_stops_another_run passes and fails on HEAD's skill text",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

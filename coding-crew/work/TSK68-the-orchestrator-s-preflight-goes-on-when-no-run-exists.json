@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "id": "TSK68",
+  "title": "The orchestrator's Preflight goes on when no run exists",
+  "slug": "the-orchestrator-s-preflight-goes-on-when-no-run-exists",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:12:27Z",
+  "updated": "2026-12-04T00:12:57Z",
+  "revision": 14,
+  "status": "groomed",
+  "status_since": "2026-12-04T00:12:57Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "orchestrator",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "Preflight goes on when talita run show answers run.absent (exit 3, a fresh project) or runs: false.",
+    "problem": "Full review D-F17 (split from TSK24): run show on a fresh project is run.absent (exit 3), which Preflight does not list, so a fresh project's first run has no rule."
+  },
+  "scope": {
+    "in_scope": [
+      "Preflight's run show step names run.absent (exit 3) and runs: false, and both go on",
+      "a record with runs: false and stale: true: goes on without run stop (run start replaces the record whole) — noted in TSK24 r1, keep it"
+    ],
+    "out_of_scope": [
+      "talita code; the builder skill; recording a reused reviewer's native id (TSK64)",
+      "the other D-F items split from TSK24 (TSK68-TSK71), each its own task"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Preflight step 4 says: run.absent (exit 3) or runs: false: go on; the skill test orchestrator_preflight_goes_on_when_no_run_exists pins it",
+      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_preflight_goes_on_when_no_run_exists -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_preflight_goes_on_when_no_run_exists passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add 'run.absent (exit 3) or runs: false: go on' to Preflight step 4 of crates/hugo/skills/orchestrator.md, before the stale and live branches; docs/hugo/orchestrator.md and docs/talita/flow.md say the same; add the test orchestrator_preflight_goes_on_when_no_run_exists to crates/hugo/tests/skill.rs",
+      "done_when": "orchestrator_preflight_goes_on_when_no_run_exists passes and fails on HEAD's skill text",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

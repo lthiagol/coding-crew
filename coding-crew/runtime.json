@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-03T23:44:29Z",
-  "updated_at": "2026-12-04T00:10:06Z",
+  "updated_at": "2026-12-04T00:13:32Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -27,7 +27,13 @@
       "id": "TSK64",
       "status": "executing",
       "claimable": false,
-      "overlays": {},
+      "overlays": {
+        "blocked": {
+          "reason": "Waits for BAT06 (TSK68-TSK71, TSK24's lost D-F work, split); it was claimed before the human's stop and left executing. Unblock when BAT06 is done.",
+          "by": "creator",
+          "at": "2026-12-04T00:13:02Z"
+        }
+      },
       "batch": "BAT01"
     },
     {

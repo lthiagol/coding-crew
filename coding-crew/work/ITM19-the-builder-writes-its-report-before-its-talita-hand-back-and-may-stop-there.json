@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "ITM19",
+  "title": "The builder writes its REPORT before its talita hand-back, and may stop there",
+  "slug": "the-builder-writes-its-report-before-its-talita-hand-back-and-may-stop-there",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). TSK24: the builder wrote REPORT while the task still read executing, so the orchestrator had to guess 'likely mid-finish'; fix job 3 (deepseek-v4.1-flash) ended its turn right after report4.md and never ran finding resolve, evidence run or re-review — the orchestrator re-prompted the live pane once and it completed. Fix: the builder skill does the talita hand-back first and writes REPORT as the last step; the orchestrator waits on the task status, not the file.",
+  "scope": [
+    "crates/hugo/skills/builder.md",
+    "crates/hugo/skills/orchestrator.md"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

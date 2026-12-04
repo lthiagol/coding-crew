@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "ITM26",
+  "title": "A task claimed then abandoned at a run stop stays executing with no claim",
+  "slug": "a-task-claimed-then-abandoned-at-a-run-stop-stays-executing-with-no-claim",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). TSK64 was claimed and started, its builder killed before any code, the claim released and the run stopped: TSK64 now reads executing with no claim (it had to be blocked to keep the next run off it). A task started with no work should be able to go back to approved, or the stop should say how it resumes.",
+  "scope": [
+    "crates/core",
+    "crates/talita",
+    "crates/hugo/skills/orchestrator.md"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

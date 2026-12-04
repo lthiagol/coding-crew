@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "id": "TSK70",
+  "title": "The orchestrator's Resume checks the builder in herdr before a takeover",
+  "slug": "the-orchestrator-s-resume-checks-the-builder-in-herdr-before-a-takeover",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:12:27Z",
+  "updated": "2026-12-04T00:12:57Z",
+  "revision": 18,
+  "status": "groomed",
+  "status_since": "2026-12-04T00:12:57Z",
+  "overlays": {},
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "orchestrator",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "Before taking over a task left executing with no live claim, § Resume asks herdr about the claim's builder and takes over only one that is gone or dead.",
+    "problem": "Full review D-F15 (split from TSK24): § Resume can take over a builder that is still alive. TSK24 rounds settled the shape; this task writes it once, whole."
+  },
+  "scope": {
+    "in_scope": [
+      "agent_not_found: take over (new builder, next job number k)",
+      "listed and working: wait, by § Build's rule for a job that holds the claim",
+      "listed idle or done with no REPORT: dead, as § When it goes wrong says: prompt it once, then take over",
+      "listed blocked, or herdr answers another error: stop the run and ask the human",
+      "a crew with no builder (the orchestrator built in its own pane): no herdr check; Resume goes on as the builder",
+      "no crew leave for a builder of an earlier run: run start wrote a new record without its row (crew.unknown)"
+    ],
+    "out_of_scope": [
+      "talita code; the builder skill; recording a reused reviewer's native id (TSK64)",
+      "the other D-F items split from TSK24 (TSK68-TSK71), each its own task"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "§ Resume reads herdr agent get <claim.by> before a takeover and acts on each answer; the skill test orchestrator_resume_checks_the_builder_before_a_takeover pins it",
+      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_resume_checks_the_builder_before_a_takeover -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_checks_the_builder_before_a_takeover passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite § Resume's executing branch: herdr agent get <claim.by> (quoted), then one action per answer, matching § When it goes wrong's builder rows; docs/hugo/orchestrator.md and docs/talita/flow.md say the same; add the test orchestrator_resume_checks_the_builder_before_a_takeover to crates/hugo/tests/skill.rs",
+      "done_when": "orchestrator_resume_checks_the_builder_before_a_takeover passes and fails on HEAD's skill text",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

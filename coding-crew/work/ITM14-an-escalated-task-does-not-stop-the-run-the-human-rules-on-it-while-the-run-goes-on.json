@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "ITM14",
+  "title": "An escalated task does not stop the run: the human rules on it while the run goes on",
+  "slug": "an-escalated-task-does-not-stop-the-run-the-human-rules-on-it-while-the-run-goes-on",
+  "kind": "idea",
+  "status": "open",
+  "body": "Dogfood 2026-12-03, BAT01: TSK24 escalated to needs-human after 5 rounds; the orchestrator stopped the whole run, the human resumed it (task resume --grant-rounds 1) and had to restart the run in hugo. Also talita refuses batch remove for a started member (batch.member_status), so the task cannot be pulled out to run apart. Idea: on needs-human the orchestrator parks the task (journal + hugo notice), goes on with the batch members that do not depend on it, and picks the task up again when the human resumes it, without a restart; hugo shows the parked task and offers resume/grant-rounds; talita lets a started task leave its batch (or the batch skip it) on the human's word.",
+  "scope": [
+    "crates/hugo/skills/orchestrator.md",
+    "crates/talita",
+    "crates/hugo"
+  ],
+  "tags": [],
+  "created": "2026-12-03T22:25:28Z",
+  "updated": "2026-12-03T22:25:28Z",
+  "dismissed_reason": ""
+}

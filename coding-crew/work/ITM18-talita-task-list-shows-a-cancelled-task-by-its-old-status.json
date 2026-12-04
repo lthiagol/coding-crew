@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "ITM18",
+  "title": "talita task list shows a cancelled task by its old status",
+  "slug": "talita-task-list-shows-a-cancelled-task-by-its-old-status",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). The status column ignores the cancelled overlay: TSK10, TSK11, TSK14 read approved, TSK41/TSK42 executing, TSK61 groomed — the planner took them for live work. List (and raul) should show cancelled (and deferred/blocked) plainly.",
+  "scope": [
+    "crates/talita",
+    "crates/raul"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

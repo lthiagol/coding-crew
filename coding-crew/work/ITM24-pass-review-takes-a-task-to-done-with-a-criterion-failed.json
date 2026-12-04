@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "ITM24",
+  "title": "pass-review takes a task to done with a criterion failed",
+  "slug": "pass-review-takes-a-task-to-done-with-a-criterion-failed",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). TSK24 reached done with ACCEPT-01 status failed (its evidence run exits 1: the test existed only in reverted work). The code-review → done gate should require every criterion passed (or an explicit override).",
+  "scope": [
+    "crates/core",
+    "crates/talita"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "ITM16",
+  "title": "The runtime record's builder row is executing with no task",
+  "slug": "the-runtime-record-s-builder-row-is-executing-with-no-task",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). talita run show had the builder at state executing with task null while TSK24 was executing (queue showed TSK24 executing).",
+  "scope": [
+    "crates/talita",
+    "crates/hugo"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

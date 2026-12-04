@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "ITM27",
+  "title": "TSK24 round 7's observations on the review wait's new branch",
+  "slug": "tsk24-round-7-s-observations-on-the-review-wait-s-new-branch",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). Observations from TSK24's round 7 (commit 7a97f0f), not findings by the human's ruling: (1) 'an external round with no verdict' cannot occur literally — Round.verdict is required (crates/core/src/task.rs:648); say 'filed, verdict verb not given'; (2) the branch overlaps the OUTFILE-without-VERDICT refusal route; (3) clause order can route a live reviewer that wrote its OUTFILE but has not filed to the gone row — put 'a reviewer still working re-arms the wait' first; (4) the branch lacks the '(3-agent)' scoping of the sentence it follows; (5) no test pins the branch.",
+  "scope": [
+    "crates/hugo/skills/orchestrator.md",
+    "docs/hugo/orchestrator.md",
+    "docs/talita/flow.md",
+    "crates/hugo/tests/skill.rs"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}

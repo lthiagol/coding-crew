@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "ITM23",
+  "title": "An escalated task's reviewed work is reverted and lost",
+  "slug": "an-escalated-task-s-reviewed-work-is-reverted-and-lost",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). At each needs-human exit the orchestrator reverts the task's code (§ Every other exit leaves the tree clean, § Needs a human), so TSK24's rounds 1-5 (~1.3k reviewed lines) were discarded; the human's resume rebuilt only FIND-11/12 from HEAD, and TSK24 reached done with ACCEPT-01 failed. Nobody told the human the work was gone. Fix: keep the diff on escalation (a patch or a ref named for the task in the run folder) and have § Resume restore it; the escalation report says where the work is kept.",
+  "scope": [
+    "crates/hugo/skills/orchestrator.md",
+    "docs/hugo/orchestrator.md"
+  ],
+  "tags": [],
+  "created": "2026-12-04T00:13:32Z",
+  "updated": "2026-12-04T00:13:32Z",
+  "dismissed_reason": ""
+}
