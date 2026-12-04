@@ -254,7 +254,7 @@ checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 
 [[package]]
 name = "coding-crew-core"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "crossterm",
  "ratatui",
@@ -269,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "coding-crew-engine"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "mmdflux",
  "pulldown-cmark",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "coding-crew-hugo"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "anyhow",
  "coding-crew-core",
@@ -297,7 +297,7 @@ dependencies = [
 
 [[package]]
 name = "coding-crew-raul"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "anyhow",
  "coding-crew-core",
@@ -312,7 +312,7 @@ dependencies = [
 
 [[package]]
 name = "coding-crew-talita"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "clap",
  "coding-crew-core",
@@ -323,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "coding-crew-theme"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "coding-crew-core",
  "coding-crew-engine",

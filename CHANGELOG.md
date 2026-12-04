@@ -5,6 +5,24 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+## v0.1.10 (2026-12-04)
+
+### Added
+
+- `talita task settle <TSK>` ([ADR 0025](docs/decisions/0025-the-orchestrator-settles-the-last-round.md)):
+  after the last review round of the budget, with no high finding open, the
+  orchestrator turns each open finding into an item and takes the task to
+  `done`. A high finding still escalates to the human.
+- The orchestrator saves an escalated task's work as a patch beside its
+  baseline and restores it when the task resumes, instead of discarding it.
+
+### Changed
+
+- Skills: the reviewer leaves the last round's outcome to the orchestrator,
+  and raises a failed criterion as a high finding; the planner splits a task
+  per independent item; the builder renews its lease on a long job; the
+  orchestrator's review wait covers a round filed with no verdict.
+
 ## v0.1.9 (2026-12-03)
 
 ### Added
