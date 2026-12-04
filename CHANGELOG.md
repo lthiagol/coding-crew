@@ -5,6 +5,8 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+## v0.1.11 (2026-12-04)
+
 ### Added
 
 - `talita project migrate` renames the old role words in stored files and the
