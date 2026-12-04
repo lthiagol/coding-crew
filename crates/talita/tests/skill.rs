@@ -2068,3 +2068,71 @@ fn orchestrator_preflight_goes_on_when_no_run_exists() {
         assert!(at < branch, "{goes_on} comes after {later}:\n{preflight}");
     }
 }
+
+#[test]
+fn orchestrator_ignores_its_own_pane_and_never_stops_another_run() {
+    // D-F10: hugo names every orchestrator `orchestrator`, so herdr lists the
+    // caller too and neither Preflight branch was true. The live branch reads
+    // the pane, and the two early stops of § Stop touch no run that belongs to
+    // another orchestrator: no `run stop`, no commit of the records.
+    let (_scratch, home) = fresh_home("own-pane");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    let preflight = section(&text, "## Preflight", "## Names");
+    let flat = preflight.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "an agent named `orchestrator` in a pane other than `HERDR_PANE_ID`",
+        "hugo names every orchestrator `orchestrator`, so herdr lists you too",
+        "your own pane is never the second orchestrator",
+        // The gone-orchestrator branch still stops the run it inherits.
+        "`talita run stop --why \"previous orchestrator gone\"`",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{preflight}"
+        );
+    }
+    // The live branch no longer reads any named `orchestrator` as another one.
+    assert!(
+        !flat.contains("If herdr names another agent `orchestrator`, stop"),
+        "§ Preflight still counts the caller's own pane:\n{preflight}"
+    );
+
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    // The two early cases report and end the turn; the run is not theirs.
+    let turn = flat
+        .split("Stop early, reporting to the human and ending the turn only, when")
+        .nth(1)
+        .and_then(|rest| rest.split("Either way").next())
+        .unwrap_or_else(|| panic!("no turn-only early stop:\n{stop}"));
+    for expected in [
+        "`run start` refuses an active run",
+        "an agent named `orchestrator` in a pane other than `HERDR_PANE_ID`",
+        "The run is not yours",
+        "no `talita run stop`, no commit of the records, and no tab closed",
+    ] {
+        assert!(turn.contains(expected), "{expected} is missing:\n{stop}");
+    }
+    // They are not in the list that runs `talita run stop`.
+    let stopping = flat
+        .split("Stop early, with `talita run stop")
+        .nth(1)
+        .and_then(|rest| rest.split("Stop early").next())
+        .unwrap_or_else(|| panic!("no early stop list:\n{stop}"));
+    for absent in ["`run start` refuses an active run", "orchestrator"] {
+        assert!(
+            !stopping.contains(absent),
+            "a stop that runs `talita run stop` carries {absent}:\n{stop}"
+        );
+    }
+    // The record's commit and the tabs follow a stop that ran `talita run stop`.
+    assert!(
+        flat.contains("A stop that ran `talita run stop` then commits the record the stop wrote"),
+        "the stop record's commit is not scoped:\n{stop}"
+    );
+    assert!(
+        flat.contains("Every stop that ran `talita run stop`, normal or early, closes them"),
+        "the closing of the tabs is not scoped:\n{stop}"
+    );
+}

@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:12:27Z",
-  "updated": "2026-12-04T12:09:45Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-12-04T12:09:45Z",
+  "updated": "2026-12-04T15:59:57Z",
+  "revision": 32,
+  "status": "done",
+  "status_since": "2026-12-04T15:59:57Z",
   "overlays": {},
+  "claim": {
+    "by": "vokash-b-tsk69-0",
+    "session": "ses-builder-vokash-b-tsk69-0-omopvufdepsu",
+    "at": "2026-12-04T15:35:41Z",
+    "lease_expires_at": "2026-12-04T17:35:41Z"
+  },
   "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "high",
@@ -39,16 +45,36 @@
       "id": "ACCEPT-01",
       "description": "Preflight checks for an agent named orchestrator other than its own pane (HERDR_PANE_ID); § Stop's early cases stop with no run stop and no record commit; the skill test orchestrator_ignores_its_own_pane_and_never_stops_another_run pins it",
       "verification": "cargo test -p coding-crew-talita --test skill orchestrator_ignores_its_own_pane_and_never_stops_another_run -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_ignores_its_own_pane_and_never_stops_another_run passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_ignores_its_own_pane_and_never_stops_another_run -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_ignores_its_own_pane_and_never_stops_another_run passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_ignores_its_own_pane_and_never_stops_another_run passed",
+          "at": "2026-12-04T15:45:30Z",
+          "by": "vokash-b-tsk69-0",
+          "session": "ses-builder-vokash-b-tsk69-0-omopvufdepsu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T15:48:59Z",
+          "by": "vokash-b-tsk69-0",
+          "session": "ses-builder-vokash-b-tsk69-0-omopvufdepsu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -64,7 +90,7 @@
         "docs/talita/flow.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -77,7 +103,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -89,14 +115,53 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vokash-b-tsk69-0",
+        "session": "ses-builder-vokash-b-tsk69-0-omopvufdepsu",
+        "verdict": "ok",
+        "at": "2026-12-04T15:52:59Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vokash-r",
+        "session": "ses-reviewer-vokash-r-rchq5vwgbpvm",
+        "verdict": "ok",
+        "at": "2026-12-04T15:59:55Z",
+        "notes": "The change matches the task and the brief's settled decisions: Preflight's live branch reads another orchestrator as an agent named orchestrator in a pane other than HERDR_PANE_ID (TSK68's go-on branch intact); § Stop's two early cases report and end the turn only, with no run stop, no record commit and no tab closed, and the commit and tab closing are scoped to stops that ran talita run stop. Both docs say the same in their own shapes; no stale phrasing remains. The pinned test fails on HEAD's skill text and passes now. make check run by this reviewer: exit 0. Both criteria passed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "vokash-b-tsk69-0",
+      "body": "Preflight's live branch and Stop's two early cases now key on a pane other than HERDR_PANE_ID; the turn-only stops run no run stop, commit no record and close no tab",
+      "at": "2026-12-04T15:52:59Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vokash-b-tsk69-0-omopvufdepsu": {
+      "actor": "vokash-b-tsk69-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_6d7aa9f2-cd99-42c6-9e20-4ff44bc3c4f9"
+    },
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
       "role": "planner",
@@ -110,6 +175,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vokash-r-rchq5vwgbpvm": {
+      "actor": "vokash-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_0a020eef-44f6-4928-afde-182ba17c1bd3"
     }
   }
 }

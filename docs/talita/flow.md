@@ -114,7 +114,11 @@ Conventions in the step blocks:
   `Tasks, in order: TSK04`).
 - **Calls**: `talita project show`; `talita run show` (`run.absent` (exit 3, a
   fresh project) or `runs: false`: go on, the record is not stopped; stale or
-  live: orchestrator.md § S0); `talita run start --task TSK04` (a batch:
+  live: orchestrator.md § S0 — a live run whose orchestrator is an agent named
+  `orchestrator` in a pane other than `HERDR_PANE_ID` is not this caller's to
+  touch, since hugo names every orchestrator `orchestrator` and herdr lists the
+  caller too; it reports to the human and ends the turn, W17);
+  `talita run start --task TSK04` (a batch:
   `--batch BAT01`, its members not done, in order);
   `talita crew join orchestrator --role orchestrator --model <m>`.
 - **Status**: `approved` =. **Journal**: —.
@@ -399,6 +403,11 @@ not. Never over a reviewer still `working`: it re-arms the wait.
 - **Runtime**: `stamp {runs: false, why}`; every row `idle`, keeping its hold.
 - **Hands to**: the human: a report of done, needs-human and skipped tasks. The
   native session ids keep the transcripts reachable after the tabs are gone.
+- **Two early cases stop the turn only.** When `run start` refuses an active run,
+  or when another orchestrator is running it — an agent named `orchestrator` in a
+  pane other than `HERDR_PANE_ID` (W5) — the run belongs to that orchestrator:
+  report to the human and end the turn, with no `talita run stop`, no commit of
+  the records, and no tab closed.
 
 ## 3. Branches
 

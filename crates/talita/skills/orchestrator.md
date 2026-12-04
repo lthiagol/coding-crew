@@ -21,8 +21,12 @@ the rest.
      that does not run is never stopped, `stale: true` or not: `run start`
      replaces it whole.
    - `stale: true`: `talita run stop --why "previous run stale"`.
-   - `runs: true`, `stale: false`: a run is live. If herdr names another agent
-     `orchestrator`, stop. If none is named, `talita run stop --why "previous orchestrator gone"`.
+   - `runs: true`, `stale: false`: a run is live. Another orchestrator is an
+     agent named `orchestrator` in a pane other than `HERDR_PANE_ID`: hugo
+     names every orchestrator `orchestrator`, so herdr lists you too, and your
+     own pane is never the second orchestrator. One is named: stop, touching
+     nothing — the run is its own (§ Stop). No other pane is named:
+     `talita run stop --why "previous orchestrator gone"`.
 5. Keep a round folder outside the repository: `<round>/<TSK>/`. Every brief,
    report and review is a file there. The task's baseline is not: it lives with
    the tree it describes (§ Build).
@@ -620,21 +624,28 @@ talita run stop --why "queue done"    # or the reason
 Stop early, with `talita run stop --why "<reason>"` and a report to the human, when:
 a builder or reviewer is blocked; the gate fails at Pass and commit and
 § A gate red on HEAD does not repair it; `talita
-project show` finds no project; `run start` refuses an active run; or a second
-orchestrator is named in herdr; or a batch member fails (§ Open the run).
+project show` finds no project; or a batch member fails (§ Open the run).
+
+Stop early, reporting to the human and ending the turn only, when `run start`
+refuses an active run, or when another orchestrator is running it — an agent
+named `orchestrator` in a pane other than `HERDR_PANE_ID` (§ Preflight). The run
+is not yours: no `talita run stop`, no commit of the records, and no tab closed.
+Touch nothing.
 
 Either way, report to the human: done, needs-human, and skipped tasks with
 reasons. A run opened with `--batch` names each batch and `<n> of <m> done`
-(`talita batch show <BAT>`: `derived.done` of `derived.total`). Then commit the record the stop wrote, by name, as its own commit:
+(`talita batch show <BAT>`: `derived.done` of `derived.total`). A stop that ran
+`talita run stop` then commits the record the stop wrote, by name, as its own commit:
 
 ```sh
 git add -- coding-crew/activity.json coding-crew/runtime.json
 git commit -m "chore: record the run's stop" -- coding-crew/activity.json coding-crew/runtime.json
 ```
 
-Skip the commit when git reports nothing to commit. Then close every tab the
+Skip the commit when git reports nothing to commit. A stop that ran
+`talita run stop` then goes on to close every tab the
 run opened that is still up — the reviewer's, and any builder's or fix builder's
-whose job died; Build and Fix close theirs when their job ends — and close your
+whose job died; Build and Fix close theirs when their job ends — and to close your
 own pane last:
 
 ```sh
@@ -642,7 +653,8 @@ herdr tab close <each tab the run opened that is still up>
 herdr tab close <your own tab>
 ```
 
-Every stop, normal or early, closes them: the report is given, and the native
+Every stop that ran `talita run stop`, normal or early, closes them: the report
+is given, and the native
 id keeps each transcript reachable.
 
 ## When it goes wrong

@@ -142,9 +142,12 @@ Each step names who acts, the talita calls, what the pane shows from
 - `talita run show`. `run.absent` (exit 3, a fresh project) or `runs: false`:
   go on; a record that does not run is never stopped, `stale: true` or not,
   since `run start` replaces it whole.
-  `runs: true`, `stale: false`: a run is live. Herdr names
-  another orchestrator agent: stop. It names none: the run's orchestrator is
-  gone, so `talita run stop --why "previous orchestrator gone"` (Q14), then S1.
+  `runs: true`, `stale: false`: a run is live. Another orchestrator is an agent
+  named `orchestrator` in a pane other than `HERDR_PANE_ID` — hugo names every
+  orchestrator `orchestrator`, so herdr lists the caller too, and the caller's own
+  pane is never the second orchestrator. One is named: stop, touching nothing; the
+  run is its own (§ Stopping). It names none but the caller's own pane: the run's
+  orchestrator is gone, so `talita run stop --why "previous orchestrator gone"` (Q14), then S1.
   A record with no held lease is never stale.
 - `stale: true`: `talita run stop --why "previous run stale"`, then S1.
 
@@ -567,7 +570,7 @@ Pane: the done count rises.
 | builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
 | builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab. If REPORT names what is left and nothing is open, take over with a new builder (next suffix; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
 | reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. After the budget's last round file a refusal of the verdict call itself — `request-changes`, `pass-review` — is the last round: with no high finding open, settle it (S5); with a high finding open, leave it to the replacement's escalation (S8). An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
-| orchestrator died: `runs: true`, `stale: false`, no other orchestrator in herdr | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
+| orchestrator died: `runs: true`, `stale: false`, no agent named `orchestrator` in a pane other than `HERDR_PANE_ID` | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
 | task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |
 
@@ -576,8 +579,13 @@ Pane: the done count rises.
 The run stops (S9) when no task is claimable. It stops early when a builder or a
 reviewer is blocked (the loop does not dispatch past an unanswered dialog, as
 herdr-crew's rule has it), when the gate fails at S7, when `talita project show`
-finds no project, when `run start` refuses an active run, or when a second
-orchestrator is named in herdr. `needs-human` does not stop the run (Q10),
+finds no project, or when a batch member fails (S1): each of these
+runs `talita run stop --why "<reason>"` and reports to the human.
+Two early cases stop the turn only, reporting to the human and touching nothing:
+`run start` refuses an active run, and another orchestrator is running it — an
+agent named `orchestrator` in a pane other than `HERDR_PANE_ID` (S0). That run
+belongs to the other orchestrator: no `talita run stop`, no commit of the
+records, and no tab closed. `needs-human` does not stop the run (Q10),
 except for a batch member. A member of a batch the run was opened with
 (`--batch`) fails when it leaves the batch `stuck`: escalated (`needs-human`,
 the round limit spent), or blocked, deferred or cancelled mid-run. A failed member stops
@@ -590,7 +598,7 @@ member cancelled mid-run cannot come back: the human cancels the batch
 (`talita batch cancel <BAT> --reason "…"`) and plans a new batch with the
 members not done. The report names each batch and `<n> of <m> done`.
 
-Every stop ends by committing the record `talita run stop` wrote, in a final
+Every stop that ran `talita run stop` ends by committing the record it wrote, in a final
 `chore:` commit, by name: `coding-crew/activity.json` and `coding-crew/runtime.json`
 (ruling, 2026-11-24). Skip it when git reports nothing to commit. Then every tab
 the run opened that is still up is closed — the reviewer's, and any builder's or
@@ -724,8 +732,8 @@ The builder runs it as evidence, the reviewer once, the orchestrator again befor
 A record with no held lease is never stale (`stale()` in `crates/talita/src/runtime.rs`;
 ADR 0018), and `run stop` is the orchestrator's act. A dead run with no holds
 therefore blocks every later `s` until someone clears it.
-- (A) **The next orchestrator, at S0, when herdr names no other orchestrator agent:
-  `run stop --why "previous orchestrator gone"`.** *Recommended.* The human's path is
+- (A) **The next orchestrator, at S0, when herdr names no agent `orchestrator` in a
+  pane other than `HERDR_PANE_ID`: `run stop --why "previous orchestrator gone"`.** *Recommended.* The human's path is
   to close the old tab and press `s`.
 - (B) A talita change: a record with no held lease goes stale after a fixed time.
   Amends ADR 0018 and its stale rule; talita's word.
