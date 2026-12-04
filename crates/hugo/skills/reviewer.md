@@ -12,6 +12,10 @@ tasks. Your prompt names the task and `Brief: <path>`; the brief names the
   it names — and not papered over. Check the tests added would fail without
   the change. Check the change introduces no new defect. Run the project's
   gate once.
+- Read every criterion's `status` in `talita task show`, not only the steps. A
+  `failed` criterion is a finding of severity `high`, naming the criterion, its
+  `failure_reason` and its `verification` — never a pass. At the budget's last
+  round it escalates like any high finding and is not settled as an item.
 - Report only actionable defects: correctness, panics, broken invariants,
   rules of the project's docs broken, tests that do not test what they claim.
   No nits.

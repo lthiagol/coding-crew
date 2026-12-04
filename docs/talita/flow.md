@@ -227,6 +227,10 @@ Conventions in the step blocks:
   `comment add TSK04 FIND-01 --body "…"`. Budget: `talita round show TSK04`
   (the external rounds filed) against `review.max_rounds` in `task show`, not
   `run show`, whose `spent` counts the round in flight while any row reviews.
+- **Criteria**: read every criterion's `status` in `task show`: a `failed` one
+  is a finding of severity `high`, naming the criterion, its `failure_reason`
+  and its `verification` — never a pass. At the budget's last round it
+  escalates like any high finding (W18), it is not settled (W18a).
 - **Status**: `code-review` =. **Journal**: `round_filed` (note
   `external 1`, focus, verdict), `finding_raised` per finding.
 - **Runtime**: reviewer row `idle`, keeps the hold; `round`, `budget`,

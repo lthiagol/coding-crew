@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:48:27Z",
-  "updated": "2026-12-04T00:49:04Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-04T00:49:04Z",
+  "updated": "2026-12-04T06:33:26Z",
+  "revision": 27,
+  "status": "done",
+  "status_since": "2026-12-04T06:33:26Z",
   "overlays": {},
+  "claim": {
+    "by": "ecoyzq-b-tsk73-0",
+    "session": "ses-runner-ecoyzq-b-tsk73-0-jp4pahwix4eu",
+    "at": "2026-12-04T06:18:06Z",
+    "lease_expires_at": "2026-12-04T08:18:06Z"
+  },
   "planned_by": "ses-creator-creator-uezvocbkwczf",
   "meta": {
     "priority": "high",
@@ -37,16 +43,36 @@
       "id": "ACCEPT-01",
       "description": "The reviewer skill raises a failed criterion as a high finding; the skill test reviewer_raises_a_failed_criterion_as_a_finding pins it",
       "verification": "cargo test -p coding-crew-hugo --test skill reviewer_raises_a_failed_criterion_as_a_finding -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_raises_a_failed_criterion_as_a_finding passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill reviewer_raises_a_failed_criterion_as_a_finding -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_raises_a_failed_criterion_as_a_finding passed\"",
+          "exit_code": 0,
+          "summary": "reviewer_raises_a_failed_criterion_as_a_finding passed",
+          "at": "2026-12-04T06:19:46Z",
+          "by": "ecoyzq-b-tsk73-0",
+          "session": "ses-runner-ecoyzq-b-tsk73-0-jp4pahwix4eu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T06:26:51Z",
+          "by": "ecoyzq-b-tsk73-0",
+          "session": "ses-runner-ecoyzq-b-tsk73-0-jp4pahwix4eu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +87,7 @@
         "docs/talita/flow.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -74,7 +100,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -86,12 +112,50 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-b-tsk73-0",
+        "session": "ses-runner-ecoyzq-b-tsk73-0-jp4pahwix4eu",
+        "verdict": "ok",
+        "at": "2026-12-04T06:27:05Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "ok",
+        "at": "2026-12-04T06:33:25Z",
+        "notes": "The rule matches the task's scope and joins TSK76's last-round text: a failed criterion is a high finding, so it escalates (W18) and is never settled (W18a). Test fails on HEAD's reviewer.md, passes on the new text; only the three allowed files changed; make check exit 0. Outside this change: activity.json lost four TSK76 events (item_raised ITM28-30, settled) to activity.json.bad-2026-12-04T061751Z - the installed talita 0.1.9 predates the item_raised/settled kinds, so journal repair moved them aside.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2X (ses-runner-ecoyzq-b-tsk73-0-jp4pahwix4eu)",
+      "at": "2026-12-04T06:18:13Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ecoyzq-b-tsk73-0",
+      "body": "The reviewer's criterion rule joins TSK76's last-round text: a failed criterion is a high finding, so at the budget's last round it escalates and never settles as an item.",
+      "at": "2026-12-04T06:27:03Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-uezvocbkwczf": {
@@ -100,6 +164,27 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-jfefy5ecoyzq": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_a00a1f35-8955-462c-850a-aa82f36c279c"
+    },
+    "ses-reviewer-ecoyzq-r-fnlt45b2dxk6": {
+      "actor": "ecoyzq-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_81acb2c7-36b8-430a-af7b-65aabb642d2c"
+    },
+    "ses-runner-ecoyzq-b-tsk73-0-jp4pahwix4eu": {
+      "actor": "ecoyzq-b-tsk73-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_75a1812c-b3fd-4983-8cd5-0edb22e80bb5"
     }
   }
 }

@@ -1555,6 +1555,25 @@ fn the_orchestrator_does_not_fault_a_changes_needed_self_round() {
 }
 
 #[test]
+fn reviewer_raises_a_failed_criterion_as_a_finding() {
+    // ITM24: TSK24 reached done with ACCEPT-01 failed. The reviewer reads every
+    // criterion's status; a failed one is a high finding, never a pass, and at
+    // the budget's last round it escalates rather than settling as an item.
+    let (_scratch, home) = fresh_home("failed-criterion");
+    let text = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "Read every criterion's `status` in `talita task show`",
+        "A `failed` criterion is a finding of severity `high`",
+        "naming the criterion, its `failure_reason` and its `verification`",
+        "never a pass",
+        "it escalates like any high finding and is not settled as an item",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+}
+
+#[test]
 fn the_reviewer_handles_a_refused_call() {
     // D-F9: a refusal is read by its remedy; a cancel gives no verdict, and
     // the reviewer replies `refused` or `cancelled`, which the orchestrator reads.
