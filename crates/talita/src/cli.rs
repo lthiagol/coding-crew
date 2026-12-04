@@ -259,6 +259,9 @@ enum TaskVerb {
     Finish { id: String },
     /// code-review → done.
     PassReview { id: String },
+    /// code-review → done at the last round: the open low and medium findings
+    /// become items (the orchestrator's).
+    Settle { id: String },
     /// code-review → remediating.
     RequestChanges { id: String },
     /// remediating → code-review.
@@ -1392,6 +1395,7 @@ fn task_verb(
         TaskVerb::PassReview { id } => {
             ("task pass-review", run(&|c| lifecycle::pass_review(c, id)))
         }
+        TaskVerb::Settle { id } => ("task settle", run(&|c| review::settle(c, id))),
         TaskVerb::RequestChanges { id } => (
             "task request-changes",
             run(&|c| lifecycle::request_changes(c, id)),

@@ -186,6 +186,7 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 | `start` | `task start <TSK>` | approved → executing | runner | `overlay.clear` (not blocked or deferred) · `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
 | `finish` | `task finish <TSK>` | executing → code-review | runner, claim holder (else `claim.not_holder`) | `steps.settled` · `evidence.attached` · `criteria.proven` · `self_round.filed` · `task.claimed` (new on finish) | crew: builder idle | `review_requested` |
 | `pass-review` | `task pass-review <TSK>` | code-review → done | reviewer | `review.verdict_ok` · `review.no_open_findings` · `review.within_budget` · `review.independent` · `review.round_current` (new) · `review.round_owner` (new) | crew: holds cleared; queue: done | `completed` |
+| `settle` | `task settle <TSK>` | code-review → done | orchestrator | `review.round_left` (new) · `review.round_current` · `review.findings_exist` · `review.finding_high` (new) | per open finding an item (kind `bug`), the finding `fixed` with resolution `item ITMnn`; crew: holds cleared; queue: done | `item_raised` per item, then `settled` |
 | `request-changes` | `task request-changes <TSK>` | code-review → remediating | reviewer | `review.verdict_changes_needed` · `review.findings_exist` · `review.budget_left` · `review.independent` · `review.round_current` · `review.round_owner` | — | `changes_requested` |
 | `re-review` | `task re-review <TSK>` | remediating → code-review | runner | `review.findings_closed` · `remediation.session_distinct` | appends `review.re_reviews[] {at, after_round, by, session}`; crew: builder idle | `remediated` |
 | `escalate` | `task escalate <TSK>` | code-review → needs-human | reviewer | `review.budget_exhausted` · `review.independent` · `review.verdict_changes_needed` · `review.round_current` · `review.round_owner` (the last three skipped when the budget is spent and the entry's round is not the acting session's) | crew: holds cleared | `escalated` |
@@ -196,6 +197,14 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 [ADR 0017](../decisions/0017-review-record.md): the latest external round was
 filed at or after the task's last entry into `code-review`, and by the acting
 session.
+
+`settle` is the orchestrator's ([ADR 0025](../decisions/0025-the-orchestrator-settles-the-last-round.md)):
+with the budget spent, it turns each open low or medium finding into an item and
+takes the task to `done`. An item's title comes from the finding's heading, its
+body names the task, the finding, the severity and the finding's text, and its
+scope is the finding's `where` line. A high finding refuses it
+(`review.finding_high`): the reviewer's `request-changes` while a round is left,
+the escalation once the budget is spent.
 
 With the budget spent no round can be filed by anyone, and the entry's round
 belongs to the session that filed it. A reviewer that did not file it — a
@@ -402,8 +411,10 @@ close its own findings and then hand them to another session to `re-review`.
 
 ## item
 
-Smaller tasks (`docs/tasks/smaller-tasks.md`). Creator. Items are not
-journaled: a journal event needs a task id (later).
+Smaller tasks (`docs/tasks/smaller-tasks.md`). Creator, except the items
+`task settle` raises (the orchestrator's, ADR 0025). Items are not
+journaled themselves; an item a settled finding raises is named by an
+`item_raised` event on the task (ADR 0025).
 
 | Verb | Synopsis | When | Writes |
 |---|---|---|---|
@@ -530,6 +541,7 @@ Every `Event` in LC:86-107 maps to exactly one command.
 | `Start` | `task start` | |
 | `Finish` | `task finish` | |
 | `PassReview` | `task pass-review` | |
+| `Settle` | `task settle` | the orchestrator's; the last round's low and medium findings become items (ADR 0025) |
 | `RequestChanges` | `task request-changes` | |
 | `ReReview` | `task re-review` | |
 | `Escalate` | `task escalate` | |

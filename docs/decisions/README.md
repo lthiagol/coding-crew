@@ -79,3 +79,4 @@ points at it rather than repeating it. The vocabulary of record is
 | [0022](0022-unapprove-before-work.md) | Unapprove — an approved task returns to grooming before work starts | ✅ accepted |
 | [0023](0023-two-harnesses.md) | Two harnesses — claude and opencode; the third is dropped | ✅ accepted |
 | [0024](0024-batches.md) | Batches — an ordered package of tasks, run as one | ✅ accepted |
+| [0025](0025-the-orchestrator-settles-the-last-round.md) | The orchestrator settles the last review round | ✅ accepted |

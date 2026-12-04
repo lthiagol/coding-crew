@@ -197,6 +197,11 @@ impl Store {
         self.root.join(format!("{}-{}.json", task.id, task.slug))
     }
 
+    /// Path of an item file.
+    pub fn item_path(&self, item: &Item) -> PathBuf {
+        self.root.join(format!("{}-{}.json", item.id, item.slug))
+    }
+
     /// All tasks, ordered by id.
     pub fn list(&self) -> Result<Vec<Task>, StoreError> {
         let dir = self.root.clone();

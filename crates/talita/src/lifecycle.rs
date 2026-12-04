@@ -145,6 +145,8 @@ fn events(
         Event::Start => vec![NewEvent::new(EventKind::Started)],
         Event::Finish => vec![NewEvent::new(EventKind::ReviewRequested)],
         Event::PassReview => vec![NewEvent::new(EventKind::Completed)],
+        // `settle` writes its own events beside the items it raises (ADR 0025).
+        Event::Settle => vec![NewEvent::new(EventKind::Settled)],
         Event::RequestChanges => vec![NewEvent::new(EventKind::ChangesRequested)],
         Event::ReReview => {
             let after = task

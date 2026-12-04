@@ -89,6 +89,27 @@ impl Call<'_> {
         effect: SideEffect,
         change: impl FnOnce(&mut Task, &Actor) -> Result<(Value, Vec<NewEvent>), Failure>,
     ) -> Result<Done, Failure> {
+        self.task_with_items(id, effect, |task, actor, _lock| {
+            let (data, events) = change(task, actor)?;
+            Ok((data, events, Vec::new()))
+        })
+    }
+
+    /// The same write again, with the project lock handed to `change`: a verb
+    /// that writes records beside the task in one locked call, as `task
+    /// settle` writes its items (ADR 0025). `change` also names those records,
+    /// as paths relative to `coding-crew/` in the order it wrote them, so the
+    /// envelope's `wrote` lists them before the task file (ADR 0014).
+    pub fn task_with_items(
+        &self,
+        id: &str,
+        effect: SideEffect,
+        change: impl FnOnce(
+            &mut Task,
+            &Actor,
+            &ProjectLock<'_>,
+        ) -> Result<(Value, Vec<NewEvent>, Vec<String>), Failure>,
+    ) -> Result<Done, Failure> {
         let lock = self.project.store.lock()?;
         let mut journal = read_journal(&lock)?;
         let record = runtime::before_write(&lock)?;
@@ -108,14 +129,15 @@ impl Call<'_> {
         }
         refuse_cancelled(&task)?;
         let entry = self.session_entry(&task)?;
-        let (mut data, events) = change(&mut task, &self.actor)?;
+        let (mut data, events, written) = change(&mut task, &self.actor, &lock)?;
         if let Some((session, entry)) = entry {
             task.sessions.insert(session, entry);
         }
         let now = coding_crew_core::now_rfc3339();
         task.updated = now.clone();
         lock.save(&mut task)?;
-        let mut wrote = vec![work_file(&lock.task_path(&task))];
+        let mut wrote = written;
+        wrote.push(work_file(&lock.task_path(&task)));
         let kinds = append_journal(
             &lock,
             &mut journal,

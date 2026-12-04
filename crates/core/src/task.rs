@@ -231,7 +231,12 @@ impl TaskKind {
     }
 }
 
-/// Lowercase, hyphenated form of a title.
+/// The longest slug. A record's file is `<id>-<slug>.json`, and most
+/// filesystems cap a name at 255 bytes; the id and suffix leave room inside it.
+pub const SLUG_MAX: usize = 200;
+
+/// Lowercase, hyphenated form of a title, cut to `SLUG_MAX` characters so the
+/// file name stays within the filesystem's name limit.
 pub fn slugify(input: &str) -> String {
     let mut out = String::new();
     let mut pending_dash = false;
@@ -246,6 +251,7 @@ pub fn slugify(input: &str) -> String {
             pending_dash = true;
         }
     }
+    out.truncate(SLUG_MAX);
     out
 }
 
@@ -790,6 +796,12 @@ pub struct Note {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_slug_keeps_a_file_name_within_the_name_limit() {
+        assert_eq!(slugify("Walk the review"), "walk-the-review");
+        assert_eq!(slugify(&"a".repeat(300)), "a".repeat(SLUG_MAX));
+    }
 
     #[test]
     fn unknown_fields_round_trip_and_a_newer_version_is_named() {

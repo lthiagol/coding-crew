@@ -120,7 +120,7 @@ A role may not write another role's section.
 | `schema_version` | `u32` | the shape of this file. Currently `1` |
 | `id` | string | `TSK01`, child `TSK03.1` |
 | `title` | string | what the task is |
-| `slug` | string | the title, lowercased and hyphenated. Drives the file name |
+| `slug` | string | the title, lowercased and hyphenated, cut to 200 characters so `<id>-<slug>.json` fits a file name. Drives the file name |
 | `parent` | id or null | the task this one refines |
 | `children[]` | ids | the tasks this one spawned |
 | `created`, `updated` | timestamp | RFC 3339. `updated` moves on every write |
@@ -219,6 +219,7 @@ stateDiagram-v2
     approved --> executing : start<br/>task.claimed · dependencies.satisfied
     executing --> code-review : finish<br/>steps.settled · evidence.attached · criteria.proven · self_round.filed · task.claimed
     code-review --> done : pass_review<br/>review.verdict_ok · review.no_open_findings · review.within_budget · review.independent · review.round_current · review.round_owner
+    code-review --> done : settle<br/>review.round_left · review.round_current · review.findings_exist · review.finding_high
     code-review --> remediating : request_changes<br/>review.verdict_changes_needed · review.findings_exist · review.budget_left · review.independent · review.round_current · review.round_owner
     remediating --> code-review : re_review<br/>review.findings_closed · remediation.session_distinct
     code-review --> needs-human : escalate<br/>review.verdict_changes_needed · review.budget_exhausted · review.independent · review.round_current · review.round_owner
@@ -251,6 +252,7 @@ defined once, in [§ 3.3](#33-gates).
 | `approved` → `executing` | `start` | runner | not blocked or deferred, task claimed, dependencies satisfied |
 | `executing` → `code-review` | `finish` | runner, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred; ≥1 `self` round filed; acting in the claiming session — **a small task has no steps to settle** |
 | `code-review` → `done` | `pass_review` | reviewer | verdict `ok`, no open findings, within the external-round budget, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
+| `code-review` → `done` | `settle` | orchestrator | the external rounds of `max_rounds` are filed, the latest is current, ≥1 finding is open, and every open finding is `low` or `medium` (ADR 0025) |
 | `code-review` → `remediating` | `request_changes` | reviewer | verdict `changes-needed`, ≥1 finding opened, budget not exhausted, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
 | `remediating` → `code-review` | `re_review` | runner | all open findings fixed, and the remediation session differs from the execution session |
 | `code-review` → `needs-human` | `escalate` | reviewer | 5 external rounds exhausted and still `changes-needed`, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
@@ -262,6 +264,10 @@ defined once, in [§ 3.3](#33-gates).
 external rounds with work still outstanding, the loop stops and the task
 escalates to `needs-human`. The alternative — a sixth round — is the task
 grading its own homework.
+
+**The last round is settled, not reopened.** With the budget spent, the
+orchestrator may turn the open findings into follow-up items and take the task
+to `done` (ADR 0025). A high finding is not settled: it escalates to the human.
 
 **A cancelled task refuses every event, overlays included.** `overlays.cancelled` is terminal
 by overlay: there is no un-cancel event, because a cancelled task is a record
@@ -292,12 +298,14 @@ fails; a refused transition carries that whole list ([ADR 0014](../decisions/001
 | `review.verdict_ok` | `review.verdict` is `ok` | `pass_review` |
 | `review.verdict_changes_needed` | `review.verdict` is `changes-needed` | `request_changes`, `escalate` |
 | `review.no_open_findings` | no open finding | `pass_review` |
-| `review.findings_exist` | ≥1 open finding | `request_changes` |
+| `review.findings_exist` | ≥1 open finding | `request_changes`, `settle` |
 | `review.findings_closed` | no open finding | `re_review` |
 | `review.within_budget` | external rounds ≤ `max_rounds` | `pass_review` |
 | `review.budget_left` | external rounds < `max_rounds` | `request_changes` |
 | `review.budget_exhausted` | external rounds ≥ `max_rounds` | `escalate` |
-| `review.round_current` | the latest external round was filed at or after the task's `status_since` (its entry into `code-review`) | `pass_review`, `request_changes`, `escalate` |
+| `review.round_left` | the external rounds of `max_rounds` are filed | `settle` |
+| `review.finding_high` | no open finding is `high` | `settle` |
+| `review.round_current` | the latest external round was filed at or after the task's `status_since` (its entry into `code-review`) | `pass_review`, `request_changes`, `escalate`, `settle` |
 | `review.round_owner` | the acting session is the one that filed the latest external round | `pass_review`, `request_changes`, `escalate` |
 | `review.independent` | the acting session is neither `planned_by` nor `claim.session`; all three are recorded | `pass_review`, `request_changes`, `escalate` |
 | `remediation.session_distinct` | the acting session is not `claim.session`; both are recorded | `re_review` |
@@ -311,7 +319,9 @@ failing one. See § 3.6.
 
 **The budget is asymmetric on purpose.** `pass_review` accepts exactly
 `max_rounds`; `request_changes` needs one round left. So the fifth
-`changes-needed` round cannot cycle: the only move left is `escalate`.
+`changes-needed` round cannot cycle: the moves left are the reviewer's
+`escalate`, or the orchestrator's `settle` when no high finding is open
+(ADR 0025).
 
 **Dependencies are checked, not assumed.** `dependencies.satisfied` needs the
 store — a check that cannot be performed is a refusal, not a pass.
@@ -434,7 +444,9 @@ The reviewer opens findings; the runner resolves them. A finding that is
 `fixed` records **what** was fixed; a finding that is `dismissed` records **why**
 it is not worth fixing. The outcome is written once — the second writer is
 refused, because a dismissal that overwrote a fix would erase the record of
-the work that was done.
+the work that was done. A finding the orchestrator settles at the last round is
+`fixed` with resolution `item ITMnn`: the work it names became an item
+(ADR 0025).
 
 ### 4.3 The round budget
 
@@ -757,6 +769,8 @@ talita writes the journal, as a side effect of each verb.
 | `review_requested` | a runner sent the work to review |
 | `finding_raised` | a reviewer raised a finding |
 | `finding_resolved` | a runner fixed or dismissed a finding |
+| `item_raised` | an item was raised from a finding the orchestrator settled |
+| `settled` | the last review round's low and medium findings became items and the task is done |
 | `changes_requested` | a reviewer sent the work back with `changes-needed` |
 | `remediated` | a runner answered a finding and sent the work back |
 | `escalated` | the work needs a human again |

@@ -42,8 +42,8 @@ pub enum SideEffect {
     Idle,
     /// `claim release`, `task cancel`: every row holding the task released.
     Release,
-    /// `task pass-review`, `task escalate`: every row holding the task
-    /// released and idle.
+    /// `task pass-review`, `task settle`, `task escalate`: every row holding
+    /// the task released and idle.
     ReleaseIdle,
 }
 

@@ -54,6 +54,15 @@ const REVIEWER2: [(&str, &str); 3] = [
     ("TALITA_SESSION", "ses-reviewer-reviewer-2-bn6wl4jqgu3a"),
 ];
 
+const ORCHESTRATOR: [(&str, &str); 3] = [
+    ("TALITA_ACTOR", "orchestrator-1"),
+    ("TALITA_ROLE", "orchestrator"),
+    (
+        "TALITA_SESSION",
+        "ses-orchestrator-orchestrator-1-w7k3mv2q5rza",
+    ),
+];
+
 /// Five replacement reviewers, a session each: one round an entry allows a
 /// fresh session after the one that filed before it (ruling, 2026-11-30).
 const REPLACEMENTS: [[(&str, &str); 3]; 5] = [
@@ -1785,4 +1794,470 @@ fn a_replacement_escalates_when_the_dead_reviewer_filed_a_clean_last_round() {
         "task escalate",
     );
     assert_eq!(escalated["data"]["status"], "needs-human", "{escalated}");
+}
+
+/// Five external rounds, the budget of five, each leaving a finding open: the
+/// last carries the medium one. The reviewer of each round is a session of its
+/// own, as an entry allows.
+fn spent_review(dir: &Path, id: &str) {
+    let focuses = [
+        "security",
+        "design",
+        "edge-cases",
+        "empirical",
+        "spec-compliance",
+    ];
+    for (n, (who, focus)) in REPLACEMENTS.iter().zip(focuses).enumerate() {
+        let findings = if n == 4 {
+            json!([
+                {"ref": "D1", "severity": "low", "description": "## D1 [low] The report is a count\n\n- where: `crates/talita/src/review.rs:10`\n- defect: the report prints a count, not a line."},
+                {"ref": "D2", "severity": "medium", "description": "## D2 [medium] The note names no task\n\n**where:** `docs/talita/commands.md:188`\n\n**defect:** the note names no task."},
+            ])
+        } else {
+            json!([{"ref": "D1", "severity": "low", "description": format!("## D1 [low] Round {} left work\n\n- where: crates/talita/src/review.rs:{}\n- defect: the round left work.", n + 1, n + 10)}])
+        };
+        let filed = input_round_as(dir, who, id, focus, "changes-needed", findings);
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 1, "{filed}");
+    }
+}
+
+#[test]
+fn settle_turns_low_and_medium_findings_into_items() {
+    let (_scratch, dir) = project("settle");
+    let id = to_review(&dir);
+    spent_review(&dir, &id);
+
+    let settled = applied(
+        talita(&dir, &ORCHESTRATOR, &["task", "settle", &id]),
+        "task settle",
+    );
+    assert_eq!(settled["data"]["status"], "done", "{settled}");
+    // The envelope names every file the call wrote, in write order: the six
+    // items, then the task, then the journal (ADR 0014).
+    assert_eq!(
+        settled["wrote"],
+        json!([
+            "work/ITM01-round-1-left-work.json",
+            "work/ITM02-round-2-left-work.json",
+            "work/ITM03-round-3-left-work.json",
+            "work/ITM04-round-4-left-work.json",
+            "work/ITM05-the-report-is-a-count.json",
+            "work/ITM06-the-note-names-no-task.json",
+            format!("work/{id}-walk-the-review.json"),
+            "activity.json",
+        ]),
+        "the items, then the task, then the journal"
+    );
+    let items = settled["data"]["items"].as_array().expect("the items");
+    assert_eq!(items.len(), 6, "{settled}");
+    assert_eq!(items[0]["id"], "ITM01");
+    assert_eq!(items[0]["finding"], "FIND-01");
+    assert_eq!(items[5]["id"], "ITM06");
+    assert_eq!(items[5]["finding"], "FIND-06");
+    assert_eq!(items[5]["severity"], "medium");
+    assert_eq!(items[5]["title"], "The note names no task");
+
+    let task = read(&dir, &id);
+    assert_eq!(task.status, Status::Done);
+    assert!(
+        task.review
+            .findings
+            .iter()
+            .all(|finding| finding.status == FindingStatus::Fixed),
+        "{task:?}"
+    );
+    assert_eq!(task.review.findings[0].resolution, "item ITM01");
+    assert_eq!(task.review.findings[5].resolution, "item ITM06");
+    assert!(!task.review.findings[0].resolved.is_empty());
+
+    // Each item is a bug naming its finding: the heading is the title, the
+    // finding's where is the scope, and the body carries the record's words.
+    let first = applied(talita(&dir, &[], &["item", "show", "ITM01"]), "item show");
+    assert_eq!(first["data"]["item"]["kind"], "bug", "{first}");
+    assert_eq!(first["data"]["item"]["status"], "open");
+    assert_eq!(
+        first["data"]["item"]["title"], "Round 1 left work",
+        "{first}"
+    );
+    assert_eq!(
+        first["data"]["item"]["scope"],
+        json!(["crates/talita/src/review.rs:10"])
+    );
+    let body = first["data"]["item"]["body"].as_str().unwrap();
+    assert!(body.contains(&id), "{body}");
+    assert!(body.contains("FIND-01"), "{body}");
+    assert!(body.contains("low"), "{body}");
+    assert!(body.contains("Round 1 left work"), "{body}");
+
+    let second = applied(talita(&dir, &[], &["item", "show", "ITM06"]), "item show");
+    assert_eq!(
+        second["data"]["item"]["scope"],
+        json!(["docs/talita/commands.md:188"]),
+        "a `**where:**` line is a scope too"
+    );
+
+    // The journal: one event per item, then the task's settle.
+    let journal: Value = serde_json::from_str(
+        &fs::read_to_string(dir.join("coding-crew/activity.json")).expect("the journal"),
+    )
+    .expect("the journal parses");
+    let events = journal["events"].as_array().expect("the events");
+    let tail: Vec<&Value> = events.iter().rev().take(7).collect();
+    let kinds: Vec<&str> = tail
+        .iter()
+        .rev()
+        .map(|event| event["kind"].as_str().expect("a kind"))
+        .collect();
+    assert_eq!(
+        kinds,
+        vec![
+            "item_raised",
+            "item_raised",
+            "item_raised",
+            "item_raised",
+            "item_raised",
+            "item_raised",
+            "settled"
+        ]
+    );
+    for (n, event) in tail.iter().rev().take(6).enumerate() {
+        assert_eq!(
+            event["note"].as_str().unwrap(),
+            format!("ITM0{} from FIND-0{}", n + 1, n + 1)
+        );
+    }
+    assert_eq!(tail.first().unwrap()["task"], id.as_str());
+}
+
+#[test]
+fn settle_bounds_a_long_finding_title_before_it_writes() {
+    let (_scratch, dir) = project("settle-long-title");
+    let id = to_review(&dir);
+    let focuses = [
+        "security",
+        "design",
+        "edge-cases",
+        "empirical",
+        "spec-compliance",
+    ];
+    let title = "a".repeat(300);
+    for (n, (who, focus)) in REPLACEMENTS.iter().zip(focuses).enumerate() {
+        let findings = if n == 4 {
+            json!([{
+                "ref": "D1",
+                "severity": "low",
+                "description": format!(
+                    "## D1 [low] {title}\n\n- where: crates/talita/src/review.rs:499\n- defect: the heading is long."
+                )
+            }])
+        } else {
+            json!([{
+                "ref": "D1",
+                "severity": "low",
+                "description": format!(
+                    "## D1 [low] Round {} left work\n\n- where: crates/talita/src/review.rs:{}\n- defect: the round left work.",
+                    n + 1,
+                    n + 10
+                )
+            }])
+        };
+        let filed = input_round_as(&dir, who, &id, focus, "changes-needed", findings);
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 1, "{filed}");
+    }
+
+    // A 300-character heading is over the name limit, so the slug is cut
+    // before the first write instead of the call failing with earlier items
+    // on disk.
+    let settled = applied(
+        talita(&dir, &ORCHESTRATOR, &["task", "settle", &id]),
+        "task settle",
+    );
+    assert_eq!(settled["data"]["status"], "done", "{settled}");
+    let items = settled["data"]["items"].as_array().expect("the items");
+    assert_eq!(items.len(), 5, "{settled}");
+    assert_eq!(items[4]["id"], "ITM05");
+    let wrote: Vec<&str> = settled["wrote"]
+        .as_array()
+        .expect("wrote")
+        .iter()
+        .map(|path| path.as_str().expect("a path"))
+        .collect();
+    for path in &wrote {
+        let name = path.rsplit('/').next().expect("a name");
+        assert!(name.len() <= 255, "a file name over the limit: {name}");
+    }
+
+    // Every item is on disk, and the title keeps the finding's words.
+    let work = dir.join("coding-crew/work");
+    let mut files: Vec<String> = fs::read_dir(&work)
+        .expect("the work dir")
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with("ITM"))
+        .collect();
+    files.sort();
+    assert_eq!(files.len(), 5, "an item was lost: {files:?}");
+    assert!(files.iter().all(|name| name.len() <= 255), "{files:?}");
+    let shown = applied(talita(&dir, &[], &["item", "show", "ITM05"]), "item show");
+    assert_eq!(
+        shown["data"]["item"]["slug"]
+            .as_str()
+            .expect("a slug")
+            .len(),
+        coding_crew_core::task::SLUG_MAX,
+        "the slug is cut to the bound"
+    );
+    assert_eq!(
+        shown["data"]["item"]["title"], title,
+        "the title keeps the finding's words"
+    );
+}
+
+#[test]
+fn settle_refuses_a_high_finding_or_a_round_left() {
+    let (_scratch, dir) = project("settle-refusals");
+
+    // A round left in the budget: the last round is not reached yet.
+    let early = to_review(&dir);
+    input_round(
+        &dir,
+        &early,
+        "security",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "low", "description": "## D1 [low] Left work\n\n- where: x"}]),
+    );
+    let refusal = refused(
+        talita(&dir, &ORCHESTRATOR, &["task", "settle", &early]),
+        "task settle",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.round_left"], "{refusal}");
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task request-changes {early}")
+    );
+    let task = read(&dir, &early);
+    assert_eq!(task.status, Status::CodeReview, "nothing moved");
+    assert_eq!(task.review.findings[0].status, FindingStatus::Open);
+    let list = applied(talita(&dir, &[], &["item", "list"]), "item list");
+    assert!(list["data"]["items"].as_array().unwrap().is_empty());
+
+    // The last round with a high finding open: the human decides it.
+    let spent = to_review(&dir);
+    for (n, (who, focus)) in REPLACEMENTS
+        .iter()
+        .zip([
+            "security",
+            "design",
+            "edge-cases",
+            "empirical",
+            "spec-compliance",
+        ])
+        .enumerate()
+    {
+        let severity = if n == 4 { "high" } else { "low" };
+        let filed = input_round_as(
+            &dir,
+            who,
+            &spent,
+            focus,
+            "changes-needed",
+            json!([{"ref": "D1", "severity": severity, "description": format!("## D1 [{severity}] Defect {n}\n\n- where: x")}]),
+        );
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 1, "{filed}");
+    }
+    let refusal = refused(
+        talita(&dir, &ORCHESTRATOR, &["task", "settle", &spent]),
+        "task settle",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.finding_high"], "{refusal}");
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task escalate {spent}")
+    );
+    let task = read(&dir, &spent);
+    assert_eq!(task.status, Status::CodeReview, "nothing moved");
+    assert_eq!(task.open_findings(), 5);
+    assert!(task.review.findings.iter().all(|f| f.resolution.is_empty()));
+    let list = applied(talita(&dir, &[], &["item", "list"]), "item list");
+    assert!(list["data"]["items"].as_array().unwrap().is_empty());
+
+    // The verb is the orchestrator's.
+    refused(
+        talita(&dir, &REVIEWER, &["task", "settle", &spent]),
+        "task settle",
+        "role.wrong",
+        5,
+    );
+    refused(
+        talita(&dir, &HUMAN, &["task", "settle", &spent]),
+        "task settle",
+        "actor.not_agent",
+        5,
+    );
+}
+
+#[test]
+fn settle_refuses_a_high_finding_with_changes_while_a_round_is_left() {
+    let (_scratch, dir) = project("settle-high-left");
+    let id = to_review(&dir);
+
+    // Round 1 leaves work; the fix lands, and a second round in the budget
+    // opens a high finding.
+    input_round(
+        &dir,
+        &id,
+        "security",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "low", "description": "a defect"}]),
+    );
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-01",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+    let filed = input_round_as(
+        &dir,
+        &REPLACEMENTS[1],
+        &id,
+        "design",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "high", "description": "a defect"}]),
+    );
+    assert_eq!(filed["data"]["round"]["n"], 2, "{filed}");
+
+    // Two of five rounds filed: settle is refused, and the high finding's
+    // remedy spends the budget in a change request; the escalation is refused
+    // with a round still left.
+    let refusal = refused(
+        talita(&dir, &ORCHESTRATOR, &["task", "settle", &id]),
+        "task settle",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec!["review.round_left", "review.finding_high"],
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita task request-changes {id}")
+    );
+    // The escalation the old remedy named refuses with a round left.
+    let refusal = refused(
+        talita(&dir, &REPLACEMENTS[1], &["task", "escalate", &id]),
+        "task escalate",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec!["review.budget_exhausted"],
+        "{refusal}"
+    );
+    let changes = applied(
+        talita(&dir, &REPLACEMENTS[1], &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    assert_eq!(changes["data"]["status"], "remediating", "{changes}");
+}
+
+#[test]
+fn settle_names_the_round_to_file_after_a_granted_round() {
+    let (_scratch, dir) = project("settle-granted");
+    let id = to_review(&dir);
+    spent_review(&dir, &id);
+
+    // The budget is spent, the reviewer escalates, and the human grants a
+    // sixth round; the fix lands and the re-review enters a code-review whose
+    // entry holds no round of its own.
+    let escalated = applied(
+        talita(&dir, &REPLACEMENTS[4], &["task", "escalate", &id]),
+        "task escalate",
+    );
+    assert_eq!(escalated["data"]["status"], "needs-human", "{escalated}");
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "resume",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "one more look",
+            ],
+        ),
+        "task resume",
+    );
+    let task = read(&dir, &id);
+    for finding in &task.review.findings {
+        applied(
+            talita(
+                &dir,
+                &RUNNER2,
+                &[
+                    "finding",
+                    "resolve",
+                    &id,
+                    finding.id.as_str(),
+                    "--resolution",
+                    "fixed",
+                ],
+            ),
+            "finding resolve",
+        );
+    }
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+
+    // The granted round comes before any verdict: filing it is the call
+    // settle names, and request-changes is refused with no finding open.
+    let refusal = refused(
+        talita(&dir, &ORCHESTRATOR, &["task", "settle", &id]),
+        "task settle",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec![
+            "review.round_left",
+            "review.round_current",
+            "review.findings_exist"
+        ],
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita round file {id} --input <round>")
+    );
+    let filed = input_round(&dir, &id, "security", "ok", json!([]));
+    assert_eq!(filed["data"]["round"]["n"], 6, "{filed}");
 }

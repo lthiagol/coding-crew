@@ -5,12 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 
 use coding_crew_core::lifecycle::{
-    GateFailure, check_independence, check_remediation, check_round_current, check_round_owner,
-    entry_round_owned_by, latest_external, round_filed_in_entry,
+    Event, GateFailure, TransitionContext, TransitionError, check_independence, check_remediation,
+    check_round_current, check_round_owner, entry_round_owned_by, latest_external,
+    round_filed_in_entry, transition,
 };
 use coding_crew_core::{
-    Actor, Comment, EventKind, Finding, FindingStatus, Focus, Round, RoundKind, Section, Severity,
-    Status, Task, Verdict,
+    Actor, Comment, EventKind, Finding, FindingStatus, Focus, Item, ItemKind, Round, RoundKind,
+    Section, Severity, Status, Task, Verdict,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -21,7 +22,9 @@ use crate::parts;
 use crate::project::Project;
 use crate::runtime::SideEffect;
 use crate::task::word;
-use crate::write::{Call, NewEvent, next_part_id, own, part_not_found, required_text, text};
+use crate::write::{
+    Call, NewEvent, next_part_id, own, part_not_found, required_text, text, work_file,
+};
 
 /// The flags of `round file`. `input` carries the whole round instead.
 #[derive(Debug, Default)]
@@ -466,6 +469,201 @@ fn close(
             )],
         ))
     })
+}
+
+// ---- settle
+
+/// `task settle`: with the review budget spent, the orchestrator turns each
+/// open low or medium finding into an item and closes the task (ADR 0025).
+pub fn settle(call: &Call, id: &str) -> Result<Done, Failure> {
+    call.task_with_items(id, SideEffect::ReleaseIdle, |task, actor, lock| {
+        let now = coding_crew_core::now_rfc3339();
+        transition(
+            task,
+            Event::Settle,
+            actor,
+            &TransitionContext::default(),
+            &now,
+        )
+        .map_err(|error| settle_refusal(error, task, id))?;
+        let open: Vec<Finding> = task
+            .review
+            .findings
+            .iter()
+            .filter(|finding| finding.status == FindingStatus::Open)
+            .cloned()
+            .collect();
+        let mut items = Vec::new();
+        let mut events = Vec::new();
+        let mut wrote = Vec::new();
+        for finding in open {
+            let item_id = lock.next_item_id()?;
+            let mut item = Item::new(&item_id, finding_title(&finding.description));
+            item.kind = ItemKind::Bug;
+            item.body = format!(
+                "From {id}, finding {} ({}), at the last review round.\n\n{}",
+                finding.id,
+                word(&finding.severity),
+                finding.description
+            );
+            item.scope = finding_where(&finding.description).into_iter().collect();
+            item.created = now.clone();
+            item.updated = now.clone();
+            lock.save_item(&item)?;
+            wrote.push(work_file(&lock.item_path(&item)));
+            let closed = task.finding_mut(&finding.id).expect("the finding was open");
+            closed.status = FindingStatus::Fixed;
+            closed.resolved = now.clone();
+            closed.resolution = format!("item {item_id}");
+            events.push(NewEvent::note(
+                EventKind::ItemRaised,
+                format!("{item_id} from {}", finding.id),
+            ));
+            items.push(json!({
+                "id": item_id,
+                "finding": finding.id,
+                "severity": word(&finding.severity),
+                "title": item.title,
+            }));
+        }
+        events.push(NewEvent::new(EventKind::Settled));
+        Ok((
+            json!({ "status": task.status.as_str(), "items": items }),
+            events,
+            wrote,
+        ))
+    })
+}
+
+/// The item's title is the finding's heading, `## D1 [low] <title>`; a finding
+/// written as prose takes its first line.
+fn finding_title(description: &str) -> String {
+    for line in description.lines() {
+        let Some(heading) = line.trim().strip_prefix("## ") else {
+            continue;
+        };
+        let title = match heading.find(']') {
+            Some(end) => heading[end + 1..].trim(),
+            None => heading.trim(),
+        };
+        if !title.is_empty() {
+            return title.to_string();
+        }
+    }
+    description
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// The finding's `where` line, `- where: path:line` or `**where:** path`, as
+/// the item's scope.
+fn finding_where(description: &str) -> Option<String> {
+    description.lines().find_map(|line| {
+        let line = line.trim();
+        let line = line.strip_prefix("- ").unwrap_or(line);
+        let value = line
+            .strip_prefix("**where:**")
+            .or_else(|| line.strip_prefix("where:"))?;
+        let value = value.trim().trim_matches('`').trim();
+        (!value.is_empty()).then(|| value.to_string())
+    })
+}
+
+fn settle_refusal(error: TransitionError, task: &Task, id: &str) -> Failure {
+    match error {
+        TransitionError::WrongRole { role, .. } => Failure::new(
+            Code::RoleWrong,
+            format!("task settle needs the {} role", role.as_str()),
+        )
+        .remedy(format!("act as --role {}", role.as_str())),
+        TransitionError::NotAnAgent => {
+            Failure::new(Code::ActorNotAgent, "task settle is the orchestrator's act")
+                .remedy("act as --role orchestrator")
+        }
+        TransitionError::WrongStatus { status, .. } => Failure::new(
+            Code::StatusWrong,
+            format!("task settle cannot move {id} from {}", status.as_str()),
+        )
+        .remedy(format!("talita task show {id}")),
+        TransitionError::Cancelled => {
+            Failure::new(Code::TaskCancelled, format!("{id} is cancelled"))
+        }
+        TransitionError::Gates(failures) => {
+            let gates: Vec<GateDetail> = failures
+                .into_iter()
+                .map(|failure| GateDetail {
+                    gate: failure.gate.to_string(),
+                    detail: failure.message,
+                })
+                .collect();
+            let count = gates.len();
+            let mut calls: Vec<String> = Vec::new();
+            for gate in &gates {
+                let call = settle_remedy(task, id, &gate.gate);
+                if !calls.contains(&call) {
+                    calls.push(call);
+                }
+            }
+            let remedy = if calls.is_empty() {
+                format!("talita task show {id}")
+            } else {
+                calls.join("; ")
+            };
+            let mut failure = Failure::new(
+                Code::GateRefused,
+                format!(
+                    "task settle is refused by {count} gate{}",
+                    if count == 1 { "" } else { "s" }
+                ),
+            )
+            .remedy(remedy);
+            failure.gates = gates;
+            failure
+        }
+    }
+}
+
+/// The call that clears a settle gate: the round the reviewer files or its
+/// verdict, the clean pass a task with no finding takes, and the escalation a
+/// high finding goes to once no round is left.
+fn settle_remedy(task: &Task, id: &str, gate: &str) -> String {
+    let spent = task.external_rounds() as u32 >= task.review.max_rounds;
+    match gate {
+        // A round the entry does not carry yet is filed before any verdict:
+        // the verdict's call refuses until the round it is given on exists.
+        "review.round_left" if !round_filed_in_entry(task) => {
+            format!("talita round file {id} --input <round>")
+        }
+        "review.round_left" => match task.review.verdict {
+            Some(Verdict::Ok) => format!("talita task pass-review {id}"),
+            Some(Verdict::ChangesNeeded) => format!("talita task request-changes {id}"),
+            _ => format!("talita round file {id} --input <round>"),
+        },
+        "review.round_current" if task.external_rounds() as u32 >= task.review.max_rounds => {
+            format!("talita task escalate {id}")
+        }
+        "review.round_current" => format!("talita round file {id} --input <round>"),
+        // With no finding open the round's own route decides: a stale last
+        // round at a spent budget has the escalation as its only way out, the
+        // clean verdict has `pass-review`, and a round left can still be filed.
+        "review.findings_exist" => {
+            if spent && !round_filed_in_entry(task) {
+                format!("talita task escalate {id}")
+            } else if task.review.verdict == Some(Verdict::Ok) {
+                format!("talita task pass-review {id}")
+            } else {
+                format!("talita round file {id} --input <round>")
+            }
+        }
+        // A high finding is settled by spending the rest of the budget in a
+        // change request; only a spent budget leaves the human the decision.
+        "review.finding_high" if spent => format!("talita task escalate {id}"),
+        "review.finding_high" => format!("talita task request-changes {id}"),
+        _ => format!("talita task show {id}"),
+    }
 }
 
 // ---- comment

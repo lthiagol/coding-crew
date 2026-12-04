@@ -3,7 +3,8 @@ use thiserror::Error;
 
 use crate::actor::{Actor, ActorKind, Role};
 use crate::task::{
-    AcceptanceCriterion, CriterionStatus, ReReview, Round, RoundKind, StepStatus, Task, Verdict,
+    AcceptanceCriterion, CriterionStatus, FindingStatus, ReReview, Round, RoundKind, Severity,
+    StepStatus, Task, Verdict,
 };
 
 /// The canonical status of a task.
@@ -138,6 +139,9 @@ pub enum Event {
     Finish,
     /// code-review → done
     PassReview,
+    /// code-review → done, the last round's low and medium findings become
+    /// items (ADR 0025)
+    Settle,
     /// code-review → remediating
     RequestChanges,
     /// remediating → code-review
@@ -167,6 +171,7 @@ impl Event {
             | Event::Reopen => Some(Role::Creator),
             Event::Start | Event::Finish | Event::ReReview => Some(Role::Runner),
             Event::PassReview | Event::RequestChanges | Event::Escalate => Some(Role::Reviewer),
+            Event::Settle => Some(Role::Orchestrator),
             Event::Block | Event::Unblock | Event::Defer | Event::Undefer | Event::Cancel => None,
         }
     }
@@ -471,6 +476,34 @@ pub fn check(
             );
             check_review(&mut failures, task, actor);
         }
+        // The orchestrator closes a task whose last round left only follow-ups
+        // behind (ADR 0025). A high finding is not settled: the reviewer
+        // escalates it to the human.
+        Event::Settle => {
+            gate(
+                &mut failures,
+                "review.round_left",
+                task.external_rounds() as u32 >= task.review.max_rounds,
+                "the review round budget is not spent: a round is left",
+            );
+            check_round_current(&mut failures, task);
+            gate(
+                &mut failures,
+                "review.findings_exist",
+                task.open_findings() > 0,
+                "no finding is open to settle",
+            );
+            gate(
+                &mut failures,
+                "review.finding_high",
+                !task
+                    .review
+                    .findings
+                    .iter()
+                    .any(|f| f.status == FindingStatus::Open && f.severity == Severity::High),
+                "a high finding is open; it is the reviewer's to escalate",
+            );
+        }
         Event::ReReview => {
             gate(
                 &mut failures,
@@ -529,6 +562,7 @@ fn edge(event: Event) -> Option<(Status, Status)> {
         Event::Start => (Status::Approved, Status::Executing),
         Event::Finish => (Status::Executing, Status::CodeReview),
         Event::PassReview => (Status::CodeReview, Status::Done),
+        Event::Settle => (Status::CodeReview, Status::Done),
         Event::RequestChanges => (Status::CodeReview, Status::Remediating),
         Event::ReReview => (Status::Remediating, Status::CodeReview),
         Event::Escalate => (Status::CodeReview, Status::NeedsHuman),
