@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "id": "TSK73",
+  "title": "The reviewer raises a failed criterion as a finding",
+  "slug": "the-reviewer-raises-a-failed-criterion-as-a-finding",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:48:27Z",
+  "updated": "2026-12-04T00:49:04Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-04T00:49:04Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-uezvocbkwczf",
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "reviewer",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "A reviewer never passes a task with a criterion failed: it raises the failed criterion as a high finding.",
+    "problem": "ITM24: TSK24 reached done with ACCEPT-01 failed; the task model lets finish through with a failed-with-reason criterion, and the reviewer passed it. The human ruled: the reviewer does its job — no task model change."
+  },
+  "scope": {
+    "in_scope": [
+      "the reviewer skill: read every criterion's status; a failed criterion is a finding of severity high, naming the criterion, its failure_reason and its verification"
+    ],
+    "out_of_scope": [
+      "the task model, core's gates and talita code (the human's ruling, 2026-12-03)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The reviewer skill raises a failed criterion as a high finding; the skill test reviewer_raises_a_failed_criterion_as_a_finding pins it",
+      "verification": "cargo test -p coding-crew-hugo --test skill reviewer_raises_a_failed_criterion_as_a_finding -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_raises_a_failed_criterion_as_a_finding passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the rule to crates/hugo/skills/reviewer.md and docs/talita/flow.md's review step; add the test",
+      "done_when": "reviewer_raises_a_failed_criterion_as_a_finding passes and fails on HEAD's skill text",
+      "files": [
+        "crates/hugo/skills/reviewer.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

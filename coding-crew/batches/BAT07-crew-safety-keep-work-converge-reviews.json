@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "BAT07",
+  "title": "Crew safety: keep work, converge reviews",
+  "slug": "crew-safety-keep-work-converge-reviews",
+  "tasks": [
+    "TSK72",
+    "TSK75",
+    "TSK76",
+    "TSK73",
+    "TSK74"
+  ],
+  "created": "2026-12-04T00:49:04Z",
+  "updated": "2026-12-04T00:49:04Z",
+  "overlays": {}
+}

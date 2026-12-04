@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "id": "TSK74",
+  "title": "The planner splits a task per independent item",
+  "slug": "the-planner-splits-a-task-per-independent-item",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:48:27Z",
+  "updated": "2026-12-04T00:49:04Z",
+  "revision": 14,
+  "status": "approved",
+  "status_since": "2026-12-04T00:49:04Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-uezvocbkwczf",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "planner",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "The planner writes one task per independent fix or rule, so one task carries one test and one rule.",
+    "problem": "ITM22: TSK24 packed four independent full-review items (D-F10/14/15/17) into one rewrite of the orchestrator skill; each fix opened the next round's finding, it escalated twice, and was split into TSK68-TSK71 after."
+  },
+  "scope": {
+    "in_scope": [
+      "planner skill § Shape: a task whose scope lists independent items (each its own rule, test or finding) is split into one task per item, with dependencies where one needs another",
+      "the TSK24 example in the planner's Lessons"
+    ],
+    "out_of_scope": [
+      "talita code; splitting tasks already approved"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The planner skill says to split a task per independent item; the skill test planner_splits_a_task_per_independent_item pins it",
+      "verification": "cargo test -p coding-crew-hugo --test skill planner_splits_a_task_per_independent_item -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"planner_splits_a_task_per_independent_item passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the rule and the lesson to crates/hugo/skills/planner.md (and docs/skills/task-authoring.md if it lists task size); add the test",
+      "done_when": "planner_splits_a_task_per_independent_item passes and fails on HEAD's skill text",
+      "files": [
+        "crates/hugo/skills/planner.md",
+        "docs/skills/task-authoring.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

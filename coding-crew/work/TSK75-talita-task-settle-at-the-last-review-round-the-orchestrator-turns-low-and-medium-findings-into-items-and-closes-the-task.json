@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "id": "TSK75",
+  "title": "talita task settle: at the last review round the orchestrator turns low and medium findings into items and closes the task",
+  "slug": "talita-task-settle-at-the-last-review-round-the-orchestrator-turns-low-and-medium-findings-into-items-and-closes-the-task",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:48:49Z",
+  "updated": "2026-12-04T00:49:04Z",
+  "revision": 21,
+  "status": "approved",
+  "status_since": "2026-12-04T00:49:04Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-uezvocbkwczf",
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": [
+      "talita",
+      "review"
+    ]
+  },
+  "intent": {
+    "outcome": "With the last budget round filed and no high finding open, the orchestrator runs talita task settle <TSK>: each open finding becomes an item, the findings close, and the task goes code-review → done.",
+    "problem": "ITM22, the human's policy (2026-12-03): within the review budget the crew fixes everything; after the last round, low and medium findings become items and the run goes on, high ones escalate to the human. talita gives the round's outcome to the reviewer alone (pass-review, request-changes, escalate) and open findings block done, so the orchestrator cannot act on it."
+  },
+  "scope": {
+    "in_scope": [
+      "an ADR (docs/decisions/0025-the-orchestrator-settles-the-last-round.md) recording the policy and the verb, amending ADR 0017's 'the verdict on the round filed is its filer's' for the last round only",
+      "core: an event Settle, code-review → done, role orchestrator; gates: the latest external round is the last of review.max_rounds and has its verdict, every open finding is low or medium, at least one is open",
+      "talita: task settle <TSK>; per open finding an item (kind bug, title from the finding, body with the task id, finding id, severity and text, scope the finding's where), the finding closed with resolution 'item ITMnn'; journal: one event per item and settled on the task",
+      "a high finding open, or a round left in the budget: refused with its gate (review.finding_high, review.round_left) and a remedy",
+      "docs: task-model.md transition table and gate list, docs/talita/commands.md"
+    ],
+    "out_of_scope": [
+      "the skills (the next task); escalate stays the reviewer's for a high finding"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "settle turns each low and medium finding into an item and takes the task to done",
+      "verification": "cargo test -p coding-crew-talita --test review settle_turns_low_and_medium_findings_into_items -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"settle_turns_low_and_medium_findings_into_items passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "settle is refused with a high finding open or a round left in the budget",
+      "verification": "cargo test -p coding-crew-talita --test review settle_refuses_a_high_finding_or_a_round_left -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"settle_refuses_a_high_finding_or_a_round_left passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "ADR 0025 exists and task-model.md lists the settle transition",
+      "verification": "test -f docs/decisions/0025-the-orchestrator-settles-the-last-round.md && grep -q \"code-review --> done : settle\" docs/tasks/task-model.md && echo \"ADR 0025 and the task model diagram name settle\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Write ADR 0025 and amend task-model.md and docs/talita/commands.md",
+      "done_when": "the ADR and both docs name settle, its role, its gates and what it writes",
+      "files": [
+        "docs/decisions",
+        "docs/tasks/task-model.md",
+        "docs/talita/commands.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Add Event::Settle and its gates in crates/core/src/lifecycle.rs, and the talita verb task settle with item creation and journal events; tests in crates/talita/tests/review.rs",
+      "done_when": "both named tests pass",
+      "files": [
+        "crates/core/src",
+        "crates/talita/src",
+        "crates/talita/tests/review.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

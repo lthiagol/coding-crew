@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "id": "TSK72",
+  "title": "The orchestrator keeps an escalated task's work and restores it on resume",
+  "slug": "the-orchestrator-keeps-an-escalated-task-s-work-and-restores-it-on-resume",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:48:27Z",
+  "updated": "2026-12-04T00:49:04Z",
+  "revision": 16,
+  "status": "approved",
+  "status_since": "2026-12-04T00:49:04Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-uezvocbkwczf",
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "orchestrator",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "At a needs-human (or blocked, cancelled, failed) exit the orchestrator saves the task's diff before reverting, and § Resume restores it, so a resumed task continues from its reviewed work.",
+    "problem": "ITM23: at each escalation the orchestrator reverted TSK24's code (§ Every other exit leaves the tree clean, § Needs a human); rounds 1-5 (~1.3k reviewed lines) were lost and the resume rebuilt from HEAD without telling the human."
+  },
+  "scope": {
+    "in_scope": [
+      "before reverting, save the task's changes (tracked diff and created files) as $(git rev-parse --git-dir)/crew-baselines/<TSK>.patch, beside the baseline file",
+      "the exit report names the patch and its path",
+      "§ Resume and § Fix: a task with a saved patch applies it (git apply --3way) before the next job; a patch that does not apply stops the run and asks the human",
+      "the patch is deleted when the task settles (done, cancelled), like the baseline"
+    ],
+    "out_of_scope": [
+      "talita code; keeping work outside the repository's git dir"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The skill saves the patch before reverting, names it in the report, and restores it on resume; the skill test orchestrator_keeps_an_escalated_tasks_work pins it",
+      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_an_escalated_tasks_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_an_escalated_tasks_work passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite § Every other exit leaves the tree clean, § Needs a human, § Resume and § Fix; docs/hugo/orchestrator.md and docs/talita/flow.md follow; add the test",
+      "done_when": "orchestrator_keeps_an_escalated_tasks_work passes and fails on HEAD's skill text",
+      "files": [
+        "crates/hugo/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

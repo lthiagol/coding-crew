@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "TSK76",
+  "title": "The orchestrator settles the last review round; the reviewer leaves it to the orchestrator",
+  "slug": "the-orchestrator-settles-the-last-review-round-the-reviewer-leaves-it-to-the-orchestrator",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-04T00:48:49Z",
+  "updated": "2026-12-04T00:49:04Z",
+  "revision": 17,
+  "status": "approved",
+  "status_since": "2026-12-04T00:49:04Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-uezvocbkwczf",
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": [
+      "orchestrator",
+      "reviewer",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "On the last budget round the reviewer files its round and verdict and stops; the orchestrator settles it (only low/medium open: talita task settle, then Pass and commit and the next task) or has it escalated (a high finding open).",
+    "problem": "ITM22, the human's policy: the reviewer reviews, the orchestrator acts. Today the reviewer escalates on the last round by itself and the run stops."
+  },
+  "scope": {
+    "in_scope": [
+      "reviewer skill: on the last budget round (external rounds filed = review.max_rounds) file the round and the verdict; give no transition when the verdict is changes-needed and no finding is high — report back",
+      "orchestrator skill § Review: on the last round, only low/medium open → talita task settle <TSK>, name the items in the report, Pass and commit, next task; any high → the reviewer escalates (§ Needs a human)",
+      "docs/hugo/orchestrator.md and docs/talita/flow.md follow"
+    ],
+    "out_of_scope": [
+      "talita code (the previous task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The orchestrator skill settles the last round as the policy says",
+      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_settles_the_last_review_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_settles_the_last_review_round passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The reviewer skill leaves the last round's outcome to the orchestrator",
+      "verification": "cargo test -p coding-crew-hugo --test skill reviewer_leaves_the_last_round_to_the_orchestrator -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"reviewer_leaves_the_last_round_to_the_orchestrator passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite the last-round rules in crates/hugo/skills/reviewer.md and orchestrator.md; the two docs follow; add both tests",
+      "done_when": "both named tests pass and fail on HEAD's skill text",
+      "files": [
+        "crates/hugo/skills/reviewer.md",
+        "crates/hugo/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/hugo/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK75"
+  ],
+  "sessions": {
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
