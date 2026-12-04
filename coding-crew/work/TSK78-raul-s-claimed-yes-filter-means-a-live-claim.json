@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK78",
+  "title": "raul's claimed:yes filter means a live claim",
+  "slug": "raul-s-claimed-yes-filter-means-a-live-claim",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-04T10:27:12Z",
+  "updated": "2026-12-04T10:27:12Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-04T10:27:12Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-7h4lo3gl6yys",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "raul"
+    ]
+  },
+  "intent": {
+    "outcome": "The Tasks filter claimed:yes matches a task whose claim lease is live, not any claim on record.",
+    "problem": "Full review B-F4 (split from TSK30): filter.rs:134 tests claim.is_some(), so expired claims match (6 done tasks on this repo)."
+  },
+  "scope": {
+    "in_scope": [
+      "The Tasks filter claimed:yes matches a task whose claim lease is live, not any claim on record."
+    ],
+    "out_of_scope": [
+      "the other items split from TSK30 (each its own task); Path performance"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "claimed:yes matches a live lease only; the render test claimed_yes_means_a_live_claim pins it",
+      "verification": "cargo test -p coding-crew-raul claimed_yes_means_a_live_claim 2>&1 | grep -q 'ok. 1 passed' && echo \"claimed_yes_means_a_live_claim passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Fix it with a render fixture and the named test; update docs/tui/screens.md if it names the rule",
+      "done_when": "the named test passes",
+      "files": [
+        "crates/raul/src/filter.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-7h4lo3gl6yys": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

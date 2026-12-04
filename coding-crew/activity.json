@@ -9323,6 +9323,172 @@
       "harness": "opencode",
       "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
       "native": "ses_81acb2c7-36b8-430a-af7b-65aabb642d2c"
+    },
+    {
+      "at": "2026-12-04T10:27:11Z",
+      "kind": "created",
+      "task": "TSK77",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "groomed",
+      "task": "TSK77",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "approved",
+      "task": "TSK77",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "created",
+      "task": "TSK78",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "groomed",
+      "task": "TSK78",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "approved",
+      "task": "TSK78",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "created",
+      "task": "TSK79",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "groomed",
+      "task": "TSK79",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "approved",
+      "task": "TSK79",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T10:27:12Z",
+      "kind": "created",
+      "task": "TSK80",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:13Z",
+      "kind": "groomed",
+      "task": "TSK80",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:13Z",
+      "kind": "approved",
+      "task": "TSK80",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T10:27:13Z",
+      "kind": "created",
+      "task": "TSK81",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:13Z",
+      "kind": "groomed",
+      "task": "TSK81",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys"
+    },
+    {
+      "at": "2026-12-04T10:27:13Z",
+      "kind": "approved",
+      "task": "TSK81",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T10:27:22Z",
+      "kind": "batch_added",
+      "task": "TSK77",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "batch": "BAT03"
+    },
+    {
+      "at": "2026-12-04T10:27:22Z",
+      "kind": "batch_removed",
+      "task": "TSK30",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "batch": "BAT03"
+    },
+    {
+      "at": "2026-12-04T10:27:22Z",
+      "kind": "batch_added",
+      "task": "TSK78",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "batch": "BAT03"
+    },
+    {
+      "at": "2026-12-04T10:27:22Z",
+      "kind": "batch_added",
+      "task": "TSK79",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "batch": "BAT03"
+    },
+    {
+      "at": "2026-12-04T10:27:22Z",
+      "kind": "batch_added",
+      "task": "TSK80",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "batch": "BAT03"
+    },
+    {
+      "at": "2026-12-04T10:27:22Z",
+      "kind": "batch_added",
+      "task": "TSK81",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "batch": "BAT03"
+    },
+    {
+      "at": "2026-12-04T10:27:22Z",
+      "kind": "cancelled",
+      "task": "TSK30",
+      "by": "creator",
+      "session": "ses-creator-creator-7h4lo3gl6yys",
+      "note": "Replaced by TSK77-TSK81, one task per full-review item (B-F3, B-F4, B-F6, B-F9, B-F13): the wide shape looped in review on TSK24 (planner rule, TSK74). Human 2026-12-04."
     }
   ]
 }

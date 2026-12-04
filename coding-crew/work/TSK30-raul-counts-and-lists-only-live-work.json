@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:26Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 18,
+  "updated": "2026-12-04T10:27:22Z",
+  "revision": 19,
   "status": "approved",
   "status_since": "2026-12-02T20:45:28Z",
-  "overlays": {},
+  "overlays": {
+    "cancelled": {
+      "reason": "Replaced by TSK77-TSK81, one task per full-review item (B-F3, B-F4, B-F6, B-F9, B-F13): the wide shape looped in review on TSK24 (planner rule, TSK74). Human 2026-12-04.",
+      "by": "creator",
+      "at": "2026-12-04T10:27:22Z"
+    }
+  },
   "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
@@ -107,6 +113,13 @@
       "native": ""
     },
     "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-creator-creator-7h4lo3gl6yys": {
       "actor": "creator",
       "role": "creator",
       "harness": "",

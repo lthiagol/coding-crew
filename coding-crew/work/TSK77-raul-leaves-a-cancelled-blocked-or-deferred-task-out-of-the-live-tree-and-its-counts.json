@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "id": "TSK77",
+  "title": "raul leaves a cancelled, blocked or deferred task out of the live tree and its counts",
+  "slug": "raul-leaves-a-cancelled-blocked-or-deferred-task-out-of-the-live-tree-and-its-counts",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-04T10:27:11Z",
+  "updated": "2026-12-04T10:27:12Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-04T10:27:12Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-7h4lo3gl6yys",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "raul"
+    ]
+  },
+  "intent": {
+    "outcome": "Path's Running, Review and Escalated groups and the Overview counts leave out a task with the cancelled overlay, and name a blocked or deferred one as held.",
+    "problem": "Full review B-F3 (split from TSK30): path.rs:253-287 Running/Review/Escalated set no hold, so a cancelled (or blocked/deferred) in-flight task is drawn live and counted. Here TSK41 and TSK42 (executing, cancelled) and TSK64 (executing, blocked) read RUNNING 3."
+  },
+  "scope": {
+    "in_scope": [
+      "Path's Running, Review and Escalated groups and the Overview counts leave out a task with the cancelled overlay, and name a blocked or deferred one as held."
+    ],
+    "out_of_scope": [
+      "the other items split from TSK30 (each its own task); Path performance"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A cancelled in-flight task is in no live group or count; a blocked or deferred one is drawn held; the render test cancelled_task_leaves_live_tree_and_counts pins it",
+      "verification": "cargo test -p coding-crew-raul cancelled_task_leaves_live_tree_and_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_leaves_live_tree_and_counts passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Fix it with a render fixture and the named test; update docs/tui/screens.md if it names the rule",
+      "done_when": "the named test passes",
+      "files": [
+        "crates/raul/src/path.rs",
+        "crates/raul/src/data.rs",
+        "crates/raul/src/overview.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-7h4lo3gl6yys": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

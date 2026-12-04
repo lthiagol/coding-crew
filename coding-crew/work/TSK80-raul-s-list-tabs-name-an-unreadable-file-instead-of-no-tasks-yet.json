@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "TSK80",
+  "title": "raul's list tabs name an unreadable file instead of 'no tasks yet'",
+  "slug": "raul-s-list-tabs-name-an-unreadable-file-instead-of-no-tasks-yet",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-04T10:27:12Z",
+  "updated": "2026-12-04T10:27:13Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-04T10:27:13Z",
+  "overlays": {},
+  "planned_by": "ses-creator-creator-7h4lo3gl6yys",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "raul"
+    ]
+  },
+  "intent": {
+    "outcome": "Tasks, Needs, Path and Backlog name each unreadable file, as screens.md § States says, instead of 'no tasks yet'.",
+    "problem": "Full review B-F9 (split from TSK30): the list tabs say 'no tasks yet' over unreadable files (tasks.rs:345 and the others)."
+  },
+  "scope": {
+    "in_scope": [
+      "Tasks, Needs, Path and Backlog name each unreadable file, as screens.md § States says, instead of 'no tasks yet'."
+    ],
+    "out_of_scope": [
+      "the other items split from TSK30 (each its own task); Path performance"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Each list tab names an unreadable file; the render test list_tabs_name_unreadable_files pins it",
+      "verification": "cargo test -p coding-crew-raul list_tabs_name_unreadable_files 2>&1 | grep -q 'ok. 1 passed' && echo \"list_tabs_name_unreadable_files passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Fix it with a render fixture and the named test; update docs/tui/screens.md if it names the rule",
+      "done_when": "the named test passes",
+      "files": [
+        "crates/raul/src/tasks.rs",
+        "crates/raul/src/app.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-creator-creator-7h4lo3gl6yys": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
