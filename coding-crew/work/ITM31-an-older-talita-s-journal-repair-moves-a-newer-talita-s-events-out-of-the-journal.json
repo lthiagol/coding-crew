@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM31",
+  "title": "An older talita's journal repair moves a newer talita's events out of the journal",
+  "slug": "an-older-talita-s-journal-repair-moves-a-newer-talita-s-events-out-of-the-journal",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood 2026-12-04, BAT07: the dev talita wrote item_raised and settled for TSK76; the brew talita 0.1.9 could not read those kinds, called the journal unreadable, and journal repair moved the 4 events to coding-crew/activity.json.bad-2026-12-04T061751Z. Fix: an unknown event kind is kept and skipped by a reader, not unreadable; repair refuses (or warns) when the bad events carry a newer schema; a verb puts .bad events back once a reader can read them.",
+  "scope": [
+    "crates/talita"
+  ],
+  "tags": [],
+  "created": "2026-12-04T10:01:14Z",
+  "updated": "2026-12-04T10:01:14Z",
+  "dismissed_reason": ""
+}

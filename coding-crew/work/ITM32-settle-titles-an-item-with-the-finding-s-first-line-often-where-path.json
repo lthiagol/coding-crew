@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM32",
+  "title": "settle titles an item with the finding's first line, often 'where: <path>'",
+  "slug": "settle-titles-an-item-with-the-finding-s-first-line-often-where-path",
+  "kind": "bug",
+  "status": "open",
+  "body": "Dogfood 2026-12-04: TSK76's settle made ITM28-30 titled 'where: crates/hugo/skills/reviewer.md:70' etc., since the reviewer's findings open with a where: line. Take the title from the defect line (or a summary field), not the first line.",
+  "scope": [
+    "crates/talita"
+  ],
+  "tags": [],
+  "created": "2026-12-04T10:01:14Z",
+  "updated": "2026-12-04T10:01:14Z",
+  "dismissed_reason": ""
+}
