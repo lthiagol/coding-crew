@@ -89,35 +89,35 @@
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-runner-abddmj-b-tsk64-0-oudr5odidmdk": {
       "actor": "abddmj-b-tsk64-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_c00ddcb3-7540-4c41-bf3a-42488f14dbc1"

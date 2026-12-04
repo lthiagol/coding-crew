@@ -330,7 +330,7 @@
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -344,35 +344,35 @@
     },
     "ses-runner-bgg3d2-b-tsk43-0-rkxiywdxa7mr": {
       "actor": "bgg3d2-b-tsk43-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": "ccb91d2c-620a-4e9f-a821-86b3c5892114"
     },
     "ses-runner-bgg3d2-b-tsk43-1-dw7inxyyoeed": {
       "actor": "bgg3d2-b-tsk43-1",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": "377fa818-b128-4c51-85d7-f6ad9cd65ba8"
     },
     "ses-runner-bgg3d2-b-tsk43-2-jpy6qqc4oxls": {
       "actor": "bgg3d2-b-tsk43-2",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": "23ab1f88-20a1-4449-90c4-bb31faa8fb46"
     },
     "ses-runner-bgg3d2-b-tsk43-3-swrpd7rh74qb": {
       "actor": "bgg3d2-b-tsk43-3",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": "a8a0de9d-9c93-46e9-b909-a3a13427c1d9"
     },
     "ses-runner-bgg3d2-b-tsk43-4-o5kd6fwyahfm": {
       "actor": "bgg3d2-b-tsk43-4",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": "ecbf1bf6-b146-4555-ab55-8c7045d6d3c1"

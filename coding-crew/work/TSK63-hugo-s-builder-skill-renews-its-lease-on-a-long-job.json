@@ -144,14 +144,14 @@
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -172,7 +172,7 @@
     },
     "ses-runner-abddmj-b-tsk63-0-jnznd6s5ibpe": {
       "actor": "abddmj-b-tsk63-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_a31b1daa-5451-4d5c-b4ce-1870aa627d13"

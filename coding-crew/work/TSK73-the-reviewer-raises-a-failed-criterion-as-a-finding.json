@@ -160,7 +160,7 @@
   "sessions": {
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -181,7 +181,7 @@
     },
     "ses-runner-ecoyzq-b-tsk73-0-jp4pahwix4eu": {
       "actor": "ecoyzq-b-tsk73-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_75a1812c-b3fd-4983-8cd5-0edb22e80bb5"

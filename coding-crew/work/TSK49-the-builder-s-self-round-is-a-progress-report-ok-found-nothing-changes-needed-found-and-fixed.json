@@ -166,7 +166,7 @@
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -180,7 +180,7 @@
     },
     "ses-runner-crew-b-tsk49-0-rkgbprhzqc2v": {
       "actor": "crew-b-tsk49-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": ""

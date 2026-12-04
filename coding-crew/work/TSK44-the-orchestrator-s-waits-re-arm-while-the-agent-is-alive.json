@@ -118,7 +118,7 @@
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -132,7 +132,7 @@
     },
     "ses-runner-bgg3d2-b-tsk44-0-7ofumec3yj4v": {
       "actor": "bgg3d2-b-tsk44-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": "2158dd06-2799-4f9b-8a36-b3200b58127a"

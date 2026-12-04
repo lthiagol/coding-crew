@@ -563,28 +563,28 @@
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
     },
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -619,49 +619,49 @@
     },
     "ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb": {
       "actor": "abddmj-b-tsk24-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_3f7971e8-17bd-4776-8be1-cd9803c9e660"
     },
     "ses-runner-abddmj-b-tsk24-1-nqdokyociw7s": {
       "actor": "abddmj-b-tsk24-1",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_817d03eb-3b74-402a-97fe-5893201c0446"
     },
     "ses-runner-abddmj-b-tsk24-2-unwfwkaczb4x": {
       "actor": "abddmj-b-tsk24-2",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_7ba8b871-da7e-494d-a820-749272273c8b"
     },
     "ses-runner-abddmj-b-tsk24-3-lwwww2sv6tb5": {
       "actor": "abddmj-b-tsk24-3",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_9ceeddf0-a8a9-45d9-9138-be4a9aa9c610"
     },
     "ses-runner-abddmj-b-tsk24-4-kqf4i7mnkbu3": {
       "actor": "abddmj-b-tsk24-4",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_7bcb064b-a6fd-4c74-9ccd-12a25efdccb0"
     },
     "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux": {
       "actor": "abddmj-b-tsk24-5",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "minimax-coding-plan/m4-review",
       "native": "ses_cef467ff-9fba-41a9-a98c-8aca2c5d5265"
     },
     "ses-runner-abddmj-b-tsk24-6-s3kvujeohucb": {
       "actor": "abddmj-b-tsk24-6",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "minimax-coding-plan/m4-review",
       "native": "ses_7ce1e343-eb57-4ddc-8df4-13fe8dcea089"

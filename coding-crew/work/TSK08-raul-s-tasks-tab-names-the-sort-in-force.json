@@ -102,7 +102,7 @@
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""

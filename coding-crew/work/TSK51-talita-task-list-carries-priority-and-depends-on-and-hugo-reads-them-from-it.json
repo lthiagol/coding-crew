@@ -247,7 +247,7 @@
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -261,14 +261,14 @@
     },
     "ses-runner-crew-b-tsk51-0-bry2qyclm5ob": {
       "actor": "crew-b-tsk51-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": ""
     },
     "ses-runner-crew-b-tsk51-1-vpck5tndzvxu": {
       "actor": "crew-b-tsk51-1",
-      "role": "runner",
+      "role": "builder",
       "harness": "claude",
       "model": "haiku",
       "native": ""

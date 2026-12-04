@@ -253,7 +253,7 @@
   "sessions": {
     "ses-creator-creator-qu6kemdvu72v": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -267,7 +267,7 @@
     },
     "ses-runner-orchestrator-4w3cj2ulhzwm": {
       "actor": "orchestrator",
-      "role": "runner",
+      "role": "builder",
       "harness": "",
       "model": "",
       "native": ""

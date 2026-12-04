@@ -324,7 +324,7 @@
   "sessions": {
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
-      "role": "creator",
+      "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
@@ -338,14 +338,14 @@
     },
     "ses-runner-b4ilrr-b-tsk19-0-3yfdfqev4nmc": {
       "actor": "b4ilrr-b-tsk19-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_de934846-6a52-48b8-b643-2b9805ed3208"
     },
     "ses-runner-b4ilrr-b-tsk19-1-s6kt63zakjkr": {
       "actor": "b4ilrr-b-tsk19-1",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_0bbbf430-f533-4c81-a484-f952150e0270"

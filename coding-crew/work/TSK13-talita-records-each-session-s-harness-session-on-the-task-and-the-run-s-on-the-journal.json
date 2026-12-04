@@ -336,7 +336,7 @@
     },
     "ses-runner-wxa45z-b-tsk13-0-t2uyrikp2gv4": {
       "actor": "wxa45z-b-tsk13-0",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": ""
