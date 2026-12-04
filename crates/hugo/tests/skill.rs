@@ -884,7 +884,7 @@ fn the_orchestrator_leaves_a_clean_tree_at_every_exit() {
         "failed",
         "Commit the task file",
         "Revert the task's code",
-        "git checkout -- <paths>",
+        "git checkout HEAD -- <paths>",
         "rm -r -- <paths>",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{other}");
@@ -1037,6 +1037,199 @@ fn the_fix_job_takes_a_baseline_when_the_settle_removed_it() {
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{other}");
     }
+}
+
+#[test]
+fn orchestrator_keeps_an_escalated_tasks_work() {
+    // ITM23: each escalation reverted the task's code and a resume rebuilt from
+    // HEAD, losing rounds 1-5 of reviewed work. The exit saves the tracked diff
+    // and the created files as a patch beside the baseline, and Resume and Fix
+    // put it back before the next job.
+    let (_scratch, home) = fresh_home("keeps-work");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    let other = section(
+        &text,
+        "### Every other exit leaves the tree clean",
+        "### Needs a human",
+    );
+    let flat = other.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "crew-baselines/<TSK>.patch",
+        "git add --intent-to-add -- <paths>",
+        "git diff --binary HEAD -- <paths> > \"$P.tmp\"",
+        "the report names it and its path",
+        "delete its patch too",
+        // D1: the records the exit commits never enter the patch, because
+        // `git apply --3way` refuses a path whose worktree copy differs from
+        // the index, and their own commit rewrote them.
+        "the code paths alone",
+        "less its task file",
+        "coding-crew/work/<TSK>-*.json",
+        "coding-crew/activity.json",
+        "coding-crew/runtime.json",
+        "The patch holds no record",
+        "never match the index when the patch is applied later",
+        // D3: an exit with no new code keeps the earlier patch; an empty diff
+        // never overwrites the reviewed work.
+        "Write the diff to a temp file",
+        "only when the diff is non-empty and names the task's code paths",
+        "keeps the earlier patch",
+        "says when the earlier patch was kept",
+        "mv -- \"$P.tmp\" \"$P\"",
+        // D1: a restore stages its patched paths, so the revert names HEAD
+        // rather than the index, and a staged deletion is restored instead of
+        // failing `git checkout`.
+        "git checkout HEAD -- <paths>",
+        "writes the staged content back",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{other}");
+    }
+    // The patch is saved before the revert, which would destroy the work.
+    let patch = other
+        .find("crew-baselines/<TSK>.patch")
+        .expect("the saved patch");
+    let revert = other.find("Revert the task's code").expect("the revert");
+    assert!(patch < revert, "the patch follows the revert:\n{other}");
+
+    // The exit names the patch, so the human knows the work is kept.
+    let human = section(&text, "### Needs a human", "## Stop");
+    let flat = human.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("name the saved patch and its path"),
+        "§ Needs a human keeps the patch quiet:\n{human}"
+    );
+
+    // Resume applies it before the next job, only on a clean tree, and deletes
+    // it once it lands; a patch that will not apply stops the run and asks the
+    // human, never forced.
+    let resume = section(&text, "### Resume", "### Brief");
+    let flat = resume.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "crew-baselines/<TSK>.patch",
+        "git apply --3way",
+        "stops the run and asks the human",
+        // D1: the apply implies the index, so a patched path that already
+        // differs from it must stop the run instead of being applied over.
+        "The apply runs only while the patched paths are clean in the tree",
+        // D2: a restored patch is gone, so a later Fix cannot re-apply it over
+        // the resumed builder's work.
+        "deleted as soon as it lands",
+        "must not put it back over the resumed builder's work",
+        // D1: the apply implies the index, so it stages the patched paths; they
+        // are unstaged at once, or the exit's revert reads them back.
+        "the restore stages every patched path",
+        "git reset -q -- $(git apply --numstat <patch> | cut -f3-)",
+        "leaves the worktree alone",
+        "writes the task's content back instead of HEAD's",
+        // D1 (round 3): `git apply --3way` writes conflict markers and leaves
+        // the index unmerged when HEAD moved under a patched path, so a failed
+        // apply is undone, path by path, before the run stops.
+        "is not atomic when HEAD moved under a patched path",
+        "writes conflict markers into the file, leaves the index unmerged and exits 1",
+        "git ls-files -u -- <patched paths>",
+        "undo the restore before stopping",
+        "git checkout HEAD -- <path>",
+        "each path the patch created that HEAD lacks",
+        "git reset -q -- <patched paths>",
+        "The patch stays",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{resume}");
+    }
+    // D1 (round 4): the check for unmerged paths must come before the unstage
+    // and the delete, because `git reset -q --` clears the stages it reads.
+    for expected in [
+        "The order after the apply is the guard",
+        "before anything else",
+        "clears the unmerged index stages",
+        "Landed, the apply exited 0 and no path is unmerged",
+        "Conflicted, it exited non-zero or any path is unmerged",
+        "Never the reverse",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{resume}");
+    }
+    let check = flat
+        .find("git ls-files -u -- <patched paths>")
+        .expect("the unmerged check");
+    let unstage = flat
+        .find("git reset -q -- $(git apply --numstat <patch> | cut -f3-)")
+        .expect("the unstage");
+    let delete = flat
+        .find("The patch is deleted as soon as it lands")
+        .expect("the delete");
+    assert!(
+        check < unstage && check < delete,
+        "Resume checks for unmerged paths after it unstages or deletes:\n{resume}"
+    );
+    assert!(
+        unstage < delete,
+        "Resume deletes the patch before it unstages:\n{resume}"
+    );
+
+    // Fix restores it too: the fresh baseline comes first, so the restored work
+    // is the task's paths, and the patch lands before the fix builder's tab.
+    let fix = section(&text, "### Fix", "### Pass and commit");
+    let flat = fix.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "crew-baselines/<TSK>.patch",
+        "git apply --3way",
+        "the apply runs only while the patched paths are clean in the tree",
+        "Delete the patch as soon as it lands",
+        "no later Fix may re-apply it over that work",
+        // D1: Fix unstages the restore too, so the exit it precedes reverts
+        // from HEAD.
+        "Unstage the restored paths as soon as it lands",
+        "reverts from HEAD and not from the staged content",
+        // D1 (round 3): Fix undoes a conflicted apply as Resume does.
+        "A failed apply is not atomic either",
+        "git ls-files -u -- <patched paths>",
+        "undo a conflicted restore before stopping",
+        "keeping the patch and naming it in the report",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{fix}");
+    }
+    let baseline = fix
+        .find("Take and write a fresh one")
+        .expect("the fresh baseline");
+    let apply = fix.find("git apply --3way").expect("the restored patch");
+    let tab = fix
+        .find("the fix builder's tab opens")
+        .expect("the fix builder's tab");
+    assert!(
+        baseline < apply && apply < tab,
+        "Fix restores the patch in the wrong order:\n{fix}"
+    );
+    // D1 (round 4): Fix keeps the same order — the unmerged check first, then
+    // the unstage and the delete, only when the apply landed.
+    let check = flat
+        .find("git ls-files -u -- <patched paths>")
+        .expect("the unmerged check");
+    let unstage = flat
+        .find("Unstage the restored paths as soon as it lands")
+        .expect("the unstage");
+    let delete = flat
+        .find("Delete the patch as soon as it lands")
+        .expect("the delete");
+    assert!(
+        check < unstage && check < delete,
+        "Fix checks for unmerged paths after it unstages or deletes:\n{fix}"
+    );
+    assert!(
+        flat.contains("Only when the apply exited 0 and no path is unmerged"),
+        "Fix does not make the check a condition of the restore:\n{fix}"
+    );
+
+    // A settled task keeps neither the baseline nor the patch.
+    let pass = section(
+        &text,
+        "### Pass and commit",
+        "### Every other exit leaves the tree clean",
+    );
+    let flat = pass.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains("crew-baselines/<TSK>.patch"),
+        "§ Pass keeps the patch:\n{pass}"
+    );
 }
 
 #[test]

@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:48:27Z",
-  "updated": "2026-12-04T00:49:04Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-04T00:49:04Z",
+  "updated": "2026-12-04T02:29:26Z",
+  "revision": 65,
+  "status": "done",
+  "status_since": "2026-12-04T02:29:26Z",
   "overlays": {},
+  "claim": {
+    "by": "ecoyzq-b-tsk72-0",
+    "session": "ses-runner-ecoyzq-b-tsk72-0-p2imhbjnjskl",
+    "at": "2026-12-04T00:56:36Z",
+    "lease_expires_at": "2026-12-04T02:56:36Z"
+  },
   "planned_by": "ses-creator-creator-uezvocbkwczf",
   "meta": {
     "priority": "high",
@@ -40,16 +46,117 @@
       "id": "ACCEPT-01",
       "description": "The skill saves the patch before reverting, names it in the report, and restores it on resume; the skill test orchestrator_keeps_an_escalated_tasks_work pins it",
       "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_an_escalated_tasks_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_an_escalated_tasks_work passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_an_escalated_tasks_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_an_escalated_tasks_work passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_keeps_an_escalated_tasks_work passed",
+          "at": "2026-12-04T01:07:39Z",
+          "by": "ecoyzq-b-tsk72-0",
+          "session": "ses-runner-ecoyzq-b-tsk72-0-p2imhbjnjskl",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_an_escalated_tasks_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_an_escalated_tasks_work passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_keeps_an_escalated_tasks_work passed",
+          "at": "2026-12-04T01:26:09Z",
+          "by": "ecoyzq-b-tsk72-1",
+          "session": "ses-runner-ecoyzq-b-tsk72-1-fd2kzptlqpda",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_an_escalated_tasks_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_an_escalated_tasks_work passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_keeps_an_escalated_tasks_work passed",
+          "at": "2026-12-04T01:54:20Z",
+          "by": "ecoyzq-b-tsk72-2",
+          "session": "ses-runner-ecoyzq-b-tsk72-2-ghw6zng7ybzg",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_an_escalated_tasks_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_an_escalated_tasks_work passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_keeps_an_escalated_tasks_work passed",
+          "at": "2026-12-04T02:07:12Z",
+          "by": "ecoyzq-b-tsk72-3",
+          "session": "ses-runner-ecoyzq-b-tsk72-3-kmjddhg4mhzf",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_an_escalated_tasks_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_an_escalated_tasks_work passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_keeps_an_escalated_tasks_work passed",
+          "at": "2026-12-04T02:19:47Z",
+          "by": "ecoyzq-b-tsk72-4",
+          "session": "ses-runner-ecoyzq-b-tsk72-4-xrhyteczibpg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T01:11:10Z",
+          "by": "ecoyzq-b-tsk72-0",
+          "session": "ses-runner-ecoyzq-b-tsk72-0-p2imhbjnjskl",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 2,
+          "summary": "",
+          "at": "2026-12-04T01:27:39Z",
+          "by": "ecoyzq-b-tsk72-1",
+          "session": "ses-runner-ecoyzq-b-tsk72-1-fd2kzptlqpda",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T01:34:48Z",
+          "by": "ecoyzq-b-tsk72-1",
+          "session": "ses-runner-ecoyzq-b-tsk72-1-fd2kzptlqpda",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T01:57:50Z",
+          "by": "ecoyzq-b-tsk72-2",
+          "session": "ses-runner-ecoyzq-b-tsk72-2-ghw6zng7ybzg",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T02:10:40Z",
+          "by": "ecoyzq-b-tsk72-3",
+          "session": "ses-runner-ecoyzq-b-tsk72-3-kmjddhg4mhzf",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T02:23:16Z",
+          "by": "ecoyzq-b-tsk72-4",
+          "session": "ses-runner-ecoyzq-b-tsk72-4-xrhyteczibpg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -65,7 +172,7 @@
         "docs/talita/flow.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -78,7 +185,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -90,12 +197,244 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-b-tsk72-0",
+        "session": "ses-runner-ecoyzq-b-tsk72-0-p2imhbjnjskl",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T01:11:27Z",
+        "notes": "Fixed in self review: apply the saved patch before the fix builder's tab, and only when the task has one.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T01:18:11Z",
+        "notes": "ACCEPT-01 and ACCEPT-02 hold as written: the skill saves the patch before reverting, names it in the report and restores it on Resume and Fix; the test passes on the new text and its pinned strings are absent from HEAD's skill text; make check exits 0. The restore itself cannot work on the path the task exists for: the patch carries the three records the exit commits, and git apply --3way implies --index, which refuses them once talita has rewritten them at resume (reproduced in a scratch repo). A restored patch is also never deleted, and a second escalation overwrites it.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T01:43:00Z",
+        "notes": "Round 1's D1/D2/D3 are fixed and probed: a code-paths-only patch applies on a tree whose records moved, an empty diff keeps the earlier patch, and a restored patch is deleted so no later Fix re-applies it. Edge cases checked in a scratch repo and passing: an empty created file, a binary file, an executable, a created directory (status path with a trailing slash) through add --intent-to-add, diff and reset, a deleted file, a file with no trailing newline, and the clean-tree check on patched paths. make check exits 0 and the skill suite is 54 passed. One defect remains: the restore stages the patched paths, so the exit that follows it does not leave the tree clean.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T02:00:43Z",
+        "notes": "Round 1's D1/D2/D3 and round 2's D1 are fixed and hold end to end: a code-paths-only patch saves, the records commit, the revert from HEAD leaves a clean tree, the restore applies on a tree whose records moved, the unstage leaves a clean index and the worktree alone, and a second exit leaves the tree clean with the work in the patch (probed in a scratch repo, all four kinds of path). The report's observed, not-fixed issue does not reproduce: git apply --3way restores created files, created directories, a created symlink and a created binary file on a clean tree, alone or beside a modification, a deletion and a hunk needing a real 3-way merge; had it been real it would have been in scope, since it would break ACCEPT-01 for every task that created a file. Security focus found no trust-boundary defect: the patch is the task's own diff, lives in the git dir outside the worktree, is applied with git's default path safety, and the pathspecs sit behind -- in both commands that take them. One defect: a conflicted apply is not atomic.",
+        "findings": [
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T02:12:35Z",
+        "notes": "Round 3's undo recipe is correct in its intended order: after a conflicted apply, git ls-files -u -- <patched paths> reports the stages, and git checkout HEAD -- / rm -r -- / git reset -q -- leave a clean tree with the patch kept — probed for a conflict on a modified path, a patch creating a path another task committed, and a conflict beside a cleanly applied creation, a deletion and a created directory. The full save/restore/exit flow still holds end to end. One defect, and it defeats the round 3 guard: the bullet's unstage and patch delete precede the unmerged check, and git reset -q -- clears the unmerged stages. Also noted, not filed: 'a later resume applies it again' is not true while HEAD still conflicts — the resume conflicts again and stops again, which is safe but overstated.",
+        "findings": [
+          "FIND-06"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "ok",
+        "at": "2026-12-04T02:29:25Z",
+        "notes": "Design review of the whole mechanism, with every branch probed in a scratch repo against the current text. The patch lifecycle is closed: saved at an exit from the code paths alone, kept for needs-human, blocked and failed, deleted for a cancelled task, at Pass, and as soon as a restore lands; kept when a restore conflicts, where the keep-earlier rule still earns its place (the tree is clean after the undo, so the next exit's diff is empty and the patch holding the reviewed work survives). The order after the apply is now the guard in all four sites — skill Resume and Fix, docs/hugo Resume and S6, docs/talita W14 and W21 — and it holds: read the exit status and git ls-files -u first (git diff --name-only --diff-filter=U reports the same paths), then land (unstage, delete the patch) or undo (checkout HEAD, rm, reset, patch kept). Probed: landed restore with a modification, a deletion, a created file and a created directory leaves the work in the tree and a clean index; a conflicted restore on a modified path and on a path another task committed leaves a clean tree with the patch kept and no markers. The exit reverts from HEAD, so a second exit after a restore leaves a clean tree and a patch holding all four kinds of path. The docs match the skill word for word on the guard, and the cancel row routes through the exit that deletes the patch. ACCEPT-01 holds: 53 of the test's 57 pinned strings are absent from HEAD's skill text, so it fails there; make check exits 0 and the skill suite is 54 passed. Not filed, as nits: the keep-earlier sentence's premise now only matches the conflicted case, since a landed restore deletes the patch; the undo's rm -r -- removes a created file but can leave its empty parent directory, which git does not track; and a patched path containing a space breaks the cut -f3- word splitting, though the exit-status condition still routes to the conflicted branch.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:454 (save), :161-166 (restore); defect: <paths> at the exit includes coding-crew/work/<TSK>-*.json, coding-crew/activity.json and coding-crew/runtime.json, so the patch carries hunks for the records the exit commits, and git apply --3way implies --index, which refuses a path whose worktree copy differs from the index — the records always differ at resume, since talita rewrote them before the apply; scenario: a needs-human task saved, records committed, code reverted, human resumes: git apply --3way answers 'error: coding-crew/activity.json: does not match index' and 'error: coding-crew/work/<TSK>-*.json: does not match index' (reproduced), the run stops for the human and the resume rebuilds from HEAD; fix: diff only the code paths, excluding the task file and the two records the exit commits, and say in Resume and Fix that the apply runs only while the patched paths are clean in the tree.",
+        "created": "2026-12-04T01:18:11Z",
+        "resolved": "2026-12-04T01:26:00Z",
+        "resolution": "The save diffs the code paths alone: the task's paths less coding-crew/work/<TSK>-*.json and the two records the exit commits. § Resume and § Fix say the apply runs only while the patched paths are clean in the tree, and a dirty patch path stops the run.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:161-166 (Resume, no delete), :383-390 (Fix); defect: nothing removes <TSK>.patch after Resume restores it, while Fix (and docs/hugo/orchestrator.md S6, docs/talita/flow.md W21) applies the patch whenever the task has one, over the resumed builder's unstaged edits; scenario: an escalated task resumed with the patch applied, the builder edits the code further, the reviewer files changes-needed, Fix runs git apply --3way on the still-saved patch and gets 'error: crates/code.rs: does not match index' and 'error: crates/created.rs: patch does not apply' (reproduced), stopping the run on the resumed task's first fix round; fix: delete the patch as soon as a restore succeeds in Resume and Fix, or apply it only when the tree does not already hold the task's work, and state it in both sections and the two docs.",
+        "created": "2026-12-04T01:18:11Z",
+        "resolved": "2026-12-04T01:26:03Z",
+        "resolution": "§ Resume and § Fix delete the saved patch as soon as a restore succeeds, so a later Fix never re-applies it over the resumed builder's work; both sections, docs/hugo/orchestrator.md and docs/talita/flow.md say it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:454-456; defect: the save redirects > into <TSK>.patch unconditionally, so an escalation following a restore with no new code replaces the patch holding the reviewed work with a diff of the records alone, or an empty file; scenario: a task escalates (patch P1 holds rounds 1-5), the human resumes, the patch applies, the task escalates again before any code change: the save writes a records-only patch over P1 and the next resume applies a patch with no code (an empty one fails git apply outright), losing the reviewed work; fix: write to a temp file and replace <TSK>.patch only when the diff is non-empty and covers the task's code paths, keeping the earlier patch otherwise, and name that in the report.",
+        "created": "2026-12-04T01:18:11Z",
+        "resolved": "2026-12-04T01:26:06Z",
+        "resolution": "The save writes the diff to <TSK>.patch.tmp and replaces <TSK>.patch only when the diff is non-empty and names the task's code paths; an exit after a restore keeps the earlier patch, and the report says so. Probed in a scratch repo: the empty diff leaves the earlier patch in place.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:161-171 (Resume apply), :385-395 (Fix apply), :484-487 (Every other exit, the revert); defect: git apply --3way implies --index, so a restore stages every patched path and nothing unstages them, while the exit's revert restores from the index rather than HEAD — git checkout -- <path> writes the staged content back and fails outright for a path the patch deleted; scenario: a patch holding a modified file, a created file and a deleted file is applied on resume, the builder edits further, the task escalates again and the exit reverts by name: the modified file still reads the task's content where HEAD holds the original, the deleted file stays staged as deleted and git checkout -- on it exits 1 with 'error: pathspec did not match any file(s) known to git' (reproduced in a scratch repo), so the escalated task's reviewed code is left in the tree for the next task's reviewer and the gate; fix: unstage the patched paths as soon as the apply lands (git reset -q -- $(git apply --numstat <patch> | cut -f3-), which leaves the worktree alone) or revert from HEAD in the exit (git checkout HEAD -- <paths> / git restore --source=HEAD --staged --worktree -- <paths>), and say it in Resume, Fix and Every other exit, in docs/hugo/orchestrator.md and docs/talita/flow.md, pinned by orchestrator_keeps_an_escalated_tasks_work.",
+        "created": "2026-12-04T01:43:00Z",
+        "resolved": "2026-12-04T01:54:18Z",
+        "resolution": "§ Resume and § Fix unstage the restored paths as soon as the apply lands (git reset -q -- $(git apply --numstat <patch> | cut -f3-), which leaves the worktree alone), and § Every other exit reverts from HEAD (git checkout HEAD -- <paths>); both docs say it, and orchestrator_keeps_an_escalated_tasks_work pins it. Probed in a scratch repo: the apply stages the patched paths, git checkout -- fails on a staged deletion, and git checkout HEAD -- restores it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:161-177 (Resume), :392-402 (Fix); defect: git apply --3way is not atomic when HEAD has moved under a patched path — it writes conflict markers into the file, leaves the index unmerged and exits 1, so 'a patch that does not apply stops the run and asks the human, touching nothing else' is false, and nothing undoes the write; scenario: an escalated task's patch changes line 2 of crates/mod.rs, another task commits a different line 2 while it sits escalated, the human resumes, the clean check passes and git apply --3way answers 'Applied patch to crates/mod.rs with conflicts.' and exits 1, leaving '<<<<<<< ours / OTHER / ======= / B / >>>>>>> theirs' in the file and UU crates/mod.rs in the index (reproduced; a patch creating a path another task has since committed leaves AA and markers) — the run stops with markers in the tree, the next task's baseline reads them as other work, the gate runs over them, and the escalated task can never be resumed until a human cleans the path; fix: after the apply look for unmerged paths (git ls-files -u, or git diff --name-only --diff-filter=U) and when any exist undo the restore before stopping — git checkout HEAD -- <patched paths>, rm the paths the patch created that HEAD lacks, git reset -q -- <patched paths> — keep the patch and name it, then talita run stop; say it in Resume and Fix, in docs/hugo/orchestrator.md and docs/talita/flow.md, and pin it in orchestrator_keeps_an_escalated_tasks_work.",
+        "created": "2026-12-04T02:00:43Z",
+        "resolved": "2026-12-04T02:07:09Z",
+        "resolution": "§ Resume and § Fix now check for unmerged paths after every apply (git ls-files -u, or git diff --name-only --diff-filter=U) and undo a conflicted restore before stopping: git checkout HEAD -- the patched paths HEAD holds, rm -r -- the paths the patch created that HEAD lacks (git cat-file -e HEAD:<path> says which), then git reset -q -- the patched paths; the patch stays and the report names it, then talita run stop. Both docs say it and orchestrator_keeps_an_escalated_tasks_work pins it. Probed in a scratch repo: a patch conflicting on a modified path leaves markers and UU, and a patch that also creates a path leaves it staged and UU; the undo clears both to a clean tree.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/orchestrator.md:167-172 (unstage and delete 'as soon as it lands'), :173-183 (the unmerged check and the undo), :409-419 (Fix, same order); defect: the unstage and the patch delete are stated first and unconditionally, and git reset -q -- <patched paths> clears the unmerged index stages, so on a conflicted apply the check that follows reports nothing, the patch is already deleted, and the undo or the next job wipes the tree; scenario: a patch modifies crates/mod.rs and creates crates/fresh.rs, another task commits a different line 2 while the task sits escalated, the human resumes and git apply --3way exits 1 with markers in the file, UU crates/mod.rs and A crates/fresh.rs; read top down the bullet then runs git reset -q -- <patched paths> (exit 0, status becomes ' M crates/mod.rs' and '?? crates/fresh.rs'), deletes the patch, and git ls-files -u -- <patched paths> prints nothing, so the undo rule never fires and the undo restores HEAD and removes the created file — reproduced: a clean tree, no patch on disk, and the task's reviewed work nowhere; fix: make the order explicit in Resume and Fix — read the apply's exit status and run git ls-files -u -- <patched paths> first, unstage and delete the patch only when the apply exited 0 and no path is unmerged, and undo the restore keeping the patch when it exited non-zero or any path is unmerged; say that git reset -q -- clears the unmerged stages and must not run before the check; same in docs/hugo/orchestrator.md (Resume, S6) and docs/talita/flow.md (W14, W19), pinned by orchestrator_keeps_an_escalated_tasks_work.",
+        "created": "2026-12-04T02:12:35Z",
+        "resolved": "2026-12-04T02:19:45Z",
+        "resolution": "§ Resume and § Fix now order the restore explicitly: read the apply's exit status and run git ls-files -u -- <patched paths> first, only when the apply exited 0 and no path is unmerged unstage and delete the patch, and when it exited non-zero or any path is unmerged undo the restore and keep the patch; both sections name that git reset -q -- clears the unmerged index stages and must not run before the check. docs/hugo/orchestrator.md (§ Resume, S6) and docs/talita/flow.md (W14, W21) say the same, and orchestrator_keeps_an_escalated_tasks_work pins the order in both sections.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-04T01:35:07Z",
+        "after_round": 1,
+        "by": "ecoyzq-b-tsk72-1",
+        "session": "ses-runner-ecoyzq-b-tsk72-1-fd2kzptlqpda"
+      },
+      {
+        "at": "2026-12-04T01:58:08Z",
+        "after_round": 2,
+        "by": "ecoyzq-b-tsk72-2",
+        "session": "ses-runner-ecoyzq-b-tsk72-2-ghw6zng7ybzg"
+      },
+      {
+        "at": "2026-12-04T02:10:50Z",
+        "after_round": 3,
+        "by": "ecoyzq-b-tsk72-3",
+        "session": "ses-runner-ecoyzq-b-tsk72-3-kmjddhg4mhzf"
+      },
+      {
+        "at": "2026-12-04T02:23:18Z",
+        "after_round": 4,
+        "by": "ecoyzq-b-tsk72-4",
+        "session": "ses-runner-ecoyzq-b-tsk72-4-xrhyteczibpg"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2B (ses-runner-ecoyzq-b-tsk72-0-p2imhbjnjskl)",
+      "at": "2026-12-04T00:56:48Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ecoyzq-b-tsk72-0",
+      "body": "The recipe was probed in a scratch repo: git add --intent-to-add, then git diff --binary HEAD -- <paths>, then git reset -- <created>, saves tracked and created files; git apply --3way restores both on a clean tree.",
+      "at": "2026-12-04T01:11:27Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2D (ses-runner-ecoyzq-b-tsk72-1-fd2kzptlqpda)",
+      "at": "2026-12-04T01:19:04Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk72-1-fd2kzptlqpda",
+      "at": "2026-12-04T01:19:04Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "ecoyzq-b-tsk72-1",
+      "body": "Fix round 1: the recipe was probed in a scratch repo — a code-only patch (intent-to-add, diff, reset) applies with git apply --3way on a tree whose records moved; an empty diff leaves the earlier patch in place. The save now uses a temp file; Resume and Fix clean-check the patched paths and delete the patch once it lands.",
+      "at": "2026-12-04T01:35:05Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2E (ses-runner-ecoyzq-b-tsk72-2-ghw6zng7ybzg)",
+      "at": "2026-12-04T01:43:31Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk72-2-ghw6zng7ybzg",
+      "at": "2026-12-04T01:43:31Z"
+    },
+    {
+      "id": "NOTE-08",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2F (ses-runner-ecoyzq-b-tsk72-3-kmjddhg4mhzf)",
+      "at": "2026-12-04T02:01:15Z"
+    },
+    {
+      "id": "NOTE-09",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk72-3-kmjddhg4mhzf",
+      "at": "2026-12-04T02:01:15Z"
+    },
+    {
+      "id": "NOTE-10",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2G (ses-runner-ecoyzq-b-tsk72-4-xrhyteczibpg)",
+      "at": "2026-12-04T02:12:57Z"
+    },
+    {
+      "id": "NOTE-11",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk72-4-xrhyteczibpg",
+      "at": "2026-12-04T02:12:57Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-uezvocbkwczf": {
@@ -104,6 +443,55 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-jfefy5ecoyzq": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_a00a1f35-8955-462c-850a-aa82f36c279c"
+    },
+    "ses-reviewer-ecoyzq-r-fnlt45b2dxk6": {
+      "actor": "ecoyzq-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_81acb2c7-36b8-430a-af7b-65aabb642d2c"
+    },
+    "ses-runner-ecoyzq-b-tsk72-0-p2imhbjnjskl": {
+      "actor": "ecoyzq-b-tsk72-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_e98e2d56-d2f3-4095-a5e6-645cb79de852"
+    },
+    "ses-runner-ecoyzq-b-tsk72-1-fd2kzptlqpda": {
+      "actor": "ecoyzq-b-tsk72-1",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_4b9fb510-1b7c-4bc5-a3a2-6ae26b2dbb7d"
+    },
+    "ses-runner-ecoyzq-b-tsk72-2-ghw6zng7ybzg": {
+      "actor": "ecoyzq-b-tsk72-2",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_b9cc3392-8210-4033-8277-9c89c581309a"
+    },
+    "ses-runner-ecoyzq-b-tsk72-3-kmjddhg4mhzf": {
+      "actor": "ecoyzq-b-tsk72-3",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_6c2dddfc-d80e-4e4a-8425-b544d5d5745f"
+    },
+    "ses-runner-ecoyzq-b-tsk72-4-xrhyteczibpg": {
+      "actor": "ecoyzq-b-tsk72-4",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_fe5b9b67-a285-4cb7-a15d-a01c95ae71cb"
     }
   }
 }

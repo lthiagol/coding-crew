@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-03T23:44:29Z",
-  "updated_at": "2026-12-04T00:49:04Z",
+  "started_at": "2026-12-04T00:56:03Z",
+  "updated_at": "2026-12-04T02:29:26Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,58 +11,45 @@
     {
       "role": "reviewer",
       "model": "minimax-coding-plan/m4-review",
-      "actor": "abddmj-r",
+      "actor": "ecoyzq-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK24",
+      "id": "TSK72",
       "status": "done",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT01"
+      "batch": "BAT07"
     },
     {
-      "id": "TSK64",
-      "status": "executing",
-      "claimable": false,
-      "overlays": {
-        "blocked": {
-          "reason": "Waits for BAT06 (TSK68-TSK71, TSK24's lost D-F work, split); it was claimed before the human's stop and left executing. Unblock when BAT06 is done.",
-          "by": "creator",
-          "at": "2026-12-04T00:13:02Z"
-        }
-      },
-      "batch": "BAT01"
-    },
-    {
-      "id": "TSK65",
-      "status": "approved",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT01"
-    },
-    {
-      "id": "TSK56",
+      "id": "TSK75",
       "status": "approved",
       "claimable": true,
       "overlays": {},
-      "batch": "BAT01"
+      "batch": "BAT07"
     },
     {
-      "id": "TSK60",
+      "id": "TSK76",
       "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT01"
+      "batch": "BAT07"
     },
     {
-      "id": "TSK62",
+      "id": "TSK73",
       "status": "approved",
-      "claimable": false,
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT01"
+      "batch": "BAT07"
+    },
+    {
+      "id": "TSK74",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT07"
     }
   ],
   "budget": {
@@ -71,7 +58,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "human: TSK24's rounds 1-5 work was reverted at the escalations (ACCEPT-01 failed); TSK64 depends on it"
+    "runs": true
   }
 }

@@ -265,7 +265,24 @@ which waits for `review1.md` and the status.
   `git status --porcelain` written to
   `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt` if the settle at W16
   removed it (the task's code is reverted by then, so the list is other work
-  alone), taken before the tab opens; `herdr agent list`;
+  alone), taken before the tab opens; then, when the task has one, its saved patch
+  `$(git rev-parse --git-dir)/crew-baselines/TSK04.patch` applied with
+  `git apply --3way`, so the fix works on the reviewed code and a patch that does
+  not apply stops the run and asks the human; the apply runs only while the
+  patched paths are clean in the tree. The order after the apply is W21's:
+  read its exit status and run `git ls-files -u -- <patched paths>` before any
+  unstage, because `git reset -q --` clears the unmerged index stages and a
+  check after it reports nothing. Only when the apply exited 0 and no path is
+  unmerged does it land: the restored paths are unstaged as soon as it lands
+  (`git reset -q -- $(git apply --numstat <patch> | cut -f3-)`, the worktree
+  untouched), and the patch is deleted as soon as it lands, so no later
+  fix job re-applies it over the fix builder's work. When it exited non-zero or
+  any path is unmerged, the apply is not atomic either: after every apply, as
+  W21 says, undo a conflicted restore before stopping — `git checkout HEAD --`
+  the patched paths HEAD holds, `rm -r --` the paths the patch created that HEAD
+  lacks, `git reset -q --` the patched paths — keeping the patch and naming it
+  in the report;
+  `herdr agent list`;
   `talita session new --as k3f9ds-b-tsk04-1 --role runner` with
   `--model <m> --harness <h> --native-session <N_b1>` (`N_b1=$(hugo --native-id --harness <h>)`);
   `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session <N_b1>`;
@@ -305,7 +322,9 @@ which waits for `review1.md` and the status.
   `activity.json` + `runtime.json`; the project's gate, as `AGENTS.md` names it
   (the commit's claim); `git add -- <paths>`;
   `git commit -m "<subject>" -m "<body names TSK04>" -- <paths>`; `git push`.
-  Then the baseline file W7 wrote is deleted.
+  Then the baseline file W7 wrote is deleted, and a saved patch with it
+  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.patch`): the task is settled,
+  and its work is in the commit.
 - Other work in the list, which the baseline held, is not TSK04's: it stays in
   the tree, uncommitted, and the report names it.
 - An absent baseline is a defect — W7, W14 and W21 take one on every path — and
@@ -314,15 +333,34 @@ which waits for `review1.md` and the status.
   the human.
 - A refused push is reported and stops the run (W17); it is never forced.
 - **Every other exit** — `needs-human`, cancelled, blocked or failed (the gate
-  above): the orchestrator commits TSK04's task file and the two records on
-  their own, as a `chore:` commit naming the exit, and reverts its code by name —
-  `git checkout -- <paths>` for each tracked path it changed or deleted,
-  `rm -r -- <paths>` for each directory it created (`git status --porcelain`
+  above): the orchestrator saves TSK04's code first, so a resume continues from
+  it instead of rebuilding from HEAD. The patch holds the code paths alone:
+  TSK04's paths less its task file `coding-crew/work/TSK04-*.json` and the two
+  records `activity.json` + `runtime.json`, whose own commit rewrites them, so
+  they never match the index when the patch is applied later. The diff is written
+  to a temp file and replaces TSK04's patch only when it is non-empty and names
+  the code paths; an exit after a restore, with no new code, keeps the earlier
+  patch. `git add --intent-to-add -- <paths>` for each path the task created,
+  `git diff --binary HEAD -- <paths> >
+  "$(git rev-parse --git-dir)/crew-baselines/TSK04.patch.tmp"`, then
+  `git reset -- <paths>` for those created paths; the patch holds the tracked
+  diff and the created files, lives beside the baseline file, and the report
+  names it and its path, and says when the earlier patch was kept. It commits
+  TSK04's task file and the two records on
+  their own, as a `chore:` commit naming the exit, and reverts its code by name,
+  from HEAD — `git checkout HEAD -- <paths>` for each tracked path it changed or
+  deleted: a restored task's patched paths are staged, and a plain
+  `git checkout -- <path>` writes the staged content back and fails where the
+  deletion is staged — `rm -r -- <paths>` for each directory it created
+  (`git status --porcelain`
   marks one with a trailing `/`; `rm` alone refuses a directory), `rm -- <paths>`
   for each file — then deletes the baseline file, so the next task starts on a
   clean tree (D-F4). What the baseline held is left untouched. An absent
   baseline is the same defect: commit the task file and the two records alone,
-  revert nothing, name it in the report, and stop.
+  revert nothing, name it in the report, and stop. The patch stays: a
+  `needs-human`, blocked or failed task may be resumed, and W14 and W21 put it
+  back once, deleting it when the apply succeeds. A cancelled task settles, so
+  its patch is deleted too.
 - **Status**: `done` =. **Journal**: —. **Runtime**: —.
 - **Hands to**: orchestrator, W6 for the next task, or W17.
 
@@ -346,7 +384,9 @@ which waits for `review1.md` and the status.
   `changes-needed`: W13's `talita task escalate TSK04`. Findings stay open.
 - **Status**: `code-review` → `needs-human`. **Journal**: `escalated`.
   **Runtime**: every row holding `TSK04` released.
-- **Orchestrator**: names the reason in its report; no `request-changes`;
+- **Orchestrator**: names the reason in its report, and the saved patch and its
+  path (W16's every other exit), so the human knows the reviewed work is kept; no
+  `request-changes`;
   commits TSK04's task file and the two records, and reverts its code (W16's rule
   for every other exit); continues at W6 with the next claimable task. `TSK04`'s
   dependents stay unclaimable. **Hands to**: the human.
@@ -387,9 +427,28 @@ which waits for `review1.md` and the status.
   baseline is the file W7 wrote
   (`$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`), not a fresh
   `git status --porcelain`, which reads the task's own work as other work. No
-  such file — a fresh clone, or a task that settled and its file went with it
-  (the escalation at W18, the reopen at W20) — take a fresh one, since nothing
-  in that tree is TSK04's earlier work.
+  such file — a fresh clone, or a task whose work was reverted and its baseline
+  deleted (the escalation at W18, the reopen at W20) — take a fresh one first,
+  since nothing in that tree is TSK04's earlier work, then apply its saved patch,
+  if it has one (W16's every other exit) with `git apply --3way`, so the takeover
+  continues from the reviewed work. The apply runs only while the patched paths
+  are clean in the tree; a patch that does not apply stops the run and asks the
+  human; it is never forced. The order after the apply is the guard: read its
+  exit status and check for unmerged paths with
+  `git ls-files -u -- <patched paths>` before any unstage, because
+  `git reset -q --` clears the unmerged index stages and a check after it
+  reports nothing. Landed, the apply exited 0 and no path is unmerged: the
+  restore stages every patched path, so unstage them as soon as it lands
+  (`git reset -q -- $(git apply --numstat <patch> | cut -f3-)`, the worktree
+  untouched) or W16's revert writes the staged content back instead of HEAD's,
+  and the patch is deleted as soon as it lands. Conflicted, it exited non-zero or
+  any path is unmerged: `git apply --3way` is not atomic when HEAD moved under a
+  patched path — it writes conflict markers into the file, leaves the index
+  unmerged and exits 1 — so undo the restore before stopping:
+  `git checkout HEAD --` the patched paths HEAD holds, `rm -r --` the paths the
+  patch created that HEAD lacks, `git reset -q --` the patched paths — keeping
+  the patch and naming it in the report. Never the reverse: unstaging first
+  clears the stages the check reads, and the undo then wipes the tree.
 - **Builder calls**: W8, then W9 from the first step not done, then W10.
 - **Status**: `executing` =. **Journal**: `claimed`. The note
   `took over from <actor>` is written only when a holder existed (an expired

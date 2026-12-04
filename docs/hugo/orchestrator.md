@@ -202,8 +202,41 @@ rounds filed so far.
   (`$(git rev-parse --git-dir)/crew-baselines/TSK07.txt`), not a fresh
   `git status --porcelain`: a fresh list reads the task's own work as other work,
   and the exit then leaves it in the tree or out of the commit. Absent — a fresh
-  clone, or a task that settled and its file went with it — take a fresh
-  baseline; nothing there is TSK07's earlier work.
+  clone, or a task whose work was reverted and its baseline deleted (S7's every
+  other exit) — take a fresh baseline first, then apply its saved patch, if it
+  has one; nothing there is TSK07's earlier work.
+- A saved patch, `$(git rev-parse --git-dir)/crew-baselines/TSK07.patch`, is the
+  work an escalation reverted (S7's every other exit). A task with one applies it
+  with `git apply --3way` before the next job, so it continues from the work its
+  rounds reviewed, not from HEAD. The apply runs only while the patched paths are
+  clean in the tree —
+  `git status --porcelain -- $(git apply --numstat <patch> | cut -f3-)` lists
+  nothing. A patched path that is not clean, or a patch that does not apply and
+  leaves the paths as they were, stops the run and asks the human, touching
+  nothing else: `talita run stop --why "TSK07's patch does not apply"`, with the
+  patch named in the report. Never force it. The order after the apply is the
+  guard: read its exit status and check for unmerged paths with
+  `git ls-files -u -- <patched paths>` (or
+  `git diff --name-only --diff-filter=U -- <patched paths>`) before anything
+  else, because `git reset -q --` clears the unmerged index stages and a check
+  after it reports nothing.
+  - Landed, the apply exited 0 and no path is unmerged: unstage the patched
+    paths, `git reset -q -- $(git apply --numstat <patch> | cut -f3-)`, which
+    leaves the worktree alone. `git apply --3way` implies `--index`, so the
+    restore stages every patched path, and the exit's revert reads the index and
+    writes the task's content back instead of HEAD's. The patch is deleted as
+    soon as it lands too: the work is in the tree then, and a later S6 must not
+    put it back over the resumed builder's work.
+  - Conflicted, it exited non-zero or any path is unmerged: `git apply --3way`
+    is not atomic when HEAD moved under a patched path, and writes conflict
+    markers into the file, leaves the index unmerged and exits 1, so undo the
+    restore before stopping: `git checkout HEAD -- <path>` for each patched path
+    HEAD holds, `rm -r --` each path the patch created that HEAD lacks
+    (`git cat-file -e HEAD:<path>` says which), then
+    `git reset -q -- <patched paths>` to clear the unmerged index. The patch
+    stays, the work is not in the tree, and a later resume tries it again.
+    Never the reverse: unstaging first clears the stages the check reads, and
+    the undo then wipes the tree.
 - `code-review`, no external round filed for this build: S5 from the next round.
   An external round filed with no verdict: the session that filed it gives the
   verdict (`review.round_owner`). Re-prompt that reviewer if its pane lives;
@@ -339,7 +372,25 @@ Orchestrator: the baseline — S4's file when it is there, and a fresh
 `git status --porcelain` written to
 `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt` when the settle at S7
 deleted it (the task's code is reverted by then, so the list is other work
-alone) — taken before the tab opens. Mint the fix builder's own native id
+alone) — taken before the tab opens. Then, when the task has one, apply its saved
+patch, `$(git rev-parse --git-dir)/crew-baselines/TSK04.patch`, with
+`git apply --3way`,
+so the fix works on the reviewed code and not on HEAD. The order after the apply
+is Resume's, and it matters: the apply runs only while the patched paths are
+clean in the tree, and a patch that does not apply stops the run and asks the
+human. Read the apply's exit status and run `git ls-files -u -- <patched paths>`
+before any unstage — `git reset -q --` clears the unmerged index stages, so a
+check after it reports nothing. Only when the apply exited 0 and no path is
+unmerged does it land. Unstage the restored paths as soon as it lands, as Resume
+says, so the exit that settles the fix reverts from HEAD and not from the staged
+content. Delete the patch as soon as it lands: the fix builder's work follows
+it, and no later S6 may re-apply it over that work. A failed apply is not atomic
+either: when it exited non-zero or any path is unmerged, undo a conflicted
+restore before stopping — `git checkout HEAD --` the patched paths HEAD holds,
+`rm -r --` the paths the patch created that HEAD lacks,
+`git reset -q --` the patched paths — keeping the patch and naming it in the
+report. All of it comes before the fix builder's tab opens.
+Mint the fix builder's own native id
 (`NATIVE=$(hugo --native-id --harness <h>)`),
 `talita session new --as k3f9ds-b-tsk04-1 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
@@ -386,18 +437,40 @@ builder cannot `git checkout` under auto mode (`AGENTS.md`, the lessons).
   `coding-crew/activity.json` + `coding-crew/runtime.json`. No `git add -A`; no
   `commit.sh`, which the project lacks. Once the commit succeeds, delete the
   baseline file, `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`, before the
-  push: a committed task never keeps one. Then `git push` (TSK11): a refused push
-  is reported, never forced, and stops the run.
+  push: a committed task never keeps one. Delete a saved patch too
+  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.patch`): the task is settled,
+  and its work is in the commit. Then `git push` (TSK11): a refused push is
+  reported, never forced, and stops the run.
 - Every other exit — `needs-human`, cancelled, blocked (`task block`) or failed
-  (the gate above): commit TSK04's task file and the two records on their own,
-  as a `chore:` commit naming the exit, and revert its code by name:
-  `git checkout -- <paths>` for each tracked path it changed or deleted,
+  (the gate above): save TSK04's code first, so a resume continues from it instead
+  of rebuilding from HEAD. The patch holds the code paths alone: TSK04's paths
+  less its task file `coding-crew/work/TSK04-*.json` and the two records
+  `coding-crew/activity.json` + `coding-crew/runtime.json`, whose own commit
+  rewrites them, so they never match the index when the patch is applied later.
+  Write the diff to a temp file and replace TSK04's patch only when the diff is
+  non-empty and names the code paths; an exit after a restore, with no new code,
+  keeps the earlier patch. `git add --intent-to-add -- <paths>` for each path the
+  task created, `git diff --binary HEAD -- <paths> >
+  "$(git rev-parse --git-dir)/crew-baselines/TSK04.patch.tmp"`, then `git reset -- <paths>`
+  for those created paths — the intent-to-add is how a created file enters the
+  diff, and the patch holds the tracked diff and the created files. It lives
+  beside the baseline file, and the report names it and its path, and says when
+  the earlier patch was kept. Then commit
+  TSK04's task file and the two records on their own,
+  as a `chore:` commit naming the exit, and revert its code by name, from HEAD:
+  `git checkout HEAD -- <paths>` for each tracked path it changed or deleted (a
+  restored task has its patched paths staged, and a plain `git checkout -- <path>`
+  writes the staged content back, failing outright where the deletion is staged),
   `rm -r -- <paths>` for each directory it created — `git status --porcelain`
   marks one with a trailing `/`, and `rm` alone refuses a directory — and
   `rm -- <paths>` for each file it created. What the baseline held is left
   untouched. An absent baseline is the same defect: commit the task file and the
   two records alone, revert nothing, name it in the report, and stop. The
-  baseline file is deleted once the code is reverted, as Pass deletes it.
+  baseline file is deleted once the code is reverted, as Pass deletes it. The
+  patch stays: a `needs-human`, blocked or failed task may be resumed, and
+  Resume or S6 puts it back once, deleting it when the apply succeeds. A
+  cancelled task settles, so delete its patch too
+  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.patch`).
 - Back to S2.
 
 **A gate red on HEAD.** A gate failure may have a cause outside the task. The
@@ -428,7 +501,9 @@ Pane: the done count rises.
 ### S8 Needs a human — orchestrator
 
 - Status `needs-human`: the budget is spent and the findings stay open. Write the
-  reason in the report. Do not request changes; the escalation is the reviewer's.
+  reason in the report, and name the saved patch and its path (S7's every other
+  exit), so the human knows the reviewed work is kept. Do not request changes; the
+  escalation is the reviewer's.
 - Commit TSK04's task file and the two records, and revert its code: S7's rule
   for every other exit.
 - Back to S2 for the next claimable task (Q10), unless TSK04 is a batch
