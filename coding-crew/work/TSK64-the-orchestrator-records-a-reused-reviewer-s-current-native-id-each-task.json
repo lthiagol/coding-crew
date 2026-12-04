@@ -6,10 +6,10 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "updated": "2026-12-04T00:10:02Z",
+  "revision": 17,
+  "status": "executing",
+  "status_since": "2026-12-04T00:04:13Z",
   "overlays": {},
   "planned_by": "ses-creator-creator-co3xcediu3bk",
   "meta": {
@@ -101,6 +101,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-runner-abddmj-b-tsk64-0-oudr5odidmdk": {
+      "actor": "abddmj-b-tsk64-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_c00ddcb3-7540-4c41-bf3a-42488f14dbc1"
     }
   }
 }
