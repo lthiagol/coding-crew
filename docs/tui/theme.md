@@ -33,10 +33,10 @@ differently.
 | `semantic.human` | the human lane: approve, review, and the facts that wait on it — "wait on a human" |
 | `semantic.agent` | the agent lane: claimable, running |
 | `role.orchestrator` | the orchestrator's icon and name, in the crew and the sidebar |
-| `role.runner` | the runner's icon and name |
+| `role.runner` | the builder's icon and name |
 | `role.reviewer` | the reviewer's icon and name |
 
-The creator takes `semantic.human`, the lane its icon is drawn from.
+The planner takes `semantic.human`, the lane its icon is drawn from.
 
 The words that name a lane take the lane's slot: "wait on a human" is
 `semantic.human`, and the number beside it is `text.strong`. The same fact

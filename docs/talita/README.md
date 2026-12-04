@@ -33,7 +33,7 @@ The day-to-day flow, step by step, is [flow.md](flow.md).
 | `question` | an open decision on a task | task | raul |
 | `note` | a learning on a task | task | raul |
 | `evidence` | proof attached to a criterion | task | raul |
-| `claim` | a runner's hold on a task, with a lease | task | raul, hugo (via `claimable`) |
+| `claim` | a builder's hold on a task, with a lease | task | raul, hugo (via `claimable`) |
 | `round` | a review round, self or external | task | raul, hugo |
 | `finding` | a defect a round raised | task | raul, hugo (counts) |
 | `comment` | discussion under a finding | task | raul |
@@ -153,26 +153,26 @@ stateDiagram-v2
     state "code-review" as code_review
     state "needs-human" as needs_human
 
-    [*] --> draft : task create (creator)
-    draft --> groomed : task groom (creator)
-    groomed --> approved : task approve (creator)
-    approved --> executing : task start (runner, holds the claim)
-    executing --> code_review : task finish (runner)
+    [*] --> draft : task create (planner)
+    draft --> groomed : task groom (planner)
+    groomed --> approved : task approve (planner)
+    approved --> executing : task start (builder, holds the claim)
+    executing --> code_review : task finish (builder)
     code_review --> done : task pass-review (reviewer)
     code_review --> remediating : task request-changes (reviewer)
-    remediating --> code_review : task re-review (runner, new session)
+    remediating --> code_review : task re-review (builder, new session)
     code_review --> needs_human : task escalate (reviewer)
-    needs_human --> executing : task resume (creator, human-instructed)
+    needs_human --> executing : task resume (planner, human-instructed)
     needs_human --> remediating : task resume, a finding open (A7)
-    done --> executing : task reopen (creator, human-instructed)
+    done --> executing : task reopen (planner, human-instructed)
 
     note right of approved
-        claim take (runner) precedes start.
+        claim take (builder) precedes start.
         It changes no status.
     end note
 
     note right of remediating
-        finding resolve or dismiss (runner),
+        finding resolve or dismiss (builder),
         then re-review.
     end note
 ```
@@ -227,10 +227,10 @@ sequenceDiagram
     O->>T: talita crew join orchestrator --role orchestrator --model M0
     O->>T: talita crew join builder-1 --role builder --model M1
     O->>T: talita crew join reviewer-1 --role reviewer --model M2
-    O->>T: talita session new --as builder-1 --role runner
-    O->>T: talita claim take TSK04 --lease 2h --as builder-1 --role runner --session S
+    O->>T: talita session new --as builder-1 --role builder
+    O->>T: talita claim take TSK04 --lease 2h --as builder-1 --role builder --session S
     Note right of T: journal claimed, crew builder-1 holds TSK04
-    O->>T: talita task start TSK04 --as builder-1 --role runner --session S
+    O->>T: talita task start TSK04 --as builder-1 --role builder --session S
     O->>T: talita task show TSK04
     Note over O,B: reads executing; orchestrator starts the builder with TALITA_SESSION=S
 
@@ -259,7 +259,7 @@ sequenceDiagram
 
     Note over O,B: remediation, a fresh builder actor and session
     O->>T: talita crew leave builder-1
-    O->>T: talita session new --as builder-2 --role runner
+    O->>T: talita session new --as builder-2 --role builder
     O->>T: talita crew join builder-2 --role builder --model M1
     O->>T: talita crew assign builder-2 TSK04
     B->>T: talita finding resolve TSK04 FIND-01 --resolution "..."

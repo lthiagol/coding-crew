@@ -15,14 +15,14 @@ the flow that governs the automation (**H**uman-guided **U**nified
 ## Actors
 
 ```json
-{ "id": "runner-1", "kind": "agent", "role": "runner", "session": "s-42" }
+{ "id": "runner-1", "kind": "agent", "role": "builder", "session": "s-42" }
 ```
 
 | field | meaning |
 |---|---|
 | `id` | who acts |
 | `kind` | `human` or `agent` — humans carry no role |
-| `role` | `creator`, `runner`, `reviewer`, `orchestrator` |
+| `role` | `planner`, `builder`, `reviewer`, `orchestrator` |
 | `session` | the working session, so separation between planning, execution, remediation, and review is structural rather than a matter of discipline |
 
 ## Identity
@@ -33,7 +33,7 @@ its env.
 | part | flag | env | meaning |
 |---|---|---|---|
 | actor | `--as <actor>` | `TALITA_ACTOR` | who acts, e.g. `builder-1`, `luiz` |
-| role | `--role <role>` | `TALITA_ROLE` | `creator` · `runner` (alias `builder`) · `reviewer` · `orchestrator`; `human` marks the actor as a human, who carries no role |
+| role | `--role <role>` | `TALITA_ROLE` | `planner` · `builder` · `reviewer` · `orchestrator`; `human` marks the actor as a human, who carries no role. The old words `creator` and `runner` are refused |
 | session | `--session <id>` | `TALITA_SESSION` | the working session |
 | model | `--model <m>` | `TALITA_MODEL` | optional; the model the call runs, carried by its journal events |
 | harness | `--harness <h>` | `TALITA_HARNESS` | optional; the harness the call runs in, carried by its journal events |
@@ -42,7 +42,7 @@ Every write needs the identity; a read does not (`task show`, `task list`,
 `journal show`). `project init` is the one write that needs none: it creates
 `coding-crew/work/` and writes no task and no journal (ADR 0015).
 
-A human's decision is written by a creator agent with `--instructed-by <human>`
+A human's decision is written by a planner agent with `--instructed-by <human>`
 — `task approve`, `task resume`, `task reopen`, `question answer`. The session
 recorded is the agent's, never the human's; the human's name goes in the
 journal's note, or on the question's `instructed_by` (ADR 0015).
@@ -50,7 +50,7 @@ journal's note, or on the question's `instructed_by` (ADR 0015).
 Two acts a human writes in their own name, with `--role human` and no
 session — from raul, which runs talita for them, or by hand (ADR 0024):
 `task approve` (`planned_by` holds the human's actor id), and the batch writes
-(`batch create`, `retitle`, `add`, `remove`, `move`, `cancel`). A creator may
+(`batch create`, `retitle`, `add`, `remove`, `move`, `cancel`). A planner may
 write batches too.
 
 ## The roles
@@ -58,8 +58,8 @@ write batches too.
 ```mermaid
 sequenceDiagram
     participant H as human
-    participant C as creator
-    participant R as runner
+    participant C as planner
+    participant R as builder
     participant V as reviewer
     participant T as task file
     H->>C: discuss and groom
@@ -74,8 +74,8 @@ sequenceDiagram
 
 | role | owns | autonomy | never |
 |---|---|---|---|
-| `creator` | creates and edits tasks: intent, scope, acceptance criteria, steps, questions, meta; approves `groomed → approved` | human-dependent — its content comes from an interactive session with a human | executes or reviews code in its creator session; in interactive mode the same agent reviews in a separate reviewer session |
-| `runner` | claims approved tasks, writes steps, executes, attaches evidence, applies fixes | autonomous | treats its own self-review as the verdict; approves a task |
+| `planner` | creates and edits tasks: intent, scope, acceptance criteria, steps, questions, meta; approves `groomed → approved` | human-dependent — its content comes from an interactive session with a human | executes or reviews code in its planner session; in interactive mode the same agent reviews in a separate reviewer session |
+| `builder` | claims approved tasks, writes steps, executes, attaches evidence, applies fixes | autonomous | treats its own self-review as the verdict; approves a task |
 | `reviewer` | reviews code, opens findings, gives verdicts | autonomous | writes code |
 | `orchestrator` | autopilot flows | autonomous | — |
 
@@ -83,29 +83,29 @@ sequenceDiagram
 
 | task section | owner |
 |---|---|
-| `intent`, `scope`, `acceptance_criteria`, `meta` | creator |
-| `questions` | any role asks; the creator answers |
-| `steps` | creator while grooming, runner while executing |
-| `claim`, evidence | runner |
-| `review` | reviewer; the runner for its self round, in `executing` and `remediating`, and for a finding's outcome |
+| `intent`, `scope`, `acceptance_criteria`, `meta` | planner |
+| `questions` | any role asks; the planner answers |
+| `steps` | planner while grooming, builder while executing |
+| `claim`, evidence | builder |
+| `review` | reviewer; the builder for its self round, in `executing` and `remediating`, and for a finding's outcome |
 | `notes` | any role |
 
 `status` is written by transitions only; no role writes it directly.
 
-The reviewer opens findings; the runner resolves or dismisses them. The
-finding's outcome is the runner's part of the `review` section; otherwise a role
+The reviewer opens findings; the builder resolves or dismisses them. The
+finding's outcome is the builder's part of the `review` section; otherwise a role
 may not write another role's section.
 
 `steps` is the one section with two owners, and the phase decides which: the
-creator writes the steps while grooming, and once the task is approved the
-runner owns them — it may add, split or drop them, and records a deviation
+planner writes the steps while grooming, and once the task is approved the
+builder owns them — it may add, split or drop them, and records a deviation
 when it takes a different path.
 
 ## Session boundaries
 
 - The session that executes a task never remediates that task's findings.
 - The session that planned a task never reviews it.
-- A review runs in a session distinct from the runner's, ideally on a
+- A review runs in a session distinct from the builder's, ideally on a
   different model — the diversity is what surfaces uncorrelated bugs.
 
 These are gates, not guidance: a transition that would cross a boundary fails.
@@ -114,9 +114,9 @@ These are gates, not guidance: a transition that would cross a boundary fails.
 
 | transition | role |
 |---|---|
-| — → `draft`, `draft` → `groomed`, `groomed` → `approved`, `needs-human` → `executing`, `done` → `executing` | creator |
+| — → `draft`, `draft` → `groomed`, `groomed` → `approved`, `needs-human` → `executing`, `done` → `executing` | planner |
 | `groomed` → `approved` | a human, in their own name (ADR 0024) |
-| `approved` → `executing`, `executing` → `code-review`, `remediating` → `code-review` | runner |
+| `approved` → `executing`, `executing` → `code-review`, `remediating` → `code-review` | builder |
 | `code-review` → `done`, `code-review` → `remediating`, `code-review` → `needs-human` | reviewer |
 
 Full gate conditions are in
@@ -124,9 +124,10 @@ Full gate conditions are in
 
 ## The order
 
-The flow names the code-writing role **builder**. The task model calls the same
-role `runner` in task files, and a configuration or runtime record that still
-says `runner` is read as the builder.
+The flow names the code-writing role **builder**. Task files, the journal, the
+configuration and the runtime record all use it. A stored file or configuration
+that still says `creator` or `runner` is refused until `talita project migrate`
+renames it.
 
 The flow's order, step by step, as the configuration defaults to it: the steps
 the sequence diagram shows, and the gate each one passes — a transition of
@@ -142,7 +143,7 @@ the sequence diagram shows, and the gate each one passes — a transition of
 | 6 | `re-review` | `reviewer` | `code-review → done` |
 
 A review that escalates leaves the order at `needs-human`: a human decides, and
-the task returns to `executing`, which is the creator's gate. The creator is the
+the task returns to `executing`, which is the planner's gate. The planner is the
 human's grooming session, so the agents a configuration names are the builder,
 the reviewer and the orchestrator.
 

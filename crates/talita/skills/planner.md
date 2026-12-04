@@ -28,7 +28,7 @@ Run `rm -f "${TMPDIR:-/tmp}/talita-planner-<actor>.session"` at the start of a
 conversation, and when a write is refused with `identity.missing` or
 `identity.invalid`; the next block mints a fresh one.
 
-`<actor>` is `TALITA_ACTOR` when your env sets one, else `creator`. Every
+`<actor>` is `TALITA_ACTOR` when your env sets one, else `planner`. Every
 write carries `--as <actor> --role planner --session "$S"`; the calls below
 leave it out. Never type or copy a session id: take it from the file or from
 `session new`. Reads need no identity: `talita task show <TSK>`, `talita task list`,

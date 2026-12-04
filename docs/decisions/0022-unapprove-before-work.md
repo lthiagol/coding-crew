@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-11-30
 - **Deciders:** coding-crew (the human, 2026-11-30)
+- **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
 - **Amends:** [0013](0013-intent-verbs.md)
 
 ## Context

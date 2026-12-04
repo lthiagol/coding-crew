@@ -1,8 +1,8 @@
 # Task model
 
 The unit of work in coding-crew. One task, one file, JSON, under the managed
-project's own `coding-crew/work/` folder. A task is groomed by a creator
-agent with a human, executed by a runner agent, reviewed by a reviewer agent,
+project's own `coding-crew/work/` folder. A task is groomed by a planner
+agent with a human, executed by a builder agent, reviewed by a reviewer agent,
 and read by a human.
 
 | doc | what it owns |
@@ -78,7 +78,7 @@ A role may not write another role's section.
   "status_since": "2026-11-13T12:00:00Z",
   "overlays": { "blocked": null, "deferred": null, "cancelled": null },
   "claim": null,
-  "planned_by": "s-creator-1",
+  "planned_by": "s-planner-1",
   "meta": { "priority": "normal", "effort": "M", "tags": [] },
   "intent": { "outcome": "", "problem": "" },
   "scope": { "in_scope": [], "out_of_scope": [] },
@@ -102,9 +102,9 @@ A role may not write another role's section.
   "notes": [],
   "depends_on": [],
   "sessions": {
-    "ses-runner-builder-1-abcdefghijkl": {
+    "ses-builder-builder-1-abcdefghijkl": {
       "actor": "builder-1",
-      "role": "runner",
+      "role": "builder",
       "harness": "opencode",
       "model": "opencode-go/deepseek-v4.1-flash",
       "native": "ses_abcdefghijkl"
@@ -168,17 +168,17 @@ not plain numbers and are skipped by the scan.
 
 | Section | Mutability | Written by |
 |---|---|---|
-| `intent`, `scope`, `acceptance_criteria` | **Frozen at approval.** A change ⇒ a child task | creator, pre-approval |
-| `acceptance_criteria[].evidence` | Append-only | runner |
-| `acceptance_criteria[].status` | Derived from the latest evidence; the stored value mirrors it | runner (mirrors), domain (derives) |
-| `steps` | Mutable, always. A different path is recorded, not hidden | runner |
+| `intent`, `scope`, `acceptance_criteria` | **Frozen at approval.** A change ⇒ a child task | planner, pre-approval |
+| `acceptance_criteria[].evidence` | Append-only | builder |
+| `acceptance_criteria[].status` | Derived from the latest evidence; the stored value mirrors it | builder (mirrors), domain (derives) |
+| `steps` | Mutable, always. A different path is recorded, not hidden | builder |
 | `status`, `status_since` | Written by transitions only | domain |
-| `claim` | Written by the claim operations: `take`, `renew`, `release` (§ 3.6) | runner |
-| `review` | Append-only for rounds and findings; `verdict` moves | reviewer; the runner files its self round in `executing` and `remediating` ([ADR 0017](../decisions/0017-review-record.md)) |
+| `claim` | Written by the claim operations: `take`, `renew`, `release` (§ 3.6) | builder |
+| `review` | Append-only for rounds and findings; `verdict` moves | reviewer; the builder files its self round in `executing` and `remediating` ([ADR 0017](../decisions/0017-review-record.md)) |
 | `notes` | Append-only | any role |
 | `sessions` | Written once per session, by that session's first write on the task ([ADR 0021](../decisions/0021-the-sessions-map.md)) | any agent in a session |
-| `questions` | Append-only. Asked by any role; answered by the creator (ruling 2026-11-23) | any role asks; creator answers |
-| `meta` | Mutable. `priority` stays open after approval (not on a done or cancelled task) and is journaled; `effort` and `tags` are pre-approval | creator |
+| `questions` | Append-only. Asked by any role; answered by the planner (ruling 2026-11-23) | any role asks; planner answers |
+| `meta` | Mutable. `priority` stays open after approval (not on a done or cancelled task) and is journaled; `effort` and `tags` are pre-approval | planner |
 | `overlays` | Mutable, each with a reason, a `by` and an `at` | any actor |
 
 Who writes each section is the ownership table in
@@ -203,7 +203,7 @@ states.
 | `needs-human` | The autonomous review budget is spent and work is still outstanding. A human decides |
 | `done` | Reviewed clean. Terminal until reopened |
 
-`done` is the only terminal state, and it is not final: a creator may reopen it.
+`done` is the only terminal state, and it is not final: a planner may reopen it.
 
 ### 3.2 Transitions
 
@@ -245,20 +245,20 @@ defined once, in [§ 3.3](#33-gates).
 
 | from → to | event | role | must hold |
 |---|---|---|---|
-| — → `draft` | create | creator | a title |
-| `draft` → `groomed` | `groom` | creator | `intent.outcome` set, ≥1 acceptance criterion, ≥1 `out_of_scope` entry |
-| `groomed` → `approved` | `approve` | creator, or a human (ADR 0024) | no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
-| `approved` → `groomed` | `unapprove` | creator | no live claim; a human instructed it |
-| `approved` → `executing` | `start` | runner | not blocked or deferred, task claimed, dependencies satisfied |
-| `executing` → `code-review` | `finish` | runner, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred; ≥1 `self` round filed; acting in the claiming session — **a small task has no steps to settle** |
+| — → `draft` | create | planner | a title |
+| `draft` → `groomed` | `groom` | planner | `intent.outcome` set, ≥1 acceptance criterion, ≥1 `out_of_scope` entry |
+| `groomed` → `approved` | `approve` | planner, or a human (ADR 0024) | no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
+| `approved` → `groomed` | `unapprove` | planner | no live claim; a human instructed it |
+| `approved` → `executing` | `start` | builder | not blocked or deferred, task claimed, dependencies satisfied |
+| `executing` → `code-review` | `finish` | builder, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred; ≥1 `self` round filed; acting in the claiming session — **a small task has no steps to settle** |
 | `code-review` → `done` | `pass_review` | reviewer | verdict `ok`, no open findings, within the external-round budget, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
 | `code-review` → `done` | `settle` | orchestrator | the external rounds of `max_rounds` are filed, the latest is current, ≥1 finding is open, and every open finding is `low` or `medium` (ADR 0025) |
 | `code-review` → `remediating` | `request_changes` | reviewer | verdict `changes-needed`, ≥1 finding opened, budget not exhausted, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
-| `remediating` → `code-review` | `re_review` | runner | all open findings fixed, and the remediation session differs from the execution session |
+| `remediating` → `code-review` | `re_review` | builder | all open findings fixed, and the remediation session differs from the execution session |
 | `code-review` → `needs-human` | `escalate` | reviewer | 5 external rounds exhausted and still `changes-needed`, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
-| `needs-human` → `executing` | `resume_work` | creator | a human instructed it; no finding is open |
-| `needs-human` → `remediating` | `resume_work` | creator | a human instructed it; a finding is open (ruling A7, 2026-11-29) |
-| `done` → `executing` | `reopen` | creator | a human instructed it |
+| `needs-human` → `executing` | `resume_work` | planner | a human instructed it; no finding is open |
+| `needs-human` → `remediating` | `resume_work` | planner | a human instructed it; a finding is open (ruling A7, 2026-11-29) |
+| `done` → `executing` | `reopen` | planner | a human instructed it |
 
 **A task never completes itself out of repeated review.** After five autonomous
 external rounds with work still outstanding, the loop stops and the task
@@ -289,7 +289,7 @@ fails; a refused transition carries that whole list ([ADR 0014](../decisions/001
 | `questions.resolved` | no open question | `approve` |
 | `criteria.covered` | every criterion has ≥1 covering step | `approve` |
 | `steps.done_when_present` | every step has a non-empty `done_when` | `approve` |
-| `task.claimed` | a claim exists and `claim.by` is the acting runner; at `start`, its lease is live. At `finish`, the acting session is `claim.session` ([ADR 0020](../decisions/0020-claims-and-leases.md)) | `start`, `finish` |
+| `task.claimed` | a claim exists and `claim.by` is the acting builder; at `start`, its lease is live. At `finish`, the acting session is `claim.session` ([ADR 0020](../decisions/0020-claims-and-leases.md)) | `start`, `finish` |
 | `dependencies.satisfied` | every `depends_on` task is `done` | `start` |
 | `steps.settled` | every step is `done` or `skipped` | `finish` |
 | `evidence.attached` | every criterion not deferred carries ≥1 evidence entry | `finish` |
@@ -359,7 +359,7 @@ uncorrelated bugs.
 ### 3.6 Claims
 
 A claim changes no status, so it is an operation, not an event
-([ADR 0020](../decisions/0020-claims-and-leases.md)). Its holder is a runner
+([ADR 0020](../decisions/0020-claims-and-leases.md)). Its holder is a builder
 in a session; its lease is an RFC 3339 instant.
 
 - **Claimable** (the queue's one rule): `approved`, no `blocked`, `deferred`
@@ -370,7 +370,7 @@ in a session; its lease is an RFC 3339 instant.
 
 | Operation | Who | Allowed when | Writes |
 |---|---|---|---|
-| `take` | runner, in a session | claimable; or `executing` with no claim or an expired lease, and no `blocked` overlay (takeover) | `claim {by, session, at, lease_expires_at}`, lease 2 h by default |
+| `take` | builder, in a session | claimable; or `executing` with no claim or an expired lease, and no `blocked` overlay (takeover) | `claim {by, session, at, lease_expires_at}`, lease 2 h by default |
 | `renew` | the holder: same actor, same session | `approved` or `executing`, claim present | `lease_expires_at` |
 | `release` | the holder | `approved` or `executing`; a reason | removes the claim |
 
@@ -388,10 +388,10 @@ in a session; its lease is an RFC 3339 instant.
   an `executing` task with no claim ([ADR 0020](../decisions/0020-claims-and-leases.md),
   amended 2026-11-24).
 - `unapprove` refuses a live claim (`claim.held`) and releases an expired one,
-  back to `groomed`. A claim is a runner about to start; the brief does not
+  back to `groomed`. A claim is a builder about to start; the brief does not
   change under it ([ADR 0022](../decisions/0022-unapprove-before-work.md)).
 - A `resume` into `remediating` (a finding is open, A7) keeps the claim: it
-  names the executing session the remediation must differ from. No runner
+  names the executing session the remediation must differ from. No builder
   takes a `remediating` task.
 
 ## 4. Review
@@ -402,11 +402,11 @@ Two kinds, and they are not interchangeable.
 
 | kind | who | counts against the budget |
 |---|---|---|
-| `self` | the runner, on its own work, before handing it over | no |
+| `self` | the builder, on its own work, before handing it over | no |
 | `external` | an independent agent, not the executing session | yes |
 
 A `self` round is a **pre-screen**, not the verdict: it catches the obvious
-before a second agent spends a round on it. The runner may file a `self`
+before a second agent spends a round on it. The builder may file a `self`
 round, but only a `reviewer` may move the task out of `code-review` — the
 `pass_review` and `request_changes` events are reviewer-only.
 
@@ -440,7 +440,7 @@ different lenses instead of repeating the same check.
 | `resolution` | what was done, or why it was dismissed |
 | `comments[]` | `{id, author, body, at}` — the discussion under the finding |
 
-The reviewer opens findings; the runner resolves them. A finding that is
+The reviewer opens findings; the builder resolves them. A finding that is
 `fixed` records **what** was fixed; a finding that is `dismissed` records **why**
 it is not worth fixing. The outcome is written once — the second writer is
 refused, because a dismissal that overwrote a fix would erase the record of
@@ -532,7 +532,7 @@ verified.
 A `failed` step is not settled: `done` is refused on it. It is retried
 (`in-progress`, then `done`) or skipped with a deviation.
 
-Steps are **guidance, not a blueprint**. The runner may add, split or drop
+Steps are **guidance, not a blueprint**. The builder may add, split or drop
 steps while executing; what changed goes on the step as `deviation`, where it
 stays as part of the record.
 
@@ -570,7 +570,7 @@ keep changing.
 **Approval can be withdrawn before work starts.** `task unapprove` moves an
 approved task with no live claim back to `groomed`, clears `planned_by` and
 makes the frozen sections writable again; the task is approved anew. Once a
-runner has claimed and started it, the child task is the only route
+builder has claimed and started it, the child task is the only route
 ([ADR 0022](../decisions/0022-unapprove-before-work.md)).
 
 **Priority is not frozen.** It is the human's run order, so
@@ -747,7 +747,7 @@ The file is one object with an `events` array, oldest first.
 | `kind` | one of the kinds below |
 | `task` | the task id it happened to — `TSK01`. A batch event names its member here, or carries no `task` when it names none |
 | `batch` | optional; the batch id a batch event happened to — `BAT01` (§ 10a) |
-| `by` | who did it: the actor's role or kind — `creator`, `runner`, `reviewer`, `human`, `orchestrator` |
+| `by` | who did it: the actor's role or kind — `planner`, `builder`, `reviewer`, `human`, `orchestrator` |
 | `model` | optional; the model that ran it, when the call named one |
 | `harness` | optional; the harness that ran it, when the call named one |
 | `session` | optional; the acting agent's session, when the actor is an agent. A human's event carries none (ADR 0015) |
@@ -760,19 +760,19 @@ talita writes the journal, as a side effect of each verb.
 | kind | what happened |
 |---|---|
 | `created` | a task was created |
-| `groomed` | a creator wrote the task's intent, scope and criteria; or a human sent an approved, unstarted task back to grooming (`unapprove`) |
+| `groomed` | a planner wrote the task's intent, scope and criteria; or a human sent an approved, unstarted task back to grooming (`unapprove`) |
 | `approved` | a task left the human lane and became claimable |
 | `claimed` | an agent took a task |
 | `released` | a claim was released, or the task cancelled while claimed |
-| `started` | the runner began executing the claimed task |
+| `started` | the builder began executing the claimed task |
 | `round_filed` | a review round was filed, self or external |
-| `review_requested` | a runner sent the work to review |
+| `review_requested` | a builder sent the work to review |
 | `finding_raised` | a reviewer raised a finding |
-| `finding_resolved` | a runner fixed or dismissed a finding |
+| `finding_resolved` | a builder fixed or dismissed a finding |
 | `item_raised` | an item was raised from a finding the orchestrator settled |
 | `settled` | the last review round's low and medium findings became items and the task is done |
 | `changes_requested` | a reviewer sent the work back with `changes-needed` |
-| `remediated` | a runner answered a finding and sent the work back |
+| `remediated` | a builder answered a finding and sent the work back |
 | `escalated` | the work needs a human again |
 | `completed` | the task is done |
 | `resumed` | a `needs-human` task went back to work, instructed by a human |
@@ -828,7 +828,7 @@ A crew entry:
 
 | field | rule |
 |---|---|
-| `role` | `orchestrator`, `builder` or `reviewer`; `runner` reads as `builder` |
+| `role` | `orchestrator`, `builder` or `reviewer` |
 | `model` | the model the agent runs |
 | `actor` | the actor id it acts as in task files, when known. A task verb finds the caller's row by it. hugo does not read it |
 | `holds` | the task it holds, or none |
@@ -948,7 +948,7 @@ effort = "medium"
 # The order the flow follows: one step per entry, in the order they run.
 [[order]]
 step = "groom"
-role = "creator"
+role = "planner"
 gates = [{ from = "groomed", to = "approved" }]
 
 # raul's own settings: theme is dark, nord, catppuccin, dracula or
@@ -1007,7 +1007,7 @@ levels for Opus, Sonnet and Fable and three for Haiku; `opencode` reads
 that lists no level takes no effort. Nothing else is a harness.
 
 A file written before the crew was one table per role has an `[[agents]]`
-array, each entry naming its `role`; `runner` is the builder. It still loads.
+array, each entry naming its `role`. An old role word is refused: `talita project migrate` renames it. The shape still loads.
 An older file has one `[harness]` table for all of them and a model that
 carries its effort as `#effort`: an agent with no `harness` takes the old
 table's `tool`, and the `#effort` is split off into `effort`. Nothing is
@@ -1019,7 +1019,7 @@ An order step:
 | field | rule |
 |---|---|
 | `step` | the step's name — `groom`, `build` |
-| `role` | the role that does it: `creator`, `builder` or `reviewer` |
+| `role` | the role that does it: `planner`, `builder` or `reviewer` |
 | `gates` | the transitions it passes: each a `from` and a `to` status |
 
 raul's table:

@@ -84,8 +84,8 @@ This puts `talita`, `raul` and `hugo` on PATH.
 make install
 ```
 
-`make install` installs `hugo` and `raul` with `cargo install`, then prints the
-folder to add to PATH. Agents run `hugo --skill <role>`, so `hugo` must resolve
+`make install` installs `talita`, `hugo` and `raul` with `cargo install`, then prints the
+folder to add to PATH. Agents run `talita --skill <role>`, so `talita` must resolve
 to this build; hugo's `s` refuses to start the orchestrator otherwise.
 
 ## Font

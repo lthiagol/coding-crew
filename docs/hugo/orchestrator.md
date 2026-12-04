@@ -35,7 +35,7 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 | `talita --skill orchestrator` | runs the build, review and fix loop |
 | `talita --skill builder` | builds one job, and fixes what a review found |
 | `talita --skill reviewer` | reviews the change |
-| `talita --skill planner` | plans the work with the human, before it starts; talita role `creator`. Prints no crew: it never approves, claims or dispatches |
+| `talita --skill planner` | plans the work with the human, before it starts; talita role `planner`. Prints no crew: it never approves, claims or dispatches |
 
 ## Identity
 
@@ -72,8 +72,8 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 
 | agent | mints | lives |
 |---|---|---|
-| builder, build job | `session new --as <b> --role runner` | one job |
-| builder, fix job | `session new --as <b> --role runner` | one job; differs from the claim's session by construction |
+| builder, build job | `session new --as <b> --role builder` | one job |
+| builder, fix job | `session new --as <b> --role builder` | one job; differs from the claim's session by construction |
 | reviewer | `session new --as <r> --role reviewer` | the run; one session files every round and gives every verdict, until a replacement takes the next suffix |
 | orchestrator, reviewing (2- and 1-agent crews) | `session new --as orchestrator --role reviewer` | the run; its review verbs carry `--role reviewer --session` by flag, with the session kept in the round folder (`reviewer-session`), as the review verbs need the reviewer role |
 
@@ -115,9 +115,9 @@ A role the crew leaves out is `none`, and the orchestrator does that part itself
 
 In the 1-agent crew no herdr agent is started for either role. The orchestrator
 acts under each role's identity by flag, one fresh session per act:
-- Build job: `talita session new --as k3f9ds-b-tsk04-0 --role runner`; `talita crew join
+- Build job: `talita session new --as k3f9ds-b-tsk04-0 --role builder`; `talita crew join
   k3f9ds-b-tsk04-0 --role builder --model <m>`; the builder's calls with
-  `--as k3f9ds-b-tsk04-0 --role runner --session "$S"` (`S` from its `session new`); `crew leave` at S5.
+  `--as k3f9ds-b-tsk04-0 --role builder --session "$S"` (`S` from its `session new`); `crew leave` at S5.
   A fix job is `k3f9ds-b-tsk04-1`, and so on: `crew join` refuses an id it already holds.
 - Review: the orchestrator's row, `crew assign <orchestrator> TSK04 --review` (Q5, built in O2a).
   Its review verbs carry `--role reviewer --session` by flag, with the session from
@@ -197,7 +197,7 @@ rounds filed so far.
   still run; wait for the lease to pass, as § When it goes wrong says. Absent or
   expired: a takeover as S4, with a new builder session and
   `talita claim take TSK07 --lease 2h` under that builder's identity
-  (`--as`, `--role runner`, `--session "$S"`). Skip `task start`; continue at the
+  (`--as`, `--role builder`, `--session "$S"`). Skip `task start`; continue at the
   first step not done. The baseline is the file S4 wrote
   (`$(git rev-parse --git-dir)/crew-baselines/TSK07.txt`), not a fresh
   `git status --porcelain`: a fresh list reads the task's own work as other work,
@@ -262,10 +262,10 @@ Orchestrator:
   task settles (S7).
 - First `herdr agent list`: the name must not be listed, and the crew must not hold it (§ Names).
 - Mint the builder's native id: `NATIVE=$(hugo --native-id --harness <h>)` (§ Identity).
-- `S=$(talita session new --as k3f9ds-b-tsk04-0 --role runner --model <m> --harness <h> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
+- `S=$(talita session new --as k3f9ds-b-tsk04-0 --role builder --model <m> --harness <h> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
   then `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <h> --native-session "$NATIVE"`.
 - Claim and start under the builder's identity, in its session `"$S"`:
-  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session "$S" --model <m> --harness <h> --native-session "$NATIVE"`,
+  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model <m> --harness <h> --native-session "$NATIVE"`,
   then `talita task start TSK04` with the same flags.
   `talita task show TSK04` must read `executing` before the tab opens.
 - Start the agent with its env, `@native-id@` replaced by `$NATIVE` and `TALITA_SESSION="$S"` (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
@@ -416,7 +416,7 @@ restore before stopping — `git checkout HEAD --` the patched paths HEAD holds,
 report. All of it comes before the fix builder's tab opens.
 Mint the fix builder's own native id
 (`NATIVE=$(hugo --native-id --harness <h>)`),
-`talita session new --as k3f9ds-b-tsk04-1 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
+`talita session new --as k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env (`@native-id@` replaced by `$NATIVE`), and the prompt
 `Run talita --skill builder and follow it. Brief: <path>.` with `brief<n>.md`. The findings are on the task: `talita task show TSK04`.
@@ -532,7 +532,7 @@ Pane: the done count rises.
   for every other exit.
 - Back to S2 for the next claimable task (Q10), unless TSK04 is a batch
   member: a failed member stops the run (§ Stopping).
-- The human resumes or reopens from a creator session, not from the orchestrator:
+- The human resumes or reopens from a planner session, not from the orchestrator:
   `talita task resume TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`
   or `talita task reopen TSK04 --instructed-by <human> --reason "…"`. A resume
   with an open finding lands in `remediating`: § Resume's `remediating` bullet
@@ -580,7 +580,7 @@ except for a batch member. A member of a batch the run was opened with
 the round limit spent), or blocked, deferred or cancelled mid-run. A failed member stops
 the run with `talita run stop --why "<BAT>: <TSK> failed (<reason>)"`, and the
 rest of the batch stays queued (ADR 0024). A `stuck` batch takes no mark: the
-human first frees the member from a creator session (`talita task resume`, as in
+human first frees the member from a planner session (`talita task resume`, as in
 S8, `talita task unblock <TSK>` for a blocked member, or `talita task undefer
 <TSK>` for a deferred one), then marks the batch again in hugo. A
 member cancelled mid-run cannot come back: the human cancels the batch

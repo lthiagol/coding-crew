@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-12-02
 - **Deciders:** coding-crew (the human, 2026-12-02)
+- **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
 - **Amends:** [0007](0007-one-writer.md), [0015](0015-identity.md) — a human (`--role human`) runs `task approve` directly; `planned_by` names the human's actor id.
 
 ## Context

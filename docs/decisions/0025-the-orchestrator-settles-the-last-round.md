@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-12-03
 - **Deciders:** coding-crew (the human, 2026-12-03)
+- **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
 - **Amends:** [0017](0017-review-record.md) — the verdict on the round filed is
   its filer's, except at the last round of the budget, which the orchestrator
   settles.

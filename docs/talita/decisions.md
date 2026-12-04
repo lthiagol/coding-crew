@@ -6,7 +6,7 @@ recommended. The reasoning is in the ADRs.
 | # | Question | Ruling | Where |
 |---:|---|---|---|
 | 1 | Grammar | noun, then verb | [0012](../decisions/0012-noun-verb-grammar.md) |
-| 2 | builder / runner word | each file keeps its word; input accepts both | [0012](../decisions/0012-noun-verb-grammar.md) |
+| 2 | builder / runner word | each file keeps its word; input accepts both. Superseded: one word per role, the old one refused ([0026](../decisions/0026-four-roles-and-talita-skills.md)) | [0012](../decisions/0012-noun-verb-grammar.md) |
 | 3 | Grooming input | one call per part; no batch input | [0012](../decisions/0012-noun-verb-grammar.md) |
 | 4 | Repairing a broken file | reviewed hand-edit; `project check` reports | [0013](../decisions/0013-intent-verbs.md) |
 | 5 | Criterion typo after approval | child task | [0013](../decisions/0013-intent-verbs.md) |

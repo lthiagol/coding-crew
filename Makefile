@@ -47,7 +47,7 @@ install: ## Install talita, hugo and raul from this checkout, then name the fold
 	$(CARGO) install --path crates/talita
 	$(CARGO) install --path crates/hugo
 	$(CARGO) install --path crates/raul
-	@echo "add $${CARGO_INSTALL_ROOT:-$${CARGO_HOME:-$$HOME/.cargo}}/bin to PATH: agents run talita and hugo --skill <role>"
+	@echo "add $${CARGO_INSTALL_ROOT:-$${CARGO_HOME:-$$HOME/.cargo}}/bin to PATH: agents run talita --skill <role>"
 
 .PHONY: test test-scripts columns columns-write
 test: ## Run the test suite in a fresh temp folder under $TMPDIR (default /tmp), removed after

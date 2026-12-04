@@ -1580,7 +1580,7 @@ fn planner_flat() -> String {
 }
 
 #[test]
-fn planner_prints_its_text_alone_for_the_creator_role() {
+fn planner_prints_its_text_alone_for_the_planner_role() {
     let (_scratch, home) = fresh_home("planner");
     let spaced = stdout_of(&run(Some(&home), &["--skill", "planner"]));
     let joined = stdout_of(&run(Some(&home), &["--skill=planner"]));

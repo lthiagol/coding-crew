@@ -33,7 +33,7 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │ ROUNDS ──────────────────────│││   TSK14  The Needs you row cu…  running · review · round 2 of 5││
 │ 5 build-and-fix rounds       │││ [ ] TSK29  The fixtures keep their gates  queued               ││
 │ ORDER ───────────────────────│││   TSK07  The review nests under its rou…  queued  not claimable││
-│ 1 groom · creator            ││╰────────────────────────────────────────────────────────────────╯│
+│ 1 groom · planner            ││╰────────────────────────────────────────────────────────────────╯│
 │   groomed → approved         ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
 │ 2 build · builder            │││where the task in flight is in its build/review loop            ││
 │   approved → executing       │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
@@ -385,7 +385,7 @@ note or intent; while it runs the row names the member in flight by its id
 alone.
 
 hugo runs `talita --project <root> batch list` beside `task list` on every
-refresh, before and during a run, on the same bounded runner and the same
+refresh, before and during a run, on the same bounded call and the same
 two-second cap; it gives the batches' titles and statuses. The open
 batches (`draft`, `ready`, `running`, `stuck`) are rows, ahead of the loose tasks, in id
 order; a task that is a member of one is drawn only inside its batch's row,
@@ -467,7 +467,7 @@ the error on the failure slot, as raul names a file it cannot read.
 
 A run is live when the record's stamp runs and `talita run show` does not call
 it stale. With no live run and no record the queue is talita's: hugo runs `talita --project <root> task list` through the
-bounded runner and queues the **resumable in-flight tasks first**, then the
+bounded call and queues the **resumable in-flight tasks first**, then the
 approved tasks it calls claimable, with the approved tasks that wait on them.
 A task waits when it is approved, carries no blocking overlay, and each of its
 unmet dependencies (its `depends_on` in the same answer, not `done`) is

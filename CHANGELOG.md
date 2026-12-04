@@ -5,6 +5,20 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+### Added
+
+- `talita project migrate` renames the old role words in stored files and the
+  flow configuration. Run it once after upgrading.
+
+### Changed
+
+- Four roles, one name each ([ADR 0026](docs/decisions/0026-four-roles-and-talita-skills.md)):
+  `planner` replaces `creator`, and `builder` replaces `runner`, with no alias.
+  The command line refuses the old words, and stored files holding them are
+  refused until `talita project migrate` runs.
+- Skills: `talita --skill <role>` serves the four skills. `hugo --skill` is
+  gone; hugo starts the orchestrator with `talita --skill orchestrator`.
+
 ## v0.1.10 (2026-12-04)
 
 ### Added

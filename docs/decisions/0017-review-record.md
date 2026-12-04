@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-11-22
 - **Deciders:** coding-crew (the human, 2026-11-22)
+- **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
 - **Amended by:** [0025](0025-the-orchestrator-settles-the-last-round.md) — with
   the budget spent, the orchestrator may settle the last round's low and medium
   findings into items instead of leaving them open for an escalation.

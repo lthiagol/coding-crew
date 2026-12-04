@@ -51,7 +51,7 @@ paint and never the words. This redesign adds glyphs, not words.
 | `kind_feature` | `󰐕` U+F0415 | `+` | feature |
 | `kind_bug` | `󰃤` U+F00E4 | `✗` | bug |
 | `role_orchestrator` | `󰚩` U+F06A9 | `◇` | orchestrator |
-| `role_runner` | `󰖷` U+F0587 | `▸` | runner / builder |
+| `role_runner` | `󰖷` U+F0587 | `▸` | builder |
 | `role_reviewer` | `󰈈` U+F0208 | `◎` | reviewer |
 | `role_human` | `󰀄` U+F0004 | `☺` | human |
 | `role_absent` | `○` U+25CB | `○` | a role the crew leaves out (hugo's crew-size range) |

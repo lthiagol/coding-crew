@@ -26,9 +26,9 @@ Conventions in the step blocks:
 | Actor | Role | Session | Identity comes from | May call |
 |---|---|---|---|---|
 | human | none (`--role human`) | none recorded | flags, when the human calls talita at all | reads; overlays, `note add`, `question ask`, `comment add`. Never a role-gated verb (`actor.not_agent`) |
-| creator | `creator` | `S_c`, one per grooming conversation | `talita session new --as <c> --role creator`; passed by flag or exported | task content, `scope`, `criterion add\|revise\|remove`, `step add\|revise\|remove` before approval, `question answer`, `task groom\|approve\|unapprove\|resume\|reopen` |
-| orchestrator | `orchestrator` | `S_o`, minted by hugo at `s` | the tab's env: `TALITA_ACTOR=orchestrator`, `TALITA_ROLE=orchestrator`, `TALITA_SESSION` | `run`, `crew`, `queue`; reads; overlays; `claim take` and `task start` under a builder's identity (`--as`, `--role runner`, `--session S_b`, and the builder's `--model`, `--harness`, `--native-session`) |
-| builder (runner) | `runner` | `S_b0` per build job, `S_b1`, … per fix job | `session new --as <tag>-b-tsk04-<k> --role runner` by the orchestrator, with the agent's model, harness and native id; the tab's env | `claim`, `task start\|finish\|re-review`, step work verbs, `criterion defer\|undefer\|explain`, `evidence`, self `round file`, `finding resolve\|dismiss` |
+| planner | `planner` | `S_c`, one per grooming conversation | `talita session new --as <c> --role planner`; passed by flag or exported | task content, `scope`, `criterion add\|revise\|remove`, `step add\|revise\|remove` before approval, `question answer`, `task groom\|approve\|unapprove\|resume\|reopen` |
+| orchestrator | `orchestrator` | `S_o`, minted by hugo at `s` | the tab's env: `TALITA_ACTOR=orchestrator`, `TALITA_ROLE=orchestrator`, `TALITA_SESSION` | `run`, `crew`, `queue`; reads; overlays; `claim take` and `task start` under a builder's identity (`--as`, `--role builder`, `--session S_b`, and the builder's `--model`, `--harness`, `--native-session`) |
+| builder | `builder` | `S_b0` per build job, `S_b1`, … per fix job | `session new --as <tag>-b-tsk04-<k> --role builder` by the orchestrator, with the agent's model, harness and native id; the tab's env | `claim`, `task start\|finish\|re-review`, step work verbs, `criterion defer\|undefer\|explain`, `evidence`, self `round file`, `finding resolve\|dismiss` |
 | reviewer | `reviewer` | `S_r`, one for the run | `session new --as <tag>-r --role reviewer` by the orchestrator; the tab's env | external `round file`, `finding open`, `task pass-review\|request-changes\|escalate` |
 | orchestrator as reviewer (2- and 1-agent crews) | `reviewer` by flag | `S_ro`, one for the run | `session new --as orchestrator --role reviewer`; each review call carries `--role reviewer --session S_ro` | the reviewer's calls |
 
@@ -55,17 +55,17 @@ Conventions in the step blocks:
 
 ## 2. The main path
 
-### W1 Create — creator
+### W1 Create — planner
 
-- **Who**: creator, `S_c`, with the human in an interactive session.
-- **Calls**: `talita session new --as <c> --role creator`, then
+- **Who**: planner, `S_c`, with the human in an interactive session.
+- **Calls**: `talita session new --as <c> --role planner`, then
   `talita task create --title "<t>" [--kind task|bug|feature]`.
 - **Status**: — → `draft`. **Journal**: `created`. **Runtime**: derived only.
-- **Files**: writes the task. **Hands to**: creator (W2).
+- **Files**: writes the task. **Hands to**: planner (W2).
 
-### W2 Groom the content — creator
+### W2 Groom the content — planner
 
-- **Who**: creator, `S_c`; the human decides, the creator writes.
+- **Who**: planner, `S_c`; the human decides, the planner writes.
 - **Calls**, as the conversation settles each part:
   `task describe TSK04 --outcome "…" --problem "…"`,
   `scope include|exclude TSK04 --item "…"`,
@@ -75,18 +75,18 @@ Conventions in the step blocks:
   `question ask TSK04 --question "…"`,
   `question answer TSK04 QST-01 --answer "…" --instructed-by <human>`.
 - **Status**: `draft` =. **Journal**: — (content and questions are not journaled).
-- **Files**: the task. **Hands to**: creator (W3).
+- **Files**: the task. **Hands to**: planner (W3).
 
-### W3 Groom — creator
+### W3 Groom — planner
 
 - **Calls**: `talita task groom TSK04`. Gates: `intent.outcome_present`,
   `criteria.present`, `criteria.verified`, `scope.out_of_scope_declared`.
 - **Status**: `draft` → `groomed`. **Journal**: `groomed`. **Runtime**: derived.
 - **Files**: the task. **Hands to**: the human, for approval.
 
-### W4 Approve — human, written by the creator
+### W4 Approve — human, written by the planner
 
-- **Who**: the human decides; creator, `S_c`, calls.
+- **Who**: the human decides; planner, `S_c`, calls.
 - **Calls**: `talita task approve TSK04 --instructed-by <human>`. Gates:
   `questions.resolved`, `criteria.covered`, `steps.done_when_present`.
 - **Status**: `groomed` → `approved`. **Journal**: `approved`, note
@@ -98,7 +98,7 @@ Conventions in the step blocks:
   `talita task approve TSK04 --as <human> --role human`, no session;
   `planned_by` = the human's actor id; journal `approved`, by `human`.
 
-### W4a Plan a batch — creator or human
+### W4a Plan a batch — planner or human
 
 - **Calls**: `talita batch create --title <t>`; `talita batch add BAT01
   --task TSK04 TSK05` in run order; `batch move`, `batch remove` to change it.
@@ -139,15 +139,15 @@ Conventions in the step blocks:
   the tree and outside `git status`, because the round folder is scratch and a
   later run does not reuse it; a takeover reads it (W21), and it is deleted when
   the task settles; `herdr agent list` (the name is free);
-  `talita session new --as k3f9ds-b-tsk04-0 --role runner` (prints `S_b0`), with
+  `talita session new --as k3f9ds-b-tsk04-0 --role builder` (prints `S_b0`), with
   `--model <m> --harness <h> --native-session <N_b0>`, where
   `N_b0=$(hugo --native-id --harness <h>)`;
   `talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <h> --native-session <N_b0>`;
   the claim and the start under the builder's identity:
-  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session S_b0 --model <m> --harness <h> --native-session <N_b0>`,
+  `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role builder --session S_b0 --model <m> --harness <h> --native-session <N_b0>`,
   then `talita task start TSK04` with the same flags;
   `talita task show TSK04` reads `executing`; then the tab with `TALITA_ACTOR`,
-  `TALITA_ROLE=runner`, `TALITA_SESSION=S_b0`, `TALITA_MODEL`, `TALITA_HARNESS`
+  `TALITA_ROLE=builder`, `TALITA_SESSION=S_b0`, `TALITA_MODEL`, `TALITA_HARNESS`
   and `TALITA_NATIVE_SESSION=N_b0` (the crew's `@native-id@` substituted),
   `herdr agent start`, and the prompt
   `Run talita --skill builder and follow it. Brief: <round>/brief0.md.`
@@ -305,7 +305,7 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   lacks, `git reset -q --` the patched paths — keeping the patch and naming it
   in the report;
   `herdr agent list`;
-  `talita session new --as k3f9ds-b-tsk04-1 --role runner` with
+  `talita session new --as k3f9ds-b-tsk04-1 --role builder` with
   `--model <m> --harness <h> --native-session <N_b1>` (`N_b1=$(hugo --native-id --harness <h>)`);
   `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session <N_b1>`;
   `talita crew assign k3f9ds-b-tsk04-1 TSK04`; `talita task show TSK04` reads
@@ -437,9 +437,9 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   `review.finding_high` (ADR 0025). A high finding is W18 instead.
 - **Hands to**: W16.
 
-### W19 Resume — human, written by a creator
+### W19 Resume — human, written by a planner
 
-- **Who**: the human decides; a creator, in a new interactive session `S_c2`.
+- **Who**: the human decides; a planner, in a new interactive session `S_c2`.
 - **Calls**: `talita task resume TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`.
 - **Status**: `needs-human` → `executing`, or → `remediating` when a finding
   is open. **Journal**: `resumed` (note: instructed by, reason), then
@@ -454,7 +454,7 @@ not. Never over a reviewer still `working`: it re-arms the wait.
 - **Hands to**: an orchestrator, through a run's queue: a fix job (W14) when
   `remediating`, a takeover (W21) when `executing`.
 
-### W20 Reopen — human, written by a creator
+### W20 Reopen — human, written by a planner
 
 - **Calls**: `talita task reopen TSK04 --instructed-by <human> --reason "…" [--grant-rounds <n>]`.
 - **Status**: `done` → `executing`. **Journal**: `reopened`, then `released`
@@ -568,8 +568,8 @@ else stop and report. Never edit the task file.
 |---|---|---|
 | a write with no `TALITA_SESSION` and no `--session` | `identity.missing` (5) | `talita session new --as <a> --role <r>`, then the call with `--session <s>` |
 | the builder calls `talita task pass-review TSK04` | `role.wrong` (5) | the role that owns it: a reviewer session |
-| a human calls `talita task approve TSK04 --role human` | `actor.not_agent` (5) | a creator: `task approve TSK04 --instructed-by <human>` |
-| a human calls `talita task unapprove TSK04 --role human` | `actor.not_agent` (5) | a creator: `task unapprove TSK04 --instructed-by <human> --reason <t>` |
+| a human calls `talita task approve TSK04 --role human` | `actor.not_agent` (5) | a planner: `task approve TSK04 --instructed-by <human>` |
+| a human calls `talita task unapprove TSK04 --role human` | `actor.not_agent` (5) | a planner: `task unapprove TSK04 --instructed-by <human> --reason <t>` |
 | `task finish` from a session that is not the claim's | `claim.not_holder` (5) | `talita claim show TSK04` |
 | `task re-review` from `S_b0` | `gate.refused` (4), `remediation.session_distinct` | a fix job with a new session (W14) |
 | the verdict from a session other than the round's, budget left | `gate.refused` (4), `review.round_owner` | `talita round file TSK04 --input <round>` (W25) |
@@ -589,11 +589,11 @@ newer than talita knows is refused, `store.unreadable` (7), remedy
 `upgrade talita`; nothing is written. Unknown fields are carried through a
 save.
 
-### W27 Unapprove — human, written by a creator
+### W27 Unapprove — human, written by a planner
 
 - **When**: the task is `approved` and has no live claim — after W4 and before
   W7 starts it. A change found in that window does not need cancel-and-recreate.
-- **Who**: the human decides; a creator calls, with the human's name and the
+- **Who**: the human decides; a planner calls, with the human's name and the
   reason.
 - **Calls**: `talita task unapprove TSK04 --instructed-by <human> --reason "…"`.
   Gates: `claim.held` (no live claim), `human.instructed`.
@@ -602,7 +602,7 @@ save.
 - **Runtime**: derived; `claimable` false; rows holding `TSK04` released.
 - **Files**: the task: `planned_by` cleared; intent, scope and criteria are
   writable again. Dependents are untouched.
-- **Hands to**: the creator, W2–W4: the task is groomed and approved again. A
+- **Hands to**: the planner, W2–W4: the task is groomed and approved again. A
   live claim refuses it (`claim.held`); after `start` the status is `executing`
   and the child task stays the route (TM § 9).
 
@@ -620,11 +620,11 @@ same calls, these differences:
 - **The claim and the start.** No orchestrator makes them: the agent claims and
   starts under the builder's identity itself, before W8's check
   (`talita claim take TSK04 --lease 2h`, `talita task start TSK04`, both with
-  `--role runner --session S_b0`).
+  `--role builder --session S_b0`).
 - **Sessions.** The agent mints each by `session new` and passes
   `--session` on every write (or exports it in a shell that persists): `S_c`
-  for W1–W4 and W19–W20 as `creator`; `S_b0` for W8–W10 as `runner`; `S_r`
-  for W12–W13 as `reviewer`; `S_b1` for W14 as `runner`. The gates compare
+  for W1–W4 and W19–W20 as `planner`; `S_b0` for W8–W10 as `builder`; `S_r`
+  for W12–W13 as `reviewer`; `S_b1` for W14 as `builder`. The gates compare
   sessions, so each act needs its own.
 - **Who reviews.** The same agent, in a separate session with role reviewer:
   `talita session new --as <agent> --role reviewer` (`S_r`). Independence
@@ -644,10 +644,10 @@ stateDiagram-v2
     state "code-review" as code_review
     state "needs-human" as needs_human
 
-    [*] --> draft : W1 task create (creator)
-    draft --> groomed : W3 task groom (creator)
-    groomed --> approved : W4 task approve (human → creator → orchestrator)
-    approved --> groomed : W27 task unapprove (human → creator)
+    [*] --> draft : W1 task create (planner)
+    draft --> groomed : W3 task groom (planner)
+    groomed --> approved : W4 task approve (human → planner → orchestrator)
+    approved --> groomed : W27 task unapprove (human → planner)
     approved --> approved : W7 claim take (orchestrator, as the builder)
     approved --> executing : W7 task start (orchestrator, as the builder)
     executing --> executing : W21 claim take, takeover (orchestrator → new builder)
@@ -656,9 +656,9 @@ stateDiagram-v2
     code_review --> remediating : W13 task request-changes (reviewer → orchestrator → fix builder)
     remediating --> code_review : W14 task re-review (fix builder → orchestrator → reviewer)
     code_review --> needs_human : W18 task escalate (reviewer → orchestrator → human)
-    needs_human --> executing : W19 task resume (human → creator → orchestrator)
+    needs_human --> executing : W19 task resume (human → planner → orchestrator)
     needs_human --> remediating : W19 task resume, findings open (A7)
-    done --> executing : W20 task reopen (human → creator → orchestrator)
+    done --> executing : W20 task reopen (human → planner → orchestrator)
     done --> [*] : W16 commit (orchestrator)
 ```
 

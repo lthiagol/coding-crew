@@ -250,7 +250,7 @@ Clearing an overlay that is not set: `overlay.absent` (4).
 
 ## scope
 
-Creator, draft or groomed. Frozen after.
+Planner, draft or groomed. Frozen after.
 
 | Verb | Synopsis | Writes |
 |---|---|---|
@@ -319,7 +319,7 @@ command-proven criterion. `evidence run` on a criterion with no verification is
 
 ## claim
 
-[ADR 0020](../decisions/0020-claims-and-leases.md). Runner.
+[ADR 0020](../decisions/0020-claims-and-leases.md). Builder.
 
 | Verb | Synopsis | When | Writes | J |
 |---|---|---|---|---|
@@ -413,7 +413,7 @@ close its own findings and then hand them to another session to `re-review`.
 
 ## item
 
-Smaller tasks (`docs/tasks/smaller-tasks.md`). Creator, except the items
+Smaller tasks (`docs/tasks/smaller-tasks.md`). Planner, except the items
 `task settle` raises (the orchestrator's, ADR 0025). Items are not
 journaled themselves; an item a settled finding raises is named by an
 `item_raised` event on the task (ADR 0025).

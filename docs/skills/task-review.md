@@ -10,12 +10,12 @@ never write the code.
 
 | the reviewer | is | is not |
 |---|---|---|
-| | the actor that moves a task out of `code-review` | a second runner |
+| | the actor that moves a task out of `code-review` | a second builder |
 | | the one who opens findings and gives the task verdict | the author of the fix |
 | | independent of the session that planned the task | the session that planned the task |
 | | allowed to spend a round | allowed to spend an unlimited number of rounds |
 
-The role owns one section: `review`. It opens findings; the **runner** resolves
+The role owns one section: `review`. It opens findings; the **builder** resolves
 them. A role may not write another role's section.
 
 This document owns the task record: the `review` section, its findings, its
@@ -35,7 +35,7 @@ records; do not conflate them, and do not write the other role's record.
 | `intent.problem` | why it is worth doing |
 | `scope.in_scope[]`, `scope.out_of_scope[]` | the boundary of the work |
 | `acceptance_criteria[]` | what must be true, and how it is verified |
-| `steps[]` | the actions taken, and any `deviation` — where the runner took a different path, and why |
+| `steps[]` | the actions taken, and any `deviation` — where the builder took a different path, and why |
 | `evidence[]` per criterion | the commands that were run and their exit codes |
 | `notes[]` | what the execution learned |
 
@@ -45,14 +45,14 @@ Two kinds. They are not interchangeable.
 
 | kind | who | counts against the budget |
 |---|---|---|
-| `self` | the runner, on its own work, before handing it over | no |
+| `self` | the builder, on its own work, before handing it over | no |
 | `external` | an independent agent, not the executing session | yes |
 
 A `self` round is a **pre-screen**, not the verdict: it catches the obvious
-before a second agent spends a round on it. The runner may file a `self` round,
+before a second agent spends a round on it. The builder may file a `self` round,
 but only a `reviewer` may move the task out of `code-review`.
 
-The runner files the `self` round first. Your round comes after it: the task is
+The builder files the `self` round first. Your round comes after it: the task is
 in `code-review` with the work done, the criteria proven or failed with a
 reason, evidence attached, and at least one `self` round on file. If any of
 that is missing, the task is not ready for you and the gate that refuses it
@@ -108,7 +108,7 @@ sixth round — is the task grading its own homework.
 
 ## The findings
 
-You open findings. The runner resolves them. Each finding is one problem, with
+You open findings. The builder resolves them. Each finding is one problem, with
 one consequence.
 
 | field | values |
@@ -126,7 +126,7 @@ one consequence.
 |---|---|
 | The model has no separate anchor field | the file, function or command goes in `description` |
 | The model has no separate axis or evidence field | name the axis (`code` or `spec`) and the evidence in `description` |
-| A `low` finding does not force another round | record it as a follow-up and let the runner dismiss it with that reason — `pass_review` refuses while any finding is open |
+| A `low` finding does not force another round | record it as a follow-up and let the builder dismiss it with that reason — `pass_review` refuses while any finding is open |
 | A `fixed` finding records **what** was fixed | |
 | A `dismissed` finding records **why** it is not worth fixing | |
 | The outcome is written once | the second writer is refused. A dismissal that overwrote a fix would erase the record of the work that was done |
@@ -172,7 +172,7 @@ Two values. Nothing else.
 | `changes-needed` | something is wrong and it is fixable in this task | the task moves to `remediating` and the findings are worked |
 
 The verdict is about the **task**, not about the implementer. `changes-needed`
-is a normal outcome of a review; it is not a failure of the runner.
+is a normal outcome of a review; it is not a failure of the builder.
 
 This is the **task verdict**, written by the reviewer in the task's `review`
 section. The build loop's **round verdict** is the orchestrator's: an axis

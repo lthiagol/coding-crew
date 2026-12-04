@@ -81,7 +81,7 @@ step is 1.16:1 or more.
 `role.reviewer` are the icon and the name of each agent's role, in the crew
 and in the sidebar. Each takes a different hue of the family's own. Where a
 family has no hue left unspent, a role takes a hue a slot already spends, and
-the family's note says which. The creator takes `semantic.human`, the lane its
+the family's note says which. The planner takes `semantic.human`, the lane its
 icon is drawn from.
 
 A family that has no role of its own for one of these takes the colour it
@@ -182,7 +182,7 @@ Contrast against `#0d1117`, for the record:
 | | | | `#7d8590` dimmed | 5.1:1 |
 | | | | `#3d444d` border | 1.9:1 |
 | | | | `#ffd166` orchestrator | 13.1:1 |
-| | | | `#56d4dd` runner | 10.7:1 |
+| | | | `#56d4dd` builder | 10.7:1 |
 | | | | `#ff9bd2` reviewer | 9.8:1 |
 
 Every foreground that carries text is at 5.1:1 or better. The border is the
@@ -282,7 +282,7 @@ frappé and 8.1:1 in mocha.
 **The blue is kept for the record.** It is not used by any slot.
 
 **The roles are pink, sapphire and lavender.** Pink is the orchestrator's,
-sapphire the runner's and lavender the reviewer's. Lavender sits close to
+sapphire the builder's and lavender the reviewer's. Lavender sits close to
 mauve, the accent, and it is the role nearest the human lane's colour; the
 roles still read apart in every flavour.
 
@@ -430,7 +430,7 @@ every family's, and the mark in a document is the accent whole, with the base
 colour on it, 5.9:1.
 
 **The pink is the orchestrator's role.** It is the family's only hue no other
-slot spends, so it takes the orchestrator; the runner and the reviewer take
+slot spends, so it takes the orchestrator; the builder and the reviewer take
 the cyan and the yellow that are already spent, so a hue carries a second
 role.
 
@@ -611,7 +611,7 @@ and near enough to the tolerance, but it is the agent lane.
 **nord1 and nord10 are kept for the record.** nord1 `#3b4252` is the elevated
 polar night; the chrome needs only nord2 and nord3. nord10 `#5e81ac` is a frost
 blue, 78 channels apart: a hue of its own, so the information takes a neutral
-instead. The aurora's orange nord12 and purple nord15 are the runner's and the
+instead. The aurora's orange nord12 and purple nord15 are the builder's and the
 orchestrator's roles, and the reviewer takes the frost, nord9: the family has
 no third aurora hue that reads on the base.
 

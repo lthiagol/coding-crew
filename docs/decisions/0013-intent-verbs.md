@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-11-22
 - **Deciders:** coding-crew (the human, 2026-11-22)
+- **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
 - **Amended by:** [0022](0022-unapprove-before-work.md) — `task unapprove` returns an approved, unstarted task to `groomed`
 
 ## Context

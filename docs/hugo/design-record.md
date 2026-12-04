@@ -32,7 +32,7 @@ Autopilot tab was a tab. hugo splits them instead:
 The order the sketches show is the project's own flow — claim an approved
 task whose dependencies are done, write the steps and the evidence, a
 reviewer who did not write the code gives the verdict, findings go back to
-the runner — read from `docs/roles/roles.md`.
+the builder — read from `docs/roles/roles.md`.
 
 ## The thirty sketches
 
@@ -125,7 +125,7 @@ AUTOPILOT ───────────────────────�
 
 ORDER
   1  claim an approved task whose dependencies are done
-  2  the runner writes the steps and the evidence
+  2  the builder writes the steps and the evidence
   3  a reviewer who did not write it gives the verdict
 
 QUEUE

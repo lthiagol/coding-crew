@@ -5,10 +5,10 @@ description: Author a task in coding-crew through talita, the CLI tool. Use when
 
 # Task authoring
 
-You are the **creator**. You write the task; you never execute it and never
+You are the **planner**. You write the task; you never execute it and never
 review it. The output of a session is one task file, written by talita.
 
-An agent planning work follows `hugo --skill planner`: the planner skill, this
+An agent planning work follows `talita --skill planner`: the planner skill, this
 doc's rules as instructions, with the checks to run before grooming.
 
 ## What a task is
@@ -101,7 +101,7 @@ approved` (steps 4–5).
 | rule | |
 |---|---|
 | A criterion is what must be true | a step is one way of making it true. `covers[]` is the line between them |
-| `verification` is a shell command that exits 0 when the criterion holds | **not prose**. The runner runs it with `sh -c` and attaches the command and its exit code as evidence |
+| `verification` is a shell command that exits 0 when the criterion holds | **not prose**. The builder runs it with `sh -c` and attaches the command and its exit code as evidence |
 | `done_when` is observable | how you will know it worked |
 | An open question blocks approval | raise it as a `QST-nn`, answer it, keep the answer |
 | `out_of_scope` is mandatory | it is how a reader knows the boundary of the task |
@@ -109,16 +109,16 @@ approved` (steps 4–5).
 ### Verifications
 
 A `verification` is a shell command that exits 0 when the criterion holds. The
-runner runs it with `sh -c` from the project root. Its first word must be a
+builder runs it with `sh -c` from the project root. Its first word must be a
 program on PATH, a shell builtin, a keyword, or a path to an executable file
 from the project root (leading `NAME=value` assignments are skipped). `criterion
 add` and `criterion revise` warn (`criterion.verification_not_command`) when it is not, and name the
-word; the write still applies, so revise it before the runner gets to it.
+word; the write still applies, so revise it before the builder gets to it.
 
 | | `verification` | why |
 |---|---|---|
 | good | `cargo test -p coding-crew-talita criterion` | a program whose exit code says whether the criterion holds |
-| bad | `read both files` | prose. `read` reads stdin, which the runner closes, so it cannot exit 0 |
+| bad | `read both files` | prose. `read` reads stdin, which the builder closes, so it cannot exit 0 |
 
 ## The gates
 
@@ -128,8 +128,8 @@ transition and its guards cannot be applied apart. A refused call reports every
 gate it failed, not only the first.
 
 The whole lifecycle's gates, one definition each — the task model's § 3.3. The
-creator meets the first six and `overlay.reason_present`; the claim rule is the
-runner's.
+planner meets the first six and `overlay.reason_present`; the claim rule is the
+builder's.
 
 | gate | checks | applies to |
 |---|---|---|
@@ -139,7 +139,7 @@ runner's.
 | `questions.resolved` | no open question | `approve` |
 | `criteria.covered` | every criterion has ≥1 covering step | `approve` |
 | `steps.done_when_present` | every step has a non-empty `done_when` | `approve` |
-| `task.claimed` | a claim exists and `claim.by` is the acting runner; at `start`, its lease is live. At `finish`, the acting session is `claim.session` ([ADR 0020](../decisions/0020-claims-and-leases.md)) | `start`, `finish` |
+| `task.claimed` | a claim exists and `claim.by` is the acting builder; at `start`, its lease is live. At `finish`, the acting session is `claim.session` ([ADR 0020](../decisions/0020-claims-and-leases.md)) | `start`, `finish` |
 | `dependencies.satisfied` | every `depends_on` task is `done` | `start` |
 | `steps.settled` | every step is `done` or `skipped` | `finish` |
 | `evidence.attached` | every criterion not deferred carries ≥1 evidence entry | `finish` |
@@ -205,7 +205,7 @@ proves a criterion.
 `exit 0` with an **empty** summary is a failure: a command that ran and said
 nothing has proved nothing.
 
-**Write criteria so the runner can prove them.** A criterion whose
+**Write criteria so the builder can prove them.** A criterion whose
 `verification` is a sentence is a criterion nobody can evidence, and the task
 stops at `code-review`.
 
@@ -217,7 +217,7 @@ pre-screen and does not consume it.
 Five external rounds with work still outstanding and the task is `needs-human`.
 The task does not review itself into completion.
 
-For the creator this means: a brief that leaves the runner guessing burns the
+For the planner this means: a brief that leaves the builder guessing burns the
 budget. Say what must be true, how it is verified, and what is out of scope —
 in the first two minutes of the task's life, not the fifth review round.
 
@@ -271,7 +271,7 @@ is a flag.
 A text flag takes `@<path>` to read a file, `@-` for stdin. `--expect-revision
 <n>` refuses the write when the task has moved since you read it.
 
-Every write carries the identity: `--as <you> --role creator --session <s>`,
+Every write carries the identity: `--as <you> --role planner --session <s>`,
 or `TALITA_ACTOR`, `TALITA_ROLE` and `TALITA_SESSION`; a flag beats its env.
 Reads need none: `talita task show <TSK>` prints the task with its derived
 criteria, claimability, readiness and children progress, `talita task list
@@ -283,7 +283,7 @@ A refusal is not a dead end: the envelope's `error` carries the code, the
 
 ## Writing a task, end to end
 
-1. **Talk to the human.** The creator is human-dependent: the content of the
+1. **Talk to the human.** The planner is human-dependent: the content of the
    task comes out of an interactive session. Ask what must be true, what it
    costs, and what is deliberately not in scope.
 2. **Draft the intent.** One sentence for `outcome`, one for `problem`.
@@ -305,6 +305,6 @@ A refusal is not a dead end: the envelope's `error` carries the code, the
 
 | | |
 |---|---|
-| Executing a task | that is the `runner` |
+| Executing a task | that is the `builder` |
 | Reviewing a task | that is the `reviewer` — and never in the session that planned it |
-| Writing the runner's steps | the runner may add, split or drop steps while executing, and records the difference as a `deviation` |
+| Writing the builder's steps | the builder may add, split or drop steps while executing, and records the difference as a `deviation` |
