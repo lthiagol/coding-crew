@@ -154,7 +154,36 @@ orchestrator. `talita round show <TSK>` gives its rounds.
 
 - `executing`: a resumed or reopened task has no claim. `talita claim show <TSK>`:
   a live lease means a builder may still run; wait for it to pass (§ When it goes
-  wrong). No claim, or an expired one: take it at Build with a new builder session,
+  wrong). No claim, or an expired one: ask herdr about the claim's builder before
+  taking over. No claim at all names no builder, so there is nothing to ask; an
+  expired one still names one, and that builder may be alive:
+
+  ```sh
+  herdr agent get "<claim.by>"
+  ```
+
+  One action per answer, each the builder row of § When it goes wrong:
+
+  - `agent_not_found`: gone. Take it at Build with a new builder under the next
+    job number `k` (§ Names).
+  - listed `working`: it holds the job. Wait by § Build's rule for a job that
+    holds the claim: poll `herdr agent get <name>` until its REPORT exists, and
+    act on the state it gives.
+  - listed `idle` or `done` with no REPORT: dead. Prompt it once, as § Build
+    prompts. Taken, `working`: wait as above. Still `idle` or `done` with no
+    REPORT: `talita crew leave "<claim.by>"` and take it at Build with the next
+    job number `k`.
+  - listed `blocked`: the Agent blocked row — `talita crew stall <agent>`,
+    `talita run stop --why "<agent> blocked"`, and ask the human; never answer
+    the prompt. herdr answering any other error: `talita run stop --why "herdr
+    agent get failed for <claim.by>"` and ask the human.
+  - A crew with no builder (you built in your own pane, § Build): no herdr check;
+    go on as the builder.
+  - A `crew.unknown` refusal from that `talita crew leave` is not a stop: a
+    builder of an earlier run has no row in the record `run start` wrote. The
+    herdr check itself decides.
+
+  Then take it at Build with a new builder session,
   under that builder's identity: `--as <builder> --role builder --session "$S"` (`S`
   from its `session new`, § Build) and its own `--model`, `--harness` and
   `--native-session`, on the `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the

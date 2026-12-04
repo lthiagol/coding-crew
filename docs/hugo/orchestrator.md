@@ -201,7 +201,29 @@ rounds filed so far.
 - `executing`: `talita claim show TSK07`. A resumed or reopened task has no claim
   (Q8, built in O2a), so `claim show` reports none. A live lease: the builder may
   still run; wait for the lease to pass, as § When it goes wrong says. Absent or
-  expired: a takeover as S4, with a new builder session and
+  expired: ask herdr about the claim's builder before the takeover. No claim at
+  all names no builder, so there is nothing to ask. An expired one names one, and
+  it may be alive: `herdr agent get "<claim.by>"`, then one action per answer,
+  each the builder row of § When it goes wrong:
+  - `agent_not_found`: gone; the takeover below, with a new builder under the
+    next job number `k` (§ Names).
+  - listed `working`: it holds the job; wait by S4's rule for a job that holds
+    the claim — poll `herdr agent get <name>` until its REPORT exists, and act
+    on the state it gives.
+  - listed `idle` or `done` with no REPORT: dead. Prompt it once, as S4 prompts;
+    taken, `working`, wait as above. Still `idle` or `done` with no REPORT:
+    `talita crew leave "<claim.by>"`, then the takeover below.
+  - listed `blocked`: `talita crew stall <agent>`,
+    `talita run stop --why "<agent> blocked"`, and ask the human; never answer
+    the prompt. Any other herdr error: `talita run stop --why "herdr agent get
+    failed for <claim.by>"` and ask the human.
+  - A crew with no builder (the orchestrator built in its own pane, S4): no
+    herdr check; Resume goes on as the builder.
+  - A `crew.unknown` refusal from that `talita crew leave` is not a stop: a
+    builder of an earlier run has no row in the record `run start` wrote. The
+    herdr check itself decides.
+
+  Then the takeover, as S4: a new builder session and
   `talita claim take TSK07 --lease 2h` under that builder's identity
   (`--as`, `--role builder`, `--session "$S"`). Skip `task start`; continue at the
   first step not done. The baseline is the file S4 wrote

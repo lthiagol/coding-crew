@@ -2136,3 +2136,87 @@ fn orchestrator_ignores_its_own_pane_and_never_stops_another_run() {
         "the closing of the tabs is not scoped:\n{stop}"
     );
 }
+
+#[test]
+fn orchestrator_resume_checks_the_builder_before_a_takeover() {
+    // D-F15: § Resume took over an `executing` task with no live claim without
+    // asking herdr, so it could take over a builder that still ran. It now reads
+    // `herdr agent get "<claim.by>"` and takes one action per answer, each the
+    // builder row of § When it goes wrong.
+    let (_scratch, home) = fresh_home("resume-herdr");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let resume = section(&text, "### Resume", "### Brief");
+    let flat = resume.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    // The check stands between the claim read and the takeover's claim take.
+    let claim = flat
+        .find("talita claim show <TSK>")
+        .expect("the claim read");
+    let check = flat
+        .find(r#"herdr agent get "<claim.by>""#)
+        .expect("the herdr check");
+    let takeover = flat
+        .find("talita claim take <TSK> --lease 2h")
+        .expect("the takeover");
+    assert!(
+        claim < check && check < takeover,
+        "the herdr check is not between the claim read and the takeover:\n{resume}"
+    );
+
+    for expected in [
+        "No claim at all names no builder, so there is nothing to ask",
+        // Gone: the takeover, under the next job number.
+        r#"`agent_not_found`: gone. Take it at Build with a new builder under the next job number `k` (§ Names)."#,
+        // Alive and working: § Build's wait, not a takeover.
+        "listed `working`: it holds the job. Wait by § Build's rule for a job that holds the claim",
+        // Dead: one prompt, then the takeover.
+        "listed `idle` or `done` with no REPORT: dead. Prompt it once, as § Build prompts.",
+        r#"`talita crew leave "<claim.by>"` and take it at Build with the next job number `k`."#,
+        // Blocked or unreadable: the human decides.
+        "listed `blocked`: the Agent blocked row — `talita crew stall <agent>`",
+        r#"herdr answering any other error: `talita run stop --why "herdr agent get failed for <claim.by>"` and ask the human."#,
+        // No builder in the crew: nothing to ask herdr about.
+        "A crew with no builder (you built in your own pane, § Build): no herdr check; go on as the builder.",
+        // A builder of an earlier run has no row to leave.
+        "A `crew.unknown` refusal from that `talita crew leave` is not a stop",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{resume}");
+    }
+
+    // The two docs say the same in their own shapes.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    for (file, from, to) in [
+        (
+            "hugo/orchestrator.md",
+            "### Resume — orchestrator",
+            "### S3 Brief",
+        ),
+        ("talita/flow.md", "### W21 Takeover", "### W22"),
+    ] {
+        let path = docs.join(file);
+        let body =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let part = section(&body, from, to);
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains(r#"herdr agent get "<claim.by>""#),
+            "{file} does not ask herdr about the claim's builder:\n{part}"
+        );
+        for expected in [
+            "`agent_not_found`",
+            "listed `working`",
+            "listed `idle` or `done` with no REPORT",
+            "listed `blocked`",
+            "no herdr check",
+            "`crew.unknown`",
+        ] {
+            assert!(
+                flat.contains(expected),
+                "{file}: {expected} is missing:\n{part}"
+            );
+        }
+    }
+}
