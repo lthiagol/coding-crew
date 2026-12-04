@@ -51,7 +51,10 @@ builder. Before you shape or groom a task:
    design docs it names (`docs/tasks/task-model.md`, `docs/roles/roles.md`, the
    screen docs).
 2. `talita task list`: is it already a task, or does it overlap or contradict
-   an open one?
+   an open one? The status column ignores overlays: read each task's
+   `overlays` too. A task with `cancelled` is not live, whatever its status; one
+   with `blocked` or `deferred` is set aside (`.overlays.<name>.reason` says
+   why).
 3. Read the code: is it already done? A task for work that is done is stale.
 4. List every decision the human must make: a clash with an ADR or a seam rule,
    a choice between designs, a scope line. Put each to the human as a question
@@ -147,7 +150,10 @@ make check
   `batch.member_open`, act on its remedy. A task is in one open batch at most.
   A batch holds draft, groomed or approved tasks, never a started, blocked or
   deferred one (talita does not refuse blocked or deferred); approval
-  stays the human's word (§ Approval).
+  stays the human's word (§ Approval). `talita batch remove <BAT> --task <TSK>`
+  takes a draft, groomed or approved member out; a started member cannot leave
+  (`batch.member_status`). To keep a run off a started task that must wait,
+  block it with a reason naming what it waits for, and unblock it after.
 
 ## Maintain
 
@@ -177,7 +183,12 @@ make check
 1. Re-run § Check on what you wrote: each verification runs as a command, every
    criterion has a step, no clash with an ADR or `AGENTS.md`.
 2. `talita task groom <TSK>`.
-3. Report to the human: the tasks groomed, the open questions, the proposed run
+3. Commit the records your writes changed, by name, as a `chore:` commit:
+   `coding-crew/work/<id>-*.json` for each task or item written,
+   `coding-crew/batches/` when a batch changed, and `coding-crew/activity.json`
+   and `coding-crew/runtime.json`. Never while a run is live (`talita run show`:
+   `runs: true`): the orchestrator commits the records then.
+4. Report to the human: the tasks groomed, the open questions, the proposed run
    order as each batch id with its tasks in order, and what each task depends
    on. Stop there.
 
@@ -187,6 +198,13 @@ Approval is the human's word. Never approve unless the human, in this session,
 told you to approve the named task. Then write it down:
 `talita task approve <TSK> --instructed-by <human>`. The same holds for
 `task unapprove` and for answering a question the human decided.
+
+A task the review budget escalated (`needs-human`) moves on only on the human's
+word too: `talita task resume <TSK> --instructed-by <human> --reason <t>
+[--grant-rounds <n>]`. The reason carries the human's ruling (what to fix, how
+the next round reviews); `--grant-rounds` raises `review.max_rounds`. Then the
+orchestrator takes the task on its next run. You never build, review or close
+it yourself.
 
 ## Lessons, 2026-12-02
 
@@ -208,3 +226,8 @@ told you to approve the named task. Then write it down:
   into one rewrite of the orchestrator skill, and each fix opened the next
   round's finding; it was split into TSK68-71 afterwards. Split a task per
   independent item.
+- Cancelled tasks were read as live: `task list` showed TSK41 and TSK42 as
+  `executing`, and three more as `approved`, all with a `cancelled` overlay.
+  Read the overlays (§ Check).
+- The planner closed TSK67 itself, acting as runner and reviewer. Closing is
+  the orchestrator's: put the task in a batch and let the run take it.
