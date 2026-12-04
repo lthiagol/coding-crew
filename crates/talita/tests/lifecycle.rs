@@ -26,20 +26,20 @@ const ENVS: [&str; 5] = [
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
@@ -220,12 +220,12 @@ fn approve(dir: &Path, id: &str) {
     );
     assert_eq!(done["data"]["status"], "approved", "{done}");
     assert_eq!(
-        done["data"]["planned_by"], "ses-creator-creator-1-hc3d6ygafk2m",
+        done["data"]["planned_by"], "ses-planner-creator-1-hc3d6ygafk2m",
         "{done}"
     );
     assert_eq!(
         read(dir, id).planned_by.as_deref(),
-        Some("ses-creator-creator-1-hc3d6ygafk2m")
+        Some("ses-planner-creator-1-hc3d6ygafk2m")
     );
 }
 
@@ -785,7 +785,7 @@ fn every_refusal_names_its_gates() {
     assert_eq!(gates(&refusal), vec!["remediation.session_distinct"]);
     assert_eq!(
         refusal["error"]["remedy"],
-        "talita session new --as <actor> --role runner"
+        "talita session new --as <actor> --role builder"
     );
 
     // runner-2 hands the task back: a new code-review entry takes a new round,
@@ -846,7 +846,7 @@ fn identity_status_and_state_refusals() {
         refusal["error"]["remedy"]
             .as_str()
             .unwrap()
-            .contains("creator")
+            .contains("planner")
     );
 
     // groom as a human: agents act on tasks.
@@ -1263,7 +1263,7 @@ fn a_human_is_pointed_at_the_creators_route() {
         5,
     );
     assert_eq!(
-        refusal["error"]["remedy"], "act as --role runner",
+        refusal["error"]["remedy"], "act as --role builder",
         "{refusal}"
     );
 }
@@ -1334,8 +1334,8 @@ fn a_non_holders_finish_is_the_holders_refusal_not_the_gates() {
             &dir,
             &[
                 ("TALITA_ACTOR", "runner-1"),
-                ("TALITA_ROLE", "runner"),
-                ("TALITA_SESSION", "ses-runner-runner-1-n5a3ymkr6tgl"),
+                ("TALITA_ROLE", "builder"),
+                ("TALITA_SESSION", "ses-builder-runner-1-n5a3ymkr6tgl"),
             ],
             &["task", "finish", &id],
         ),
@@ -1553,10 +1553,10 @@ fn unapprove_returns_an_approved_unclaimed_task_to_grooming() {
         .rev()
         .find(|event| event.task == id && event.kind == EventKind::Groomed)
         .expect("the unapprove event");
-    assert_eq!(event.by, "creator");
+    assert_eq!(event.by, "planner");
     assert_eq!(
         event.session.as_deref(),
-        Some("ses-creator-creator-1-hc3d6ygafk2m")
+        Some("ses-planner-creator-1-hc3d6ygafk2m")
     );
     assert_eq!(
         event.note.as_deref(),

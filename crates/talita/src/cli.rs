@@ -29,7 +29,7 @@ struct Talita {
     #[arg(long = "as", global = true, value_name = "ACTOR")]
     actor: Option<String>,
 
-    /// creator, runner (or builder), reviewer, orchestrator, or human [env: TALITA_ROLE].
+    /// planner, builder, reviewer, orchestrator, or human [env: TALITA_ROLE].
     #[arg(long, global = true, value_name = "ROLE")]
     role: Option<String>,
 
@@ -74,7 +74,7 @@ enum Noun {
         #[command(subcommand)]
         verb: TaskVerb,
     },
-    /// A runner's hold on a task, with a lease.
+    /// A builder's hold on a task, with a lease.
     Claim {
         #[command(subcommand)]
         verb: ClaimVerb,
@@ -385,7 +385,7 @@ enum CriterionVerb {
     },
     /// Remove it; refused while a step covers it.
     Remove { id: String, criterion: String },
-    /// Park it on a follow-up task. The working runner.
+    /// Park it on a follow-up task. The working builder.
     Defer {
         id: String,
         criterion: String,
@@ -452,7 +452,7 @@ enum StepVerb {
     },
     /// Remove it. Draft or groomed; after approval, skip it.
     Remove { id: String, step: String },
-    /// Mark it in progress. The working runner.
+    /// Mark it in progress. The working builder.
     Begin { id: String, step: String },
     /// Mark it done; the deviation is optional.
     Done {
@@ -485,7 +485,7 @@ enum QuestionVerb {
         #[arg(long)]
         question: String,
     },
-    /// Resolve it. The creator.
+    /// Resolve it. The planner.
     Answer {
         id: String,
         question: String,
@@ -562,7 +562,7 @@ enum FindingVerb {
         #[arg(long)]
         description: String,
     },
-    /// Mark it fixed. The remediating runner.
+    /// Mark it fixed. The remediating builder.
     Resolve {
         id: String,
         finding: String,
@@ -818,6 +818,10 @@ enum ProjectVerb {
     Show,
     /// Report unreadable files, duplicate ids and broken links. Writes nothing.
     Check,
+    /// Rename the old role words (creator → planner, runner → builder) in the
+    /// stored files and the flow configuration's order. The human's or the
+    /// orchestrator's.
+    Migrate,
 }
 
 /// Global flags that take a value, for naming the command of a usage error.
@@ -928,6 +932,15 @@ fn dispatch(
                 "project check",
                 project::locate(project_flag).and_then(|p| project::check(&p)),
             ),
+            ProjectVerb::Migrate => {
+                let run = writer(project_flag, identity, None);
+                let config = coding_crew_core::config::user_home()
+                    .map(|home| coding_crew_core::config::config_path(&home));
+                (
+                    "project migrate",
+                    run(&|c| project::migrate(c, config.as_deref())),
+                )
+            }
         },
         Noun::Task { verb } => task_verb(verb, project_flag, identity, talita.expect_revision),
         Noun::Claim { verb } => {

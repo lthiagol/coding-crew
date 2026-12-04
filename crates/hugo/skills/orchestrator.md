@@ -97,7 +97,7 @@ A batch member fails when it leaves the batch `stuck`: escalated
 mid-run. A failed member stops the run; the rest of the batch stays queued:
 `talita run stop --why "<BAT>: <TSK> failed (<reason>)"`. This overrides every
 "continue" below for a batch member. A `stuck` batch takes no mark: the human
-first frees the member from a creator session (`talita task resume <TSK>
+first frees the member from a planner session (`talita task resume <TSK>
 --instructed-by <human> --reason "…"`, `talita task unblock <TSK>` for a
 blocked one, or `talita task undefer <TSK>` for a deferred one), then marks
 the batch again in hugo. A member cancelled mid-run
@@ -148,7 +148,7 @@ orchestrator. `talita round show <TSK>` gives its rounds.
 - `executing`: a resumed or reopened task has no claim. `talita claim show <TSK>`:
   a live lease means a builder may still run; wait for it to pass (§ When it goes
   wrong). No claim, or an expired one: take it at Build with a new builder session,
-  under that builder's identity: `--as <builder> --role runner --session "$S"` (`S`
+  under that builder's identity: `--as <builder> --role builder --session "$S"` (`S`
   from its `session new`, § Build) and its own `--model`, `--harness` and
   `--native-session`, on the `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the
   first step not done. The baseline is the file the build wrote
@@ -238,13 +238,13 @@ exit).
 ```sh
 herdr agent list                                            # the name must not be listed
 NATIVE=$(hugo --native-id --harness <harness>)              # the builder's own id
-S=$(talita session new --as k3f9ds-b-tsk04-0 --role runner --model <m> --harness <harness> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }   # writes nothing
+S=$(talita session new --as k3f9ds-b-tsk04-0 --role builder --model <m> --harness <harness> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }   # writes nothing
 talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <harness> --native-session "$NATIVE"
-talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session "$S" --model <m> --harness <harness> --native-session "$NATIVE"
-talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session "$S" --model <m> --harness <harness> --native-session "$NATIVE"
+talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model <m> --harness <harness> --native-session "$NATIVE"
+talita task start <TSK> --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model <m> --harness <harness> --native-session "$NATIVE"
 talita task show <TSK>                                      # must read executing
 R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label k3f9ds-b-tsk04-0 --no-focus \
-  --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=runner --env TALITA_SESSION="$S" --env <each start env word>)
+  --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=builder --env TALITA_SESSION="$S" --env <each start env word>)
 PANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no builder pane"; exit 1; }   # the tab's root pane; .result.tab.tab_id is the tab
 herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
 HERDR=$(herdr agent list | jq -er --arg p "$PANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value') || { HERDR=""; talita note add <TSK> --body "herdr reports no session for $PANE ($S)"; }
@@ -312,12 +312,12 @@ the builder's identity by flag, one fresh session per job. You start no agent,
 so there is no id to mint: the job runs in your pane, under your own native id.
 
 ```sh
-S=$(talita session new --as k3f9ds-b-tsk04-0 --role runner --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION" | jq -er .data.session) || { echo "session new refused"; exit 1; }
+S=$(talita session new --as k3f9ds-b-tsk04-0 --role builder --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION" | jq -er .data.session) || { echo "session new refused"; exit 1; }
 talita crew join k3f9ds-b-tsk04-0 --role builder --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
-talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role runner --session "$S" --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
-talita task start <TSK> --as k3f9ds-b-tsk04-0 --role runner --session "$S" --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
+talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
+talita task start <TSK> --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
 talita task show <TSK>                                      # must read executing, before any edit
-# each later builder call: S=$(talita claim show <TSK> | jq -er .data.claim.session) || { echo "no live claim"; exit 1; }, then --as k3f9ds-b-tsk04-0 --role runner --session "$S" --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
+# each later builder call: S=$(talita claim show <TSK> | jq -er .data.claim.session) || { echo "no live claim"; exit 1; }, then --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model "$TALITA_MODEL" --harness "$TALITA_HARNESS" --native-session "$TALITA_NATIVE_SESSION"
 ```
 
 The builder skill's first check then passes: the claim names that identity.
@@ -603,7 +603,7 @@ is kept. Do not request changes. Commit the task file and the two records,
 and revert its code (§ Every other exit leaves the tree clean); then continue with
 the next claimable task, unless it is a batch member, which stops the run
 (§ Open the run); the escalated task's dependents stay unclaimable. The
-human resumes or reopens the task from a creator session.
+human resumes or reopens the task from a planner session.
 
 ## Stop
 
@@ -657,7 +657,7 @@ id keeps each transcript reachable.
   show` reads `executing`): the claim is live but the build is over, so do not
   wait out the lease. Release it under the builder's identity:
   `S=$(talita claim show <TSK> | jq -er .data.claim.session) || { echo "no live claim"; exit 1; }`, then
-  `talita claim release <TSK> --reason "build stopped short" --as <builder> --role runner --session "$S"`;
+  `talita claim release <TSK> --reason "build stopped short" --as <builder> --role builder --session "$S"`;
   then `talita crew leave <builder>`; close its tab. Read REPORT. If it names what
   is left and nothing the docs leave open, take over with a new builder: the next
   suffix (§ Names), its own `session new`, `crew join` and `claim take`, its brief

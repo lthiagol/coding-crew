@@ -69,14 +69,14 @@ pub fn effort_not_taken(agent: &Agent, levels: &Levels) -> bool {
 mod tests {
     use super::*;
     use crate::catalog::Catalog;
-    use coding_crew_core::FlowRole;
+    use coding_crew_core::Role;
     use coding_crew_core::catalog::NONE_ENTRY;
     use coding_crew_core::config::Agent;
     use coding_crew_core::harness::Harness;
 
     fn agent(harness: &str, model: &str, effort: Option<&str>) -> Agent {
         Agent {
-            role: FlowRole::Builder,
+            role: Role::Builder,
             harness: harness.to_string(),
             model: model.to_string(),
             effort: effort.map(str::to_string),

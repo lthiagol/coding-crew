@@ -72,8 +72,8 @@ impl Owner {
     /// The role that owns the section, or `None` for [`Owner::Any`].
     pub fn role(&self) -> Option<Role> {
         match self {
-            Owner::Creator => Some(Role::Creator),
-            Owner::Runner => Some(Role::Runner),
+            Owner::Creator => Some(Role::Planner),
+            Owner::Runner => Some(Role::Builder),
             Owner::Reviewer => Some(Role::Reviewer),
             Owner::Any => None,
         }
@@ -198,7 +198,7 @@ mod tests {
 
     #[test]
     fn the_runner_files_its_self_round_while_it_works() {
-        let runner = Actor::agent("runner-1", Role::Runner).in_session("s");
+        let runner = Actor::agent("runner-1", Role::Builder).in_session("s");
         assert!(authorize(Section::Review, &runner, Status::Executing).is_ok());
         assert!(authorize(Section::Review, &runner, Status::Remediating).is_ok());
         assert_eq!(
@@ -218,16 +218,16 @@ mod tests {
             authorize(Section::Review, &reviewer, Status::Executing),
             Err(OwnershipError::NotOwned {
                 section: Section::Review,
-                role: Role::Runner,
+                role: Role::Builder,
             })
         );
     }
 
     #[test]
     fn any_actor_asks_a_question_and_the_creator_answers_it() {
-        let runner = Actor::agent("runner-1", Role::Runner).in_session("s");
+        let runner = Actor::agent("runner-1", Role::Builder).in_session("s");
         let human = Actor::human("luiz");
-        let creator = Actor::agent("creator-1", Role::Creator).in_session("s");
+        let creator = Actor::agent("creator-1", Role::Planner).in_session("s");
         for actor in [&runner, &human, &creator] {
             assert!(authorize(Section::QuestionAsk, actor, Status::Executing).is_ok());
         }
@@ -236,7 +236,7 @@ mod tests {
             authorize(Section::QuestionAnswer, &runner, Status::Groomed),
             Err(OwnershipError::NotOwned {
                 section: Section::QuestionAnswer,
-                role: Role::Creator,
+                role: Role::Planner,
             })
         );
         assert_eq!(
@@ -247,7 +247,7 @@ mod tests {
 
     #[test]
     fn the_status_has_no_owner_so_no_verb_writes_it() {
-        let runner = Actor::agent("runner-1", Role::Runner).in_session("s");
+        let runner = Actor::agent("runner-1", Role::Builder).in_session("s");
         assert_eq!(
             authorize(Section::Status, &runner, Status::Executing),
             Err(OwnershipError::NoOwner(Section::Status))
@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn an_owner_less_write_is_refused_for_every_actor() {
-        let creator = Actor::agent("creator-1", Role::Creator).in_session("s");
+        let creator = Actor::agent("creator-1", Role::Planner).in_session("s");
         let human = Actor::human("luiz");
         for actor in [creator, human] {
             assert!(matches!(
@@ -268,13 +268,13 @@ mod tests {
 
     #[test]
     fn a_role_writes_only_its_own_sections() {
-        let runner = Actor::agent("runner-1", Role::Runner).in_session("s");
+        let runner = Actor::agent("runner-1", Role::Builder).in_session("s");
         assert!(authorize(Section::Evidence, &runner, Status::Executing).is_ok());
         assert_eq!(
             authorize(Section::Criteria, &runner, Status::Draft),
             Err(OwnershipError::NotOwned {
                 section: Section::Criteria,
-                role: Role::Creator,
+                role: Role::Planner,
             })
         );
     }

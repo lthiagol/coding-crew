@@ -19,8 +19,8 @@ const ENVS: [&str; 7] = [
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const ORCH: [(&str, &str); 3] = [
@@ -198,7 +198,7 @@ fn nested_rows_keep_unknown_fields() {
         task["scope"]["future"] = json!("scope");
         task["claim"] = json!({
             "by": "runner-1",
-            "session": "ses-runner-runner-1-vt4ybmqe7zja",
+            "session": "ses-builder-runner-1-vt4ybmqe7zja",
             "at": "2026-11-29T22:00:00Z",
             "lease_expires_at": "2026-11-30T00:00:00Z",
             "future": "claim",

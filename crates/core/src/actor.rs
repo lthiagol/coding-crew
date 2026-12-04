@@ -48,52 +48,68 @@ pub enum ActorKind {
     Agent,
 }
 
-/// The actor roles of the task model: the words a task file holds. `runner` is
-/// the role that claims and executes a task; the flow names it `builder`
-/// (see [`FlowRole`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// The four agent roles, one word each: what a task file, the runtime record
+/// and the flow configuration store, and what `--role` takes. Humans carry no
+/// role.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Role {
-    Creator,
-    Runner,
-    Reviewer,
-    Orchestrator,
-}
-
-impl Role {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Role::Creator => "creator",
-            Role::Runner => "runner",
-            Role::Reviewer => "reviewer",
-            Role::Orchestrator => "orchestrator",
-        }
-    }
-}
-
-/// A role in the flow: the seat an agent fills in the crew, or the role an
-/// order step names. The flow's code-writing role is the **builder**; the task
-/// model calls the same role `runner` in task files, and `runner` is still read
-/// here so an older configuration or runtime record loads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum FlowRole {
-    Creator,
-    #[serde(alias = "runner")]
+    Planner,
     Builder,
     Reviewer,
     Orchestrator,
 }
 
-impl FlowRole {
-    /// The word the flow writes and the screens show.
+/// The remedy for a stored role word from before the rename.
+pub const MIGRATE_REMEDY: &str = "talita project migrate";
+
+impl Role {
+    pub const ALL: [Role; 4] = [
+        Role::Planner,
+        Role::Builder,
+        Role::Reviewer,
+        Role::Orchestrator,
+    ];
+
     pub fn as_str(self) -> &'static str {
         match self {
-            FlowRole::Creator => "creator",
-            FlowRole::Builder => "builder",
-            FlowRole::Reviewer => "reviewer",
-            FlowRole::Orchestrator => "orchestrator",
+            Role::Planner => "planner",
+            Role::Builder => "builder",
+            Role::Reviewer => "reviewer",
+            Role::Orchestrator => "orchestrator",
         }
+    }
+
+    /// The role a word names, or why not. An old word (`creator`, `runner`)
+    /// names the word that replaced it.
+    pub fn parse(word: &str) -> Result<Role, String> {
+        if let Some(role) = Role::ALL.into_iter().find(|r| r.as_str() == word) {
+            return Ok(role);
+        }
+        Err(match Role::renamed(word) {
+            Some(new) => format!("role `{word}` was renamed `{}`", new.as_str()),
+            None => format!("role `{word}` is not one of planner, builder, reviewer, orchestrator"),
+        })
+    }
+
+    /// The role an old word was renamed to: `creator` → planner, `runner` →
+    /// builder.
+    pub fn renamed(word: &str) -> Option<Role> {
+        match word {
+            "creator" => Some(Role::Planner),
+            "runner" => Some(Role::Builder),
+            _ => None,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Role {
+    fn deserialize<D: serde::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
+        let word = String::deserialize(de)?;
+        Role::parse(&word).map_err(|why| match Role::renamed(&word) {
+            Some(_) => serde::de::Error::custom(format!("{why}; run `{MIGRATE_REMEDY}`")),
+            None => serde::de::Error::custom(why),
+        })
     }
 }
 
@@ -224,4 +240,34 @@ fn tag_part(tag: &str) -> String {
 /// `part` cut to `max` characters, at least one.
 fn cut(part: &str, max: usize) -> String {
     part.chars().take(max.max(1)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_role_type_holds_the_four_words() {
+        let words: Vec<&str> = Role::ALL.iter().map(|role| role.as_str()).collect();
+        assert_eq!(words, ["planner", "builder", "reviewer", "orchestrator"]);
+        for role in Role::ALL {
+            let json = serde_json::to_string(&role).unwrap();
+            assert_eq!(json, format!("\"{}\"", role.as_str()));
+            assert_eq!(serde_json::from_str::<Role>(&json).unwrap(), role);
+            assert_eq!(Role::parse(role.as_str()), Ok(role));
+        }
+    }
+
+    #[test]
+    fn an_old_word_is_refused_with_the_migrate_remedy() {
+        for (old, new) in [("creator", "planner"), ("runner", "builder")] {
+            let error = serde_json::from_str::<Role>(&format!("\"{old}\"")).unwrap_err();
+            let message = error.to_string();
+            assert!(message.contains(MIGRATE_REMEDY), "{message}");
+            assert!(message.contains(new), "{message}");
+            assert!(Role::parse(old).unwrap_err().contains(new));
+        }
+        let error = serde_json::from_str::<Role>("\"human\"").unwrap_err();
+        assert!(!error.to_string().contains(MIGRATE_REMEDY), "{error}");
+    }
 }

@@ -23,7 +23,7 @@ use ratatui::widgets::{Block, Clear, Paragraph};
 use coding_crew_core::config::{Agent, Config};
 use coding_crew_core::harness::{self, HARNESSES, Harness};
 use coding_crew_core::runtime::{AgentState, CrewMember, QueueItem, Runtime};
-use coding_crew_core::{FlowRole, Status, age_text, parse_rfc3339};
+use coding_crew_core::{Role, Status, age_text, parse_rfc3339};
 use coding_crew_theme::picker::Picked;
 use coding_crew_theme::text::{cut_to, head_to, tail_to, text_width};
 use coding_crew_theme::{
@@ -69,11 +69,7 @@ pub const CREW_KEY: &str = "c";
 pub const CREW_SIZE_TITLE: &str = "crew size";
 /// The roles a crew is made of, in the order the crew reads them: the
 /// orchestrator is always there, and a crew of size N is the first N.
-const CREW_ORDER: [FlowRole; 3] = [
-    FlowRole::Orchestrator,
-    FlowRole::Builder,
-    FlowRole::Reviewer,
-];
+const CREW_ORDER: [Role; 3] = [Role::Orchestrator, Role::Builder, Role::Reviewer];
 /// The hint each crew size carries in the selector, by size from one.
 const CREW_HINTS: [&str; 3] = [
     "single agent",
@@ -201,7 +197,7 @@ struct Choice {
     /// The choice's title: the agent's name and the field's name.
     title: String,
     /// The role the agent fills, for its icon.
-    role: FlowRole,
+    role: Role,
     /// The field the choice picks: the harness, the model or the effort.
     field: Field,
     /// The entries of the list, in order.
@@ -316,7 +312,7 @@ enum Focus {
 }
 
 /// The roles a crew of `size` agents has: the first `size` of the crew's order.
-fn crew_roles(size: usize) -> &'static [FlowRole] {
+fn crew_roles(size: usize) -> &'static [Role] {
     &CREW_ORDER[..size.clamp(1, CREW_ORDER.len())]
 }
 
@@ -342,13 +338,13 @@ fn session_of(state: &ConfigState) -> Option<Config> {
 }
 
 /// Take the agent of a role out of a crew, when the crew has one.
-fn take_role(agents: &mut Vec<Agent>, role: FlowRole) -> Option<Agent> {
+fn take_role(agents: &mut Vec<Agent>, role: Role) -> Option<Agent> {
     let at = agents.iter().position(|agent| agent.role == role)?;
     Some(agents.remove(at))
 }
 
 /// A copy of the agent of a role, when the list has one.
-fn agent_of(agents: &[Agent], role: FlowRole) -> Option<Agent> {
+fn agent_of(agents: &[Agent], role: Role) -> Option<Agent> {
     agents.iter().find(|agent| agent.role == role).cloned()
 }
 
@@ -476,7 +472,7 @@ fn first_cursor(config: &Config) -> usize {
     config
         .agents
         .iter()
-        .position(|agent| agent.role == FlowRole::Builder)
+        .position(|agent| agent.role == Role::Builder)
         .map_or(0, |agent| sidebar::cursor_of(agent, Field::Harness))
 }
 
@@ -1786,7 +1782,7 @@ impl App {
         let agent = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Orchestrator)
+            .find(|agent| agent.role == Role::Orchestrator)
             .ok_or_else(|| "the configuration names no orchestrator".to_string())?;
         let harness = harness::find(&agent.harness)
             .ok_or_else(|| format!("{} is not a harness", agent.harness))?;
@@ -3722,7 +3718,7 @@ mod tests {
     use coding_crew_core::runtime::{
         Budget, Composition, CrewMember, EarlierRound, QueueItem, RuntimeRound, Severities, Stamp,
     };
-    use coding_crew_core::{FlowRole, Status};
+    use coding_crew_core::{Role, Status};
     use coding_crew_theme::Preset;
     use std::path::Path;
 
@@ -3763,7 +3759,7 @@ mod tests {
     }
 
     fn member(
-        role: FlowRole,
+        role: Role,
         model: &str,
         holds: Option<&str>,
         since: Option<&str>,
@@ -3800,21 +3796,21 @@ mod tests {
             updated_at: None,
             crew: vec![
                 member(
-                    FlowRole::Orchestrator,
+                    Role::Orchestrator,
                     "opencode-go/glm-5.3#high",
                     None,
                     None,
                     AgentState::Idle,
                 ),
                 member(
-                    FlowRole::Builder,
+                    Role::Builder,
                     "opencode-go/deepseek-v4.1-flash#high",
                     Some("TSK10"),
                     Some("2026-11-09T09:00Z"),
                     AgentState::Executing,
                 ),
                 member(
-                    FlowRole::Reviewer,
+                    Role::Reviewer,
                     "opencode-go/glm-5.3#high",
                     Some("TSK13"),
                     Some("2026-11-10T16:00Z"),
@@ -4382,15 +4378,14 @@ mod tests {
         }
 
         let mut two = runtime.clone();
-        two.crew.retain(|member| member.role != FlowRole::Reviewer);
+        two.crew.retain(|member| member.role != Role::Reviewer);
         let (rows, _) = render_runtime(100, 40, &two);
         let text = rows.join("\n");
         assert!(text.contains("the orchestrator reviews"), "{text}");
         assert!(!text.contains("the human reviews"), "{text}");
 
         let mut one = two.clone();
-        one.crew
-            .retain(|member| member.role != FlowRole::Orchestrator);
+        one.crew.retain(|member| member.role != Role::Orchestrator);
         let (rows, _) = render_runtime(100, 40, &one);
         let text = rows.join("\n");
         assert!(text.contains("the human reviews"), "{text}");
@@ -4399,7 +4394,7 @@ mod tests {
         // the crew is rather than claiming a rule it does not follow.
         let mut four = runtime.clone();
         four.crew.push(member(
-            FlowRole::Builder,
+            Role::Builder,
             "opencode-go/deepseek-v4.1-flash#high",
             Some("TSK11"),
             Some("2026-11-10T09:00Z"),
@@ -4421,7 +4416,7 @@ mod tests {
         let mut runtime = runtime();
         runtime.round = None;
         runtime.crew[1] = member(
-            FlowRole::Builder,
+            Role::Builder,
             "opencode-go/deepseek-v4.1-flash#high",
             Some("TSK29"),
             Some("2026-11-09T09:00Z"),
@@ -5078,7 +5073,7 @@ mod tests {
             "ROUNDS",
             "5 build-and-fix rounds",
             "ORDER",
-            "1 groom · creator",
+            "1 groom · planner",
             "groomed → approved",
             "6 re-review · reviewer",
         ] {
@@ -5102,7 +5097,7 @@ mod tests {
         let mut config = Config::default();
         config
             .agents
-            .retain(|agent| agent.role == FlowRole::Orchestrator);
+            .retain(|agent| agent.role == Role::Orchestrator);
         let mut app = App::new(
             theme(),
             IconSet::Nerd,
@@ -5403,22 +5398,22 @@ mod tests {
         for (crew, says) in [
             (
                 vec![
-                    member(FlowRole::Orchestrator, "m", None, None, AgentState::Idle),
-                    member(FlowRole::Builder, "m", None, None, AgentState::Executing),
-                    member(FlowRole::Reviewer, "m", None, None, AgentState::Reviewing),
+                    member(Role::Orchestrator, "m", None, None, AgentState::Idle),
+                    member(Role::Builder, "m", None, None, AgentState::Executing),
+                    member(Role::Reviewer, "m", None, None, AgentState::Reviewing),
                 ],
                 Composition::OnePerRole,
             ),
             (
                 vec![
-                    member(FlowRole::Orchestrator, "m", None, None, AgentState::Idle),
-                    member(FlowRole::Builder, "m", None, None, AgentState::Executing),
+                    member(Role::Orchestrator, "m", None, None, AgentState::Idle),
+                    member(Role::Builder, "m", None, None, AgentState::Executing),
                 ],
                 Composition::OrchestratorReviews,
             ),
             (
                 vec![member(
-                    FlowRole::Builder,
+                    Role::Builder,
                     "m",
                     None,
                     None,
@@ -5428,10 +5423,10 @@ mod tests {
             ),
             (
                 vec![
-                    member(FlowRole::Orchestrator, "m", None, None, AgentState::Idle),
-                    member(FlowRole::Builder, "m", None, None, AgentState::Executing),
-                    member(FlowRole::Builder, "m", None, None, AgentState::Executing),
-                    member(FlowRole::Reviewer, "m", None, None, AgentState::Reviewing),
+                    member(Role::Orchestrator, "m", None, None, AgentState::Idle),
+                    member(Role::Builder, "m", None, None, AgentState::Executing),
+                    member(Role::Builder, "m", None, None, AgentState::Executing),
+                    member(Role::Reviewer, "m", None, None, AgentState::Reviewing),
                 ],
                 Composition::MoreThanOnePerRole,
             ),
@@ -5794,7 +5789,7 @@ mod tests {
             saved
                 .agents
                 .iter()
-                .find(|agent| agent.role == FlowRole::Orchestrator)
+                .find(|agent| agent.role == Role::Orchestrator)
                 .map(|agent| agent.model.as_str()),
             Some("claude-sonnet-5-5"),
             "the sidebar does not show the pick"
@@ -5804,7 +5799,7 @@ mod tests {
             saved
                 .agents
                 .iter()
-                .find(|agent| agent.role == FlowRole::Builder)
+                .find(|agent| agent.role == Role::Builder)
                 .map(|agent| agent.model.as_str()),
             Some("claude-haiku-5-5")
         );
@@ -5812,7 +5807,7 @@ mod tests {
             saved
                 .agents
                 .iter()
-                .find(|agent| agent.role == FlowRole::Reviewer)
+                .find(|agent| agent.role == Role::Reviewer)
                 .map(|agent| agent.model.as_str()),
             Some("claude-opus-5-5")
         );
@@ -6119,16 +6114,14 @@ mod tests {
         let (_scratch, home) = scratch("crew-size-odd");
         let mut app = on_orchestrator(Some(home.clone()));
         let mut config = Config::default();
-        config
-            .agents
-            .retain(|agent| agent.role != FlowRole::Builder);
+        config.agents.retain(|agent| agent.role != Role::Builder);
         app.config = ConfigRead::of(ConfigState::Config(config.clone()));
         app.session = Some(config);
         app.on_key(press(KeyCode::Char('c')));
         assert!(app.crew_cursor.is_some(), "the selector did not open");
         app.on_key(press(KeyCode::Enter));
         assert!(app.crew_cursor.is_some(), "enter picked a size unasked");
-        let roles = |app: &App| -> Vec<FlowRole> {
+        let roles = |app: &App| -> Vec<Role> {
             app.session()
                 .expect("the session")
                 .agents
@@ -6136,11 +6129,11 @@ mod tests {
                 .map(|agent| agent.role)
                 .collect()
         };
-        assert_eq!(roles(&app), [FlowRole::Orchestrator, FlowRole::Reviewer]);
+        assert_eq!(roles(&app), [Role::Orchestrator, Role::Reviewer]);
         app.on_key(press(KeyCode::Down));
         app.on_key(press(KeyCode::Enter));
         assert!(app.crew_cursor.is_none(), "enter left the selector open");
-        assert_eq!(roles(&app), [FlowRole::Orchestrator, FlowRole::Builder]);
+        assert_eq!(roles(&app), [Role::Orchestrator, Role::Builder]);
     }
 
     #[test]
@@ -6151,9 +6144,7 @@ mod tests {
         let (_scratch, home) = scratch("crew-size-unpainted");
         let mut app = on_orchestrator(Some(home.clone()));
         let mut config = Config::default();
-        config
-            .agents
-            .retain(|agent| agent.role != FlowRole::Builder);
+        config.agents.retain(|agent| agent.role != Role::Builder);
         app.config = ConfigRead::of(ConfigState::Config(config.clone()));
         app.session = Some(config);
         app.on_key(press(KeyCode::Char('c')));
@@ -6168,7 +6159,7 @@ mod tests {
             !selected(&mut app, "one agent per role"),
             "a size is painted"
         );
-        let roles = |app: &App| -> Vec<FlowRole> {
+        let roles = |app: &App| -> Vec<Role> {
             app.session()
                 .expect("the session")
                 .agents
@@ -6179,7 +6170,7 @@ mod tests {
         app.on_key(press(KeyCode::Up));
         app.on_key(press(KeyCode::Enter));
         assert!(app.crew_cursor.is_some(), "enter picked a size after ↑");
-        assert_eq!(roles(&app), [FlowRole::Orchestrator, FlowRole::Reviewer]);
+        assert_eq!(roles(&app), [Role::Orchestrator, Role::Reviewer]);
         app.on_key(press(KeyCode::Down));
         assert!(selected(&mut app, "orchestrator also reviews"));
         assert!(!selected(&mut app, "single agent"));
@@ -6202,14 +6193,14 @@ mod tests {
         app.on_key(press(KeyCode::Up));
         app.on_key(press(KeyCode::Enter));
         assert!(app.crew_cursor.is_none(), "enter left the selector open");
-        let roles: Vec<FlowRole> = app
+        let roles: Vec<Role> = app
             .session()
             .expect("the session")
             .agents
             .iter()
             .map(|agent| agent.role)
             .collect();
-        assert_eq!(roles, [FlowRole::Orchestrator]);
+        assert_eq!(roles, [Role::Orchestrator]);
         assert!(
             !config::config_path(&home).exists(),
             "the crew wrote the file"
@@ -6351,7 +6342,7 @@ mod tests {
             .expect("a session")
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Orchestrator)
+            .find(|agent| agent.role == Role::Orchestrator)
             .expect("an orchestrator")
             .clone();
         let value = |key: &str| {
@@ -6404,17 +6395,10 @@ mod tests {
         // Sizes 1, 2 and 3 take the session's crew to their roles. The sidebar
         // draws those roles' heads and no others, and `s` hands the
         // orchestrator a session with the same roles.
-        let cases: [(usize, Vec<FlowRole>); 3] = [
-            (1, vec![FlowRole::Orchestrator]),
-            (2, vec![FlowRole::Orchestrator, FlowRole::Builder]),
-            (
-                3,
-                vec![
-                    FlowRole::Orchestrator,
-                    FlowRole::Builder,
-                    FlowRole::Reviewer,
-                ],
-            ),
+        let cases: [(usize, Vec<Role>); 3] = [
+            (1, vec![Role::Orchestrator]),
+            (2, vec![Role::Orchestrator, Role::Builder]),
+            (3, vec![Role::Orchestrator, Role::Builder, Role::Reviewer]),
         ];
         for (size, roles) in cases {
             let (_scratch, home) = scratch(&format!("crew-table-{size}"));
@@ -6431,7 +6415,7 @@ mod tests {
                 window.on_key(press(KeyCode::Down));
             }
             window.on_key(press(KeyCode::Enter));
-            let session_roles: Vec<FlowRole> = window
+            let session_roles: Vec<Role> = window
                 .session()
                 .expect("the session")
                 .agents
@@ -6470,8 +6454,7 @@ mod tests {
                 requests[0].env
             );
             let started = config::decode_crew(&value).expect("the crew decodes");
-            let started_roles: Vec<FlowRole> =
-                started.agents.iter().map(|agent| agent.role).collect();
+            let started_roles: Vec<Role> = started.agents.iter().map(|agent| agent.role).collect();
             assert_eq!(started_roles, roles, "size {size}: the roles s starts");
         }
     }
@@ -6509,7 +6492,7 @@ mod tests {
                 config
                     .agents
                     .iter()
-                    .find(|agent| agent.role == FlowRole::Builder)
+                    .find(|agent| agent.role == Role::Builder)
             })
             .map(|agent| agent.harness.clone());
         assert_eq!(
@@ -7056,14 +7039,8 @@ mod tests {
         // review is the round's review, so the spinner turns.
         let mut runtime = runtime();
         runtime.crew = vec![
-            member(
-                FlowRole::Orchestrator,
-                "m",
-                None,
-                None,
-                AgentState::Reviewing,
-            ),
-            member(FlowRole::Builder, "m", None, None, AgentState::Idle),
+            member(Role::Orchestrator, "m", None, None, AgentState::Reviewing),
+            member(Role::Builder, "m", None, None, AgentState::Idle),
         ];
         let done = Icon::StatusDone.glyph(IconSet::Nerd);
         let spinner = coding_crew_theme::chrome::spinner_frame(0);
@@ -7784,7 +7761,7 @@ mod tests {
                 config
                     .agents
                     .iter()
-                    .find(|agent| agent.role == FlowRole::Builder)
+                    .find(|agent| agent.role == Role::Builder)
             })
             .expect("the builder");
         assert_eq!(builder.harness, "opencode");
@@ -7834,7 +7811,7 @@ mod tests {
                 config
                     .agents
                     .iter()
-                    .find(|agent| agent.role == FlowRole::Builder)
+                    .find(|agent| agent.role == Role::Builder)
             })
             .expect("the builder");
         assert_eq!(builder.harness, "opencode");
@@ -8082,7 +8059,7 @@ mod tests {
                 .and_then(|config| config
                     .agents
                     .iter()
-                    .find(|agent| agent.role == FlowRole::Builder))
+                    .find(|agent| agent.role == Role::Builder))
                 .and_then(|agent| agent.effort.as_deref()),
             Some("medium")
         );

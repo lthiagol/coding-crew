@@ -28,20 +28,20 @@ const ENVS: [&str; 7] = [
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
@@ -114,7 +114,7 @@ fn edit(dir: &Path, id: &str, change: impl FnOnce(&mut Task)) {
 }
 
 fn runner_actor() -> Actor {
-    Actor::agent("runner-1", Role::Runner).in_session("ses-runner-runner-1-vt4ybmqe7zja")
+    Actor::agent("runner-1", Role::Builder).in_session("ses-builder-runner-1-vt4ybmqe7zja")
 }
 
 /// `claim take` is T8: the claim reaches the task through core's operation.
@@ -239,7 +239,7 @@ fn settle(dir: &Path, id: &str) {
             summary: "it works".to_string(),
             at: now.clone(),
             by: "runner-1".to_string(),
-            session: Some("ses-runner-runner-1-vt4ybmqe7zja".to_string()),
+            session: Some("ses-builder-runner-1-vt4ybmqe7zja".to_string()),
             manual: false,
             ..Evidence::default()
         });
@@ -458,8 +458,9 @@ fn the_t10_run_is_the_journal_in_order() {
     assert_eq!(
         by,
         [
-            "creator", "creator", "creator", "runner", "runner", "runner", "reviewer", "reviewer",
-            "reviewer", "reviewer", "runner", "runner", "runner", "reviewer", "reviewer",
+            "planner", "planner", "planner", "builder", "builder", "builder", "reviewer",
+            "reviewer", "reviewer", "reviewer", "builder", "builder", "builder", "reviewer",
+            "reviewer",
         ],
         "{activity:?}"
     );
@@ -656,7 +657,7 @@ fn notes_and_comments_journal_commented() {
     );
     assert_eq!(done["journal"], json!(["commented"]), "{done}");
     assert_eq!(kinds(&dir).last().map(String::as_str), Some("commented"));
-    assert_eq!(journal(&dir).events.last().unwrap().by, "runner");
+    assert_eq!(journal(&dir).events.last().unwrap().by, "builder");
 
     let id = to_review(&dir);
     input_round(
@@ -723,7 +724,7 @@ fn prioritize_changes_after_approval_are_journaled() {
     assert_eq!(task.notes[0].body, "priority high -> urgent");
     let last = journal(&dir).events.last().cloned().expect("an event");
     assert_eq!(last.kind, EventKind::Commented);
-    assert_eq!(last.by, "creator");
+    assert_eq!(last.by, "planner");
     assert_eq!(last.note.as_deref(), Some("priority high -> urgent"));
 
     // The same value is not a change: nothing to journal.
@@ -824,7 +825,7 @@ fn the_approving_humans_name_reaches_the_approved_note() {
     );
     let last = journal(&dir).events.last().cloned().expect("an event");
     assert_eq!(last.kind, EventKind::Approved);
-    assert_eq!(last.by, "creator");
+    assert_eq!(last.by, "planner");
     assert_eq!(last.note.as_deref(), Some("instructed by hannah"));
 
     // No flag, no note: the flag is optional on `approve`.
@@ -900,7 +901,7 @@ fn escalating_resuming_and_reopening_carry_their_note() {
     assert_eq!(resumed["data"]["status"], "remediating", "{resumed}");
     let last = journal(&dir).events.last().cloned().expect("an event");
     assert_eq!(last.kind, EventKind::Resumed);
-    assert_eq!(last.by, "creator");
+    assert_eq!(last.by, "planner");
     assert_eq!(
         last.note.as_deref(),
         Some("instructed by luiz: the budget is raised")
@@ -959,7 +960,7 @@ fn escalating_resuming_and_reopening_carry_their_note() {
     let events = journal(&dir).events;
     let reopened_event = &events[events.len() - 2];
     assert_eq!(reopened_event.kind, EventKind::Reopened);
-    assert_eq!(reopened_event.by, "creator");
+    assert_eq!(reopened_event.by, "planner");
     assert_eq!(
         reopened_event.note.as_deref(),
         Some("instructed by luiz: the count is wrong")
@@ -1014,7 +1015,7 @@ fn a_promoted_item_journals_created_on_its_task() {
     assert_eq!(events.len(), 1, "{events:?}");
     assert_eq!(events[0].kind, EventKind::Created);
     assert_eq!(events[0].task, task);
-    assert_eq!(events[0].by, "creator");
+    assert_eq!(events[0].by, "planner");
     assert_eq!(events[0].note.as_deref(), Some("from ITM01"));
     assert_eq!(
         promoted["wrote"],
@@ -1152,7 +1153,7 @@ fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
                 "2026-11-02T09:00:00Z",
                 EventKind::Groomed,
                 "TSK01",
-                "creator",
+                "planner",
                 None,
             ),
             event(
@@ -1166,7 +1167,7 @@ fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
                 "2026-11-04T09:00:00Z",
                 EventKind::Approved,
                 "TSK01",
-                "creator",
+                "planner",
                 None,
             ),
             event(
@@ -1335,8 +1336,8 @@ fn an_unreadable_journal_refuses_every_write() {
     // A journal that holds an event this reader cannot read.
     let text = r#"{
       "events": [
-        {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "creator"},
-        {"at": "2026-11-02T09:00Z", "kind": "teleported", "task": "TSK01", "by": "runner"}
+        {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "planner"},
+        {"at": "2026-11-02T09:00Z", "kind": "teleported", "task": "TSK01", "by": "builder"}
       ]
     }"#;
     fs::write(journal_path(&dir), text).expect("an unreadable journal");
@@ -1417,8 +1418,8 @@ fn a_journal_event_carries_the_model_and_the_harness_the_call_named() {
     let (_scratch, dir) = project("model");
     let env = [
         ("TALITA_ACTOR", "creator-1"),
-        ("TALITA_ROLE", "creator"),
-        ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+        ("TALITA_ROLE", "planner"),
+        ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
         ("TALITA_MODEL", "env-model"),
         ("TALITA_HARNESS", "env-harness"),
     ];
@@ -1441,7 +1442,7 @@ fn a_journal_event_carries_the_model_and_the_harness_the_call_named() {
     );
     let last = journal(&dir).events.last().cloned().expect("an event");
     assert_eq!(last.kind, EventKind::Created);
-    assert_eq!(last.by, "creator");
+    assert_eq!(last.by, "planner");
     assert_eq!(last.model.as_deref(), Some("flag-model"), "flag over env");
     assert_eq!(last.harness.as_deref(), Some("flag-harness"));
 
@@ -1480,8 +1481,8 @@ fn a_journal_event_carries_the_acting_agents_session() {
     let id = to_review(&dir);
     for event in journal(&dir).events {
         let expected = match event.by.as_str() {
-            "creator" => "ses-creator-creator-1-hc3d6ygafk2m",
-            "runner" => "ses-runner-runner-1-vt4ybmqe7zja",
+            "planner" => "ses-planner-creator-1-hc3d6ygafk2m",
+            "builder" => "ses-builder-runner-1-vt4ybmqe7zja",
             other => panic!("{:?} by {other} has no agent session here", event.kind),
         };
         assert_eq!(event.session.as_deref(), Some(expected), "{:?}", event.kind);
@@ -1525,7 +1526,7 @@ fn a_journal_event_carries_the_acting_agents_session() {
     // `journal show` reads the field back.
     let shown = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
     assert_eq!(
-        shown["data"]["events"][0]["session"], "ses-creator-creator-1-hc3d6ygafk2m",
+        shown["data"]["events"][0]["session"], "ses-planner-creator-1-hc3d6ygafk2m",
         "{shown}"
     );
     assert!(shown["data"]["events"].as_array().unwrap().last().unwrap()["session"].is_null());

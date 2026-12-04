@@ -23,14 +23,14 @@ fn creator(actor: &Actor, verb: &str) -> Result<(), Failure> {
     if actor.kind != ActorKind::Agent {
         return Err(Failure::new(
             Code::ActorNotAgent,
-            format!("{verb}: only a creator agent writes items"),
+            format!("{verb}: only a planner agent writes items"),
         )
-        .remedy("act as --role creator"));
+        .remedy("act as --role planner"));
     }
-    if actor.role != Some(Role::Creator) {
+    if actor.role != Some(Role::Planner) {
         return Err(
-            Failure::new(Code::RoleWrong, format!("{verb} needs the creator role"))
-                .remedy("act as --role creator"),
+            Failure::new(Code::RoleWrong, format!("{verb} needs the planner role"))
+                .remedy("act as --role planner"),
         );
     }
     Ok(())
@@ -235,7 +235,7 @@ fn unreadable(store: &Store) -> Result<Vec<Value>, Failure> {
                 "id": id,
                 "file": work_file(&path),
                 "error": error,
-                "remedy": crate::error::task_remedy(&path),
+                "remedy": crate::error::unreadable_remedy(&path, &error.to_string()),
             })
         })
         .collect())

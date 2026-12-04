@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use toml_edit::{DocumentMut, Item, RawString, Table, TableLike, TomlError};
 
-use crate::actor::FlowRole;
+use crate::actor::Role;
 use crate::harness;
 use crate::lifecycle::Status;
 use crate::store::{self, StoreError, lock_wait};
@@ -124,7 +124,7 @@ impl Config {
         match self
             .agents
             .iter_mut()
-            .find(|agent| agent.role == FlowRole::Orchestrator)
+            .find(|agent| agent.role == Role::Orchestrator)
         {
             Some(agent) => {
                 agent.model = model.to_string();
@@ -379,16 +379,12 @@ fn warnings_of(document: &DocumentMut, config: &Config) -> Vec<String> {
             }
         }
     }
-    let roles: Vec<FlowRole> = config.agents.iter().map(|agent| agent.role).collect();
+    let roles: Vec<Role> = config.agents.iter().map(|agent| agent.role).collect();
     let runs = matches!(
         roles.as_slice(),
-        [FlowRole::Orchestrator]
-            | [FlowRole::Orchestrator, FlowRole::Builder]
-            | [
-                FlowRole::Orchestrator,
-                FlowRole::Builder,
-                FlowRole::Reviewer
-            ]
+        [Role::Orchestrator]
+            | [Role::Orchestrator, Role::Builder]
+            | [Role::Orchestrator, Role::Builder, Role::Reviewer]
     );
     if !runs {
         let crew: Vec<&str> = roles.iter().map(|role| role.as_str()).collect();
@@ -414,7 +410,7 @@ fn document_of(config: &Config) -> Result<DocumentMut, ConfigError> {
 /// Move a file's agents from the array shape into the table shape, once a save
 /// changes one of them. Each `[[agents]]` entry becomes the table of its role:
 /// its values keep their places and comments, and its `name` and `role` lines
-/// go, since the table's name is the role. A `runner` entry is the builder.
+/// go, since the table's name is the role.
 ///
 /// The table then takes what the loaded configuration says of each changed
 /// agent: a harness or an effort the file left out, and a model without its
@@ -429,7 +425,6 @@ fn table_shape(document: &mut DocumentMut, before: &DocumentMut, after: &Documen
         let Some(role) = entry.get("role").and_then(Item::as_str) else {
             continue;
         };
-        let role = if role == "runner" { "builder" } else { role };
         let mut table = entry.clone();
         drop_identity(&mut table);
         crew.insert(role, Item::Table(table));
@@ -585,6 +580,43 @@ fn content_hash(text: &str) -> u64 {
     text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
     })
+}
+
+/// A configuration's text with the old role words renamed (`creator` →
+/// `planner`, `runner` → `builder`) in each `order` step and `agents` entry,
+/// tables or inline tables, and the count. Comments and layout stay.
+pub fn migrate_roles(text: &str) -> Result<(String, usize), ConfigError> {
+    let mut document: DocumentMut =
+        text.parse()
+            .map_err(|error: TomlError| ConfigError::Shape {
+                at: String::new(),
+                message: error.message().to_string(),
+            })?;
+    let mut count = 0;
+    for key in ["order", "agents"] {
+        let roles: Vec<&mut toml_edit::Value> = match document.get_mut(key) {
+            Some(Item::ArrayOfTables(entries)) => entries
+                .iter_mut()
+                .filter_map(|entry| entry.get_mut("role").and_then(Item::as_value_mut))
+                .collect(),
+            Some(Item::Value(toml_edit::Value::Array(entries))) => entries
+                .iter_mut()
+                .filter_map(toml_edit::Value::as_inline_table_mut)
+                .filter_map(|entry| entry.get_mut("role"))
+                .collect(),
+            _ => continue,
+        };
+        for value in roles {
+            let Some(new) = value.as_str().and_then(Role::renamed) else {
+                continue;
+            };
+            let decor = value.decor().clone();
+            *value = toml_edit::Value::from(new.as_str());
+            *value.decor_mut() = decor;
+            count += 1;
+        }
+    }
+    Ok((document.to_string(), count))
 }
 
 /// The configuration home under a user's home folder.
@@ -754,19 +786,19 @@ impl Default for Config {
         Self {
             agents: vec![
                 Agent {
-                    role: FlowRole::Orchestrator,
+                    role: Role::Orchestrator,
                     harness: "claude".to_string(),
                     model: "claude-opus-5-5".to_string(),
                     effort: Some("medium".to_string()),
                 },
                 Agent {
-                    role: FlowRole::Builder,
+                    role: Role::Builder,
                     harness: "claude".to_string(),
                     model: "claude-haiku-5-5".to_string(),
                     effort: Some("high".to_string()),
                 },
                 Agent {
-                    role: FlowRole::Reviewer,
+                    role: Role::Reviewer,
                     harness: "claude".to_string(),
                     model: "claude-opus-5-5".to_string(),
                     effort: Some("medium".to_string()),
@@ -776,22 +808,22 @@ impl Default for Config {
             order: vec![
                 OrderStep {
                     step: "groom".to_string(),
-                    role: FlowRole::Creator,
+                    role: Role::Planner,
                     gates: vec![gate(Status::Groomed, Status::Approved)],
                 },
                 OrderStep {
                     step: "build".to_string(),
-                    role: FlowRole::Builder,
+                    role: Role::Builder,
                     gates: vec![gate(Status::Approved, Status::Executing)],
                 },
                 OrderStep {
                     step: "self-review".to_string(),
-                    role: FlowRole::Builder,
+                    role: Role::Builder,
                     gates: vec![gate(Status::Executing, Status::CodeReview)],
                 },
                 OrderStep {
                     step: "review".to_string(),
-                    role: FlowRole::Reviewer,
+                    role: Role::Reviewer,
                     gates: vec![
                         gate(Status::CodeReview, Status::Done),
                         gate(Status::CodeReview, Status::Remediating),
@@ -800,12 +832,12 @@ impl Default for Config {
                 },
                 OrderStep {
                     step: "remediate".to_string(),
-                    role: FlowRole::Builder,
+                    role: Role::Builder,
                     gates: vec![gate(Status::Remediating, Status::CodeReview)],
                 },
                 OrderStep {
                     step: "re-review".to_string(),
-                    role: FlowRole::Reviewer,
+                    role: Role::Reviewer,
                     gates: vec![gate(Status::CodeReview, Status::Done)],
                 },
             ],
@@ -822,7 +854,7 @@ fn gate(from: Status, to: Status) -> Gate {
 /// model and effort it runs at. Its role is the name of its table.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Agent {
-    pub role: FlowRole,
+    pub role: Role,
     /// The harness it runs in: a name of the harness table.
     pub harness: String,
     /// The model it runs, as the harness names it.
@@ -834,12 +866,12 @@ pub struct Agent {
 }
 
 /// The order of the crew's roles, as the screens list them.
-fn rank(role: FlowRole) -> u8 {
+fn rank(role: Role) -> u8 {
     match role {
-        FlowRole::Orchestrator => 0,
-        FlowRole::Builder => 1,
-        FlowRole::Reviewer => 2,
-        FlowRole::Creator => 3,
+        Role::Orchestrator => 0,
+        Role::Builder => 1,
+        Role::Reviewer => 2,
+        Role::Planner => 3,
     }
 }
 
@@ -892,10 +924,7 @@ impl TryFrom<Stored> for Config {
             }
             agents.push(agent_of(role, agent, legacy.as_deref())?);
         }
-        if !agents
-            .iter()
-            .any(|agent| agent.role == FlowRole::Orchestrator)
-        {
+        if !agents.iter().any(|agent| agent.role == Role::Orchestrator) {
             return Err(
                 "the crew has no orchestrator: [agents.orchestrator] is missing, and the orchestrator is always present"
                     .to_string(),
@@ -914,12 +943,12 @@ impl TryFrom<Stored> for Config {
 /// The agents the file holds, in the shape it holds them: a table per role, or
 /// the array before it. The shape is decided first, then each agent is read
 /// field by field, so an error names its role or entry and the field.
-fn stored_entries(agents: toml::Value) -> Result<Vec<(FlowRole, StoredAgent)>, String> {
+fn stored_entries(agents: toml::Value) -> Result<Vec<(Role, StoredAgent)>, String> {
     match agents {
         toml::Value::Table(tables) => [
-            FlowRole::Orchestrator,
-            FlowRole::Builder,
-            FlowRole::Reviewer,
+            Role::Orchestrator,
+            Role::Builder,
+            Role::Reviewer,
         ]
         .into_iter()
         .filter_map(|role| tables.get(role.as_str()).map(|table| (role, table)))
@@ -937,9 +966,9 @@ fn stored_entries(agents: toml::Value) -> Result<Vec<(FlowRole, StoredAgent)>, S
                     .get("role")
                     .ok_or_else(|| format!("{name} names no role"))?
                     .clone()
-                    .try_into::<FlowRole>()
+                    .try_into::<Role>()
                     .map_err(|error| format!("{name} role: {}", error.message()))?;
-                if role == FlowRole::Creator {
+                if role == Role::Planner {
                     return Err(format!(
                         "{} is not an agent's role: the crew holds the orchestrator, the builder and the reviewer",
                         role.as_str()
@@ -980,7 +1009,7 @@ fn stored_agent(name: &str, value: &toml::Value) -> Result<StoredAgent, String> 
 /// agent that names no harness takes the old global one; with neither, its
 /// harness is empty, and the flow names the gap. A model's `#effort` is split
 /// off into the effort when the file names none.
-fn agent_of(role: FlowRole, stored: StoredAgent, legacy: Option<&str>) -> Result<Agent, String> {
+fn agent_of(role: Role, stored: StoredAgent, legacy: Option<&str>) -> Result<Agent, String> {
     let name = role.as_str();
     let harness = stored
         .harness
@@ -1070,7 +1099,7 @@ impl Default for RaulTasks {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OrderStep {
     pub step: String,
-    pub role: FlowRole,
+    pub role: Role,
     /// The transitions the step performs.
     pub gates: Vec<Gate>,
 }
@@ -1117,19 +1146,55 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_old_order_role_is_refused_and_migrated_with_its_comments() {
+        let text = "round_limit = 5\n\n[agents.orchestrator]\nharness = \"claude\"\nmodel = \"claude-opus-5-5\"\n\n# grooming\n[[order]]\nstep = \"groom\"\nrole = \"creator\" # the human's session\ngates = []\n\n[[order]]\nstep = \"build\"\nrole = \"runner\"\ngates = []\n";
+        let error = Config::from_toml(text).unwrap_err().to_string();
+        assert!(error.contains("talita project migrate"), "{error}");
+        let (migrated, count) = migrate_roles(text).unwrap();
+        assert_eq!(count, 2);
+        assert_eq!(
+            migrated,
+            text.replace("\"creator\" #", "\"planner\" #")
+                .replace("\"runner\"", "\"builder\"")
+        );
+        let steps = Config::from_toml(&migrated).unwrap().order;
+        assert_eq!(steps[0].role, Role::Planner);
+        assert_eq!(steps[1].role, Role::Builder);
+        assert_eq!(migrate_roles(&migrated).unwrap(), (migrated.clone(), 0));
+    }
+
+    #[test]
+    fn an_old_inline_order_role_is_migrated_with_its_decor() {
+        let text = "round_limit = 5\norder = [{ step = \"groom\", role = \"creator\" , gates = [] }, { step = \"build\", role = \"runner\", gates = [] }]\n\n[agents.orchestrator]\nharness = \"claude\"\nmodel = \"claude-opus-5-5\"\n";
+        assert!(
+            Config::from_toml(text)
+                .unwrap_err()
+                .to_string()
+                .contains("talita project migrate")
+        );
+        let (migrated, count) = migrate_roles(text).unwrap();
+        assert_eq!(count, 2);
+        assert_eq!(
+            migrated,
+            text.replace("\"creator\" ,", "\"planner\" ,")
+                .replace("\"runner\"", "\"builder\"")
+        );
+        let steps = Config::from_toml(&migrated).unwrap().order;
+        assert_eq!(steps[0].role, Role::Planner);
+        assert_eq!(steps[1].role, Role::Builder);
+        assert_eq!(migrate_roles(&migrated).unwrap(), (migrated.clone(), 0));
+    }
+
+    #[test]
     fn the_defaults_are_the_projects_flow() {
         let config = Config::default();
         assert_eq!(config.round_limit, 5);
         // One agent per role the automation runs; the creator is the human's
         // grooming session and holds no agent.
-        let roles: Vec<FlowRole> = config.agents.iter().map(|agent| agent.role).collect();
+        let roles: Vec<Role> = config.agents.iter().map(|agent| agent.role).collect();
         assert_eq!(
             roles,
-            vec![
-                FlowRole::Orchestrator,
-                FlowRole::Builder,
-                FlowRole::Reviewer
-            ]
+            vec![Role::Orchestrator, Role::Builder, Role::Reviewer]
         );
         for agent in &config.agents {
             assert_eq!(agent.harness, "claude", "{}", agent.role.as_str());
@@ -1399,7 +1464,7 @@ mod tests {
         let mut config = Config::default();
         config
             .agents
-            .retain(|agent| agent.role == FlowRole::Orchestrator);
+            .retain(|agent| agent.role == Role::Orchestrator);
         let text = config.to_toml();
         assert!(!text.contains("[agents.builder]"), "{text}");
         assert!(!text.contains("[agents.reviewer]"), "{text}");
@@ -1410,8 +1475,8 @@ mod tests {
     fn the_defaults_and_the_crews_the_flow_runs_have_no_warning() {
         assert!(Config::warnings(&Config::default().to_toml()).is_empty());
         for keep in [
-            vec![FlowRole::Orchestrator],
-            vec![FlowRole::Orchestrator, FlowRole::Builder],
+            vec![Role::Orchestrator],
+            vec![Role::Orchestrator, Role::Builder],
         ] {
             let mut config = Config::default();
             config.agents.retain(|agent| keep.contains(&agent.role));
@@ -1443,9 +1508,7 @@ mod tests {
     fn a_crew_the_flow_does_not_run_loads_and_names_the_crew() {
         // The orchestrator and the reviewer: two agents, not a crew the flow runs.
         let mut config = Config::default();
-        config
-            .agents
-            .retain(|agent| agent.role != FlowRole::Builder);
+        config.agents.retain(|agent| agent.role != Role::Builder);
         let text = config.to_toml();
         assert_eq!(Config::from_toml(&text).expect("it loads"), config);
         let warnings = Config::warnings(&text);
@@ -1484,9 +1547,7 @@ mod tests {
     fn a_crew_of_two_is_the_orchestrator_and_the_builder() {
         // Without a reviewer the orchestrator reviews the builder's work.
         let mut config = Config::default();
-        config
-            .agents
-            .retain(|agent| agent.role != FlowRole::Reviewer);
+        config.agents.retain(|agent| agent.role != Role::Reviewer);
         let text = config.to_toml();
         assert!(text.contains("[agents.builder]"), "{text}");
         assert!(!text.contains("[agents.reviewer]"), "{text}");
@@ -1514,18 +1575,14 @@ model = \"claude-opus-5-5\"
 
 [[order]]
 step = \"groom\"
-role = \"creator\"
+role = \"planner\"
 gates = []
 ";
         let read = Config::from_toml(text).expect("the tables in another order");
-        let roles: Vec<FlowRole> = read.agents.iter().map(|agent| agent.role).collect();
+        let roles: Vec<Role> = read.agents.iter().map(|agent| agent.role).collect();
         assert_eq!(
             roles,
-            vec![
-                FlowRole::Orchestrator,
-                FlowRole::Builder,
-                FlowRole::Reviewer
-            ]
+            vec![Role::Orchestrator, Role::Builder, Role::Reviewer]
         );
     }
 
@@ -1544,19 +1601,19 @@ model = \"claude-opus-5-5\"
 
 [[agents]]
 name = \"a\"
-role = \"runner\"
+role = \"builder\"
 harness = \"claude\"
 model = \"claude-haiku-5-5\"
 
 [[agents]]
 name = \"b\"
-role = \"runner\"
+role = \"builder\"
 harness = \"claude\"
 model = \"claude-haiku-5-5\"
 
 [[order]]
 step = \"groom\"
-role = \"creator\"
+role = \"planner\"
 gates = []
 ";
         let error = Config::from_toml(text).expect_err("two builders");
@@ -1654,7 +1711,7 @@ tool = \"opencode\"
 [[agents]]
 # the builder
 name = \"builder\"
-role = \"runner\"
+role = \"builder\"
 model = \"opencode-go/deepseek-v4.1-flash#high\"
 
 [[agents]]
@@ -1674,7 +1731,7 @@ reverse = false
 # the order
 [[order]]
 step = \"groom\"
-role = \"creator\"
+role = \"planner\"
 gates = [{ from = \"groomed\", to = \"approved\" }]
 ";
 
@@ -1879,7 +1936,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let orchestrator = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Orchestrator)
+            .find(|agent| agent.role == Role::Orchestrator)
             .expect("the orchestrator");
         assert_eq!(orchestrator.model, "claude-sonnet-5-5");
         // The effort is the orchestrator's own: a pick keeps it.
@@ -1889,13 +1946,13 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let builder = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Builder)
+            .find(|agent| agent.role == Role::Builder)
             .expect("the builder");
         assert_eq!(builder.model, "claude-haiku-5-5");
         let reviewer = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Reviewer)
+            .find(|agent| agent.role == Role::Reviewer)
             .expect("the reviewer");
         assert_eq!(reviewer.model, "claude-opus-5-5");
         // Every other line is byte-identical: the file is the human's.
@@ -1934,7 +1991,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
                 .expect("the edited text parses")
                 .agents
                 .iter()
-                .find(|agent| agent.role == FlowRole::Orchestrator)
+                .find(|agent| agent.role == Role::Orchestrator)
                 .map(|agent| agent.model.as_str()),
             Some("opencode-go/kimi-k3")
         );
@@ -1953,7 +2010,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
             config
                 .agents
                 .iter()
-                .find(|agent| agent.role == FlowRole::Orchestrator)
+                .find(|agent| agent.role == Role::Orchestrator)
                 .map(|agent| agent.model.as_str()),
             Some("opencode-go/glm-5.3")
         );
@@ -1969,7 +2026,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let mut config = Config::default();
         config
             .agents
-            .retain(|agent| agent.role != FlowRole::Orchestrator);
+            .retain(|agent| agent.role != Role::Orchestrator);
         assert!(!config.set_orchestrator_model("opencode-go/kimi-k3"));
     }
 
@@ -1997,7 +2054,7 @@ driven = \"--standalone\"
 
 [[order]]
 step = \"groom\"
-role = \"creator\"
+role = \"planner\"
 gates = [{ from = \"groomed\", to = \"approved\" }]
 ";
         let picked = pick("quoted", text, "opencode-go/kimi-k3");
@@ -2095,7 +2152,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         for word in [
             "\"builder\"",
             "\"reviewer\"",
-            "\"creator\"",
+            "\"planner\"",
             "\"code-review\"",
             "\"needs-human\"",
         ] {
@@ -2167,7 +2224,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let orchestrator = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Orchestrator)
+            .find(|agent| agent.role == Role::Orchestrator)
             .expect("the orchestrator");
         assert_eq!(orchestrator.harness, "opencode");
         assert_eq!(orchestrator.model, "opencode-go/kimi-k3");
@@ -2184,7 +2241,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let orchestrator = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Orchestrator)
+            .find(|agent| agent.role == Role::Orchestrator)
             .expect("the orchestrator");
         assert_eq!(orchestrator.harness, "opencode");
         assert_eq!(orchestrator.effort.as_deref(), Some("high"));
@@ -2220,7 +2277,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let builder = config
             .agents
             .iter_mut()
-            .find(|agent| agent.role == FlowRole::Builder)
+            .find(|agent| agent.role == Role::Builder)
             .expect("a builder");
         change(builder);
         file.save(&config).expect("the save");
@@ -2276,7 +2333,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let builder = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Builder)
+            .find(|agent| agent.role == Role::Builder)
             .expect("the builder");
         assert_eq!(builder.harness, "");
         assert_eq!(builder.model, "claude-haiku-5-5");
@@ -2301,7 +2358,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         config
             .agents
             .iter_mut()
-            .find(|agent| agent.role == FlowRole::Builder)
+            .find(|agent| agent.role == Role::Builder)
             .expect("the builder")
             .harness = "opencode".to_string();
         file.save(&config).expect("the save");
@@ -2382,7 +2439,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         let builder = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Builder)
+            .find(|agent| agent.role == Role::Builder)
             .expect("a builder");
         assert_eq!(builder.effort, None);
         assert!(

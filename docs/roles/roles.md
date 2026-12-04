@@ -134,7 +134,7 @@ the sequence diagram shows, and the gate each one passes — a transition of
 
 | # | step | role | gate |
 |---|---|---|---|
-| 1 | `groom` | `creator` | `groomed → approved` |
+| 1 | `groom` | `planner` | `groomed → approved` |
 | 2 | `build` | `builder` | `approved → executing` |
 | 3 | `self-review` | `builder` | `executing → code-review` |
 | 4 | `review` | `reviewer` | `code-review → done`, `code-review → remediating`, `code-review → needs-human` |

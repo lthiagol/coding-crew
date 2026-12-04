@@ -5,14 +5,17 @@ use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+use coding_crew_core::config::{self, Config};
 use coding_crew_core::store::{DATA_DIR, LOCK_FILE, WORK_DIR};
 use coding_crew_core::task::SCHEMA_VERSION;
 use coding_crew_core::{Activity, Item, Runtime, Store, Task};
+use coding_crew_core::{ActorKind, Role};
 use serde_json::{Value, json};
 
 use crate::envelope::Done;
-use crate::error::{Code, Failure, JOURNAL_REMEDY, RUNTIME_REMEDY, task_remedy};
+use crate::error::{Code, Failure, JOURNAL_REMEDY, runtime_remedy, task_remedy, unreadable_remedy};
 use crate::identity::{ENV_PROJECT, resolve};
+use crate::write::Call;
 
 /// A located project: its root, its `coding-crew/` folder and its store.
 pub struct Project {
@@ -189,10 +192,12 @@ pub fn check(project: &Project) -> Result<Done, Failure> {
                 continue;
             };
             if let Err(e) = parsed {
+                let error = e.to_string();
+                let remedy = unreadable_remedy(&path, &error);
                 unreadable.push(json!({
                     "file": rel(&name),
-                    "error": e.to_string(),
-                    "remedy": task_remedy(&path),
+                    "error": error,
+                    "remedy": remedy,
                 }));
             }
         }
@@ -223,7 +228,7 @@ pub fn check(project: &Project) -> Result<Done, Failure> {
             unreadable.push(json!({
                 "file": coding_crew_core::store::RUNTIME_FILE,
                 "error": e.to_string(),
-                "remedy": RUNTIME_REMEDY,
+                "remedy": runtime_remedy(&e.to_string()),
             }));
         }
     }
@@ -319,4 +324,59 @@ fn counts(pairs: impl Iterator<Item = (String, String)>) -> Value {
         *kind.entry(k).or_default() += 1;
     }
     json!({ "total": total, "by_status": status, "by_kind": kind })
+}
+
+/// `project migrate`: rename the stored role words (`creator` → `planner`,
+/// `runner` → `builder`) in the work files, batches and runtime record, under
+/// the store lock, and in the flow configuration's `[[order]]` steps. The
+/// human's or the orchestrator's. A second run changes nothing.
+pub fn migrate(call: &Call, config: Option<&Path>) -> Result<Done, Failure> {
+    let actor = &call.actor;
+    if actor.kind != ActorKind::Human && actor.role != Some(Role::Orchestrator) {
+        return Err(Failure::new(
+            Code::RoleWrong,
+            "project migrate is the human's or the orchestrator's",
+        )
+        .remedy("act as --role orchestrator"));
+    }
+    let lock = call.project.store.lock()?;
+    let (files, roles) = lock.migrate_roles()?;
+    let config = match config.filter(|path| path.is_file()) {
+        None => Value::Null,
+        Some(path) => {
+            let text = fs::read_to_string(path)
+                .map_err(|e| Failure::internal(format!("reading {}: {e}", path.display())))?;
+            let (migrated, count) = config::migrate_roles(&text)
+                .map_err(|e| Failure::new(Code::InputInvalid, e.to_string()))?;
+            if count > 0 {
+                Config::write_text(path, &migrated)
+                    .map_err(|e| Failure::internal(e.to_string()))?;
+            }
+            json!({ "file": path.display().to_string(), "roles": count })
+        }
+    };
+    drop(lock);
+    let data_dir = call
+        .project
+        .store
+        .root()
+        .parent()
+        .unwrap_or(call.project.store.root());
+    let wrote = files
+        .iter()
+        .map(|path| {
+            path.strip_prefix(data_dir)
+                .unwrap_or(path)
+                .display()
+                .to_string()
+        })
+        .collect();
+    Ok(Done {
+        data: json!({
+            "migrated": { "files": files.len(), "roles": roles },
+            "config": config,
+        }),
+        wrote,
+        ..Done::default()
+    })
 }

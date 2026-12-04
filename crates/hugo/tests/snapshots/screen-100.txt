@@ -16,7 +16,7 @@
 │ ROUNDS ──────────────────────│││   TSK14  The Needs you row cu…  running · review · round 2 of 5││
 │ 5 build-and-fix rounds       │││ [ ] TSK29  The fixtures keep their gates  queued               ││
 │ ORDER ───────────────────────│││   TSK07  The review nests under its rou…  queued  not claimable││
-│ 1 groom · creator            ││╰────────────────────────────────────────────────────────────────╯│
+│ 1 groom · planner            ││╰────────────────────────────────────────────────────────────────╯│
 │   groomed → approved         ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
 │ 2 build · builder            │││where the task in flight is in its build/review loop            ││
 │   approved → executing       │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││

@@ -82,9 +82,9 @@ const AGENT: [&str; 6] = [
     "--as",
     "creator-1",
     "--role",
-    "creator",
+    "planner",
     "--session",
-    "ses-creator-creator-1-hc3d6ygafk2m",
+    "ses-planner-creator-1-hc3d6ygafk2m",
 ];
 
 fn init(dir: &Path) {
@@ -123,7 +123,7 @@ fn session_show_resolves_flag_over_env() {
         .clone();
     assert_eq!(data["actor"]["value"], "flag-actor");
     assert_eq!(data["actor"]["source"], "flag");
-    assert_eq!(data["role"]["value"], "runner", "builder reads as runner");
+    assert_eq!(data["role"]["value"], "builder", "builder reads as runner");
     assert_eq!(data["role"]["source"], "flag");
     assert_eq!(data["kind"], "agent");
     assert_eq!(data["session"]["value"], "ses-env");
@@ -162,7 +162,7 @@ fn session_new_mints_an_id_and_its_env_line() {
         .clone();
     let session = data["session"].as_str().unwrap();
     let random = session
-        .strip_prefix("ses-runner-builder-1-")
+        .strip_prefix("ses-builder-builder-1-")
         .expect(session);
     assert_eq!(random.len(), 12);
     assert!(
@@ -171,7 +171,7 @@ fn session_new_mints_an_id_and_its_env_line() {
     );
     assert_eq!(
         data["env"],
-        format!("TALITA_ACTOR=builder-1 TALITA_ROLE=runner TALITA_SESSION={session}")
+        format!("TALITA_ACTOR=builder-1 TALITA_ROLE=builder TALITA_SESSION={session}")
     );
     let again = applied(
         talita(
@@ -195,7 +195,7 @@ fn session_new_mints_an_id_and_its_env_line() {
 fn session_new_refusals() {
     let (_scratch, dir) = scratch("session-new-refused");
     let envelope = refused(
-        talita(&dir, &[], &["session", "new", "--role", "creator"]),
+        talita(&dir, &[], &["session", "new", "--role", "planner"]),
         "session new",
         "identity.missing",
         5,
@@ -215,7 +215,7 @@ fn session_new_refusals() {
         talita(
             &dir,
             &[],
-            &["session", "new", "--as", "a b", "--role", "creator"],
+            &["session", "new", "--as", "a b", "--role", "planner"],
         ),
         "session new",
         "input.invalid",
@@ -562,7 +562,7 @@ fn project_check_reports_and_writes_nothing() {
         "TSK02-c.json",
         r#"{"id":"TSK02","title":"c","parent":"TSK01",
         "acceptance_criteria":[{"id":"ACCEPT-01","status":"passed",
-        "evidence":[{"command":"false","exit_code":1,"summary":"","at":"2026-11-23T10:00:00Z","by":"runner"}]}]}"#,
+        "evidence":[{"command":"false","exit_code":1,"summary":"","at":"2026-11-23T10:00:00Z","by":"builder"}]}]}"#,
     );
     write(&dir, "TSK03-d.json", r#"{"id":"TSK03","title":"d"}"#);
     write(

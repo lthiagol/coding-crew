@@ -642,6 +642,31 @@ impl ProjectLock<'_> {
         fs::create_dir_all(&self.root)?;
         write_atomic(&self.runtime_path(), &json_text(runtime)?)
     }
+
+    /// Rename the stored role words (`creator` → `planner`, `runner` →
+    /// `builder`) in the work files, the batches and the runtime record, each
+    /// file atomically. Only a `"role"` field's value changes; the rest of the
+    /// text keeps its bytes. Returns the files changed and the roles renamed.
+    pub fn migrate_roles(&self) -> Result<(Vec<PathBuf>, usize), StoreError> {
+        let mut paths = json_files(&self.root)?;
+        paths.extend(json_files(&crate::batch::batches_path(&self.root))?);
+        paths.push(self.runtime_path());
+        let (mut files, mut roles) = (Vec::new(), 0);
+        for path in paths {
+            let text = match fs::read_to_string(&path) {
+                Ok(text) => text,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error.into()),
+            };
+            let (renamed, count) = rename_role_words(&text);
+            if count > 0 {
+                write_atomic(&path, &renamed)?;
+                files.push(path);
+                roles += count;
+            }
+        }
+        Ok((files, roles))
+    }
 }
 
 /// Take the exclusive `flock` on the lock file, polling until `wait` runs out.
@@ -684,6 +709,62 @@ pub(crate) fn write_atomic(path: &Path, text: &str) -> Result<(), StoreError> {
     }
     fs::rename(&tmp, path)?;
     Ok(())
+}
+
+/// The `.json` files directly in `dir`, by name; none when it is missing.
+fn json_files(dir: &Path) -> Result<Vec<PathBuf>, StoreError> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.into()),
+    };
+    let mut paths = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if path.is_file() && path.extension().is_some_and(|e| e == "json") {
+            paths.push(path);
+        }
+    }
+    paths.sort();
+    Ok(paths)
+}
+
+/// JSON text with every `"role": "creator"` and `"role": "runner"` renamed,
+/// and the count. A `"role"` token in valid JSON is a key or a whole value:
+/// a quote inside a string is escaped, so text in a note never matches.
+pub fn rename_role_words(text: &str) -> (String, usize) {
+    const KEY: &str = "\"role\"";
+    let mut out = String::with_capacity(text.len());
+    let mut count = 0;
+    let mut rest = text;
+    while let Some(at) = rest.find(KEY) {
+        let after = &rest[at + KEY.len()..];
+        let value = after.trim_start();
+        let renamed = value.strip_prefix(':').and_then(|value| {
+            let value = value.trim_start();
+            ["creator", "runner"].into_iter().find_map(|old| {
+                value.strip_prefix(&format!("\"{old}\"")).map(|tail| {
+                    let new = crate::actor::Role::renamed(old).expect("an old word");
+                    (value.len(), tail.len(), new.as_str())
+                })
+            })
+        });
+        match renamed {
+            Some((value_len, tail_len, new)) => {
+                let head = rest.len() - value_len;
+                out.push_str(&rest[..head]);
+                out.push_str(&format!("\"{new}\""));
+                rest = &rest[rest.len() - tail_len..];
+                count += 1;
+            }
+            None => {
+                out.push_str(&rest[..at + KEY.len()]);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    (out, count)
 }
 
 /// Whether `a` is the newer record of one id: the higher revision, then the
@@ -853,6 +934,24 @@ pub fn file_name(task: &Task) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn role_words_are_renamed_and_nothing_else() {
+        let text = r#"{
+  "claim": {"by": "runner", "session": "ses-runner-runner-1-abcdefghijkl"},
+  "sessions": {"ses-creator-creator-1": {"role": "creator"}, "s2": {"role" : "runner"}},
+  "notes": [{"author": "creator", "text": "\"role\": \"runner\""}],
+  "role": "reviewer"
+}"#;
+        let (renamed, count) = rename_role_words(text);
+        assert_eq!(count, 2);
+        assert_eq!(
+            renamed,
+            text.replace(r#""role": "creator""#, r#""role": "planner""#)
+                .replace(r#""role" : "runner""#, r#""role" : "builder""#)
+        );
+        assert_eq!(rename_role_words(&renamed), (renamed.clone(), 0));
+    }
 
     fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
         let dir = tempfile::Builder::new()

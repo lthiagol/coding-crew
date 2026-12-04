@@ -285,7 +285,7 @@ fn remediate(dir: &Path, fixer: &Who, id: &str) {
 #[test]
 fn the_main_path_and_its_branches_run_through_talita() {
     let (_scratch, dir) = project("main");
-    let creator = Who::new(&dir, "creator-1", "creator");
+    let creator = Who::new(&dir, "creator-1", "planner");
     let orchestrator = Who::new(&dir, "orchestrator", "orchestrator");
     let builder = Who::new(&dir, "builder-1", "builder");
     let reviewer = Who::new(&dir, "reviewer-1", "reviewer");
@@ -375,7 +375,7 @@ fn the_main_path_and_its_branches_run_through_talita() {
     // W19: the human resumes through a creator in a new session. The finding
     // is open, so the task returns to remediating (ruling A7), two rounds
     // granted.
-    let creator2 = Who::new(&dir, "creator-1", "creator");
+    let creator2 = Who::new(&dir, "creator-1", "planner");
     let resumed = creator2.run(
         &dir,
         &[
@@ -478,7 +478,7 @@ fn the_main_path_and_its_branches_run_through_talita() {
 #[test]
 fn overlays_hold_a_task_in_review_and_remediation_while_a_run_lives() {
     let (_scratch, dir) = project("overlays");
-    let creator = Who::new(&dir, "creator-1", "creator");
+    let creator = Who::new(&dir, "creator-1", "planner");
     let orchestrator = Who::new(&dir, "orchestrator", "orchestrator");
     let builder = Who::new(&dir, "builder-1", "builder");
     let reviewer = Who::new(&dir, "reviewer-1", "reviewer");
@@ -607,7 +607,7 @@ fn overlays_hold_a_task_in_review_and_remediation_while_a_run_lives() {
 #[test]
 fn a_spent_budget_resume_and_reopen_leave_a_round_to_file() {
     let (_scratch, dir) = project("spent");
-    let creator = Who::new(&dir, "creator-1", "creator");
+    let creator = Who::new(&dir, "creator-1", "planner");
     let orchestrator = Who::new(&dir, "orchestrator", "orchestrator");
     let builder = Who::new(&dir, "builder-1", "builder");
     let reviewer = Who::new(&dir, "reviewer-1", "reviewer");
@@ -647,7 +647,7 @@ fn a_spent_budget_resume_and_reopen_leave_a_round_to_file() {
 
     // W19 without the grant: the resume grants the round it needs, the fix job
     // hands the task back, and round six is filed and passes.
-    let creator2 = Who::new(&dir, "creator-1", "creator");
+    let creator2 = Who::new(&dir, "creator-1", "planner");
     let resumed = creator2.run(
         &dir,
         &[

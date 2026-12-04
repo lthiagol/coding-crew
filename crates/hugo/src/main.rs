@@ -749,7 +749,7 @@ fn config_home() -> Option<std::path::PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use coding_crew_core::FlowRole;
+    use coding_crew_core::Role;
     use coding_crew_core::runtime::{AgentState, CrewMember};
 
     #[test]
@@ -1035,7 +1035,7 @@ mod tests {
             updated_at: None,
             crew: vec![CrewMember {
                 extra: Default::default(),
-                role: FlowRole::Builder,
+                role: Role::Builder,
                 model: "m".to_string(),
                 actor: None,
                 holds: Some("TSK29".to_string()),
@@ -1114,7 +1114,7 @@ mod tests {
             updated_at: None,
             crew: vec![CrewMember {
                 extra: Default::default(),
-                role: FlowRole::Builder,
+                role: Role::Builder,
                 model: "m".to_string(),
                 actor: None,
                 holds: Some("TSK14".to_string()),
@@ -1245,7 +1245,7 @@ mod tests {
     fn only_a_working_agent_turns_the_spinner() {
         let member = |state| CrewMember {
             extra: Default::default(),
-            role: FlowRole::Builder,
+            role: Role::Builder,
             model: "m".to_string(),
             actor: None,
             holds: None,

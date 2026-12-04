@@ -375,14 +375,14 @@ pub(crate) fn working_runner(task: &Task, actor: &Actor, subject: &str) -> Resul
 pub(crate) fn work_runner(actor: &Actor, verb: &str) -> Result<(), Failure> {
     if actor.kind != ActorKind::Agent {
         return Err(
-            Failure::new(Code::ActorNotAgent, format!("{verb} is a runner's act"))
-                .remedy("act as --role runner"),
+            Failure::new(Code::ActorNotAgent, format!("{verb} is a builder's act"))
+                .remedy("act as --role builder"),
         );
     }
-    if actor.role != Some(Role::Runner) {
+    if actor.role != Some(Role::Builder) {
         return Err(
-            Failure::new(Code::RoleWrong, format!("{verb} needs the runner role"))
-                .remedy("act as --role runner"),
+            Failure::new(Code::RoleWrong, format!("{verb} needs the builder role"))
+                .remedy("act as --role builder"),
         );
     }
     Ok(())
@@ -673,7 +673,7 @@ pub fn answer(
             // A human's route is the creator's, with the human's name (ADR 0015).
             if failure.code == Code::ActorNotAgent {
                 failure.remedy = Some(format!(
-                    "a creator agent records it: talita question answer {id} {qid} --answer <t> --instructed-by <human>"
+                    "a planner agent records it: talita question answer {id} {qid} --answer <t> --instructed-by <human>"
                 ));
             }
             return Err(failure);

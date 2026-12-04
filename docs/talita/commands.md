@@ -15,7 +15,7 @@ talita [global flags] <noun> <verb> <ids…> [flags]
 |---|---|---|
 | `--project <path>` | `TALITA_PROJECT` | project root. Default: walk up to the nearest `coding-crew/` (ADR 0010) |
 | `--as <actor>` | `TALITA_ACTOR` | actor id, e.g. `builder-1`, `luiz` |
-| `--role <role>` | `TALITA_ROLE` | `creator` · `runner` (alias `builder`) · `reviewer` · `orchestrator` · `human` |
+| `--role <role>` | `TALITA_ROLE` | `planner` · `builder` · `reviewer` · `orchestrator` · `human`. The old words `creator` and `runner` are refused (`input.invalid`), the remedy naming the new word |
 | `--session <id>` | `TALITA_SESSION` | the working session. Required for every agent write, and checked to have the shape `session new` mints for that call's `--as` and `--role`: otherwise `identity.invalid` (5) |
 | `--model <model>` | `TALITA_MODEL` | optional. The model that runs the call; its journal events carry it |
 | `--harness <harness>` | `TALITA_HARNESS` | optional. The harness that runs the call; its journal events and the task's sessions map carry it |
@@ -55,9 +55,9 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   names one — a human's event carries neither a session nor a native id; a later
   write naming a different native id for the same session is
   `identity.conflict` (5). All write nothing (ADR 0021).
-- **Who.** `creator`, `runner`, `reviewer`, `orchestrator` are agent roles;
+- **Who.** `planner`, `builder`, `reviewer`, `orchestrator` are agent roles;
   `any` includes humans. Role-gated verbs refuse a human (`actor.not_agent`).
-- **A human's decision.** A human decides; a creator agent writes it down. The
+- **A human's decision.** A human decides; a planner agent writes it down. The
   five verbs that take `--instructed-by` — `task approve`, `task unapprove`,
   `task resume`, `task reopen`, `question answer` — point a refused human at
   that call. Every other role-gated verb names the role that owns it.
@@ -67,15 +67,15 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   session, so `review.independent` holds for every reviewer session.
 - **No identity.** `project init` is the one write that needs no identity: it
   writes no task and no journal (ADR 0015). Every other write carries it.
-- **Ownership** (roles.md): intent, scope, criteria, meta = creator;
-  questions: any role asks, the creator answers; steps = creator before
-  approval, runner after; claim, evidence = runner; review = reviewer, except a finding's outcome = runner; notes =
+- **Ownership** (roles.md): intent, scope, criteria, meta = planner;
+  questions: any role asks, the planner answers; steps = planner before
+  approval, builder after; claim, evidence = builder; review = reviewer, except a finding's outcome = builder; notes =
   any; status = transitions only. A write outside the role's section is
   `section.not_owned`.
-- **Working runner.** In `executing`: the runner holding the claim (same
-  actor and session; `claim.not_holder` otherwise). In `remediating`: a runner
+- **Working builder.** In `executing`: the builder holding the claim (same
+  actor and session; `claim.not_holder` otherwise). In `remediating`: a builder
   whose session is not `claim.session` (`remediation.session_distinct`).
-  Step, criterion, evidence and self-round verbs need the working runner.
+  Step, criterion, evidence and self-round verbs need the working builder.
 - **Frozen.** From `approved` on, `intent`, `scope` and
   `acceptance_criteria` refuse content writes with `section.frozen`; the
   remedy is a child task (`task create --parent`). `task unapprove` returns an
@@ -109,6 +109,7 @@ Every `conflict.lock` and `store.unreadable` refusal names its remedy:
 |---|---|
 | `conflict.lock`: another writer holds the lock past the wait | `retry the same call` |
 | `runtime.json` does not parse | `talita run refresh --rebuild` |
+| a task, item or batch file, the record, or the configuration's `[[order]]` holds an old role word (`creator`, `runner`) | `talita project migrate` |
 | the journal does not parse, or holds an event this reader cannot read | `talita journal repair` |
 | a file talita writes over (task, item, journal, record) names a `schema_version` newer than talita knows; `journal repair` and `run refresh --rebuild` refuse it too | `upgrade talita` |
 | a task or item file does not read or parse (the task or item itself, a dependency `claim take` or `task start` reads, a task `task depend` reaches from `--on`, or a queued task or its dependency the record's `claimable` reads) | `git checkout -- <path>`, the path shell-quoted: task and item files are committed |
@@ -130,7 +131,8 @@ through a save unchanged.
 |---|---|---|---|
 | `init` | `project init [--path <dir>]` | any | creates `<dir>/coding-crew/work/` and `coding-crew/.gitignore` listing `.talita.lock` (never overwrites one) with no identity. Refuses `project.exists` if a `coding-crew/` is already there. Writes no task, no journal |
 | `show` | `project show` | read | paths, counts by status and kind, whether journal and runtime exist, schema version. With `--project` naming a folder that holds no `coding-crew/`, `project.not_found` (3) has the remedy `talita --project <root> project show`, `<root>` the enclosing project's; `project init` is named only when no project encloses it |
-| `check` | `project check` | read | parses every file; reports unreadable files, duplicate ids, `parent`/`children[]` mismatches, dangling `depends_on`, stored criterion status ≠ derived. Each unreadable file carries its `remedy`: a task or item file `git checkout -- <path>`, the journal `talita journal repair`, the record `talita run refresh --rebuild`. Writes nothing |
+| `check` | `project check` | read | parses every file; reports unreadable files, duplicate ids, `parent`/`children[]` mismatches, dangling `depends_on`, stored criterion status ≠ derived. Each unreadable file carries its `remedy`: a task or item file `git checkout -- <path>`, the journal `talita journal repair`, the record `talita run refresh --rebuild`; an old role word `talita project migrate`. Writes nothing |
+| `migrate` | `project migrate` | the human or the orchestrator (`role.wrong` otherwise) | under the store lock, renames each stored `role` value `creator` → `planner`, `runner` → `builder` in the work files, batches and `runtime.json`, atomically per file, and the `[[order]]` roles of `~/.config/coding-crew/config.toml`, comments kept. Actor ids, `by`, `author`, session ids and the journal stay as written. `data`: `{migrated: {files, roles}, config: {file, roles} \| null}`. A second run changes nothing. No journal event |
 
 No write verb creates `coding-crew/` implicitly; `project init` does.
 
@@ -151,18 +153,18 @@ of the named overlays, as `--status` does. Cancellation is an overlay, not a
 status: `--status cancelled` is `input.invalid`, and its remedy names
 `talita task list --overlay cancelled`.
 
-### Create and content (creator, before approval)
+### Create and content (planner, before approval)
 
 | Verb | Synopsis | Who | When | Writes | J |
 |---|---|---|---|---|---|
-| `create` | `task create --title <t> [--kind task\|bug\|feature] [--parent <TSK>]` | creator | — | new task in `draft`; id from the scan; with `--parent`, id `TSK03.n` and both `parent` and the parent's `children[]` | `created` |
-| `retitle` | `task retitle <TSK> --title <t>` | creator | draft, groomed | title, slug, file rename (old file removed) | — |
-| `describe` | `task describe <TSK> [--outcome <t>] [--problem <t>]` | creator | draft, groomed | `intent` | — |
-| `prioritize` | `task prioritize <TSK> --priority urgent\|high\|normal\|low` | creator | draft, groomed; after approval while not done or cancelled | `meta.priority`; after approval also `NOTE-nn {priority <old> -> <new>}` | `commented`, after approval |
-| `estimate` | `task estimate <TSK> --effort S\|M\|L` | creator | before `approved` | `meta.effort` | — |
-| `tag` | `task tag <TSK> [--add <t>…] [--remove <t>…]` | creator | before `approved` | `meta.tags` | — |
-| `depend` | `task depend <TSK> --on <TSK>…` | creator | draft, groomed, approved (unclaimed) | `depends_on`; refuses a missing task or a cycle (`depends.cycle`) | — |
-| `undepend` | `task undepend <TSK> --on <TSK>…` | creator | same | `depends_on` | — |
+| `create` | `task create --title <t> [--kind task\|bug\|feature] [--parent <TSK>]` | planner | — | new task in `draft`; id from the scan; with `--parent`, id `TSK03.n` and both `parent` and the parent's `children[]` | `created` |
+| `retitle` | `task retitle <TSK> --title <t>` | planner | draft, groomed | title, slug, file rename (old file removed) | — |
+| `describe` | `task describe <TSK> [--outcome <t>] [--problem <t>]` | planner | draft, groomed | `intent` | — |
+| `prioritize` | `task prioritize <TSK> --priority urgent\|high\|normal\|low` | planner | draft, groomed; after approval while not done or cancelled | `meta.priority`; after approval also `NOTE-nn {priority <old> -> <new>}` | `commented`, after approval |
+| `estimate` | `task estimate <TSK> --effort S\|M\|L` | planner | before `approved` | `meta.effort` | — |
+| `tag` | `task tag <TSK> [--add <t>…] [--remove <t>…]` | planner | before `approved` | `meta.tags` | — |
+| `depend` | `task depend <TSK> --on <TSK>…` | planner | draft, groomed, approved (unclaimed) | `depends_on`; refuses a missing task or a cycle (`depends.cycle`) | — |
+| `undepend` | `task undepend <TSK> --on <TSK>…` | planner | same | `depends_on` | — |
 
 `meta` is "mutable, pre-approval" (TM:163); talita enforces it. Priority is
 the one exception: it is the human's run order, so it stays open while the
@@ -180,18 +182,18 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 
 | Verb | Synopsis | From → to | Who | Gates | Also writes | J |
 |---|---|---|---|---|---|---|
-| `groom` | `task groom <TSK>` | draft → groomed | creator | `intent.outcome_present` · `criteria.present` · `criteria.verified` (every criterion has a `verification`) · `scope.out_of_scope_declared` | — | `groomed` |
-| `approve` | `task approve <TSK> [--instructed-by <human>]` | groomed → approved | creator; human (ADR 0024: raul calls it) | `questions.resolved` · `criteria.covered` · `steps.done_when_present` (step rules skipped for a small task) | `planned_by` = acting session (a human's actor id); freezes intent, scope, criteria | `approved` (note: `instructed by <human>`, when given) |
-| `unapprove` | `task unapprove <TSK> --instructed-by <human> --reason <t>` | approved → groomed | creator | `claim.held` (no live claim) · `human.instructed` (flag present) | clears `planned_by`; removes an expired claim; crew rows holding the task released; thaws intent, scope, criteria | `groomed` (note: `instructed by <human>: <reason>`), then `released` if a claim was removed |
-| `start` | `task start <TSK>` | approved → executing | runner | `overlay.clear` (not blocked or deferred) · `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
-| `finish` | `task finish <TSK>` | executing → code-review | runner, claim holder (else `claim.not_holder`) | `steps.settled` · `evidence.attached` · `criteria.proven` · `self_round.filed` · `task.claimed` (new on finish) | crew: builder idle | `review_requested` |
+| `groom` | `task groom <TSK>` | draft → groomed | planner | `intent.outcome_present` · `criteria.present` · `criteria.verified` (every criterion has a `verification`) · `scope.out_of_scope_declared` | — | `groomed` |
+| `approve` | `task approve <TSK> [--instructed-by <human>]` | groomed → approved | planner; human (ADR 0024: raul calls it) | `questions.resolved` · `criteria.covered` · `steps.done_when_present` (step rules skipped for a small task) | `planned_by` = acting session (a human's actor id); freezes intent, scope, criteria | `approved` (note: `instructed by <human>`, when given) |
+| `unapprove` | `task unapprove <TSK> --instructed-by <human> --reason <t>` | approved → groomed | planner | `claim.held` (no live claim) · `human.instructed` (flag present) | clears `planned_by`; removes an expired claim; crew rows holding the task released; thaws intent, scope, criteria | `groomed` (note: `instructed by <human>: <reason>`), then `released` if a claim was removed |
+| `start` | `task start <TSK>` | approved → executing | builder | `overlay.clear` (not blocked or deferred) · `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
+| `finish` | `task finish <TSK>` | executing → code-review | builder, claim holder (else `claim.not_holder`) | `steps.settled` · `evidence.attached` · `criteria.proven` · `self_round.filed` · `task.claimed` (new on finish) | crew: builder idle | `review_requested` |
 | `pass-review` | `task pass-review <TSK>` | code-review → done | reviewer | `review.verdict_ok` · `review.no_open_findings` · `review.within_budget` · `review.independent` · `review.round_current` (new) · `review.round_owner` (new) | crew: holds cleared; queue: done | `completed` |
 | `settle` | `task settle <TSK>` | code-review → done | orchestrator | `review.round_left` (new) · `review.round_current` · `review.findings_exist` · `review.finding_high` (new) | per open finding an item (kind `bug`), the finding `fixed` with resolution `item ITMnn`; crew: holds cleared; queue: done | `item_raised` per item, then `settled` |
 | `request-changes` | `task request-changes <TSK>` | code-review → remediating | reviewer | `review.verdict_changes_needed` · `review.findings_exist` · `review.budget_left` · `review.independent` · `review.round_current` · `review.round_owner` | — | `changes_requested` |
-| `re-review` | `task re-review <TSK>` | remediating → code-review | runner | `review.findings_closed` · `remediation.session_distinct` | appends `review.re_reviews[] {at, after_round, by, session}`; crew: builder idle | `remediated` |
+| `re-review` | `task re-review <TSK>` | remediating → code-review | builder | `review.findings_closed` · `remediation.session_distinct` | appends `review.re_reviews[] {at, after_round, by, session}`; crew: builder idle | `remediated` |
 | `escalate` | `task escalate <TSK>` | code-review → needs-human | reviewer | `review.budget_exhausted` · `review.independent` · `review.verdict_changes_needed` · `review.round_current` · `review.round_owner` (the last three skipped when the budget is spent and the entry's round is not the acting session's) | crew: holds cleared | `escalated` |
-| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing; → remediating when a finding is open | creator | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); with the budget spent and no grant, `max_rounds` rises to one past the rounds filed, so the next review has a round to file; to executing, removes any claim; to remediating, keeps it; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
-| `reopen` | `task reopen <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | done → executing | creator | `human.instructed` | as `resume`'s grant, on the same terms; removes any claim; crew rows holding the task released | `reopened`, then `released` if a claim was removed |
+| `resume` | `task resume <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | needs-human → executing; → remediating when a finding is open | planner | `human.instructed` (flag present) | `--grant-rounds` raises `review.max_rounds` by `n` ([decision 22](decisions.md)); with the budget spent and no grant, `max_rounds` rises to one past the rounds filed, so the next review has a round to file; to executing, removes any claim; to remediating, keeps it; crew rows holding the task released | `resumed`, then `released` if a claim was removed |
+| `reopen` | `task reopen <TSK> --instructed-by <human> --reason <t> [--grant-rounds <n>]` | done → executing | planner | `human.instructed` | as `resume`'s grant, on the same terms; removes any claim; crew rows holding the task released | `reopened`, then `released` if a claim was removed |
 
 `review.round_current` and `review.round_owner` are defined in
 [ADR 0017](../decisions/0017-review-record.md): the latest external round was
@@ -260,12 +262,12 @@ Creator, draft or groomed. Frozen after.
 
 | Verb | Synopsis | Who | When | Writes |
 |---|---|---|---|---|
-| `add` | `criterion add <TSK> --description <t> --verification <t>` | creator | draft, groomed | new `ACCEPT-nn`, status `pending`. A verification whose first word is not on PATH, a shell builtin or keyword, or a path to no executable file, adds a warning `criterion.verification_not_command` naming the word; the write still applies |
-| `revise` | `criterion revise <TSK> <ACCEPT> [--description <t>] [--verification <t>]` | creator | draft, groomed | the two fields. A criterion with no verification refuses `task groom` (`criteria.verified`); its remedy is this call. A `--verification` gets the same warning as `add` |
-| `remove` | `criterion remove <TSK> <ACCEPT>` | creator | draft, groomed | removes it; refuses if a step `covers` it (`criterion.covered`) — revise the step first |
-| `defer` | `criterion defer <TSK> <ACCEPT> --reason <t> --follow-up <TSK>` | working runner | executing, remediating | `deferral`, stored status `deferred`. `--follow-up` must name an existing task other than `<TSK>` (`input.invalid`) |
-| `undefer` | `criterion undefer <TSK> <ACCEPT>` | working runner | executing, remediating | clears `deferral`; status re-derived |
-| `explain` | `criterion explain <TSK> <ACCEPT> --failure-reason <t>` | working runner | executing, remediating | `failure_reason`; refused unless the derived status is `failed` (`criterion.not_failed`) |
+| `add` | `criterion add <TSK> --description <t> --verification <t>` | planner | draft, groomed | new `ACCEPT-nn`, status `pending`. A verification whose first word is not on PATH, a shell builtin or keyword, or a path to no executable file, adds a warning `criterion.verification_not_command` naming the word; the write still applies |
+| `revise` | `criterion revise <TSK> <ACCEPT> [--description <t>] [--verification <t>]` | planner | draft, groomed | the two fields. A criterion with no verification refuses `task groom` (`criteria.verified`); its remedy is this call. A `--verification` gets the same warning as `add` |
+| `remove` | `criterion remove <TSK> <ACCEPT>` | planner | draft, groomed | removes it; refuses if a step `covers` it (`criterion.covered`) — revise the step first |
+| `defer` | `criterion defer <TSK> <ACCEPT> --reason <t> --follow-up <TSK>` | working builder | executing, remediating | `deferral`, stored status `deferred`. `--follow-up` must name an existing task other than `<TSK>` (`input.invalid`) |
+| `undefer` | `criterion undefer <TSK> <ACCEPT>` | working builder | executing, remediating | clears `deferral`; status re-derived |
+| `explain` | `criterion explain <TSK> <ACCEPT> --failure-reason <t>` | working builder | executing, remediating | `failure_reason`; refused unless the derived status is `failed` (`criterion.not_failed`) |
 
 No verb writes a criterion's `status` directly. talita writes the stored
 mirror from `effective_status()` on every evidence or deferral write (TM:158).
@@ -274,13 +276,13 @@ mirror from `effective_status()` on every evidence or deferral write (TM:158).
 
 | Verb | Synopsis | Who | When | Writes |
 |---|---|---|---|---|
-| `add` | `step add <TSK> --action <t> --done-when <t> [--covers <ACCEPT>…] [--files <p>…] [--after <STP>…] [--deviation <t>]` | creator before approval; working runner after | not done | new `STP-nn`, `order` last. After approval `--deviation` is required: a new step is a deviation |
+| `add` | `step add <TSK> --action <t> --done-when <t> [--covers <ACCEPT>…] [--files <p>…] [--after <STP>…] [--deviation <t>]` | planner before approval; working builder after | not done | new `STP-nn`, `order` last. After approval `--deviation` is required: a new step is a deviation |
 | `revise` | `step revise <TSK> <STP> [same flags]` | same | same | the given fields; after approval `--deviation` required |
-| `remove` | `step remove <TSK> <STP>` | creator | draft, groomed | removes. After approval use `skip`: the record stays |
-| `begin` | `step begin <TSK> <STP>` | working runner | executing, remediating | `in-progress` |
-| `done` | `step done <TSK> <STP> [--deviation <t>]` | working runner | executing, remediating | `done`. Refused on a `failed` step (`status.wrong`): `step begin` retries it, `step skip --deviation` settles it as skipped |
-| `skip` | `step skip <TSK> <STP> --deviation <t>` | working runner | executing, remediating | `skipped`; why is required |
-| `fail` | `step fail <TSK> <STP> --deviation <t>` | working runner | executing, remediating | `failed` |
+| `remove` | `step remove <TSK> <STP>` | planner | draft, groomed | removes. After approval use `skip`: the record stays |
+| `begin` | `step begin <TSK> <STP>` | working builder | executing, remediating | `in-progress` |
+| `done` | `step done <TSK> <STP> [--deviation <t>]` | working builder | executing, remediating | `done`. Refused on a `failed` step (`status.wrong`): `step begin` retries it, `step skip --deviation` settles it as skipped |
+| `skip` | `step skip <TSK> <STP> --deviation <t>` | working builder | executing, remediating | `skipped`; why is required |
+| `fail` | `step fail <TSK> <STP> --deviation <t>` | working builder | executing, remediating | `failed` |
 
 Reorder: later. `--covers` and `--after` refuse unknown ids.
 
@@ -289,7 +291,7 @@ Reorder: later. `--covers` and `--after` refuse unknown ids.
 | Verb | Synopsis | Who | Writes | J |
 |---|---|---|---|---|
 | `ask` | `question ask <TSK> --question <t>` | any | new `QST-nn`, `open`, `raised_by`, `raised_at` | — |
-| `answer` | `question answer <TSK> <QST> --answer <t> [--instructed-by <human>]` | creator | `resolved`, `answer`, `resolved_by`, `resolved_at`, `instructed_by` (the human `--instructed-by` names; a question is not journaled). Second answer: `question.resolved` (4) | — |
+| `answer` | `question answer <TSK> <QST> --answer <t> [--instructed-by <human>]` | planner | `resolved`, `answer`, `resolved_by`, `resolved_at`, `instructed_by` (the human `--instructed-by` names; a question is not journaled). Second answer: `question.resolved` (4) | — |
 
 Append-only (TM:163): no withdraw. A question that no longer applies is
 answered with why.
@@ -302,7 +304,7 @@ answered with why.
 
 ## evidence
 
-[ADR 0019](../decisions/0019-evidence.md). The working runner, in
+[ADR 0019](../decisions/0019-evidence.md). The working builder, in
 `executing` or `remediating`. Append-only.
 
 | Verb | Synopsis | Does |
@@ -345,7 +347,7 @@ talita round file <TSK> --input <path|->
 
 | | self | external |
 |---|---|---|
-| Who | working runner | reviewer |
+| Who | working builder | reviewer |
 | Status | executing, remediating | code-review |
 | `n` | `0` | external rounds filed + 1 |
 | Findings | none | via `--input` only |
@@ -395,8 +397,8 @@ Output: the round, and `refs`: `{"D1": "FIND-03"}`. J: `round_filed`, plus
 | Verb | Synopsis | Who | When | Writes | J |
 |---|---|---|---|---|---|
 | `open` | `finding open <TSK> --severity low\|medium\|high --description <t>` | reviewer, the session that filed the latest round | code-review; latest round is external, `changes-needed`, filed since the task entered code-review (`review.round_current`, remedy `round file --input`) | `FIND-nn`, linked into the latest round's `findings[]` | `finding_raised` |
-| `resolve` | `finding resolve <TSK> <FIND> --resolution <t>` | runner, session ≠ `claim.session` | remediating | `fixed`, `resolved`, `resolution` | `finding_resolved` |
-| `dismiss` | `finding dismiss <TSK> <FIND> --reason <t>` | runner, session ≠ `claim.session` | remediating | `dismissed`, `resolved`, `resolution` = reason | `finding_resolved` |
+| `resolve` | `finding resolve <TSK> <FIND> --resolution <t>` | builder, session ≠ `claim.session` | remediating | `fixed`, `resolved`, `resolution` | `finding_resolved` |
+| `dismiss` | `finding dismiss <TSK> <FIND> --reason <t>` | builder, session ≠ `claim.session` | remediating | `dismissed`, `resolved`, `resolution` = reason | `finding_resolved` |
 
 Outcome written once: a second `resolve` or `dismiss` is
 `finding.closed` (4). `resolve`/`dismiss` check
@@ -430,7 +432,7 @@ Errors: `item.not_open` (4), `item.is_idea` (4, remedy: shape it first),
 ## batch
 
 [ADR 0024](../decisions/0024-batches.md); the record and its rules are TM
-§ 10a. Writers: a creator, or a human (`--role human`; raul calls these for
+§ 10a. Writers: a planner, or a human (`--role human`; raul calls these for
 the human). Any other role is `role.wrong` (5). Every write checks the three
 rules (order, one open batch, members) against the whole batch before it
 writes, and a cancelled batch refuses every write (`batch.cancelled` (4)).
@@ -438,12 +440,12 @@ writes, and a cancelled batch refuses every write (`batch.cancelled` (4)).
 
 | Verb | Synopsis | Who | Writes | J |
 |---|---|---|---|---|
-| `create` | `batch create --title <t> [--task <TSK>…]` | creator, human | new `BAT<nn>` from the scan of `batches/`; `tasks[]` the `--task` flags in order | `batch_created`, then `batch_added` per task |
-| `retitle` | `batch retitle <BAT> --title <t>` | creator, human | title, slug, file rename (old file removed) | `batch_retitled` |
-| `add` | `batch add <BAT> --task <TSK>… [--after <TSK>]` | creator, human | inserts the tasks, in the order given, after `--after` (a member), else at the end | `batch_added` per task |
-| `remove` | `batch remove <BAT> --task <TSK>…` | creator, human | removes the members; a started member stays (`batch.member_status`) | `batch_removed` per task |
-| `move` | `batch move <BAT> <TSK> --after <TSK>\|--first` | creator, human | moves one member after another member, or to the front | `batch_moved` |
-| `cancel` | `batch cancel <BAT> --reason <t>` | creator, human | `overlays.cancelled {reason, by, at}`; the members are untouched and free to join another batch | `batch_cancelled` |
+| `create` | `batch create --title <t> [--task <TSK>…]` | planner, human | new `BAT<nn>` from the scan of `batches/`; `tasks[]` the `--task` flags in order | `batch_created`, then `batch_added` per task |
+| `retitle` | `batch retitle <BAT> --title <t>` | planner, human | title, slug, file rename (old file removed) | `batch_retitled` |
+| `add` | `batch add <BAT> --task <TSK>… [--after <TSK>]` | planner, human | inserts the tasks, in the order given, after `--after` (a member), else at the end | `batch_added` per task |
+| `remove` | `batch remove <BAT> --task <TSK>…` | planner, human | removes the members; a started member stays (`batch.member_status`) | `batch_removed` per task |
+| `move` | `batch move <BAT> <TSK> --after <TSK>\|--first` | planner, human | moves one member after another member, or to the front | `batch_moved` |
+| `cancel` | `batch cancel <BAT> --reason <t>` | planner, human | `overlays.cancelled {reason, by, at}`; the members are untouched and free to join another batch | `batch_cancelled` |
 | `show` | `batch show <BAT>` | read | `{batch: <file as stored>, derived: {status, done, total, members: [{id, title, status, overlays, claimable}]}}` |  — |
 | `list` | `batch list [--status <s>…]` | read | `{batches: [{id, title, status, done, total, tasks}], unreadable: [{id, file, error, remedy}]}`, in id order; `status` the derived one, `done` of `total` the count hugo draws | — |
 

@@ -26,7 +26,7 @@ use crate::announce;
 use crate::detail::shared_syntax;
 use crate::tasks::{Key, Order};
 use crate::view::{self, BAR, Lines, View};
-use coding_crew_core::FlowRole;
+use coding_crew_core::Role;
 use coding_crew_core::catalog::{
     Catalog, Levels, TYPE_A_LEVEL, TYPE_AN_ID, effort_word, is_typed_level, keeps_effort,
     stored_effort, switch_harness,
@@ -46,8 +46,8 @@ use coding_crew_theme::{DocRole, Icon, IconSet, Preset, Theme};
 /// The columns the border of the block takes.
 const BORDER: usize = 2;
 /// The words a role is written with, in the order the picker lists them: the
-/// crew's roles first, then the order's creator.
-const ROLES: [&str; 4] = ["orchestrator", "builder", "reviewer", "creator"];
+/// crew's roles first, then the order's planner.
+const ROLES: [&str; 4] = ["orchestrator", "builder", "reviewer", "planner"];
 /// The words a boolean is written with.
 const BOOLEANS: [&str; 2] = ["true", "false"];
 /// The values of raul's own table: the ones a file may leave out, when the
@@ -75,9 +75,9 @@ pub struct Overrides {
 enum Field {
     Round,
     /// An agent's values, by the role its table names.
-    AgentHarness(FlowRole),
-    AgentModel(FlowRole),
-    AgentEffort(FlowRole),
+    AgentHarness(Role),
+    AgentModel(Role),
+    AgentEffort(Role),
     StepName(usize),
     StepRole(usize),
     StepGates(usize),
@@ -151,7 +151,7 @@ impl Field {
     }
 
     /// The role of an agent's value: the table the value sits in.
-    fn role(self) -> Option<FlowRole> {
+    fn role(self) -> Option<Role> {
         match self {
             Field::AgentHarness(role) | Field::AgentModel(role) | Field::AgentEffort(role) => {
                 Some(role)
@@ -379,25 +379,18 @@ fn model_id(text: &str) -> Result<String, String> {
     }
 }
 
-/// The role a word names. `runner` is the task model's word for the builder,
-/// and a file that still says it is read as the builder.
-fn role_of(name: &str) -> Option<FlowRole> {
-    match name {
-        "creator" => Some(FlowRole::Creator),
-        "builder" => Some(FlowRole::Builder),
-        "reviewer" => Some(FlowRole::Reviewer),
-        "orchestrator" => Some(FlowRole::Orchestrator),
-        _ => None,
-    }
+/// The role a word names.
+fn role_of(name: &str) -> Option<Role> {
+    Role::parse(name).ok()
 }
 
 /// The agent whose table is `role`, when the configuration holds one.
-fn agent_of(config: &Config, role: FlowRole) -> Option<&Agent> {
+fn agent_of(config: &Config, role: Role) -> Option<&Agent> {
     config.agents.iter().find(|agent| agent.role == role)
 }
 
 /// The agent whose table is `role`, to be changed.
-fn agent_mut(config: &mut Config, role: FlowRole) -> Option<&mut Agent> {
+fn agent_mut(config: &mut Config, role: Role) -> Option<&mut Agent> {
     config.agents.iter_mut().find(|agent| agent.role == role)
 }
 
@@ -1396,9 +1389,9 @@ fn read_lines(path: &Path) -> Vec<String> {
 }
 
 /// The roles of an old file's `[[agents]]` entries, in the order they are
-/// written: each entry's `role` line, with `runner` read as the builder. An
+/// written: each entry's `role` line. An
 /// entry with no role line, or a role that is not an agent's, has none.
-fn array_roles(lines: &[String]) -> Vec<Option<FlowRole>> {
+fn array_roles(lines: &[String]) -> Vec<Option<Role>> {
     let mut roles = Vec::new();
     let mut inside = false;
     for raw in lines {
@@ -1419,10 +1412,7 @@ fn array_roles(lines: &[String]) -> Vec<Option<FlowRole>> {
                 .0
                 .trim()
                 .trim_matches(['"', '\'']);
-            *last = match word {
-                "runner" => Some(FlowRole::Builder),
-                other => role_of(other).filter(|role| *role != FlowRole::Creator),
-            };
+            *last = role_of(word).filter(|role| *role != Role::Planner);
         }
     }
     roles
@@ -1431,7 +1421,7 @@ fn array_roles(lines: &[String]) -> Vec<Option<FlowRole>> {
 /// An agent's table in the file: its role, the line its last value sits on
 /// (its header when it holds none), and the values it assigns.
 struct AgentBlock {
-    role: FlowRole,
+    role: Role,
     last: usize,
     fields: Vec<Field>,
 }
@@ -1452,7 +1442,7 @@ fn agent_blocks(lines: &[String]) -> Vec<AgentBlock> {
                 .name
                 .strip_prefix("agents.")
                 .and_then(role_of)
-                .filter(|role| *role != FlowRole::Creator)
+                .filter(|role| *role != Role::Planner)
             {
                 blocks.push(AgentBlock {
                     role,
@@ -1477,12 +1467,7 @@ fn agent_blocks(lines: &[String]) -> Vec<AgentBlock> {
 /// The place a `[section]` or `[[array]]` header opens. An agent's table is
 /// named by its role, as `agents.builder`; an entry of an old array is named
 /// by the role its `role` line gives it.
-fn header(
-    trimmed: &str,
-    agents: &mut usize,
-    steps: &mut usize,
-    crew: &[Option<FlowRole>],
-) -> Place {
+fn header(trimmed: &str, agents: &mut usize, steps: &mut usize, crew: &[Option<Role>]) -> Place {
     let array = trimmed.starts_with("[[");
     let name = trimmed
         .trim_start_matches('[')
@@ -1524,7 +1509,7 @@ fn assignment<'a>(trimmed: &'a str, place: &Place) -> Option<(Field, &'a str)> {
         .name
         .strip_prefix("agents.")
         .and_then(role_of)
-        .filter(|role| *role != FlowRole::Creator);
+        .filter(|role| *role != Role::Planner);
     let field = match (place.name.as_str(), key.trim()) {
         ("", "round_limit") => Field::Round,
         ("raul", "theme") => Field::Theme,
@@ -2102,9 +2087,7 @@ mod tests {
     #[test]
     fn a_crew_the_flow_does_not_run_is_named_in_settings() {
         let mut config = Config::default();
-        config
-            .agents
-            .retain(|agent| agent.role != FlowRole::Builder);
+        config.agents.retain(|agent| agent.role != Role::Builder);
         let (panel, _scratch) = panel_with("crew", &config.to_toml());
         let rows = draw(&panel, 100, 200, None);
         assert!(
@@ -2806,7 +2789,7 @@ mod tests {
         let builder = config
             .agents
             .iter()
-            .find(|agent| agent.role == FlowRole::Builder)
+            .find(|agent| agent.role == Role::Builder)
             .expect("the builder");
         assert_eq!(builder.harness, "claude");
         assert!(builder.effort.is_some(), "the effort is not saved");

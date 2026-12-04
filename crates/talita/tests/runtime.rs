@@ -23,20 +23,20 @@ const ENVS: [&str; 7] = [
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
@@ -255,7 +255,7 @@ fn settle(dir: &Path, id: &str) {
             summary: "it works".to_string(),
             at: now.clone(),
             by: "runner-1".to_string(),
-            session: Some("ses-runner-runner-1-vt4ybmqe7zja".to_string()),
+            session: Some("ses-builder-runner-1-vt4ybmqe7zja".to_string()),
             manual: false,
             ..Evidence::default()
         });
@@ -1972,7 +1972,7 @@ fn crew_join_resolves_the_callers_role_from_the_flag_before_the_noun() {
                 "--role",
                 "builder",
                 "--session",
-                "ses-runner-runner-9-ic4vgq7rsx2o",
+                "ses-builder-runner-9-ic4vgq7rsx2o",
                 "crew",
                 "join",
                 "builder-3",

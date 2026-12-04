@@ -11,7 +11,7 @@
 use anyhow::Result;
 
 use coding_crew_core::harness;
-use coding_crew_core::{Config, FlowRole};
+use coding_crew_core::{Config, Role};
 
 use crate::config::{ConfigRead, ConfigState};
 use crate::pick::effort_word;
@@ -203,10 +203,7 @@ fn crew(config: &Config, note: Option<&str>) -> String {
             None => out.push_str("  start: the harness is not in the table\n"),
         }
     }
-    for (role, work) in [
-        (FlowRole::Builder, "builds"),
-        (FlowRole::Reviewer, "reviews"),
-    ] {
+    for (role, work) in [(Role::Builder, "builds"), (Role::Reviewer, "reviews")] {
         if !config.agents.iter().any(|agent| agent.role == role) {
             out.push_str(&format!(
                 "- {}: none; the orchestrator {work} it\n",
@@ -240,7 +237,7 @@ mod tests {
         for role in SkillName::ALL {
             assert_eq!(role_of(role.name()).expect("a role"), role);
         }
-        let error = role_of("runner").expect_err("runner is the task model's word, not a skill");
+        let error = role_of("runner").expect_err("runner is an old word, not a skill");
         for role in ["orchestrator", "builder", "reviewer"] {
             assert!(error.to_string().contains(role), "{error}");
         }
@@ -532,9 +529,7 @@ mod tests {
     #[test]
     fn a_crew_without_a_reviewer_starts_no_reviewer() {
         let mut config = Config::default();
-        config
-            .agents
-            .retain(|agent| agent.role != FlowRole::Reviewer);
+        config.agents.retain(|agent| agent.role != Role::Reviewer);
         let text = for_role(
             SkillName::Orchestrator,
             ConfigRead::of(ConfigState::Config(config)),
@@ -553,7 +548,7 @@ mod tests {
         let mut config = Config::default();
         config
             .agents
-            .retain(|agent| agent.role == FlowRole::Orchestrator);
+            .retain(|agent| agent.role == Role::Orchestrator);
         let text = for_role(
             SkillName::Orchestrator,
             ConfigRead::of(ConfigState::Config(config)),

@@ -15,21 +15,21 @@ use coding_crew_core::{
 use serde_json::{Value, json};
 
 use crate::envelope::Done;
-use crate::error::{Code, Failure, task_remedy};
+use crate::error::{Code, Failure, unreadable_remedy};
 use crate::project::Project;
 use crate::runtime;
 use crate::write::{Call, NewEvent, append_batch_journal, read_journal, required_text, title};
 
 /// A creator agent or a human; any other role is `role.wrong` (ADR 0024).
 fn writer(actor: &Actor, verb: &str) -> Result<(), Failure> {
-    if actor.kind == ActorKind::Human || actor.role == Some(Role::Creator) {
+    if actor.kind == ActorKind::Human || actor.role == Some(Role::Planner) {
         return Ok(());
     }
     Err(Failure::new(
         Code::RoleWrong,
-        format!("{verb} is the creator's or the human's"),
+        format!("{verb} is the planner's or the human's"),
     )
-    .remedy("act as --role creator"))
+    .remedy("act as --role planner"))
 }
 
 /// A core refusal as talita's code, with the remedy commands.md names.
@@ -78,7 +78,7 @@ pub fn load(store: &Store, id: &str) -> Result<Batch, Failure> {
                     Code::StoreUnreadable,
                     format!("{} does not parse: {error}", path.display()),
                 )
-                .remedy(task_remedy(&path)));
+                .remedy(unreadable_remedy(&path, &error.to_string())));
             }
             Err(failure(id, BatchError::NotFound(id.to_string())))
         }
@@ -93,7 +93,7 @@ pub fn load(store: &Store, id: &str) -> Result<Batch, Failure> {
                 format!("{id} does not parse: {error}"),
             );
             Err(match path {
-                Some(path) => failure.remedy(task_remedy(&path)),
+                Some(path) => failure.remedy(unreadable_remedy(&path, &error.to_string())),
                 None => failure,
             })
         }
@@ -457,7 +457,7 @@ pub fn list(project: &Project, statuses: &[String]) -> Result<Done, Failure> {
                 "id": id,
                 "file": format!("{BATCHES_DIR}/{name}"),
                 "error": error,
-                "remedy": task_remedy(&path),
+                "remedy": unreadable_remedy(&path, &error.to_string()),
             })
         })
         .collect();

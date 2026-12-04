@@ -526,7 +526,7 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
     };
     for flag in [
         "--as k3f9ds-b-tsk04-0",
-        "--role runner",
+        "--role builder",
         "--session \"$S\"",
         "--lease 2h",
     ] {
@@ -535,7 +535,11 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
             "the claim does not carry {flag}:\n{build}"
         );
     }
-    for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session \"$S\""] {
+    for flag in [
+        "--as k3f9ds-b-tsk04-0",
+        "--role builder",
+        "--session \"$S\"",
+    ] {
         assert!(
             line("talita task start").contains(flag),
             "the start does not carry {flag}:\n{build}"
@@ -571,7 +575,11 @@ fn the_orchestrator_that_builds_itself_claims_and_starts_before_any_edit() {
             .lines()
             .find(|line| line.contains(needle))
             .expect("the line");
-        for flag in ["--as k3f9ds-b-tsk04-0", "--role runner", "--session \"$S\""] {
+        for flag in [
+            "--as k3f9ds-b-tsk04-0",
+            "--role builder",
+            "--session \"$S\"",
+        ] {
             assert!(
                 line.contains(flag),
                 "{needle} does not carry {flag}:\n{path}"
@@ -1494,7 +1502,7 @@ fn a_build_that_stops_short_is_released_before_it_is_taken_over_or_blocked() {
     let flat = wrong.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
         "**Builder REPORTs while still executing**",
-        "`talita claim release <TSK> --reason \"build stopped short\" --as <builder> --role runner --session \"$S\"`",
+        "`talita claim release <TSK> --reason \"build stopped short\" --as <builder> --role builder --session \"$S\"`",
         "`S=$(talita claim show <TSK> | jq -er .data.claim.session) || { echo \"no live claim\"; exit 1; }`",
         "then `talita crew leave <builder>`",
         "nothing the docs leave open, take over with a new builder",
@@ -1606,7 +1614,7 @@ fn planner_prints_its_text_alone_for_the_creator_role() {
     assert_eq!(spaced, joined);
     assert_eq!(spaced, skill_text("planner"));
     assert!(!spaced.contains("# Crew"), "{spaced}");
-    assert!(spaced.contains("--role creator"), "{spaced}");
+    assert!(spaced.contains("--role planner"), "{spaced}");
 }
 
 #[test]
@@ -1616,7 +1624,7 @@ fn planner_keeps_its_session_in_a_file_and_never_types_one() {
     let text = skill_text("planner");
     for line in [
         "F=\"${TMPDIR:-/tmp}/talita-planner-<actor>.session\"",
-        "[ -s \"$F\" ] || { S=$(talita session new --as <actor> --role creator | jq -er .data.session) || { echo \"session new refused\"; exit 1; }; printf '%s\\n' \"$S\" > \"$F\" || { echo \"cannot write $F\"; exit 1; }; }",
+        "[ -s \"$F\" ] || { S=$(talita session new --as <actor> --role planner | jq -er .data.session) || { echo \"session new refused\"; exit 1; }; printf '%s\\n' \"$S\" > \"$F\" || { echo \"cannot write $F\"; exit 1; }; }",
         "S=$(cat \"$F\")",
     ] {
         assert!(text.contains(line), "{line} is missing:\n{text}");
@@ -1892,7 +1900,7 @@ fn the_orchestrator_reports_by_batch_and_stops_when_a_member_fails() {
         "A batch member fails when it leaves the batch `stuck`: escalated (`needs-human`, the round limit spent), or blocked, deferred or cancelled mid-run.",
         "A failed member stops the run; the rest of the batch stays queued",
         "`talita run stop --why \"<BAT>: <TSK> failed (<reason>)\"`",
-        "the human first frees the member from a creator session (`talita task resume <TSK> --instructed-by <human> --reason \"…\"`, `talita task unblock <TSK>` for a blocked one, or `talita task undefer <TSK>` for a deferred one), then marks the batch again in hugo",
+        "the human first frees the member from a planner session (`talita task resume <TSK> --instructed-by <human> --reason \"…\"`, `talita task unblock <TSK>` for a blocked one, or `talita task undefer <TSK>` for a deferred one), then marks the batch again in hugo",
         "A member cancelled mid-run cannot come back: the human cancels the batch (`talita batch cancel <BAT> --reason \"…\"`) and plans a new batch with the members not done.",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{flat}");

@@ -168,8 +168,8 @@ impl Event {
             | Event::Approve
             | Event::Unapprove
             | Event::ResumeWork
-            | Event::Reopen => Some(Role::Creator),
-            Event::Start | Event::Finish | Event::ReReview => Some(Role::Runner),
+            | Event::Reopen => Some(Role::Planner),
+            Event::Start | Event::Finish | Event::ReReview => Some(Role::Builder),
             Event::PassReview | Event::RequestChanges | Event::Escalate => Some(Role::Reviewer),
             Event::Settle => Some(Role::Orchestrator),
             Event::Block | Event::Unblock | Event::Defer | Event::Undefer | Event::Cancel => None,
@@ -1126,7 +1126,7 @@ mod tests {
 
     #[test]
     fn resume_with_open_findings_goes_to_remediating() {
-        let creator = Actor::agent("creator", Role::Creator);
+        let creator = Actor::agent("creator", Role::Planner);
         let ctx = TransitionContext::default();
         let mut open = task(Status::NeedsHuman);
         open.review.findings.push(finding(FindingStatus::Open));
@@ -1137,7 +1137,7 @@ mod tests {
 
     #[test]
     fn resume_with_no_open_finding_goes_to_executing() {
-        let creator = Actor::agent("creator", Role::Creator);
+        let creator = Actor::agent("creator", Role::Planner);
         let ctx = TransitionContext::default();
         let mut closed = task(Status::NeedsHuman);
         closed.review.findings.push(finding(FindingStatus::Fixed));

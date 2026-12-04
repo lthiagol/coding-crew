@@ -21,8 +21,8 @@ struct Who {
 
 const CREATOR: Who = Who {
     actor: "creator-1",
-    role: "creator",
-    session: "ses-creator-creator-1-hc3d6ygafk2m",
+    role: "planner",
+    session: "ses-planner-creator-1-hc3d6ygafk2m",
 };
 const ORCHESTRATOR: Who = Who {
     actor: "orchestrator",
@@ -31,8 +31,8 @@ const ORCHESTRATOR: Who = Who {
 };
 const BUILDER: Who = Who {
     actor: "b-tsk01-0",
-    role: "runner",
-    session: "ses-runner-b-tsk01-0-vt4ybmqe7zja",
+    role: "builder",
+    session: "ses-builder-b-tsk01-0-vt4ybmqe7zja",
 };
 const REVIEWER: Who = Who {
     actor: "rev-1",

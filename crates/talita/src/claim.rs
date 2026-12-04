@@ -1,4 +1,4 @@
-//! `claim take|renew|release|show`: a runner's hold on a task, with a lease
+//! `claim take|renew|release|show`: a builder's hold on a task, with a lease
 //! (ADR 0020). A claim changes no status, so it is an operation, not a
 //! lifecycle event. The rule is core's; the verbs call it and map its errors.
 
@@ -124,12 +124,12 @@ fn refused(error: ClaimError, verb: &str, id: &str, task: &Task) -> Failure {
     let message = error.to_string();
     match error {
         ClaimError::NotAnAgent => {
-            Failure::new(Code::ActorNotAgent, message).remedy("act as --role runner")
+            Failure::new(Code::ActorNotAgent, message).remedy("act as --role builder")
         }
         ClaimError::WrongRole(role) => Failure::new(Code::RoleWrong, message)
             .remedy(format!("act as --role {}", role.as_str())),
         ClaimError::NoSession => Failure::new(Code::IdentityMissing, message)
-            .remedy("talita session new --as <actor> --role runner"),
+            .remedy("talita session new --as <actor> --role builder"),
         ClaimError::Cancelled => Failure::new(Code::TaskCancelled, message),
         ClaimError::WrongStatus(status) => Failure::new(
             Code::StatusWrong,

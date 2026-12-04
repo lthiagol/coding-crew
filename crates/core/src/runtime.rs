@@ -15,7 +15,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::actor::FlowRole;
+use crate::actor::Role;
 use crate::lifecycle::{Overlays, Status};
 use crate::task::RoundKind;
 
@@ -114,7 +114,7 @@ impl Runtime {
 /// One agent of the flow.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CrewMember {
-    pub role: FlowRole,
+    pub role: Role,
     /// The model it runs, as its configuration names it.
     pub model: String,
     /// The actor id it acts as in task files, so a task verb finds the row.
@@ -307,10 +307,10 @@ impl Composition {
 /// role. A crew with more than one agent in a role is not one per role, and
 /// has no rule: it is named as what it is.
 pub fn composition(crew: &[CrewMember]) -> Composition {
-    let count = |role: FlowRole| crew.iter().filter(|member| member.role == role).count();
-    let orchestrators = count(FlowRole::Orchestrator);
-    let builders = count(FlowRole::Builder);
-    let reviewers = count(FlowRole::Reviewer);
+    let count = |role: Role| crew.iter().filter(|member| member.role == role).count();
+    let orchestrators = count(Role::Orchestrator);
+    let builders = count(Role::Builder);
+    let reviewers = count(Role::Reviewer);
     if orchestrators == 1 && builders == 1 && reviewers == 1 {
         Composition::OnePerRole
     } else if orchestrators > 1 || builders > 1 || reviewers > 1 {
@@ -362,7 +362,7 @@ mod tests {
         assert_eq!(json["queue"][0]["future"], "q");
     }
 
-    fn member(role: FlowRole, holds: Option<&str>, state: AgentState) -> CrewMember {
+    fn member(role: Role, holds: Option<&str>, state: AgentState) -> CrewMember {
         CrewMember {
             extra: Default::default(),
             role,
@@ -400,7 +400,7 @@ mod tests {
           "updated_at": "2026-11-16T13:40Z",
           "crew": [
             {"role": "orchestrator", "model": "opencode-go/glm-5.3#high", "state": "idle"},
-            {"role": "runner", "model": "opencode-go/deepseek-v4.1-flash#high",
+            {"role": "builder", "model": "opencode-go/deepseek-v4.1-flash#high",
              "holds": "TSK10", "since": "2026-11-16T12:00Z", "state": "executing"}
           ],
           "queue": [{"id": "TSK29", "status": "approved"}],
@@ -412,7 +412,7 @@ mod tests {
         let runtime: Runtime = serde_json::from_str(text).expect("a runtime record");
         assert_eq!(runtime.crew.len(), 2);
         assert_eq!(runtime.updated_at.as_deref(), Some("2026-11-16T13:40Z"));
-        assert_eq!(runtime.crew[0].role, FlowRole::Orchestrator);
+        assert_eq!(runtime.crew[0].role, Role::Orchestrator);
         assert_eq!(runtime.crew[0].holds, None);
         assert_eq!(runtime.crew[1].state, AgentState::Executing);
         assert_eq!(runtime.queue[0].status, Status::Approved);
@@ -454,11 +454,7 @@ mod tests {
         // left it in both: the pane paints it once. A done task is in the
         // run's queue, and is not waiting either.
         let runtime = record(
-            vec![member(
-                FlowRole::Builder,
-                Some("TSK10"),
-                AgentState::Executing,
-            )],
+            vec![member(Role::Builder, Some("TSK10"), AgentState::Executing)],
             vec![
                 QueueItem {
                     extra: Default::default(),
@@ -548,9 +544,9 @@ mod tests {
     #[test]
     fn three_agents_are_one_per_role_and_the_reviewer_reviews() {
         let crew = vec![
-            member(FlowRole::Orchestrator, None, AgentState::Idle),
-            member(FlowRole::Builder, Some("TSK10"), AgentState::Executing),
-            member(FlowRole::Reviewer, Some("TSK13"), AgentState::Reviewing),
+            member(Role::Orchestrator, None, AgentState::Idle),
+            member(Role::Builder, Some("TSK10"), AgentState::Executing),
+            member(Role::Reviewer, Some("TSK13"), AgentState::Reviewing),
         ];
         assert_eq!(composition(&crew), Composition::OnePerRole);
         let says = Composition::OnePerRole.says();
@@ -561,8 +557,8 @@ mod tests {
     #[test]
     fn two_agents_mean_the_orchestrator_reviews() {
         let crew = vec![
-            member(FlowRole::Orchestrator, None, AgentState::Idle),
-            member(FlowRole::Builder, Some("TSK10"), AgentState::Executing),
+            member(Role::Orchestrator, None, AgentState::Idle),
+            member(Role::Builder, Some("TSK10"), AgentState::Executing),
         ];
         assert_eq!(composition(&crew), Composition::OrchestratorReviews);
         assert_eq!(
@@ -573,11 +569,7 @@ mod tests {
 
     #[test]
     fn one_agent_means_the_human_reviews() {
-        let crew = vec![member(
-            FlowRole::Builder,
-            Some("TSK10"),
-            AgentState::Executing,
-        )];
+        let crew = vec![member(Role::Builder, Some("TSK10"), AgentState::Executing)];
         assert_eq!(composition(&crew), Composition::HumanReviews);
         assert_eq!(Composition::HumanReviews.says(), "the human reviews");
     }
@@ -585,8 +577,8 @@ mod tests {
     #[test]
     fn a_reviewer_reviews_without_the_three_roles() {
         let crew = vec![
-            member(FlowRole::Builder, Some("TSK10"), AgentState::Executing),
-            member(FlowRole::Reviewer, Some("TSK13"), AgentState::Reviewing),
+            member(Role::Builder, Some("TSK10"), AgentState::Executing),
+            member(Role::Reviewer, Some("TSK13"), AgentState::Reviewing),
         ];
         assert_eq!(composition(&crew), Composition::ReviewerReviews);
         assert_eq!(Composition::ReviewerReviews.says(), "the reviewer reviews");
@@ -598,15 +590,15 @@ mod tests {
         // duplicated role: no rule says who reviews them.
         for crew in [
             vec![
-                member(FlowRole::Orchestrator, None, AgentState::Idle),
-                member(FlowRole::Builder, Some("TSK10"), AgentState::Executing),
-                member(FlowRole::Builder, Some("TSK11"), AgentState::Executing),
-                member(FlowRole::Reviewer, Some("TSK13"), AgentState::Reviewing),
+                member(Role::Orchestrator, None, AgentState::Idle),
+                member(Role::Builder, Some("TSK10"), AgentState::Executing),
+                member(Role::Builder, Some("TSK11"), AgentState::Executing),
+                member(Role::Reviewer, Some("TSK13"), AgentState::Reviewing),
             ],
             vec![
-                member(FlowRole::Builder, Some("TSK10"), AgentState::Executing),
-                member(FlowRole::Builder, Some("TSK11"), AgentState::Executing),
-                member(FlowRole::Reviewer, Some("TSK13"), AgentState::Reviewing),
+                member(Role::Builder, Some("TSK10"), AgentState::Executing),
+                member(Role::Builder, Some("TSK11"), AgentState::Executing),
+                member(Role::Reviewer, Some("TSK13"), AgentState::Reviewing),
             ],
         ] {
             assert_eq!(composition(&crew), Composition::MoreThanOnePerRole);

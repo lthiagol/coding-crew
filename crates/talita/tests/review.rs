@@ -26,20 +26,20 @@ const ENVS: [&str; 5] = [
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
@@ -167,7 +167,7 @@ fn edit(dir: &Path, id: &str, change: impl FnOnce(&mut Task)) {
 }
 
 fn runner_actor() -> Actor {
-    Actor::agent("runner-1", Role::Runner).in_session("ses-runner-runner-1-vt4ybmqe7zja")
+    Actor::agent("runner-1", Role::Builder).in_session("ses-builder-runner-1-vt4ybmqe7zja")
 }
 
 /// `claim take` is T8: the claim reaches the task through core's operation.
@@ -281,7 +281,7 @@ fn settle(dir: &Path, id: &str) {
             summary: "it works".to_string(),
             at: now.clone(),
             by: "runner-1".to_string(),
-            session: Some("ses-runner-runner-1-vt4ybmqe7zja".to_string()),
+            session: Some("ses-builder-runner-1-vt4ybmqe7zja".to_string()),
             manual: false,
             ..Evidence::default()
         });
@@ -368,7 +368,7 @@ fn the_readme_unit_runs_through_talita() {
     assert_eq!(filed["data"]["round"]["reviewer"], "runner-1");
     assert_eq!(
         filed["data"]["round"]["session"],
-        "ses-runner-runner-1-vt4ybmqe7zja"
+        "ses-builder-runner-1-vt4ybmqe7zja"
     );
     assert_eq!(filed["data"]["round"]["verdict"], "ok");
     assert!(filed["data"]["warnings"].as_array().unwrap().is_empty());
@@ -476,7 +476,7 @@ fn the_readme_unit_runs_through_talita() {
     assert_eq!(back.by, "runner-2");
     assert_eq!(
         back.session.as_deref(),
-        Some("ses-runner-runner-2-xq5kdl2nwbte")
+        Some("ses-builder-runner-2-xq5kdl2nwbte")
     );
     assert!(!back.at.is_empty());
 
@@ -688,7 +688,7 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
     let own_session = [
         ("TALITA_ACTOR", "runner-1"),
         ("TALITA_ROLE", "reviewer"),
-        ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+        ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
     ];
     refused(
         talita(

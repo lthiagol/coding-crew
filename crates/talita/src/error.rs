@@ -1,7 +1,7 @@
 //! The error codes and their exit codes (ADR 0014). The table is pinned to
 //! `docs/talita/commands.md` by a test.
 
-use coding_crew_core::StoreError;
+use coding_crew_core::{MIGRATE_REMEDY, StoreError};
 use serde::Serialize;
 
 /// A stable, dotted error code. Codes are added, never renamed.
@@ -282,6 +282,9 @@ impl From<StoreError> for Failure {
             StoreError::Revision { .. } => Code::ConflictRevision,
         };
         let failure = Failure::new(code, error.to_string());
+        if failure.message.contains(MIGRATE_REMEDY) {
+            return failure.remedy(MIGRATE_REMEDY);
+        }
         match &error {
             StoreError::NoDataFolder | StoreError::NoWorkFolder(_) => {
                 failure.remedy("talita project init")
@@ -293,6 +296,16 @@ impl From<StoreError> for Failure {
             StoreError::Newer { .. } => failure.remedy(NEWER_REMEDY),
             _ => failure,
         }
+    }
+}
+
+/// The remedy for a runtime record that does not parse: a role word from
+/// before the rename is migrated, anything else rebuilt.
+pub fn runtime_remedy(message: &str) -> &'static str {
+    if message.contains(MIGRATE_REMEDY) {
+        MIGRATE_REMEDY
+    } else {
+        RUNTIME_REMEDY
     }
 }
 
@@ -317,6 +330,16 @@ pub fn task_remedy(path: &std::path::Path) -> String {
         "git checkout -- {}",
         shell_quote(&path.display().to_string())
     )
+}
+
+/// The remedy for an unreadable file: the migrate when its error names it,
+/// else the git restore.
+pub fn unreadable_remedy(path: &std::path::Path, error: &str) -> String {
+    if error.contains(coding_crew_core::MIGRATE_REMEDY) {
+        coding_crew_core::MIGRATE_REMEDY.to_string()
+    } else {
+        task_remedy(path)
+    }
 }
 
 /// `text` as one shell word: bare when it holds only safe characters,

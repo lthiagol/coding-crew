@@ -21,14 +21,14 @@ const ENVS: [&str; 7] = [
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
 ];
 
 const ORCH: [(&str, &str); 3] = [
@@ -166,7 +166,7 @@ fn create_writes_the_file_and_journals_created_then_added() {
     assert_eq!(tail[1]["task"], a.as_str());
     assert_eq!(tail[2]["task"], b.as_str());
     assert_eq!(tail[2]["batch"], "BAT01");
-    assert_eq!(tail[0]["by"], "creator");
+    assert_eq!(tail[0]["by"], "planner");
 
     // A human creates one too, through raul.
     let human = applied(

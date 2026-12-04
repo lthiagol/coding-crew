@@ -27,20 +27,20 @@ const THREE_SECONDS_IN: &str = "2026-11-07T13:00:03Z";
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
 ];
 
 const RUNNER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-2"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-2-xq5kdl2nwbte"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-2-xq5kdl2nwbte"),
 ];
 
 const REVIEWER: [(&str, &str); 3] = [
@@ -220,7 +220,7 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
     assert_eq!(taken["data"]["claim"]["by"], "runner-1", "{taken}");
     assert_eq!(
         taken["data"]["claim"]["session"],
-        "ses-runner-runner-1-vt4ybmqe7zja"
+        "ses-builder-runner-1-vt4ybmqe7zja"
     );
     assert_eq!(taken["data"]["live"], true);
     assert_eq!(taken["journal"], json!(["claimed"]));
@@ -228,7 +228,7 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
     assert_eq!(claim.by, "runner-1");
     assert_eq!(
         claim.session.as_deref(),
-        Some("ses-runner-runner-1-vt4ybmqe7zja")
+        Some("ses-builder-runner-1-vt4ybmqe7zja")
     );
     assert_eq!(claim.lease_expires_at, TWO_SECONDS_IN, "{claim:?}");
 
@@ -258,7 +258,7 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
     assert_eq!(taken["data"]["claim"]["by"], "runner-2", "{taken}");
     assert_eq!(
         taken["data"]["claim"]["session"],
-        "ses-runner-runner-2-xq5kdl2nwbte"
+        "ses-builder-runner-2-xq5kdl2nwbte"
     );
     assert_eq!(taken["data"]["live"], true);
     let task = read(&dir, &id);
@@ -266,7 +266,7 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
     let claim = task.claim.expect("the claim");
     assert_eq!(
         (claim.by.as_str(), claim.session.as_deref()),
-        ("runner-2", Some("ses-runner-runner-2-xq5kdl2nwbte"))
+        ("runner-2", Some("ses-builder-runner-2-xq5kdl2nwbte"))
     );
 
     let shown = applied(
@@ -281,7 +281,7 @@ fn a_runner_claims_starts_and_another_takes_over_after_the_lease() {
     assert_eq!(events.len(), 2, "{shown}");
     assert_eq!(events[0]["note"], Value::Null);
     assert_eq!(events[1]["note"], "took over from runner-1");
-    assert_eq!(events[1]["by"], "runner");
+    assert_eq!(events[1]["by"], "builder");
 }
 
 #[test]
@@ -528,7 +528,7 @@ fn the_journal_records_claimed_and_released_but_not_renewed() {
         .collect();
     assert_eq!(kinds, ["claimed", "released"], "{shown}");
     assert_eq!(events[0]["task"], id);
-    assert_eq!(events[0]["by"], "runner");
+    assert_eq!(events[0]["by"], "builder");
     assert_eq!(events[0]["note"], Value::Null);
     assert_eq!(events[1]["note"], "the builder is stopping");
 }
@@ -558,7 +558,7 @@ fn claim_show_reads_the_claim_and_its_liveness() {
     assert_eq!(shown["data"]["claim"]["by"], "runner-1", "{shown}");
     assert_eq!(
         shown["data"]["claim"]["session"],
-        "ses-runner-runner-1-vt4ybmqe7zja"
+        "ses-builder-runner-1-vt4ybmqe7zja"
     );
     assert_eq!(shown["data"]["live"], true);
 

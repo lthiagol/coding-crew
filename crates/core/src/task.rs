@@ -823,7 +823,7 @@ mod tests {
           "sessions": {
             "ses-runner-builder-1": {
               "actor": "builder-1",
-              "role": "runner",
+              "role": "builder",
               "harness": "opencode",
               "model": "opencode-go/deepseek-v4.1-flash",
               "native": "ses-oc-native",
@@ -834,7 +834,7 @@ mod tests {
         let task: Task = serde_json::from_str(text).expect("a task");
         let entry = task.sessions.get("ses-runner-builder-1").expect("an entry");
         assert_eq!(entry.actor, "builder-1");
-        assert_eq!(entry.role, Role::Runner);
+        assert_eq!(entry.role, Role::Builder);
         assert_eq!(entry.harness, "opencode");
         assert_eq!(entry.native, "ses-oc-native");
         let saved = serde_json::to_value(&task).expect("a task");

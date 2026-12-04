@@ -303,16 +303,16 @@ fn refused(
 fn human_route(id: &str, event: Event) -> String {
     match event {
         Event::Approve => {
-            format!("a creator agent records it: talita task approve {id} --instructed-by <human>")
+            format!("a planner agent records it: talita task approve {id} --instructed-by <human>")
         }
         Event::Unapprove => format!(
-            "a creator agent records it: talita task unapprove {id} --instructed-by <human> --reason <t>"
+            "a planner agent records it: talita task unapprove {id} --instructed-by <human> --reason <t>"
         ),
         Event::ResumeWork => format!(
-            "a creator agent records it: talita task resume {id} --instructed-by <human> --reason <t>"
+            "a planner agent records it: talita task resume {id} --instructed-by <human> --reason <t>"
         ),
         Event::Reopen => format!(
-            "a creator agent records it: talita task reopen {id} --instructed-by <human> --reason <t>"
+            "a planner agent records it: talita task reopen {id} --instructed-by <human> --reason <t>"
         ),
         _ => event
             .required_role()
@@ -443,7 +443,7 @@ fn gate_remedy(task: &Task, actor: &Actor, verb: &str, id: &str, gate: &GateDeta
         }
         "review.independent" => "talita session new --as <actor> --role reviewer".to_string(),
         "remediation.session_distinct" => {
-            "talita session new --as <actor> --role runner".to_string()
+            "talita session new --as <actor> --role builder".to_string()
         }
         "overlay.reason_present" => format!("talita {verb} {id} --reason <t>"),
         "human.instructed" => {

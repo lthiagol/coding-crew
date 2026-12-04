@@ -543,7 +543,7 @@ fn must_pass(task: &Task, from: Status, event: Event, actor: &Actor, done: &Hash
 }
 
 fn creator() -> Actor {
-    Actor::agent("creator", Role::Creator).in_session("session-creator")
+    Actor::agent("planner", Role::Planner).in_session("session-creator")
 }
 
 /// The reviewer who filed the task's latest external round: the review move
@@ -565,7 +565,7 @@ fn latest_external(task: &Task) -> Option<&coding_crew_core::Round> {
 fn runner_of(task: &Task) -> Actor {
     let claim = task.claim.as_ref().expect("a claimed task");
     let session = claim.session.as_deref().expect("a recorded claim session");
-    Actor::agent(claim.by.as_str(), Role::Runner).in_session(session)
+    Actor::agent(claim.by.as_str(), Role::Builder).in_session(session)
 }
 
 #[test]

@@ -10,8 +10,7 @@ use std::path::PathBuf;
 
 use coding_crew_core::runtime::{AgentState, Composition, Severities};
 use coding_crew_core::{
-    Activity, FindingStatus, FlowRole, RoundKind, Runtime, Severity, Status, Store, Task,
-    parse_rfc3339,
+    Activity, FindingStatus, Role, RoundKind, Runtime, Severity, Status, Store, Task, parse_rfc3339,
 };
 
 /// The task the run has in flight, and the run's queue in order.
@@ -76,7 +75,7 @@ fn the_crew_holds_the_task_in_flight_and_each_hold_is_the_moment_its_task_names(
     let builder = runtime
         .crew
         .iter()
-        .find(|member| member.role == FlowRole::Builder)
+        .find(|member| member.role == Role::Builder)
         .expect("the builder");
     assert_eq!(builder.holds.as_deref(), Some(IN_FLIGHT));
     assert_eq!(builder.state, AgentState::Idle);
@@ -87,7 +86,7 @@ fn the_crew_holds_the_task_in_flight_and_each_hold_is_the_moment_its_task_names(
     let reviewer = runtime
         .crew
         .iter()
-        .find(|member| member.role == FlowRole::Reviewer)
+        .find(|member| member.role == Role::Reviewer)
         .expect("the reviewer");
     assert_eq!(reviewer.holds.as_deref(), Some(IN_FLIGHT));
     assert_eq!(reviewer.state, AgentState::Reviewing);
@@ -100,20 +99,16 @@ fn the_crew_holds_the_task_in_flight_and_each_hold_is_the_moment_its_task_names(
     let orchestrator = runtime
         .crew
         .iter()
-        .find(|member| member.role == FlowRole::Orchestrator)
+        .find(|member| member.role == Role::Orchestrator)
         .expect("the orchestrator");
     assert_eq!(orchestrator.holds, None);
     assert_eq!(orchestrator.state, AgentState::Idle);
 
     // Nothing else is held, and the crew is one per role.
-    let roles: Vec<FlowRole> = runtime.crew.iter().map(|member| member.role).collect();
+    let roles: Vec<Role> = runtime.crew.iter().map(|member| member.role).collect();
     assert_eq!(
         roles,
-        [
-            FlowRole::Orchestrator,
-            FlowRole::Builder,
-            FlowRole::Reviewer
-        ],
+        [Role::Orchestrator, Role::Builder, Role::Reviewer],
         "the crew is not one per role"
     );
     assert_eq!(runtime.composition(), Composition::OnePerRole);
@@ -182,7 +177,7 @@ fn the_round_is_the_task_in_flights_next_review_after_the_rounds_before_it() {
     let reviewer = runtime
         .crew
         .iter()
-        .find(|member| member.role == FlowRole::Reviewer)
+        .find(|member| member.role == Role::Reviewer)
         .expect("the reviewer");
     assert_eq!(reviewer.holds.as_deref(), Some(round.task.as_str()));
 }

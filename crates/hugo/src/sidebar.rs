@@ -17,7 +17,7 @@ use std::path::Path;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use coding_crew_core::FlowRole;
+use coding_crew_core::Role;
 use coding_crew_core::config::{Agent, Config};
 use coding_crew_theme::text::{cut_to, text_width};
 use coding_crew_theme::{Icon, IconSet, Theme, role_style, selected_line};
@@ -373,14 +373,14 @@ fn agent_rows(
     rows
 }
 
-/// The icon of a role. A creator grooms with a human, so it takes the
-/// human's icon: the table has no creator of its own.
-pub fn role_icon(role: FlowRole) -> Icon {
+/// The icon of a role. A planner grooms with a human, so it takes the
+/// human's icon: the table has no planner of its own.
+pub fn role_icon(role: Role) -> Icon {
     match role {
-        FlowRole::Creator => Icon::RoleHuman,
-        FlowRole::Builder => Icon::RoleRunner,
-        FlowRole::Reviewer => Icon::RoleReviewer,
-        FlowRole::Orchestrator => Icon::RoleOrchestrator,
+        Role::Planner => Icon::RoleHuman,
+        Role::Builder => Icon::RoleRunner,
+        Role::Reviewer => Icon::RoleReviewer,
+        Role::Orchestrator => Icon::RoleOrchestrator,
     }
 }
 
@@ -862,7 +862,7 @@ mod tests {
         let rows = rendered(&configured(), 30, 40);
         let text = rows.join("\n");
         for (number, step, role) in [
-            (1, "groom", "creator"),
+            (1, "groom", "planner"),
             (2, "build", "builder"),
             (3, "self-review", "builder"),
             (4, "review", "reviewer"),
@@ -1451,13 +1451,13 @@ mod tests {
         let config = Config {
             agents: vec![
                 Agent {
-                    role: coding_crew_core::FlowRole::Builder,
+                    role: coding_crew_core::Role::Builder,
                     harness: "opencode".to_string(),
                     model: "opencode-go/glm-5.3".to_string(),
                     effort: Some("low".to_string()),
                 },
                 Agent {
-                    role: coding_crew_core::FlowRole::Reviewer,
+                    role: coding_crew_core::Role::Reviewer,
                     harness: "opencode".to_string(),
                     model: "opencode-go/glm-5.3".to_string(),
                     effort: None,
@@ -1466,7 +1466,7 @@ mod tests {
             round_limit: 2,
             order: vec![OrderStep {
                 step: "plan".to_string(),
-                role: coding_crew_core::FlowRole::Creator,
+                role: coding_crew_core::Role::Planner,
                 gates: vec![coding_crew_core::Gate {
                     from: coding_crew_core::Status::Draft,
                     to: coding_crew_core::Status::Groomed,
@@ -1480,7 +1480,7 @@ mod tests {
             "2 build-and-fix rounds",
             "harness opencode",
             "effort  low",
-            "1 plan · creator",
+            "1 plan · planner",
             "draft → groomed",
         ] {
             assert!(text.contains(fact), "{fact}: {text}");

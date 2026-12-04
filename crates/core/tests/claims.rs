@@ -18,7 +18,7 @@ fn project() -> PathBuf {
 }
 
 fn runner(id: &str, session: &str) -> Actor {
-    Actor::agent(id, Role::Runner).in_session(session)
+    Actor::agent(id, Role::Builder).in_session(session)
 }
 
 fn approved(id: &str) -> Task {

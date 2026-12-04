@@ -484,7 +484,7 @@ fn an_absent_configuration_is_written_with_the_defaults() {
         "claude-haiku-5-5",
         "claude-opus-5-5",
         "5 build-and-fix rounds",
-        "1 groom · creator",
+        "1 groom · planner",
     ] {
         assert!(text.contains(fact), "{fact} is not on screen: {text}");
     }

@@ -10,14 +10,14 @@ use coding_crew_core::claim::claim_failures;
 use coding_crew_core::runtime::EarlierRound;
 use coding_crew_core::store::RUNTIME_FILE;
 use coding_crew_core::{
-    Actor, ActorKind, AgentState, Budget, CrewMember, Finding, FindingStatus, FlowRole,
-    ProjectLock, Role, RoundKind, Runtime, RuntimeError, RuntimeRound, Severities, Severity, Stamp,
-    Status, Store, StoreError, Task,
+    Actor, ActorKind, AgentState, Budget, CrewMember, Finding, FindingStatus, ProjectLock, Role,
+    RoundKind, Runtime, RuntimeError, RuntimeRound, Severities, Severity, Stamp, Status, Store,
+    StoreError, Task,
 };
 use serde_json::json;
 
 use crate::envelope::Done;
-use crate::error::{Code, Failure, RUNTIME_REMEDY, task_remedy};
+use crate::error::{Code, Failure, runtime_remedy, unreadable_remedy};
 use crate::project::Project;
 use crate::write::{Call, required_text};
 
@@ -77,7 +77,7 @@ fn queue_readable(lock: &ProjectLock<'_>, record: &Runtime) -> Result<(), Failur
                 Code::StoreUnreadable,
                 format!("{} does not parse: {error}", path.display()),
             )
-            .remedy(task_remedy(path)));
+            .remedy(unreadable_remedy(path, &error.to_string())));
         }
     }
     Ok(())
@@ -528,7 +528,7 @@ pub fn assign(call: &Call, actor: &str, id: &str, review: bool) -> Result<Done, 
         .iter_mut()
         .find(|member| member.actor.as_deref() == Some(actor))
         .ok_or_else(|| crew_unknown(actor))?;
-    if review && member.role == FlowRole::Builder {
+    if review && member.role == Role::Builder {
         return Err(Failure::new(
             Code::InputInvalid,
             "--review names a review; a builder's row does not review",
@@ -538,8 +538,8 @@ pub fn assign(call: &Call, actor: &str, id: &str, review: bool) -> Result<Done, 
     member.holds = Some(task.id);
     member.since = Some(now.clone());
     member.state = match member.role {
-        FlowRole::Reviewer => AgentState::Reviewing,
-        FlowRole::Orchestrator if review => AgentState::Reviewing,
+        Role::Reviewer => AgentState::Reviewing,
+        Role::Orchestrator if review => AgentState::Reviewing,
         _ => AgentState::Executing,
     };
     Ok(done_crew(write(&lock, record, &now)?))
@@ -679,7 +679,9 @@ fn read_path(path: &Path) -> Result<Option<Runtime>, Failure> {
         Ok(record) => Ok(Some(record)),
         Err(RuntimeError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => {
-            Err(Failure::new(Code::StoreUnreadable, error.to_string()).remedy(RUNTIME_REMEDY))
+            let message = error.to_string();
+            let remedy = runtime_remedy(&message);
+            Err(Failure::new(Code::StoreUnreadable, message).remedy(remedy))
         }
     }
 }
@@ -735,11 +737,11 @@ fn orchestrator(actor: &Actor, verb: &str) -> Result<(), Failure> {
     Ok(())
 }
 
-fn parse_role(value: &str) -> Result<FlowRole, Failure> {
+fn parse_role(value: &str) -> Result<Role, Failure> {
     Ok(match value {
-        "builder" => FlowRole::Builder,
-        "reviewer" => FlowRole::Reviewer,
-        "orchestrator" => FlowRole::Orchestrator,
+        "builder" => Role::Builder,
+        "reviewer" => Role::Reviewer,
+        "orchestrator" => Role::Orchestrator,
         other => {
             return Err(Failure::new(
                 Code::InputInvalid,

@@ -2,7 +2,7 @@
 
 You plan work with the human, and write it down through talita. Everything
 before work starts is yours: capture, shape, plan, check, maintain, hand off at
-groom. Your talita role is `creator`.
+groom. Your talita role is `planner`.
 
 - Never approve on your own judgment. Approval is the human's word (§ Approval).
 - Never claim, start, dispatch, run evidence, review or write the task's code.
@@ -19,9 +19,9 @@ three lines:
 
 ```sh
 F="${TMPDIR:-/tmp}/talita-planner-<actor>.session"
-[ -s "$F" ] || { S=$(talita session new --as <actor> --role creator | jq -er .data.session) || { echo "session new refused"; exit 1; }; printf '%s\n' "$S" > "$F" || { echo "cannot write $F"; exit 1; }; }
+[ -s "$F" ] || { S=$(talita session new --as <actor> --role planner | jq -er .data.session) || { echo "session new refused"; exit 1; }; printf '%s\n' "$S" > "$F" || { echo "cannot write $F"; exit 1; }; }
 S=$(cat "$F")
-talita task create --title "…" --as <actor> --role creator --session "$S"
+talita task create --title "…" --as <actor> --role planner --session "$S"
 ```
 
 Run `rm -f "${TMPDIR:-/tmp}/talita-planner-<actor>.session"` at the start of a
@@ -29,7 +29,7 @@ conversation, and when a write is refused with `identity.missing` or
 `identity.invalid`; the next block mints a fresh one.
 
 `<actor>` is `TALITA_ACTOR` when your env sets one, else `creator`. Every
-write carries `--as <actor> --role creator --session "$S"`; the calls below
+write carries `--as <actor> --role planner --session "$S"`; the calls below
 leave it out. Never type or copy a session id: take it from the file or from
 `session new`. Reads need no identity: `talita task show <TSK>`, `talita task list`,
 `talita item list`.
@@ -111,7 +111,7 @@ A verification is a shell command, run with `sh -c` from the project root, that
 exits 0 when the criterion holds and prints a line saying what held. Never
 prose.
 
-- The runner's evidence is the exit code and the last non-empty output line.
+- The builder's evidence is the exit code and the last non-empty output line.
   Exit 0 with no output is a failed criterion. A silent `grep -q` or `test`
   needs a message: `… && echo "<what held>"`.
 - Prefer a test the step adds, named exactly and checked to have run. A
@@ -123,7 +123,7 @@ prose.
   it a test, or a script the task adds.
 
 Example, 2026-12-02. TSK47-50 were groomed with `read both files` and
-`make check green`: no runner could prove them. The runnable form:
+`make check green`: no builder could prove them. The runnable form:
 
 ```sh
 grep -q 'OpenMono' README.md && grep -q 'OpenMono' docs/tui/theme.md && echo "both name OpenMono"
@@ -229,5 +229,5 @@ it yourself.
 - Cancelled tasks were read as live: `task list` showed TSK41 and TSK42 as
   `executing`, and three more as `approved`, all with a `cancelled` overlay.
   Read the overlays (§ Check).
-- The planner closed TSK67 itself, acting as runner and reviewer. Closing is
+- The planner closed TSK67 itself, acting as builder and reviewer. Closing is
   the orchestrator's: put the task in a batch and let the run take it.

@@ -16,7 +16,7 @@
 │ ROUNDS ──────────────────────│││no review in flight                         ││
 │ 5 build-and-fix rounds       ││╰────────────────────────────────────────────╯│
 │ ORDER ───────────────────────││╭─ 󰥔 budget ─────────────────────────────────╮│
-│ 1 groom · creator            │││build/review rounds used of the limit       ││
+│ 1 groom · planner            │││build/review rounds used of the limit       ││
 │   groomed → approved         │││rounds ░░░░░░░░░░ 0 of 5                    ││
 │ 2 build · builder            ││╰────────────────────────────────────────────╯│
 │   approved → executing       ││╭─ 󰅚 findings ───────────────────────────────╮│

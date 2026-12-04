@@ -10,7 +10,7 @@ use coding_crew_core::{Actor, ActorKind, Event, EventKind, Role, Section, Status
 use serde_json::{Value, json};
 
 use crate::envelope::Done;
-use crate::error::{Code, Failure, task_remedy};
+use crate::error::{Code, Failure, unreadable_remedy};
 use crate::project::Project;
 use crate::runtime;
 use crate::write::{
@@ -30,14 +30,14 @@ pub fn word<T: serde::Serialize>(value: &T) -> String {
 fn creator(actor: &Actor) -> Result<(), Failure> {
     if actor.kind != ActorKind::Agent {
         return Err(
-            Failure::new(Code::ActorNotAgent, "only a creator agent creates tasks")
-                .remedy("a creator agent with --instructed-by records a human's decision"),
+            Failure::new(Code::ActorNotAgent, "only a planner agent creates tasks")
+                .remedy("a planner agent with --instructed-by records a human's decision"),
         );
     }
-    if actor.role != Some(Role::Creator) {
+    if actor.role != Some(Role::Planner) {
         return Err(
-            Failure::new(Code::RoleWrong, "task create needs the creator role")
-                .remedy("act as --role creator"),
+            Failure::new(Code::RoleWrong, "task create needs the planner role")
+                .remedy("act as --role planner"),
         );
     }
     Ok(())
@@ -236,7 +236,7 @@ fn start_readiness(task: &Task, done: &dyn Fn(&str) -> bool, now: &str) -> Value
             .as_ref()
             .map(|c| c.by.clone())
             .unwrap_or_default(),
-        Role::Runner,
+        Role::Builder,
     );
     let ctx = TransitionContext {
         dependency_done: Some(done),
@@ -336,7 +336,7 @@ pub fn unreadable(project: &Project) -> Result<Vec<Value>, Failure> {
                 "id": id,
                 "file": crate::write::work_file(&path),
                 "error": error,
-                "remedy": task_remedy(&path),
+                "remedy": unreadable_remedy(&path, &error.to_string()),
             })
         })
         .collect())

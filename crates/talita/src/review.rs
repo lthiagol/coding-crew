@@ -79,7 +79,7 @@ pub fn round_file(call: &Call, id: &str, flags: RoundFlags<'_>) -> Result<Done, 
     if spec.kind == RoundKind::SelfReview && !spec.findings.is_empty() {
         return Err(Failure::new(
             Code::InputInvalid,
-            "a self round carries no findings: the runner fixes what it finds before finish",
+            "a self round carries no findings: the builder fixes what it finds before finish",
         )
         .remedy(format!(
             "talita round file {id} --kind self --focus <f> --verdict ok|changes-needed"
@@ -768,7 +768,7 @@ fn gate_refusal(task: &Task, verb: &str, id: &str, failures: Vec<GateFailure>) -
                 format!("talita round file {id} --input <round>")
             }
             "remediation.session_distinct" => {
-                "talita session new --as <actor> --role runner".to_string()
+                "talita session new --as <actor> --role builder".to_string()
             }
             _ => format!("talita task show {id}"),
         })

@@ -12,11 +12,11 @@ use coding_crew_core::{Actor, CriterionStatus, Role, Step, StepStatus, Store, Ta
 const NOW: &str = "2026-11-20T00:00:00Z";
 
 fn creator() -> Actor {
-    Actor::agent("creator-1", Role::Creator).in_session("s-creator")
+    Actor::agent("creator-1", Role::Planner).in_session("s-creator")
 }
 
 fn runner() -> Actor {
-    Actor::agent("runner-1", Role::Runner).in_session("s-runner")
+    Actor::agent("runner-1", Role::Builder).in_session("s-runner")
 }
 
 fn reviewer() -> Actor {
@@ -948,7 +948,7 @@ fn re_review_needs_a_remediating_session_apart_from_the_executor() {
         });
         task
     };
-    let fixer = Actor::agent("runner-2", Role::Runner).in_session("s-fixer");
+    let fixer = Actor::agent("runner-2", Role::Builder).in_session("s-fixer");
 
     let mut task = remediating();
     transition(
@@ -976,7 +976,7 @@ fn re_review_needs_a_remediating_session_apart_from_the_executor() {
     let error = transition(
         &mut task,
         Event::ReReview,
-        &Actor::agent("runner-2", Role::Runner),
+        &Actor::agent("runner-2", Role::Builder),
         &TransitionContext::default(),
         NOW,
     )
@@ -1009,7 +1009,7 @@ fn re_review_records_the_hand_back_in_the_same_move() {
         status: FindingStatus::Fixed,
         ..Finding::default()
     });
-    let fixer = Actor::agent("runner-2", Role::Runner).in_session("s-fixer");
+    let fixer = Actor::agent("runner-2", Role::Builder).in_session("s-fixer");
     transition(
         &mut task,
         Event::ReReview,
@@ -1247,7 +1247,7 @@ fn only_the_claim_holder_hands_the_work_to_review() {
     let mut task = executing_with_claim(claim_by_runner(""));
 
     // The same session under another actor, and the holder under another session.
-    let other_actor = Actor::agent("runner-2", Role::Runner).in_session("s-runner");
+    let other_actor = Actor::agent("runner-2", Role::Builder).in_session("s-runner");
     let failures = check(
         &task,
         Event::Finish,
@@ -1257,7 +1257,7 @@ fn only_the_claim_holder_hands_the_work_to_review() {
     );
     assert_eq!(gate_names(&failures), vec!["task.claimed"]);
 
-    let other_session = Actor::agent("runner-1", Role::Runner).in_session("s-other");
+    let other_session = Actor::agent("runner-1", Role::Builder).in_session("s-other");
     let failures = check(
         &task,
         Event::Finish,

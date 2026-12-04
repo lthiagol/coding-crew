@@ -55,21 +55,21 @@ pub enum RoleWord {
 }
 
 impl RoleWord {
-    /// `builder` is read as `runner` (ADR 0012).
+    /// The four roles and `human`. An old word is refused with its new one.
     pub fn parse(word: &str) -> Result<Self, Failure> {
-        Ok(match word {
-            "creator" => Self::Agent(Role::Creator),
-            "runner" | "builder" => Self::Agent(Role::Runner),
-            "reviewer" => Self::Agent(Role::Reviewer),
-            "orchestrator" => Self::Agent(Role::Orchestrator),
-            "human" => Self::Human,
-            other => {
-                return Err(Failure::new(
-                    Code::InputInvalid,
-                    format!(
-                        "role `{other}` is not one of creator, runner, builder, reviewer, orchestrator, human"
-                    ),
-                ));
+        if word == "human" {
+            return Ok(Self::Human);
+        }
+        Role::parse(word).map(Self::Agent).map_err(|_| {
+            let failure = Failure::new(
+                Code::InputInvalid,
+                format!(
+                    "role `{word}` is not one of planner, builder, reviewer, orchestrator, human"
+                ),
+            );
+            match Role::renamed(word) {
+                Some(new) => failure.remedy(format!("--role {}", new.as_str())),
+                None => failure,
             }
         })
     }

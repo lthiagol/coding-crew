@@ -20,14 +20,14 @@ const ENVS: [&str; 7] = [
 
 const CREATOR: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "creator-1"),
-    ("TALITA_ROLE", "creator"),
-    ("TALITA_SESSION", "ses-creator-creator-1-hc3d6ygafk2m"),
+    ("TALITA_ROLE", "planner"),
+    ("TALITA_SESSION", "ses-planner-creator-1-hc3d6ygafk2m"),
 ];
 
 const RUNNER: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "runner-1"),
-    ("TALITA_ROLE", "runner"),
-    ("TALITA_SESSION", "ses-runner-runner-1-vt4ybmqe7zja"),
+    ("TALITA_ROLE", "builder"),
+    ("TALITA_SESSION", "ses-builder-runner-1-vt4ybmqe7zja"),
 ];
 
 const ORCH: [(&str, &str); 3] = [
@@ -585,4 +585,98 @@ fn a_held_lock_names_its_remedy() {
         talita(&dir, &env, &["task", "create", "--title", "Blocked"]),
         "task create",
     );
+}
+
+#[test]
+fn an_old_role_word_on_the_command_line_is_refused_with_the_new_one() {
+    let (_scratch, dir) = project("old-flag");
+    for (old, new) in [("runner", "builder"), ("creator", "planner")] {
+        let (envelope, status) = talita(
+            &dir,
+            &[("TALITA_ACTOR", "a")],
+            &["session", "new", "--role", old],
+        );
+        assert_ne!(status, 0, "{envelope}");
+        assert_eq!(envelope["error"]["code"], "input.invalid", "{envelope}");
+        assert_eq!(remedy(&envelope), format!("--role {new}"));
+    }
+}
+
+#[test]
+fn project_migrate_renames_the_stored_role_words_and_the_config_order() {
+    let (scratch, dir) = project("migrate");
+    let id = create(&dir, "Migrated");
+    applied(describe(&dir, &id), "task describe");
+    let path = fs::read_dir(store(&dir).root())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.to_string_lossy().contains(&id))
+        .expect("the task file");
+    let new = fs::read_to_string(&path).unwrap();
+    assert!(new.contains(r#""role": "planner""#), "{new}");
+    let old = new.replace(r#""role": "planner""#, r#""role": "creator""#);
+    fs::write(&path, &old).unwrap();
+    let journal = fs::read_to_string(store(&dir).activity_path()).unwrap();
+
+    let refusal = refused(describe(&dir, &id), "task describe", "store.unreadable", 7);
+    assert_eq!(remedy(&refusal), "talita project migrate");
+    let listed = applied(talita(&dir, &[], &["task", "list"]), "task list");
+    let unreadable = &listed["data"]["unreadable"];
+    assert_eq!(unreadable[0]["id"], id.as_str(), "{listed}");
+    assert_eq!(
+        unreadable[0]["remedy"], "talita project migrate",
+        "{listed}"
+    );
+
+    let home = scratch.path().join("home");
+    let config_dir = home.join(".config/coding-crew");
+    fs::create_dir_all(&config_dir).unwrap();
+    let config = config_dir.join("config.toml");
+    let text = "round_limit = 5\n\n[agents.orchestrator]\nharness = \"claude\"\nmodel = \"claude-opus-5-5\"\n\n# grooming\n[[order]]\nstep = \"groom\"\nrole = \"creator\" # the human's session\ngates = []\n";
+    fs::write(&config, text).unwrap();
+    let home_env = home.to_str().unwrap();
+    let as_human = [HUMAN[0], HUMAN[1], ("HOME", home_env)];
+
+    let runner = [RUNNER[0], RUNNER[1], RUNNER[2], ("HOME", home_env)];
+    refused(
+        talita(&dir, &runner, &["project", "migrate"]),
+        "project migrate",
+        "role.wrong",
+        5,
+    );
+
+    let migrated = applied(
+        talita(&dir, &as_human, &["project", "migrate"]),
+        "project migrate",
+    );
+    assert_eq!(
+        migrated["data"]["migrated"],
+        json!({"files": 1, "roles": 1}),
+        "{migrated}"
+    );
+    assert_eq!(migrated["data"]["config"]["roles"], 1, "{migrated}");
+    // Only the role field changed: actor ids, sessions and the journal stay.
+    assert_eq!(fs::read_to_string(&path).unwrap(), new);
+    assert_eq!(
+        fs::read_to_string(store(&dir).activity_path()).unwrap(),
+        journal
+    );
+    assert_eq!(
+        fs::read_to_string(&config).unwrap(),
+        text.replace("\"creator\" #", "\"planner\" #")
+    );
+
+    let again = applied(
+        talita(&dir, &as_human, &["project", "migrate"]),
+        "project migrate",
+    );
+    assert_eq!(
+        again["data"]["migrated"],
+        json!({"files": 0, "roles": 0}),
+        "{again}"
+    );
+    assert_eq!(again["data"]["config"]["roles"], 0, "{again}");
+    assert_eq!(again["wrote"], json!([]));
+
+    applied(describe(&dir, &id), "task describe");
 }

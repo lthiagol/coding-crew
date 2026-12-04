@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use coding_crew_core::config::{Config, Gate};
 use coding_crew_core::harness::{self, Models};
-use coding_crew_core::{FlowRole, Status};
+use coding_crew_core::{Role, Status};
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -22,7 +22,7 @@ fn status_of(word: &str) -> Status {
 }
 
 /// A role the doc names, by its stored word.
-fn role_of(word: &str) -> FlowRole {
+fn role_of(word: &str) -> Role {
     serde_json::from_str(&format!("\"{word}\""))
         .unwrap_or_else(|_| panic!("the doc names an unknown role: {word}"))
 }
@@ -33,7 +33,7 @@ fn decks(word: &str) -> String {
 
 /// The order table of `docs/roles/roles.md`: the numbered rows, in the order
 /// they are read.
-fn doc_order() -> Vec<(u32, String, FlowRole, Vec<Gate>)> {
+fn doc_order() -> Vec<(u32, String, Role, Vec<Gate>)> {
     let doc = include_str!("../../../docs/roles/roles.md");
     let mut rows = Vec::new();
     for line in doc.lines() {
@@ -162,11 +162,7 @@ fn a_role_runs_the_same_model_in_the_configuration_and_in_the_crew() {
         coding_crew_core::Runtime::read(&repo_root().join("mock-data/coding-crew/runtime.json"))
             .expect("the mock's runtime record");
     let config = Config::default();
-    for role in [
-        FlowRole::Builder,
-        FlowRole::Reviewer,
-        FlowRole::Orchestrator,
-    ] {
+    for role in [Role::Builder, Role::Reviewer, Role::Orchestrator] {
         let configured = config
             .agents
             .iter()

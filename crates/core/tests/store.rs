@@ -530,7 +530,7 @@ fn a_journal_with_events_it_cannot_read_is_not_rewritten() {
     let (_dir, project) = scratch("unreadable-journal");
     let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
     let path = store.activity_path();
-    let text = r#"{"events": [{"at": "2026-11-23T10:00:00Z", "kind": "from_the_future", "task": "TSK01", "by": "runner"}]}"#;
+    let text = r#"{"events": [{"at": "2026-11-23T10:00:00Z", "kind": "from_the_future", "task": "TSK01", "by": "builder"}]}"#;
     fs::create_dir_all(store.root()).expect("a work folder");
     fs::write(&path, text).expect("a journal");
 

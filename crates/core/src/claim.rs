@@ -212,8 +212,8 @@ fn runner_session<'a>(task: &Task, actor: &'a Actor) -> Result<&'a str, ClaimErr
     if actor.kind != ActorKind::Agent {
         return Err(ClaimError::NotAnAgent);
     }
-    if actor.role != Some(Role::Runner) {
-        return Err(ClaimError::WrongRole(Role::Runner));
+    if actor.role != Some(Role::Builder) {
+        return Err(ClaimError::WrongRole(Role::Builder));
     }
     if task.overlays.cancelled.is_some() {
         return Err(ClaimError::Cancelled);
@@ -282,7 +282,7 @@ mod tests {
     const LATER: &str = "2026-11-19T11:00:00Z";
 
     fn runner() -> Actor {
-        Actor::agent("runner-1", Role::Runner).in_session("s-runner")
+        Actor::agent("runner-1", Role::Builder).in_session("s-runner")
     }
 
     fn approved() -> Task {
@@ -435,7 +435,7 @@ mod tests {
     fn take_refuses_a_live_claim_held_by_another() {
         let mut task = approved();
         take(&mut task, &runner(), DEFAULT_LEASE, None, NOW).unwrap();
-        let other = Actor::agent("runner-2", Role::Runner).in_session("s-other");
+        let other = Actor::agent("runner-2", Role::Builder).in_session("s-other");
         let error = take(&mut task, &other, DEFAULT_LEASE, None, NOW).unwrap_err();
         assert_eq!(
             error,
@@ -450,7 +450,7 @@ mod tests {
     fn an_expired_claim_in_approved_is_replaced() {
         let mut task = approved();
         take(&mut task, &runner(), DEFAULT_LEASE, None, NOW).unwrap();
-        let other = Actor::agent("runner-2", Role::Runner).in_session("s-other");
+        let other = Actor::agent("runner-2", Role::Builder).in_session("s-other");
         take(&mut task, &other, DEFAULT_LEASE, None, LATER).unwrap();
         let claim = task.claim.expect("the claim");
         assert_eq!(claim.by, "runner-2");
@@ -463,7 +463,7 @@ mod tests {
         take(&mut task, &runner(), DEFAULT_LEASE, None, NOW).unwrap();
         task.status = Status::Executing;
 
-        let other = Actor::agent("runner-2", Role::Runner).in_session("s-other");
+        let other = Actor::agent("runner-2", Role::Builder).in_session("s-other");
         assert!(matches!(
             take(&mut task, &other, DEFAULT_LEASE, None, NOW),
             Err(ClaimError::Held { .. })
@@ -486,7 +486,7 @@ mod tests {
             at: NOW.to_string(),
             ..crate::Overlay::default()
         });
-        let other = Actor::agent("runner-2", Role::Runner).in_session("s-other");
+        let other = Actor::agent("runner-2", Role::Builder).in_session("s-other");
         let error = take(&mut task, &other, DEFAULT_LEASE, None, LATER).unwrap_err();
         assert!(
             matches!(&error, ClaimError::NotClaimable(failures)
@@ -549,9 +549,9 @@ mod tests {
         let reviewer = Actor::agent("reviewer-1", Role::Reviewer).in_session("s-r");
         assert_eq!(
             take(&mut task, &reviewer, DEFAULT_LEASE, None, NOW),
-            Err(ClaimError::WrongRole(Role::Runner))
+            Err(ClaimError::WrongRole(Role::Builder))
         );
-        let sessionless = Actor::agent("runner-1", Role::Runner);
+        let sessionless = Actor::agent("runner-1", Role::Builder);
         assert_eq!(
             take(&mut task, &sessionless, DEFAULT_LEASE, None, NOW),
             Err(ClaimError::NoSession)
@@ -577,12 +577,12 @@ mod tests {
     fn renew_refuses_anyone_but_the_holder_in_its_session() {
         let mut task = approved();
         take(&mut task, &runner(), DEFAULT_LEASE, None, NOW).unwrap();
-        let other_session = Actor::agent("runner-1", Role::Runner).in_session("s-new");
+        let other_session = Actor::agent("runner-1", Role::Builder).in_session("s-new");
         assert_eq!(
             renew(&mut task, &other_session, DEFAULT_LEASE, NOW),
             Err(ClaimError::NotHolder)
         );
-        let other = Actor::agent("runner-2", Role::Runner).in_session("s-runner");
+        let other = Actor::agent("runner-2", Role::Builder).in_session("s-runner");
         assert_eq!(
             renew(&mut task, &other, DEFAULT_LEASE, NOW),
             Err(ClaimError::NotHolder)
@@ -620,7 +620,7 @@ mod tests {
     fn release_refuses_a_stranger() {
         let mut task = approved();
         take(&mut task, &runner(), DEFAULT_LEASE, None, NOW).unwrap();
-        let other = Actor::agent("runner-2", Role::Runner).in_session("s-other");
+        let other = Actor::agent("runner-2", Role::Builder).in_session("s-other");
         assert_eq!(
             release(&mut task, &other, "not mine", NOW),
             Err(ClaimError::NotHolder)
