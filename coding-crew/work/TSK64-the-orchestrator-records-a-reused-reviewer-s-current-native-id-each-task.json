@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-04T00:13:02Z",
-  "revision": 18,
+  "updated": "2026-12-04T12:09:44Z",
+  "revision": 19,
   "status": "executing",
   "status_since": "2026-12-04T00:04:13Z",
   "overlays": {
@@ -82,7 +82,14 @@
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "planner",
+      "body": "Paths moved (2026-12-04, b13f3f1, 123048e): crates/hugo/skills → crates/talita/skills; crates/hugo/tests/skill.rs → crates/talita/tests/skill.rs; coding-crew-hugo --test skill → coding-crew-talita --test skill; hugo --skill → talita --skill; --role creator → --role planner; --role runner → --role builder. Read this task's paths and commands with the new names.",
+      "at": "2026-12-04T12:09:44Z"
+    }
+  ],
   "depends_on": [
     "TSK24"
   ],
@@ -110,6 +117,13 @@
     },
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-q3ly4fauxj4c": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

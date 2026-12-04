@@ -6,12 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 17,
+  "updated": "2026-12-04T12:09:44Z",
+  "revision": 23,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-04T12:09:44Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "high",
     "effort": "S",
@@ -26,8 +26,8 @@
   },
   "scope": {
     "in_scope": [
-      "crates/hugo/skills/orchestrator.md: after git push, gh run watch the commit's run; red stops the run with talita run stop --why",
-      ".claude/skills/homebrew/SKILL.md: a release checks gh run list for the tag commit and stops unless it is green"
+      ".claude/skills/homebrew/SKILL.md: a release checks gh run list for the tag commit and stops unless it is green",
+      "crates/talita/skills/orchestrator.md: after git push, gh run watch the commit's run; red stops the run with talita run stop --why"
     ],
     "out_of_scope": [
       "the global claude-crew and herdr-crew skills (outside this repository)",
@@ -38,7 +38,7 @@
     {
       "id": "ACCEPT-01",
       "description": "The orchestrator skill watches the commit's CI run after the push and stops on red",
-      "verification": "grep -q 'gh run watch' crates/hugo/skills/orchestrator.md && grep -q 'CI red' crates/hugo/skills/orchestrator.md && echo 'orchestrator.md watches CI and stops on red'",
+      "verification": "grep -q 'gh run watch' crates/talita/skills/orchestrator.md && grep -q 'CI red' crates/talita/skills/orchestrator.md && echo 'orchestrator.md watches CI and stops on red'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -67,7 +67,7 @@
       "action": "After the push in orchestrator.md: find the run for the pushed sha, gh run watch --exit-status; on failure stop with --why \"CI red after <TSK>\"",
       "done_when": "orchestrator.md holds the watch and the stop",
       "files": [
-        "crates/hugo/skills/orchestrator.md"
+        "crates/talita/skills/orchestrator.md"
       ],
       "status": "pending",
       "covers": [
@@ -121,6 +121,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-q3ly4fauxj4c": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

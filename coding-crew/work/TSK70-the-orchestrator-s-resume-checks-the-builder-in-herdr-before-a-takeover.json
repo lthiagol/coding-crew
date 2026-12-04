@@ -6,12 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:12:27Z",
-  "updated": "2026-12-04T00:32:18Z",
-  "revision": 19,
+  "updated": "2026-12-04T12:09:45Z",
+  "revision": 23,
   "status": "approved",
-  "status_since": "2026-12-04T00:32:18Z",
+  "status_since": "2026-12-04T12:09:45Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-uezvocbkwczf",
+  "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "high",
     "effort": "S",
@@ -42,7 +42,7 @@
     {
       "id": "ACCEPT-01",
       "description": "§ Resume reads herdr agent get <claim.by> before a takeover and acts on each answer; the skill test orchestrator_resume_checks_the_builder_before_a_takeover pins it",
-      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_resume_checks_the_builder_before_a_takeover -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_checks_the_builder_before_a_takeover passed\"",
+      "verification": "cargo test -p coding-crew-talita --test skill orchestrator_resume_checks_the_builder_before_a_takeover -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_checks_the_builder_before_a_takeover passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -60,13 +60,13 @@
     {
       "id": "STP-01",
       "order": 1,
-      "action": "Rewrite § Resume's executing branch: herdr agent get <claim.by> (quoted), then one action per answer, matching § When it goes wrong's builder rows; docs/hugo/orchestrator.md and docs/talita/flow.md say the same; add the test orchestrator_resume_checks_the_builder_before_a_takeover to crates/hugo/tests/skill.rs",
+      "action": "Rewrite § Resume's executing branch: herdr agent get <claim.by> (quoted), then one action per answer, matching § When it goes wrong's builder rows; docs/hugo/orchestrator.md and docs/talita/flow.md say the same; add the test orchestrator_resume_checks_the_builder_before_a_takeover to crates/talita/tests/skill.rs",
       "done_when": "orchestrator_resume_checks_the_builder_before_a_takeover passes and fails on HEAD's skill text",
       "files": [
-        "crates/hugo/skills/orchestrator.md",
+        "crates/talita/skills/orchestrator.md",
         "docs/hugo/orchestrator.md",
         "docs/talita/flow.md",
-        "crates/hugo/tests/skill.rs"
+        "crates/talita/tests/skill.rs"
       ],
       "status": "pending",
       "covers": [
@@ -103,6 +103,13 @@
   "sessions": {
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-q3ly4fauxj4c": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

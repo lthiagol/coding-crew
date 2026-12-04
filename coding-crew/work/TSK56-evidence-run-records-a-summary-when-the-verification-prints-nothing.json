@@ -6,12 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:14Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 15,
+  "updated": "2026-12-04T12:09:34Z",
+  "revision": 19,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-04T12:09:34Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-tsv3hkamqawt",
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -24,8 +24,8 @@
   "scope": {
     "in_scope": [
       "crates/talita evidence run: the summary fallback; docs/talita/commands.md",
-      "crates/hugo/skills/planner.md § Verifications: the line 'Exit 0 with no output is a failed criterion' changes to say talita now fills the summary; the test is named evidence_run_fills_an_empty_summary",
-      "remove the evidence.summary_empty warning from evidence run and its test in crates/talita/tests/work.rs"
+      "remove the evidence.summary_empty warning from evidence run and its test in crates/talita/tests/work.rs",
+      "crates/talita/skills/planner.md § Verifications: the line 'Exit 0 with no output is a failed criterion' changes to say talita now fills the summary; the test is named evidence_run_fills_an_empty_summary"
     ],
     "out_of_scope": [
       "changing Evidence::outcome in core; evidence override"
@@ -94,6 +94,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-tsv3hkamqawt": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

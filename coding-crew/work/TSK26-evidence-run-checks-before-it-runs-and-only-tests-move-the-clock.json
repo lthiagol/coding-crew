@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 19,
+  "updated": "2026-12-04T12:09:43Z",
+  "revision": 22,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-04T12:09:43Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -35,7 +35,7 @@
     {
       "id": "ACCEPT-01",
       "description": "A-F12: a release build ignores TALITA_NOW (TALITA_LOCK_WAIT shares its gate)",
-      "verification": "cargo build -q --release -p coding-crew-talita && R=$PWD && T=$(mktemp -d) && cd \"$T\" && git init -q && export TALITA_NOW=2030-01-01T00:00:00Z && \"$R/target/release/talita\" project init >/dev/null && S=$(\"$R/target/release/talita\" session new --as c --role creator | jq -er .data.session) && \"$R/target/release/talita\" task create --title x --as c --role creator --session \"$S\" >/dev/null && ! grep -rq 2030 coding-crew && echo \"release talita ignores TALITA_NOW\"",
+      "verification": "cargo build -q --release -p coding-crew-talita && R=$PWD && T=$(mktemp -d) && cd \"$T\" && git init -q && export TALITA_NOW=2030-01-01T00:00:00Z && \"$R/target/release/talita\" project init >/dev/null && S=$(\"$R/target/release/talita\" session new --as c --role planner | jq -er .data.session) && \"$R/target/release/talita\" task create --title x --as c --role planner --session \"$S\" >/dev/null && ! grep -rq 2030 coding-crew && echo \"release talita ignores TALITA_NOW\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -127,6 +127,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-q3ly4fauxj4c": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

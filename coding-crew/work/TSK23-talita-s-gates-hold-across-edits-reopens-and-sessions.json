@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 25,
+  "updated": "2026-12-04T12:09:43Z",
+  "revision": 29,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-04T12:09:43Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -54,7 +54,7 @@
     {
       "id": "ACCEPT-03",
       "description": "D-F11: the takeover brief carries the reopen/resume reason",
-      "verification": "cargo test -p coding-crew-hugo --test skill takeover_brief_carries_the_reopen_reason -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"takeover_brief_carries_the_reopen_reason passed\"",
+      "verification": "cargo test -p coding-crew-talita --test skill takeover_brief_carries_the_reopen_reason -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"takeover_brief_carries_the_reopen_reason passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -110,8 +110,8 @@
       "action": "takeover brief carries the reason",
       "done_when": "skill test pins it",
       "files": [
-        "crates/hugo/skills/orchestrator.md",
-        "crates/hugo/tests/skill.rs"
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs"
       ],
       "status": "pending",
       "covers": [
@@ -167,6 +167,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-q3ly4fauxj4c": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

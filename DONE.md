@@ -2248,6 +2248,20 @@ user-owned, not symlinks, nothing inside touched for an hour, so a gate
 running in another checkout keeps its folder. `make clean` stays `cargo
 clean`.
 
+### 2026-12-04 · BAT07, then four roles and talita --skill, without a task
+
+BAT07 ran with the opencode crew: TSK72 keeps an escalated task's work as a
+patch, TSK75 adds `talita task settle` (ADR 0025), TSK76 has the orchestrator
+settle the last round — first used live on TSK76 itself (ITM28-30) — TSK73
+makes a failed criterion a high finding, TSK74 has the planner split wide
+tasks. v0.1.10 released. Then, by claude-crew on the human's word:
+`123048e` four roles, one name each (planner, orchestrator, builder,
+reviewer), old words refused, `talita project migrate`; `b13f3f1` skills
+served by `talita --skill <role>`, `hugo --skill` gone; `ab6494e` docs and ADR
+0026. `fe70079` migrated this repo (183 roles in 68 files) and the config's
+one order role. Ten open tasks were repointed to the moved paths; TSK64, already
+started, carries a note instead.
+
 ---
 
 ## Lessons

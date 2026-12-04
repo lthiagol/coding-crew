@@ -9489,6 +9489,157 @@
       "by": "creator",
       "session": "ses-creator-creator-7h4lo3gl6yys",
       "note": "Replaced by TSK77-TSK81, one task per full-review item (B-F3, B-F4, B-F6, B-F9, B-F13): the wide shape looped in review on TSK24 (planner rule, TSK74). Human 2026-12-04."
+    },
+    {
+      "at": "2026-12-04T12:09:34Z",
+      "kind": "groomed",
+      "task": "TSK56",
+      "by": "planner",
+      "session": "ses-planner-planner-tsv3hkamqawt",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:34Z",
+      "kind": "approved",
+      "task": "TSK56",
+      "by": "planner",
+      "session": "ses-planner-planner-tsv3hkamqawt",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:43Z",
+      "kind": "groomed",
+      "task": "TSK23",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:43Z",
+      "kind": "approved",
+      "task": "TSK23",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:43Z",
+      "kind": "groomed",
+      "task": "TSK26",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:43Z",
+      "kind": "approved",
+      "task": "TSK26",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:43Z",
+      "kind": "groomed",
+      "task": "TSK60",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:44Z",
+      "kind": "approved",
+      "task": "TSK60",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:44Z",
+      "kind": "commented",
+      "task": "TSK64",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c"
+    },
+    {
+      "at": "2026-12-04T12:09:44Z",
+      "kind": "groomed",
+      "task": "TSK65",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:44Z",
+      "kind": "approved",
+      "task": "TSK65",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:44Z",
+      "kind": "groomed",
+      "task": "TSK68",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:44Z",
+      "kind": "approved",
+      "task": "TSK68",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:45Z",
+      "kind": "groomed",
+      "task": "TSK69",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:45Z",
+      "kind": "approved",
+      "task": "TSK69",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:45Z",
+      "kind": "groomed",
+      "task": "TSK70",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:45Z",
+      "kind": "approved",
+      "task": "TSK70",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
+    },
+    {
+      "at": "2026-12-04T12:09:45Z",
+      "kind": "groomed",
+      "task": "TSK71",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago: Skills moved to talita (talita --skill, crates/talita/skills) and roles renamed; repoint paths and commands"
+    },
+    {
+      "at": "2026-12-04T12:09:45Z",
+      "kind": "approved",
+      "task": "TSK71",
+      "by": "planner",
+      "session": "ses-planner-planner-q3ly4fauxj4c",
+      "note": "instructed by Luiz Thiago"
     }
   ]
 }

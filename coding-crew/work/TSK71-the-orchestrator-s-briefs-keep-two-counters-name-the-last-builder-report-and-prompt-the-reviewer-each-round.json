@@ -6,12 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:12:27Z",
-  "updated": "2026-12-04T00:32:18Z",
-  "revision": 18,
+  "updated": "2026-12-04T12:09:45Z",
+  "revision": 22,
   "status": "approved",
-  "status_since": "2026-12-04T00:32:18Z",
+  "status_since": "2026-12-04T12:09:45Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-uezvocbkwczf",
+  "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "high",
     "effort": "S",
@@ -41,7 +41,7 @@
     {
       "id": "ACCEPT-01",
       "description": "§ Brief, § Build, § Review and § Fix use k for jobs and r for external rounds, name the last REPORT, and re-send the reviewer's full prompt each round; the skill test orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round pins it",
-      "verification": "cargo test -p coding-crew-hugo --test skill orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round passed\"",
+      "verification": "cargo test -p coding-crew-talita --test skill orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -59,13 +59,13 @@
     {
       "id": "STP-01",
       "order": 1,
-      "action": "Rewrite the counters in § Names, § Brief, § Build, § Review and § Fix: brief<k>.md/report<k>.md, review-brief<r>.md/review<r>.md; the review brief names the last builder REPORT; per round: crew assign, then the full prompt; docs/hugo/orchestrator.md and docs/talita/flow.md say the same; add the test orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round to crates/hugo/tests/skill.rs",
+      "action": "Rewrite the counters in § Names, § Brief, § Build, § Review and § Fix: brief<k>.md/report<k>.md, review-brief<r>.md/review<r>.md; the review brief names the last builder REPORT; per round: crew assign, then the full prompt; docs/hugo/orchestrator.md and docs/talita/flow.md say the same; add the test orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round to crates/talita/tests/skill.rs",
       "done_when": "orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round passes and fails on HEAD's skill text",
       "files": [
-        "crates/hugo/skills/orchestrator.md",
+        "crates/talita/skills/orchestrator.md",
         "docs/hugo/orchestrator.md",
         "docs/talita/flow.md",
-        "crates/hugo/tests/skill.rs"
+        "crates/talita/tests/skill.rs"
       ],
       "status": "pending",
       "covers": [
@@ -102,6 +102,13 @@
   "sessions": {
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-q3ly4fauxj4c": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
