@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "id": "TSK82",
+  "title": "The orchestrator's Resume ends an earlier builder's job on the task's status, and its takeover rows agree",
+  "slug": "the-orchestrator-s-resume-ends-an-earlier-builder-s-job-on-the-task-s-status-and-its-takeover-rows-agree",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-04T20:37:32Z",
+  "updated": "2026-12-04T20:37:56Z",
+  "revision": 18,
+  "status": "groomed",
+  "status_since": "2026-12-04T20:37:56Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "orchestrator",
+      "skill"
+    ]
+  },
+  "intent": {
+    "outcome": "The orchestrator's § Resume ends an earlier run's builder's job on the task leaving executing, its blocked branch reaches run stop, and every takeover row names the next job number k.",
+    "problem": "An independent review of BAT06 found three defects TSK70/TSK71 left: Resume waits on a REPORT the resuming orchestrator never briefed (D1, medium), its blocked branch's crew stall is refused crew.unknown and stops before run stop (D2), and the stopped-short row's 'next suffix' reuses job number k and overwrites brief/report (D3)."
+  },
+  "scope": {
+    "in_scope": [
+      "D1: § Resume, earlier run's builder listed working: poll herdr agent get <claim.by> and talita task show <TSK>; the task leaving executing ends the job (code-review: go on at Review). No REPORT is waited on: this run never briefed it",
+      "D1: listed idle or done while still executing: one re-prompt with a fresh brief<k> (the next job number k) naming its own REPORT; still executing after it: take over at Build with the next k. Take over only while the task is still executing",
+      "D2: § Resume's blocked branch: drop crew stall for an earlier run's builder (run start's record has no row: crew.unknown); run stop --why and ask the human",
+      "D3: the 'builder REPORTs while still executing' (stopped short) row names the takeover builder by the next job number k (§ Names), not the next suffix — in the skill and docs/hugo/orchestrator.md's table",
+      "docs/hugo/orchestrator.md and docs/talita/flow.md (W21) say the same as the skill"
+    ],
+    "out_of_scope": [
+      "talita code (crew stall on an unknown actor stays refused); the builder and reviewer skills; TSK64's reused reviewer native id"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "D1: § Resume waits on an earlier run's builder by herdr agent get and talita task show, ends the job when the task leaves executing, re-prompts once with a fresh brief<k>, and takes over only while executing; the skill test orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status pins it",
+      "verification": "cargo test -p coding-crew-talita --test skill orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "D2: § Resume's blocked branch names no crew stall and reaches run stop --why; the skill test orchestrator_resume_blocked_reaches_run_stop_without_crew_stall pins it",
+      "verification": "cargo test -p coding-crew-talita --test skill orchestrator_resume_blocked_reaches_run_stop_without_crew_stall -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_blocked_reaches_run_stop_without_crew_stall passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "D3: the stopped-short takeover names the next job number k (§ Names), nowhere 'the next suffix' for a takeover, in the skill and docs/hugo/orchestrator.md; the skill test orchestrator_stopped_short_takeover_takes_the_next_job_number pins it",
+      "verification": "cargo test -p coding-crew-talita --test skill orchestrator_stopped_short_takeover_takes_the_next_job_number -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_stopped_short_takeover_takes_the_next_job_number passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "D1: rewrite § Resume's executing branch for an earlier run's builder (scope D1 items); same words in docs/hugo/orchestrator.md and docs/talita/flow.md W21; add the skill test orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status, written first",
+      "done_when": "orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status passes and fails on HEAD's skill text",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "D2: drop crew stall from § Resume's blocked branch (skill and both docs); add the skill test orchestrator_resume_blocked_reaches_run_stop_without_crew_stall",
+      "done_when": "orchestrator_resume_blocked_reaches_run_stop_without_crew_stall passes and fails on HEAD's skill text",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "D3: the stopped-short row in § When it goes wrong and docs/hugo/orchestrator.md's table names the next job number k (§ Names); add the skill test orchestrator_stopped_short_takeover_takes_the_next_job_number",
+      "done_when": "orchestrator_stopped_short_takeover_takes_the_next_job_number passes and fails on HEAD's skill text",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs",
+        "docs/hugo/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-03"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-iax36ibyjxmq": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
