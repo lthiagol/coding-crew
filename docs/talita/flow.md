@@ -252,6 +252,12 @@ filed it escalates instead (`talita task escalate TSK04` → W18), and that
 escalation rests on the record it holds (W25). **Hands to**: orchestrator,
 which waits for `review1.md` and the status.
 
+- OUTFILE exists and the status has not moved to `done`, `remediating` or
+  `needs-human`: read `talita round show TSK04`; an external round with no
+  verdict is the Reviewer-gone-after-round-file row, none filed is the
+  Reviewer-gone-before-round-file row, a reviewer still `working` re-arms
+  the wait.
+
 ### W14 Fix job — fresh builder
 
 - **Who**: orchestrator, then builder `k3f9ds-b-tsk04-1`, `S_b1` (≠ `S_b0`).

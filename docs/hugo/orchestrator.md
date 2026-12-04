@@ -312,6 +312,13 @@ Reviewer:
 
 Orchestrator: wait for the OUTFILE and for the status to move (`done`,
 `remediating` or `needs-human`), by S4's wait rule.
+
+OUTFILE exists and the status has not moved to `done`, `remediating` or
+`needs-human`: read `talita round show TSK04`; an external round with no
+verdict is the Reviewer-gone-after-round-file row, none filed is the
+Reviewer-gone-before-round-file row, a reviewer still `working` re-arms
+the wait.
+
 - The herdr check, 3-agent, once per reviewer session (the `/clear` before a later
   task keeps `$S` but may move herdr's session), after the run's first wait that finds a round the reviewer session filed: herdr's `agent_session` for the reviewer's pane
   (`herdr agent list`, the row whose `pane_id` is `<round>/reviewer-pane`) against

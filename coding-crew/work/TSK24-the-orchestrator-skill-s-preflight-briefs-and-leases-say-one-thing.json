@@ -6,10 +6,10 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-03T22:50:39Z",
-  "revision": 82,
-  "status": "needs-human",
-  "status_since": "2026-12-03T22:50:39Z",
+  "updated": "2026-12-04T00:00:04Z",
+  "revision": 90,
+  "status": "done",
+  "status_since": "2026-12-04T00:00:04Z",
   "overlays": {},
   "claim": {
     "by": "abddmj-b-tsk24-0",
@@ -99,6 +99,15 @@
           "by": "abddmj-b-tsk24-5",
           "session": "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux",
           "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill orchestrator_states_preflight_briefs_resume_and_run_absent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_states_preflight_briefs_resume_and_run_absent passed\"",
+          "exit_code": 1,
+          "summary": "",
+          "at": "2026-12-03T23:50:20Z",
+          "by": "abddmj-b-tsk24-6",
+          "session": "ses-runner-abddmj-b-tsk24-6-s3kvujeohucb",
+          "manual": false
         }
       ],
       "failure_reason": ""
@@ -162,6 +171,15 @@
           "by": "abddmj-b-tsk24-5",
           "session": "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux",
           "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "make check passes: fmt, clippy, tests, script tests, columns, sweep",
+          "at": "2026-12-03T23:53:51Z",
+          "by": "abddmj-b-tsk24-6",
+          "session": "ses-runner-abddmj-b-tsk24-6-s3kvujeohucb",
+          "manual": false
         }
       ],
       "failure_reason": ""
@@ -204,7 +222,7 @@
     }
   ],
   "review": {
-    "max_rounds": 6,
+    "max_rounds": 7,
     "rounds": [
       {
         "n": 0,
@@ -300,9 +318,20 @@
         "findings": [
           "FIND-12"
         ]
+      },
+      {
+        "n": 7,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "abddmj-r",
+        "session": "ses-reviewer-abddmj-r-neujszey37kk",
+        "verdict": "ok",
+        "at": "2026-12-04T00:00:02Z",
+        "notes": "FIND-12's fix holds as ruled: the branch stands verbatim in the skill's Review wait, docs/hugo/orchestrator.md S5 and docs/talita/flow.md W13, in the place the ruling names, and every row it points at exists on this tree (skill :557 and :561, docs/hugo :462-463, flow.md W25 :443-447). The branch is absent from HEAD's skill text; the pin asserting the wait stands before the herdr check still passes with the branch between them. make check exit 0 in the foreground, leaving the same six modified paths and one untracked item; the skill suite is 53 passed, 0 failed. No security defect: the branch adds one read, talita round show, with the task placeholder each file already uses, and no write, path or identity. No high-severity defect, so no finding. Observations, not findings, per the ruling: (1) talita round show never lists a round without a verdict - Round.verdict is not optional (crates/core/src/task.rs:648) and --input requires it (crates/talita/src/review.rs:663) - so 'an external round with no verdict' reads as filed with the verdict verb not given, the sense Resume already gives the phrase (skill:158, docs/hugo/orchestrator.md:208), and the state is inferred from the unmoved status plus a round filed in this entry rather than from a field of the round; (2) the branch overlaps the sentence above it, since an OUTFILE with no VERDICT line and no round filed matches both the refusal route (run stop, ask the human, never force it) and the Reviewer-gone-before-round-file row (crew leave, a replacement that files a fresh round); (3) clause order puts 'none filed is the Reviewer-gone-before-round-file row' before 'a reviewer still working re-arms the wait', so a literal read can route a live reviewer that has written its OUTFILE and not yet filed its round to the gone row, crew-leaving a live row and spending budget on a replacement's fresh round; (4) the branch carries no '(3-agent)' scoping, unlike the wait sentence it follows; (5) no test pins the branch, since the ruling limits the files to the three prose ones and a pin would live in crates/hugo/tests/skill.rs; (6) the earlier fixes cannot be verified on this tree - the round-1..6 wording was reverted at the escalations, so FIND-01..FIND-11 hold only as record resolutions, and Review's wait still reads 'by the wait rule in Build' (skill:336) which FIND-11's resolution says it no longer does; ACCEPT-01 stays failed for the same reason (NOTE-10).",
+        "findings": []
       }
     ],
-    "verdict": "changes-needed",
+    "verdict": "ok",
     "findings": [
       {
         "id": "FIND-01",
@@ -417,11 +446,11 @@
       {
         "id": "FIND-12",
         "severity": "medium",
-        "status": "open",
+        "status": "fixed",
         "description": "where: crates/hugo/skills/orchestrator.md:339-358 (§ Review's wait); docs/hugo/orchestrator.md:316-324 (S5); docs/talita/flow.md:252-255 (W13); defect: every dead branch of the new § Review wait is keyed on \"with no OUTFILE\" and the wait ends its poll the moment review<n>.md exists, so a reviewer that wrote its OUTFILE and then never gave its verdict leaves the wait with no branch and no route to the row that exists for that state (Reviewer gone after round file, before its verdict, orchestrator.md:601-605); scenario: the reviewer writes review6.md with a VERDICT line, files the round, and its pane dies before talita task request-changes — the poll has ended on the OUTFILE, the status stays code-review, herdr agent get is never read again, none of the four branches applies, and the only refusal route left (an OUTFILE with no VERDICT line) does not match -> the orchestrator waits for a status move that never comes, may end its turn since the reviewer is not working, and the run stalls with no report to the human, while § Resume and § When it goes wrong both have a rule for the same state; before this change § Build's rule reached it through \"Once REPORT exists, talita task show <TSK>: … any other status … go to § When it goes wrong\"; fix: add the branch to § Review's wait and the same words to S5 and W13 — OUTFILE exists and the status has not moved to done, remediating or needs-human: read talita round show <TSK>; an external round filed with no verdict is the \"Reviewer gone after round file, before its verdict\" row, none filed is the \"Reviewer gone before round file\" row, and a reviewer still working re-arms the wait.",
         "created": "2026-12-03T22:50:37Z",
-        "resolved": "",
-        "resolution": "",
+        "resolved": "2026-12-03T23:50:15Z",
+        "resolution": "§ Review's wait gains the branch as ruled: OUTFILE exists and the status has not moved to done, remediating or needs-human - read talita round show <TSK>; an external round with no verdict is the Reviewer-gone-after-round-file row, none filed is the Reviewer-gone-before-round-file row, a reviewer still working re-arms the wait. The same words stand in docs/hugo/orchestrator.md S5 and docs/talita/flow.md W13 (the docs name the task TSK04, their own placeholder). The branch sits in the skill's § Review wait, right after the OUTFILE/VERDICT sentence. make check passes (exit 0). No test added: the ruling limits the files to the three prose ones. ACCEPT-01's verification names a test the reverted round-1..5 diff carried, so its evidence run exits 1 on this tree (NOTE-09).",
         "comments": []
       }
     ],
@@ -455,9 +484,15 @@
         "after_round": 5,
         "by": "abddmj-b-tsk24-5",
         "session": "ses-runner-abddmj-b-tsk24-5-de6xxvwe6bux"
+      },
+      {
+        "at": "2026-12-03T23:53:56Z",
+        "after_round": 6,
+        "by": "abddmj-b-tsk24-6",
+        "session": "ses-runner-abddmj-b-tsk24-6-s3kvujeohucb"
       }
     ],
-    "entry_round": 5
+    "entry_round": 6
   },
   "questions": [],
   "notes": [
@@ -514,6 +549,12 @@
       "author": "abddmj-b-tsk24-5",
       "body": "FIND-11 fixed from HEAD (the tree was reverted at the escalation): § Fix and § Review each wait by their own rule and read no lease, § Build scopes its wait and the builder rows of § When it goes wrong to a job that holds the claim, and a dead fix builder gets its own row. New pin: a_fix_job_and_a_review_wait_by_their_own_rules_and_read_no_lease, which fails on HEAD's skill text. ACCEPT-01's verification names orchestrator_states_preflight_briefs_resume_and_run_absent, a test that existed only in the reverted round-1..5 diff, so its evidence run exits 1 here; rebuilding it would mean redoing FIND-01..FIND-10, which the human's ruling excludes.",
       "at": "2026-12-03T22:43:13Z"
+    },
+    {
+      "id": "NOTE-10",
+      "author": "abddmj-b-tsk24-6",
+      "body": "FIND-12 fixed from HEAD (the tree was reverted at the escalation): § Review's wait gains the branch as ruled - OUTFILE exists and the status has not moved to done, remediating or needs-human: read talita round show <TSK>; an external round with no verdict is the Reviewer-gone-after-round-file row, none filed is the Reviewer-gone-before-round-file row, a reviewer still working re-arms the wait - and the same words stand in docs/hugo/orchestrator.md S5 and docs/talita/flow.md W13 (the docs name the task TSK04, their own placeholder). ACCEPT-01's verification names orchestrator_states_preflight_briefs_resume_and_run_absent, a test that existed only in the reverted round-1..5 diff, so its evidence run exits 1 here (0 passed; 53 filtered out); rebuilding it would mean redoing FIND-01..FIND-10, which the human's ruling excludes. ACCEPT-02's evidence run: make check, exit 0.",
+      "at": "2026-12-03T23:53:55Z"
     }
   ],
   "depends_on": [
@@ -541,6 +582,13 @@
       "model": "",
       "native": ""
     },
+    "ses-creator-creator-uezvocbkwczf": {
+      "actor": "creator",
+      "role": "creator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-orchestrator-orchestrator-olnfpdabddmj": {
       "actor": "orchestrator",
       "role": "orchestrator",
@@ -561,6 +609,13 @@
       "harness": "opencode",
       "model": "minimax-coding-plan/m4-review",
       "native": "ses_89d355ea-72c9-4143-a815-86b576ec87b8"
+    },
+    "ses-reviewer-abddmj-r-neujszey37kk": {
+      "actor": "abddmj-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_d181c094-aa64-4817-aa1e-cc380545a7ad"
     },
     "ses-runner-abddmj-b-tsk24-0-lgjxelorsrvb": {
       "actor": "abddmj-b-tsk24-0",
@@ -603,6 +658,13 @@
       "harness": "opencode",
       "model": "minimax-coding-plan/m4-review",
       "native": "ses_cef467ff-9fba-41a9-a98c-8aca2c5d5265"
+    },
+    "ses-runner-abddmj-b-tsk24-6-s3kvujeohucb": {
+      "actor": "abddmj-b-tsk24-6",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_7ce1e343-eb57-4ddc-8df4-13fe8dcea089"
     }
   }
 }

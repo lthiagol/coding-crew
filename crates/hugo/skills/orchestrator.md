@@ -336,6 +336,12 @@ Wait for OUTFILE and for the status to move to `done`, `remediating` or
 crews your review is synchronous. An OUTFILE with no `VERDICT` line is a reviewer
 that refused a call: go to § When it goes wrong.
 
+OUTFILE exists and the status has not moved to `done`, `remediating` or
+`needs-human`: read `talita round show <TSK>`; an external round with no
+verdict is the Reviewer-gone-after-round-file row, none filed is the
+Reviewer-gone-before-round-file row, a reviewer still `working` re-arms
+the wait.
+
 **The herdr check (3-agent).** Its record is written at the reviewer session's
 first round file, so the check runs after the first wait of the run that finds a
 round `$S` filed: `talita task show <TSK>` lists it in `.data.task.review.rounds`
