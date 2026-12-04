@@ -2043,3 +2043,28 @@ fn reviewer_leaves_the_last_round_to_the_orchestrator() {
         "the last-round trigger is stated before the round is filed:\n{text}"
     );
 }
+
+#[test]
+fn orchestrator_preflight_goes_on_when_no_run_exists() {
+    // D-F17: `run show` on a fresh project answers `run.absent` (exit 3), which
+    // Preflight did not list, so a fresh project's first run had no rule.
+    let (_scratch, home) = fresh_home("no-run");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let preflight = section(&text, "## Preflight", "## Names");
+    let flat = preflight.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    let goes_on = "`run.absent` (exit 3, a fresh project) or `runs: false`: go on";
+    assert!(flat.contains(goes_on), "{goes_on} is missing:\n{preflight}");
+    // It comes before the stale and live branches: a record that does not run
+    // is read first, whatever else it holds.
+    let at = flat.find(goes_on).expect("the rule is in § Preflight");
+    for later in [
+        "`stale: true`: `talita run stop --why \"previous run stale\"`",
+        "`runs: true`, `stale: false`: a run is live",
+    ] {
+        let branch = flat
+            .find(later)
+            .unwrap_or_else(|| panic!("{later} is missing:\n{preflight}"));
+        assert!(at < branch, "{goes_on} comes after {later}:\n{preflight}");
+    }
+}

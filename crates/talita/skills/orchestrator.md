@@ -17,6 +17,9 @@ the rest.
    `talita task list`, and `talita batch list` for the run order.
 3. `talita project show`. Not managed: stop; the human runs `talita project init`.
 4. `talita run show`:
+   - `run.absent` (exit 3, a fresh project) or `runs: false`: go on. A record
+     that does not run is never stopped, `stale: true` or not: `run start`
+     replaces it whole.
    - `stale: true`: `talita run stop --why "previous run stale"`.
    - `runs: true`, `stale: false`: a run is live. If herdr names another agent
      `orchestrator`, stop. If none is named, `talita run stop --why "previous orchestrator gone"`.

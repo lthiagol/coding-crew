@@ -112,9 +112,10 @@ Conventions in the step blocks:
 
 - **Who**: orchestrator, `S_o` (hugo started it with
   `Tasks, in order: TSK04`).
-- **Calls**: `talita project show`; `talita run show` (stale or live: orchestrator.md
-  § S0); `talita run start --task TSK04` (a batch: `--batch BAT01`, its
-  members not done, in order);
+- **Calls**: `talita project show`; `talita run show` (`run.absent` (exit 3, a
+  fresh project) or `runs: false`: go on, the record is not stopped; stale or
+  live: orchestrator.md § S0); `talita run start --task TSK04` (a batch:
+  `--batch BAT01`, its members not done, in order);
   `talita crew join orchestrator --role orchestrator --model <m>`.
 - **Status**: `approved` =. **Journal**: —.
 - **Runtime**: new record, `runs: true`, queue `[TSK04]`, the orchestrator's

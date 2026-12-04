@@ -139,7 +139,10 @@ Each step names who acts, the talita calls, what the pane shows from
 
 - `test "${HERDR_ENV:-}" = 1`; read `AGENTS.md`; the tasks and batches are the record.
 - `talita project show`. Not managed: stop; the human runs `talita project init`.
-- `talita run show`. `runs: true`, `stale: false`: a run is live. Herdr names
+- `talita run show`. `run.absent` (exit 3, a fresh project) or `runs: false`:
+  go on; a record that does not run is never stopped, `stale: true` or not,
+  since `run start` replaces it whole.
+  `runs: true`, `stale: false`: a run is live. Herdr names
   another orchestrator agent: stop. It names none: the run's orchestrator is
   gone, so `talita run stop --why "previous orchestrator gone"` (Q14), then S1.
   A record with no held lease is never stale.
