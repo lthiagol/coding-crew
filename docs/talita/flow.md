@@ -495,23 +495,28 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   action per answer, each the builder row of W25:
   - `agent_not_found`: gone; the takeover below, with the next builder name
     (`<tag>-b-tsk04-<k>`, the next job number `k`).
-  - listed `working`: it holds the job; wait by W7's rule for a job that holds
-    the claim — poll `herdr agent get <name>` until its REPORT exists, and act on
-    the state it gives.
-  - listed `idle` or `done` with no REPORT: dead. Prompt it once, as W7 prompts;
-    taken, `working`, wait as above. Still `idle` or `done` with no REPORT:
+  - listed `working`: it holds the job; poll `herdr agent get "<claim.by>"` and
+    `talita task show TSK04`: the task leaving `executing` ends the job —
+    `code-review`: go on at W11. No REPORT is waited on: this run never briefed it.
+  - listed `idle` or `done` while the task is still `executing`: dead. Prompt it
+    once, as W7 prompts, with a fresh `brief<k>.md` — the next job number `k` —
+    naming its own `REPORT=<round>/TSK04/report<k>.md`. Taken, `working`: wait as
+    above. Still `idle` or `done` with the task still `executing`:
     `talita crew leave "<claim.by>"`, then the takeover below. A `crew.unknown`
     refusal of that leave is not a stop: a builder of an earlier run has no row
     in the record `run start` wrote — the herdr check itself decides.
-  - listed `blocked`: `talita crew stall <b>`;
-    `talita run stop --why "<b> blocked"`; the human decides; never answer the
-    prompt. Any other herdr error: `talita run stop --why "herdr agent get failed
-    for <claim.by>"` and ask the human.
+  - listed `blocked`: `talita run stop --why "<b> blocked"`; the human decides;
+    never answer the prompt. An earlier run's builder has no row in the record
+    `run start` wrote, so stalling it is refused `crew.unknown`. Any other herdr
+    error: `talita run stop --why "herdr agent get failed for <claim.by>"` and
+    ask the human.
   - A crew with no builder (the orchestrator built in its own pane, W7): no
     herdr check; Resume goes on as the builder.
 
-  Then W7 with the next builder name and a new session `S_b2`: the claim
-  take runs under that builder's identity, and `task start` is skipped. The
+  Take over only while `talita task show TSK04` still reads `executing`: any
+  other status is its own branch above. Then W7 with the next builder name and a
+  new session `S_b2`: the claim take runs under that builder's identity, and
+  `task start` is skipped. The
   baseline is the file W7 wrote
   (`$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`), not a fresh
   `git status --porcelain`, which reads the task's own work as other work. No

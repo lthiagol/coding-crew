@@ -215,24 +215,28 @@ rounds filed so far.
   each the builder row of § When it goes wrong:
   - `agent_not_found`: gone; the takeover below, with a new builder under the
     next job number `k` (§ Names).
-  - listed `working`: it holds the job; wait by S4's rule for a job that holds
-    the claim — poll `herdr agent get <name>` until its REPORT exists, and act
-    on the state it gives.
-  - listed `idle` or `done` with no REPORT: dead. Prompt it once, as S4 prompts;
-    taken, `working`, wait as above. Still `idle` or `done` with no REPORT:
+  - listed `working`: it holds the job; poll `herdr agent get "<claim.by>"` and
+    `talita task show TSK07`: the task leaving `executing` ends the job —
+    `code-review`: go on at S5. No REPORT is waited on: this run never briefed it.
+  - listed `idle` or `done` while the task is still `executing`: dead. Prompt it
+    once, as S4 prompts, with a fresh `brief<k>.md` — the next job number `k` —
+    naming its own `REPORT=<round>/TSK07/report<k>.md`. Taken, `working`: wait as
+    above. Still `idle` or `done` with the task still `executing`:
     `talita crew leave "<claim.by>"`, then the takeover below.
-  - listed `blocked`: `talita crew stall <agent>`,
-    `talita run stop --why "<agent> blocked"`, and ask the human; never answer
-    the prompt. Any other herdr error: `talita run stop --why "herdr agent get
-    failed for <claim.by>"` and ask the human.
+  - listed `blocked`: `talita run stop --why "<agent> blocked"` and ask the
+    human; never answer the prompt. An earlier run's builder has no row in the
+    record `run start` wrote, so stalling it is refused `crew.unknown`. Any other
+    herdr error: `talita run stop --why "herdr agent get failed for <claim.by>"`
+    and ask the human.
   - A crew with no builder (the orchestrator built in its own pane, S4): no
     herdr check; Resume goes on as the builder.
   - A `crew.unknown` refusal from that `talita crew leave` is not a stop: a
     builder of an earlier run has no row in the record `run start` wrote. The
     herdr check itself decides.
 
-  Then the takeover, as S4: a new builder session and
-  `talita claim take TSK07 --lease 2h` under that builder's identity
+  Take over only while `talita task show TSK07` still reads `executing`: any
+  other status is its own branch above. Then the takeover, as S4: a new builder
+  session and `talita claim take TSK07 --lease 2h` under that builder's identity
   (`--as`, `--role builder`, `--session "$S"`). Skip `task start`; continue at the
   first step not done. The baseline is the file S4 wrote
   (`$(git rev-parse --git-dir)/crew-baselines/TSK07.txt`), not a fresh
@@ -608,7 +612,7 @@ Pane: the done count rises.
 | reviewer gone after `round file`, before its verdict | gone from `herdr agent list` | read the record: if that round is the budget's last, the task's open findings (an earlier round's included) all low or medium (at least one), the orchestrator settles it (S5) and no replacement is sent; a high finding open there, or left by an earlier round, goes to the replacement's escalation and S8. Otherwise re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows | code-review; the old round is replaced by the replacement's |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
-| builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab. If REPORT names what is left and nothing is open, take over with a new builder (next suffix; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
+| builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab. If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
 | reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. After the budget's last round file a refusal of the verdict call itself — `request-changes`, `pass-review` — is the last round: with no high finding open, settle it (S5); with a high finding open, leave it to the replacement's escalation (S8). An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
 | orchestrator died: `runs: true`, `stale: false`, no agent named `orchestrator` in a pane other than `HERDR_PANE_ID` | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
 | task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |

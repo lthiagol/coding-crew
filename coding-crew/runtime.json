@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-04T14:57:19Z",
-  "updated_at": "2026-12-04T21:01:55Z",
+  "started_at": "2026-12-04T21:04:25Z",
+  "updated_at": "2026-12-04T21:27:25Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -10,39 +10,17 @@
     },
     {
       "role": "reviewer",
-      "model": "opencode-go/glm-5.3",
-      "actor": "vokash-r",
+      "model": "minimax-coding-plan/m4-review",
+      "actor": "a7ehy3-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK68",
+      "id": "TSK82",
       "status": "done",
       "claimable": false,
-      "overlays": {},
-      "batch": "BAT06"
-    },
-    {
-      "id": "TSK69",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT06"
-    },
-    {
-      "id": "TSK70",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT06"
-    },
-    {
-      "id": "TSK71",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT06"
+      "overlays": {}
     }
   ],
   "budget": {
@@ -51,7 +29,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done: BAT06 complete"
+    "runs": true
   }
 }

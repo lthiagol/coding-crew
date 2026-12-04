@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-04T20:37:32Z",
-  "updated": "2026-12-04T21:01:55Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-12-04T21:01:55Z",
+  "updated": "2026-12-04T21:27:25Z",
+  "revision": 41,
+  "status": "done",
+  "status_since": "2026-12-04T21:27:25Z",
   "overlays": {},
+  "claim": {
+    "by": "a7ehy3-b-tsk82-0",
+    "session": "ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt",
+    "at": "2026-12-04T21:05:07Z",
+    "lease_expires_at": "2026-12-04T23:05:07Z"
+  },
   "planned_by": "ses-planner-planner-iax36ibyjxmq",
   "meta": {
     "priority": "normal",
@@ -41,32 +47,72 @@
       "id": "ACCEPT-01",
       "description": "D1: § Resume waits on an earlier run's builder by herdr agent get and talita task show, ends the job when the task leaves executing, re-prompts once with a fresh brief<k>, and takes over only while executing; the skill test orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status pins it",
       "verification": "cargo test -p coding-crew-talita --test skill orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status passed",
+          "at": "2026-12-04T21:08:39Z",
+          "by": "a7ehy3-b-tsk82-0",
+          "session": "ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "D2: § Resume's blocked branch names no crew stall and reaches run stop --why; the skill test orchestrator_resume_blocked_reaches_run_stop_without_crew_stall pins it",
       "verification": "cargo test -p coding-crew-talita --test skill orchestrator_resume_blocked_reaches_run_stop_without_crew_stall -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_blocked_reaches_run_stop_without_crew_stall passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_resume_blocked_reaches_run_stop_without_crew_stall -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_resume_blocked_reaches_run_stop_without_crew_stall passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_resume_blocked_reaches_run_stop_without_crew_stall passed",
+          "at": "2026-12-04T21:09:05Z",
+          "by": "a7ehy3-b-tsk82-0",
+          "session": "ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "D3: the stopped-short takeover names the next job number k (§ Names), nowhere 'the next suffix' for a takeover, in the skill and docs/hugo/orchestrator.md; the skill test orchestrator_stopped_short_takeover_takes_the_next_job_number pins it",
       "verification": "cargo test -p coding-crew-talita --test skill orchestrator_stopped_short_takeover_takes_the_next_job_number -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_stopped_short_takeover_takes_the_next_job_number passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_stopped_short_takeover_takes_the_next_job_number -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_stopped_short_takeover_takes_the_next_job_number passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_stopped_short_takeover_takes_the_next_job_number passed",
+          "at": "2026-12-04T21:09:33Z",
+          "by": "a7ehy3-b-tsk82-0",
+          "session": "ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T21:17:30Z",
+          "by": "a7ehy3-b-tsk82-0",
+          "session": "ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -82,7 +128,7 @@
         "docs/hugo/orchestrator.md",
         "docs/talita/flow.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -100,7 +146,7 @@
         "docs/hugo/orchestrator.md",
         "docs/talita/flow.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -119,7 +165,7 @@
         "crates/talita/tests/skill.rs",
         "docs/hugo/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -134,7 +180,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -146,20 +192,91 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "a7ehy3-b-tsk82-0",
+        "session": "ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T21:17:47Z",
+        "notes": "Fixed the fmt-check failure of the first test draft and tidied the reflow of the three takeover paragraphs.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "a7ehy3-r",
+        "session": "ses-reviewer-a7ehy3-r-65wgvzptzmed",
+        "verdict": "ok",
+        "at": "2026-12-04T21:27:22Z",
+        "notes": "Diff is exactly the task's paths plus its task file and the two records. D1: § Resume's working branch polls herdr agent get and talita task show, ends the job when the task leaves executing, waits on no REPORT; the idle/done branch re-prompts once with a fresh brief<k> naming its own REPORT and takes over under the next k; the takeover is gated on the task still reading executing — same in docs/hugo/orchestrator.md and docs/talita/flow.md W21. D2: the blocked branch reaches run stop --why and names no crew stall, with the crew.unknown reason inline; the claim holds in code (run start writes an empty crew, crew stall on an unknown actor answers crew.unknown). D3: the stopped-short row and hugo's table row name the next job number k; no takeover row in the skill or either doc names a suffix. All four criteria are passed and their verifications reproduce: make check exits 0, and the three new skill tests fail against HEAD's skill and doc text in an exported copy. The crew stall tension the report names is what D2 scopes, and the pin update of orchestrator_resume_checks_the_builder_before_a_takeover keeps that test's intent and coverage. Two observations outside this change's scope: the idle/done branch no longer requires 'with no REPORT', so an expired-lease earlier builder that already reported is taken over without its REPORT being read, and nothing closes the earlier builder's tab when the working branch ends its job.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p37 (ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt)",
+      "at": "2026-12-04T21:05:21Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "herdr session for w2:p37 reads ses_9758e36a-ca86-46ab-8b16-497c2c8cd2d7 after the prompt, equal to the record; NOTE-01 was a capture taken before herdr read it",
+      "at": "2026-12-04T21:05:39Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "a7ehy3-b-tsk82-0",
+      "body": "D1/D2 landed in one edit of § Resume's executing branch: the working branch polls herdr agent get and task show instead of a REPORT this run never briefed, the idle/done branch re-prompts once with a fresh brief<k> naming its own REPORT, the takeover is gated on the task still reading executing, and the blocked branch goes straight to run stop (no crew stall: crew.unknown). D2's test was verified failing against HEAD's skill and doc text before it was re-applied. D3: the stopped-short row and docs/hugo/orchestrator.md's table name the next job number k, not the next suffix. Three skill tests added; orchestrator_resume_checks_the_builder_before_a_takeover's pins updated to the new wording.",
+      "at": "2026-12-04T21:17:34Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "dispatch defect, named: the builder's tab start env carried no TALITA_ACTOR/TALITA_ROLE/TALITA_SESSION; the builder's writes carried the claim's identity instead, so the record is whole",
+      "at": "2026-12-04T21:18:34Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-a7ehy3-b-tsk82-0-qttaumyxjztt": {
+      "actor": "a7ehy3-b-tsk82-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_9758e36a-ca86-46ab-8b16-497c2c8cd2d7"
+    },
+    "ses-orchestrator-orchestrator-b4zdyva7ehy3": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_639ba911-c1f2-41e7-8b0b-c9e5194c06be"
+    },
     "ses-planner-planner-iax36ibyjxmq": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-a7ehy3-r-65wgvzptzmed": {
+      "actor": "a7ehy3-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_7cd571d5-e423-4ab5-9ba5-6dfb55922dcd"
     }
   }
 }

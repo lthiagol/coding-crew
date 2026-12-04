@@ -178,28 +178,34 @@ orchestrator. `talita round show <TSK>` gives its rounds.
 
   - `agent_not_found`: gone. Take it at Build with a new builder under the next
     job number `k` (§ Names).
-  - listed `working`: it holds the job. Wait by § Build's rule for a job that
-    holds the claim: poll `herdr agent get <name>` until its REPORT exists, and
-    act on the state it gives.
-  - listed `idle` or `done` with no REPORT: dead. Prompt it once, as § Build
-    prompts. Taken, `working`: wait as above. Still `idle` or `done` with no
-    REPORT: `talita crew leave "<claim.by>"` and take it at Build with the next
-    job number `k`.
-  - listed `blocked`: the Agent blocked row — `talita crew stall <agent>`,
-    `talita run stop --why "<agent> blocked"`, and ask the human; never answer
-    the prompt. herdr answering any other error: `talita run stop --why "herdr
-    agent get failed for <claim.by>"` and ask the human.
+  - listed `working`: it holds the job. Poll `herdr agent get "<claim.by>"` and
+    `talita task show <TSK>`: the task leaving `executing` ends the job —
+    `code-review`: go on at Review. No REPORT is waited on: this run never
+    briefed it.
+  - listed `idle` or `done` while the task is still `executing`: dead. Prompt it
+    once, as § Build prompts, with a fresh `brief<k>.md` — the next job number
+    `k` — naming its own `REPORT=<round>/<TSK>/report<k>.md`. Taken, `working`:
+    wait as above. Still `idle` or `done` with the task still `executing`:
+    `talita crew leave "<claim.by>"` and take it at Build with the next job
+    number `k`.
+  - listed `blocked`: `talita run stop --why "<agent> blocked"` and ask the
+    human; never answer the prompt. An earlier run's builder has no row in the
+    record `run start` wrote, so stalling it is refused `crew.unknown`. herdr
+    answering any other error: `talita run stop --why "herdr agent get failed
+    for <claim.by>"` and ask the human.
   - A crew with no builder (you built in your own pane, § Build): no herdr check;
     go on as the builder.
   - A `crew.unknown` refusal from that `talita crew leave` is not a stop: a
     builder of an earlier run has no row in the record `run start` wrote. The
     herdr check itself decides.
 
-  Then take it at Build with a new builder session,
-  under that builder's identity: `--as <builder> --role builder --session "$S"` (`S`
-  from its `session new`, § Build) and its own `--model`, `--harness` and
-  `--native-session`, on the `talita claim take <TSK> --lease 2h`. Skip `task start`. Continue at the
-  first step not done. The baseline is the file the build wrote
+  Take over only while `talita task show <TSK>` still reads `executing`: any
+  other status is its own branch above. Then take it at Build with a new builder
+  session, under that builder's identity: `--as <builder> --role builder --session "$S"`
+  (`S` from its `session new`, § Build) and its own `--model`, `--harness` and
+  `--native-session`, on the `talita claim take <TSK> --lease 2h`. Skip `task
+  start`. Continue at the first step not done. The baseline is the file the build
+  wrote
   (`$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt`, § Build), not a fresh
   `git status --porcelain`: the tree still holds the task's own work, which a
   fresh list would read as other work. No such file — a fresh clone, or a task
@@ -727,9 +733,9 @@ id keeps each transcript reachable.
   `talita claim release <TSK> --reason "build stopped short" --as <builder> --role builder --session "$S"`;
   then `talita crew leave <builder>`; close its tab. Read REPORT. If it names what
   is left and nothing the docs leave open, take over with a new builder: the next
-  suffix (§ Names), its own `session new`, `crew join` and `claim take`, its brief
-  naming REPORT, no `task start`, continue at the first step not done. Otherwise
-  `talita run stop --why "<TSK> stopped short"` and ask the human.
+  job number `k` (§ Names), its own `session new`, `crew join` and `claim take`,
+  its brief naming REPORT, no `task start`, continue at the first step not done.
+  Otherwise `talita run stop --why "<TSK> stopped short"` and ask the human.
 - **Reviewer gone before `round file`** (gone from `herdr agent list`, or
   `idle`/`done` with no OUTFILE after one re-prompt): `talita crew leave <dead>`
   first, then a new reviewer session under the next suffix (`k3f9ds-r-2`,

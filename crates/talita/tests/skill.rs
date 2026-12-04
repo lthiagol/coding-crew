@@ -2167,13 +2167,14 @@ fn orchestrator_resume_checks_the_builder_before_a_takeover() {
         "No claim at all names no builder, so there is nothing to ask",
         // Gone: the takeover, under the next job number.
         r#"`agent_not_found`: gone. Take it at Build with a new builder under the next job number `k` (§ Names)."#,
-        // Alive and working: § Build's wait, not a takeover.
-        "listed `working`: it holds the job. Wait by § Build's rule for a job that holds the claim",
-        // Dead: one prompt, then the takeover.
-        "listed `idle` or `done` with no REPORT: dead. Prompt it once, as § Build prompts.",
+        // Alive and working: the task's status ends the job, not a REPORT this
+        // run never briefed (D1, TSK82).
+        r#"listed `working`: it holds the job. Poll `herdr agent get "<claim.by>"` and `talita task show <TSK>`"#,
+        // Dead: one prompt with a brief of its own, then the takeover.
+        "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as § Build prompts",
         r#"`talita crew leave "<claim.by>"` and take it at Build with the next job number `k`."#,
         // Blocked or unreadable: the human decides.
-        "listed `blocked`: the Agent blocked row — `talita crew stall <agent>`",
+        r#"listed `blocked`: `talita run stop --why "<agent> blocked"` and ask the human"#,
         r#"herdr answering any other error: `talita run stop --why "herdr agent get failed for <claim.by>"` and ask the human."#,
         // No builder in the crew: nothing to ask herdr about.
         "A crew with no builder (you built in your own pane, § Build): no herdr check; go on as the builder.",
@@ -2208,7 +2209,7 @@ fn orchestrator_resume_checks_the_builder_before_a_takeover() {
         for expected in [
             "`agent_not_found`",
             "listed `working`",
-            "listed `idle` or `done` with no REPORT",
+            "listed `idle` or `done` while the task is still `executing`",
             "listed `blocked`",
             "no herdr check",
             "`crew.unknown`",
@@ -2430,4 +2431,213 @@ fn orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round() {
             );
         }
     }
+}
+
+#[test]
+fn orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status() {
+    // D1: § Resume waited on a REPORT from a builder of an earlier run, which
+    // this run never briefed, so the wait never ended. The job ends when the
+    // task leaves `executing`; a builder listed idle or done while the task is
+    // still executing is prompted once with a brief of its own, under the next
+    // job number `k`; and the takeover happens only while the task is still
+    // executing.
+    let (_scratch, home) = fresh_home("resume-status");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let resume = section(&text, "### Resume", "### Brief");
+    let flat = resume.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    for expected in [
+        // Working: the status ends the job, not a REPORT.
+        r#"listed `working`: it holds the job. Poll `herdr agent get "<claim.by>"` and `talita task show <TSK>`"#,
+        "the task leaving `executing` ends the job",
+        "`code-review`: go on at Review",
+        "No REPORT is waited on: this run never briefed it",
+        // Idle or done while the task is still executing: one prompt, with a
+        // brief and a REPORT of its own.
+        "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as § Build prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/<TSK>/report<k>.md`",
+        "Still `idle` or `done` with the task still `executing`",
+        // The takeover is gated on the status, not on the wait.
+        "Take over only while `talita task show <TSK>` still reads `executing`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{resume}");
+    }
+    assert!(
+        !flat.contains("until its REPORT exists"),
+        "§ Resume still waits on a REPORT this run never briefed:\n{resume}"
+    );
+
+    // The two docs say the same in their own shapes.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    for (file, from, to, expected) in [
+        (
+            "hugo/orchestrator.md",
+            "### Resume — orchestrator",
+            "### S3 Brief",
+            vec![
+                r#"listed `working`: it holds the job; poll `herdr agent get "<claim.by>"` and `talita task show TSK07`"#,
+                "the task leaving `executing` ends the job",
+                "`code-review`: go on at S5",
+                "No REPORT is waited on: this run never briefed it.",
+                "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as S4 prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/TSK07/report<k>.md`",
+                "Take over only while `talita task show TSK07` still reads `executing`",
+            ],
+        ),
+        (
+            "talita/flow.md",
+            "### W21 Takeover",
+            "### W22",
+            vec![
+                r#"listed `working`: it holds the job; poll `herdr agent get "<claim.by>"` and `talita task show TSK04`"#,
+                "the task leaving `executing` ends the job",
+                "`code-review`: go on at W11",
+                "No REPORT is waited on: this run never briefed it.",
+                "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as W7 prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/TSK04/report<k>.md`",
+                "Take over only while `talita task show TSK04` still reads `executing`",
+            ],
+        ),
+    ] {
+        let path = docs.join(file);
+        let body =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let part = section(&body, from, to);
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        for needle in expected {
+            assert!(
+                flat.contains(needle),
+                "{file}: {needle} is missing from {from}:\n{part}"
+            );
+        }
+        assert!(
+            !flat.contains("until its REPORT exists"),
+            "{file}: {from} still waits on a REPORT this run never briefed:\n{part}"
+        );
+    }
+}
+
+#[test]
+fn orchestrator_resume_blocked_reaches_run_stop_without_crew_stall() {
+    // D2: § Resume's blocked branch called `talita crew stall` on a builder of
+    // an earlier run, which `run start`'s record holds no row for: talita refuses
+    // it `crew.unknown` and the branch stops before the run is stopped. The
+    // branch goes straight to `run stop --why` and the human.
+    let (_scratch, home) = fresh_home("resume-blocked");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let resume = section(&text, "### Resume", "### Brief");
+    let blocked = section(resume, "listed `blocked`", "A crew with no builder")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    for expected in [
+        r#"`talita run stop --why "<agent> blocked"`"#,
+        "ask the human",
+        "never answer the prompt",
+        "no row in the record `run start` wrote",
+        "refused `crew.unknown`",
+    ] {
+        assert!(
+            blocked.contains(expected),
+            "§ Resume's blocked branch lacks {expected}:\n{blocked}"
+        );
+    }
+    assert!(
+        !blocked.contains("crew stall"),
+        "§ Resume's blocked branch still stalls an earlier run's builder:\n{blocked}"
+    );
+
+    // The two docs say the same in their own shapes.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    for (file, from, to, stop) in [
+        (
+            "hugo/orchestrator.md",
+            "### Resume — orchestrator",
+            "### S3 Brief",
+            r#"`talita run stop --why "<agent> blocked"`"#,
+        ),
+        (
+            "talita/flow.md",
+            "### W21 Takeover",
+            "### W22",
+            r#"`talita run stop --why "<b> blocked"`"#,
+        ),
+    ] {
+        let path = docs.join(file);
+        let body =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let part = section(&body, from, to);
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        let blocked = flat
+            .split("listed `blocked`")
+            .nth(1)
+            .and_then(|rest| rest.split("A crew with no builder").next())
+            .unwrap_or_else(|| panic!("{file}: no blocked branch in {from}:\n{part}"));
+        assert!(blocked.contains(stop), "{file}: no {stop}:\n{blocked}");
+        assert!(
+            blocked.contains("crew.unknown"),
+            "{file}: the blocked branch does not name the refusal:\n{blocked}"
+        );
+        assert!(
+            !blocked.contains("crew stall"),
+            "{file}: the blocked branch still stalls an earlier run's builder:\n{blocked}"
+        );
+    }
+}
+
+#[test]
+fn orchestrator_stopped_short_takeover_takes_the_next_job_number() {
+    // D3: the stopped-short row sent the takeover builder to "the next suffix",
+    // a herdr name collision rule, so the takeover reused the job number `k` and
+    // overwrote the stopped builder's brief and report. The takeover takes the
+    // next job number `k` (§ Names), as every other takeover does.
+    let (_scratch, home) = fresh_home("stopped-short-k");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let wrong = section(
+        &text,
+        "**Builder REPORTs while still executing**",
+        "- **Reviewer gone before",
+    )
+    .split_whitespace()
+    .collect::<Vec<_>>()
+    .join(" ");
+
+    assert!(
+        wrong.contains("take over with a new builder: the next job number `k` (§ Names)"),
+        "§ When it goes wrong does not name the next job number:\n{wrong}"
+    );
+    assert!(
+        !wrong.contains("the next suffix"),
+        "§ When it goes wrong still sends the takeover to the next suffix:\n{wrong}"
+    );
+
+    // docs/hugo/orchestrator.md's table says the same in its own shape.
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs")
+        .join("hugo")
+        .join("orchestrator.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let row = section(
+        &body,
+        "builder REPORTs while still executing",
+        "| reviewer refused a call",
+    )
+    .split_whitespace()
+    .collect::<Vec<_>>()
+    .join(" ");
+    assert!(
+        row.contains("take over with a new builder (the next job number `k`;"),
+        "the table does not name the next job number:\n{row}"
+    );
+    assert!(
+        !row.contains("next suffix"),
+        "the table still sends the takeover to the next suffix:\n{row}"
+    );
 }
