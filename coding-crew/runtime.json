@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-04T00:56:03Z",
-  "updated_at": "2026-12-04T07:13:25Z",
+  "updated_at": "2026-12-04T07:17:35Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -58,6 +58,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "queue done: BAT07 complete"
   }
 }
