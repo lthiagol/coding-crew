@@ -41,7 +41,8 @@ everywhere for it: the herdr label and agent name, `TALITA_ACTOR`,
 
 - Run tag: the last 6 characters of `TALITA_SESSION`, taken once at run start
   and kept for the run. hugo mints it letter-led.
-- Builder: `<tag>-b-<tsk>-<k>`. `k` starts at 0 for each task; each fix job takes the next.
+- Builder: `<tag>-b-<tsk>-<k>`. `k` starts at 0 for each task; each fix job, retry or
+  takeover takes the next.
   The task id is lowercased and every character herdr refuses becomes `-`, its `.` too:
   `k3f9ds-b-tsk03-1-0`.
 - Reviewer, 3-agent crew: `<tag>-r`.
@@ -54,6 +55,17 @@ everywhere for it: the herdr label and agent name, `TALITA_ACTOR`,
   it is free, and that name is the agent's everywhere. A replacement reviewer
   takes the next suffix too.
 - The 1-agent crew starts no herdr agent, so the herdr check does not apply; the crew check and the suffix rule do.
+
+The files in the round folder are named by two counters, and they never mix:
+
+- `k` is the builder job number, per task, from 0: the build job is `0`, and each fix
+  job, retry or takeover takes the next. It names `brief<k>.md` and `report<k>.md`.
+- `r` is the external review round: the external rounds filed + 1, read from
+  `talita round show <TSK>` — the rounds of kind `external`; a `self` round does not
+  count. It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`.
+
+No single counter serves both: a builder job's brief is `brief<k>.md`, a review brief
+is `review-brief<r>.md`.
 
 The examples use the tag `k3f9ds`. Your run's tag is its own: never copy the example's.
 
@@ -236,19 +248,24 @@ orchestrator. `talita round show <TSK>` gives its rounds.
 
 ### Brief
 
-Write `<round>/<TSK>/brief<n>.md`: the task id, the files it may touch, the
-decisions already made, and `REPORT=<round>/<TSK>/report<n>.md`. Criteria come
-from `talita task show`. Point at docs; do not retype them.
+Two counters, never one (§ Names).
 
-A review brief also names `OUTFILE=<round>/<TSK>/review<n>.md`,
-`INPUT=<round>/<TSK>/round<n>.json` and `FOCUS`. Focus: round 1 `spec-compliance`;
-each later round the first unused of `edge-cases`, `security`, `empirical`,
-`design`.
+A builder job `k` writes `<round>/<TSK>/brief<k>.md`: the task id, the files it may
+touch, the decisions already made, and `REPORT=<round>/<TSK>/report<k>.md`. Criteria
+come from `talita task show`. Point at docs; do not retype them.
+
+An external review round `r` writes `<round>/<TSK>/review-brief<r>.md`. It names the
+`REPORT` of the last builder job — `REPORT=<round>/<TSK>/report<k>.md` of the highest
+`k` this task ran — plus `OUTFILE=<round>/<TSK>/review<r>.md`,
+`INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`. A task resumed straight into Review,
+with no builder job in this run, names no REPORT and says so in the brief. Focus:
+`r` = 1 `spec-compliance`; each later round the first unused of `edge-cases`,
+`security`, `empirical`, `design`.
 
 ### Build
 
 Builder names: `<tag>-b-<tsk>-<k>` (§ Names), `k3f9ds-b-tsk04-0` in the example.
-`k` starts at 0 for each task; each fix job takes the next.
+`k` starts at 0 for each task; each fix job, retry or takeover takes the next.
 
 With a builder in the crew, choose the name first (§ Names). The claim and the
 start are yours to make, under the builder's identity: its tab opens on an
@@ -314,7 +331,7 @@ before any input is sent), the agent has not taken the job: it is dead
 (§ When it goes wrong).
 
 Wait for the job's report file. Poll `herdr agent get <name>` until
-`<round>/<TSK>/report<n>.md` exists, and act on the state it gives. The wait has
+`<round>/<TSK>/report<k>.md` exists, and act on the state it gives. The wait has
 no cap: a poll window that expires while the agent is `working` and the task is
 unchanged re-arms the wait. Never end the turn while the agent is `working`.
 
@@ -369,8 +386,7 @@ come from that one session.
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab as Build opens one
   (`R=$(herdr tab create …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
   start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
-  `printf '%s\n' "$RPANE" > <round>/reviewer-pane`, `printf '%s\n' "$S" > <round>/reviewer-session`, `herdr agent start`, and the prompt `Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
-  sent as Build sends one (`--wait --until working --until blocked`, once more if left `idle`).
+  `printf '%s\n' "$RPANE" > <round>/reviewer-pane`, `printf '%s\n' "$S" > <round>/reviewer-session`, `herdr agent start`. Its first round's prompt is the per-round prompt below, not one sent here.
   Before each later task's first review, send it `/clear`; its session stays.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run, keep
   the session it mints in the round folder:
@@ -382,15 +398,22 @@ come from that one session.
   your orchestrator role. Your row is the review row. Review only the diff and the
   task; ignore what you remember of the build. Do not clear your own context.
 
-Each round:
+Each round — the first, every later round, and each one after a `/clear`:
 
 ```sh
 talita crew assign <reviewer> <TSK>                  # 3-agent: <tag>-r, e.g. k3f9ds-r
 talita crew assign orchestrator <TSK> --review       # 2- and 1-agent: your row reviews
 talita crew leave <builder>                          # the build row is done; the review row holds the task
+herdr agent prompt <reviewer> "Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <round>/<TSK>/review-brief<r>.md." --wait --until working --until blocked --timeout 15000   # 3-agent only
 ```
 
-Skip the last line when the builder's row is already gone. A dead reviewer is
+The full prompt is sent every round, not only the first: the reviewer's context
+carries no later round's brief, and a `/clear` empties it. It is sent as Build sends
+one (`--wait --until working --until blocked`, once more if left `idle`), and `r` is
+the external round of § Names. With no reviewer in the crew you review in your own
+pane, so there is no prompt to send.
+
+Skip the `crew leave` line when the builder's row is already gone. A dead reviewer is
 `talita crew leave`d **before** its replacement joins: a row that still reviews
 keeps the runtime counting a round in flight, so the budget reads one high.
 The reviewer reads its budget from `talita round show <TSK>` against the task's
@@ -491,7 +514,7 @@ right. With the file there, keep it: it still names what is not the task's.
 
 Fresh builder, `<tag>-b-<tsk>-<k+1>` (the same pattern in a 1-agent crew): the
 `session new`, `crew join`, tab and prompt of Build, with its own native id
-minted for it, and `brief<n>.md` naming the REPORT. The findings are on the task.
+minted for it, and `brief<k+1>.md` naming `REPORT=<round>/<TSK>/report<k+1>.md`. The findings are on the task.
 In a 1-agent crew you run the job in your own pane, under your own
 `TALITA_*`, as § Build's no-builder path says.
 
@@ -501,7 +524,7 @@ talita crew assign <fix-builder> <TSK>
 
 Wait for REPORT by § Build's rule. Status `code-review` means the fix is done; any other status
 means a refusal: read REPORT and go to § When it goes wrong. Close the tab; then
-`talita crew leave <fix-builder>`. Back to Review with round `n+1`.
+`talita crew leave <fix-builder>`. Back to Review with the next external round, `r+1`.
 
 ### Pass and commit
 

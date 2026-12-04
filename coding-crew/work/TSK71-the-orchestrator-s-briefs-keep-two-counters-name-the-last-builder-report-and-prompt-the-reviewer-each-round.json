@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:12:27Z",
-  "updated": "2026-12-04T12:09:45Z",
-  "revision": 22,
-  "status": "approved",
-  "status_since": "2026-12-04T12:09:45Z",
+  "updated": "2026-12-04T16:47:03Z",
+  "revision": 34,
+  "status": "done",
+  "status_since": "2026-12-04T16:47:03Z",
   "overlays": {},
+  "claim": {
+    "by": "vokash-b-tsk71-0",
+    "session": "ses-builder-vokash-b-tsk71-0-z2ri4wbs7r7z",
+    "at": "2026-12-04T16:26:06Z",
+    "lease_expires_at": "2026-12-04T18:26:06Z"
+  },
   "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "high",
@@ -42,16 +48,36 @@
       "id": "ACCEPT-01",
       "description": "§ Brief, § Build, § Review and § Fix use k for jobs and r for external rounds, name the last REPORT, and re-send the reviewer's full prompt each round; the skill test orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round pins it",
       "verification": "cargo test -p coding-crew-talita --test skill orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round passed\"",
+          "exit_code": 0,
+          "summary": "orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round passed",
+          "at": "2026-12-04T16:36:52Z",
+          "by": "vokash-b-tsk71-0",
+          "session": "ses-builder-vokash-b-tsk71-0-z2ri4wbs7r7z",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T16:40:30Z",
+          "by": "vokash-b-tsk71-0",
+          "session": "ses-builder-vokash-b-tsk71-0-z2ri4wbs7r7z",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -67,7 +93,7 @@
         "docs/talita/flow.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -80,7 +106,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -92,14 +118,46 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vokash-b-tsk71-0",
+        "session": "ses-builder-vokash-b-tsk71-0-z2ri4wbs7r7z",
+        "verdict": "ok",
+        "at": "2026-12-04T16:40:42Z",
+        "notes": "Two counters in the skill and both docs; review brief names the last builder REPORT; per-round crew assign then full prompt; new skill test passes and fails on HEAD.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vokash-r",
+        "session": "ses-reviewer-vokash-r-rchq5vwgbpvm",
+        "verdict": "ok",
+        "at": "2026-12-04T16:47:02Z",
+        "notes": "Both counters are in place in the skill and both docs, the single n is gone (the remaining <n> uses are unrelated: batch progress, --grant-rounds, the reviewer OUTFILE's D<n> sections), the review brief names the last builder job's REPORT with the resumed-into-Review case covered, and each round assigns the reviewer then sends the full prompt, after /clear included. The pinned test passes on the change and fails on HEAD's skill text, verified in a clone of HEAD with only the new test file dropped in. make check passes in my own run (exit 0); the builder's raul flake did not reproduce in the full gate run. Only the four allowed files are touched, beside the talita-written coding-crew data; TSK68-70's text is intact.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vokash-b-tsk71-0-z2ri4wbs7r7z": {
+      "actor": "vokash-b-tsk71-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_13e74cfe-7847-468f-9a00-32f8776e5d4d"
+    },
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
       "role": "planner",
@@ -113,6 +171,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vokash-r-rchq5vwgbpvm": {
+      "actor": "vokash-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_0a020eef-44f6-4928-afde-182ba17c1bd3"
     }
   }
 }

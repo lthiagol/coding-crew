@@ -2220,3 +2220,214 @@ fn orchestrator_resume_checks_the_builder_before_a_takeover() {
         }
     }
 }
+
+#[test]
+fn orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round() {
+    // D-F14: one counter `n` named the builder's brief, its report and the review
+    // round, so a review brief could point at another job's report and a later
+    // round's reviewer was never prompted. `k` counts builder jobs per task, `r`
+    // counts external rounds; the review brief names the last builder job's REPORT;
+    // each round assigns the reviewer and sends the full prompt.
+    let (_scratch, home) = fresh_home("two-counters");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    // § Names holds both counters, and each names its own files.
+    let names = section(&text, "## Names", "## Native ids");
+    let flat = names.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`k` is the builder job number, per task, from 0",
+        "each fix job, retry or takeover takes the next",
+        "It names `brief<k>.md` and `report<k>.md`",
+        "`r` is the external review round: the external rounds filed + 1",
+        "`talita round show <TSK>`",
+        "a `self` round does not count",
+        "It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`",
+        "No single counter serves both",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from § Names:\n{names}"
+        );
+    }
+
+    // The single counter is gone from every section that names a file.
+    for (from, to) in [
+        ("## Names", "## Native ids"),
+        ("### Brief", "### Build"),
+        ("### Build", "### Review"),
+        ("### Review", "### Fix"),
+        ("### Fix", "### Pass and commit"),
+    ] {
+        let part = section(&text, from, to);
+        for gone in [
+            "brief<n>.md",
+            "report<n>.md",
+            "review<n>.md",
+            "round<n>.json",
+            "round `n+1`",
+        ] {
+            assert!(!part.contains(gone), "{from} still carries {gone}:\n{part}");
+        }
+    }
+
+    // § Brief: a builder job's brief is brief<k>.md, a review brief is
+    // review-brief<r>.md and names the last builder job's REPORT.
+    let brief = section(&text, "### Brief", "### Build");
+    let flat = brief.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`<round>/<TSK>/brief<k>.md`",
+        "`REPORT=<round>/<TSK>/report<k>.md`",
+        "`<round>/<TSK>/review-brief<r>.md`",
+        "It names the `REPORT` of the last builder job",
+        "`OUTFILE=<round>/<TSK>/review<r>.md`",
+        "`INPUT=<round>/<TSK>/round<r>.json`",
+        "A task resumed straight into Review, with no builder job in this run, names no REPORT and says so in the brief",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from § Brief:\n{brief}"
+        );
+    }
+
+    // § Review: every round assigns the reviewer and then sends the full prompt,
+    // not only the first round and not only after a `/clear`.
+    let review = section(&text, "### Review", "### Fix");
+    let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "Each round — the first, every later round, and each one after a `/clear`",
+        "herdr agent prompt <reviewer> \"Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <round>/<TSK>/review-brief<r>.md.\"",
+        "--wait --until working --until blocked",
+        "The full prompt is sent every round, not only the first",
+        "the reviewer's context carries no later round's brief, and a `/clear` empties it",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from § Review:\n{review}"
+        );
+    }
+    let assign = flat
+        .find("talita crew assign <reviewer> <TSK>")
+        .unwrap_or_else(|| panic!("§ Review does not assign the reviewer:\n{review}"));
+    let prompt = flat
+        .find("herdr agent prompt <reviewer>")
+        .unwrap_or_else(|| panic!("§ Review sends no prompt:\n{review}"));
+    assert!(
+        assign < prompt,
+        "§ Review prompts before it assigns the reviewer:\n{review}"
+    );
+
+    // § Fix: the fix job takes the next `k`, and Review comes back at `r+1`.
+    let fix = section(&text, "### Fix", "### Pass and commit");
+    let flat = fix.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`brief<k+1>.md` naming `REPORT=<round>/<TSK>/report<k+1>.md`",
+        "Back to Review with the next external round, `r+1`",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from § Fix:\n{fix}"
+        );
+    }
+
+    // The two docs say the same in their own shapes.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    for (file, from, to, expected) in [
+        (
+            "hugo/orchestrator.md",
+            "### Names",
+            "## The crew",
+            vec![
+                "`k`, the builder job number per task, from 0",
+                "each fix job, retry or takeover takes the next",
+                "It names `brief<k>.md` and `report<k>.md`",
+                "`r`, the external review round: the external rounds filed + 1",
+                "a self round does not count",
+                "It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`",
+                "No single counter serves both",
+            ],
+        ),
+        (
+            "hugo/orchestrator.md",
+            "### S3 Brief",
+            "### S4 Build",
+            vec![
+                "A builder job `k` writes `<round>/TSK04/brief<k>.md`",
+                "`REPORT=<round>/TSK04/report<k>.md`",
+                "An external review round `r` writes `<round>/TSK04/review-brief<r>.md`: the `REPORT` of the last builder job",
+                "`OUTFILE=<round>/TSK04/review<r>.md`, `INPUT=<round>/TSK04/round<r>.json` and `FOCUS`",
+                "names no REPORT and says so in the brief",
+            ],
+        ),
+        (
+            "hugo/orchestrator.md",
+            "### S5 Review",
+            "### S6 Fix",
+            vec![
+                "then the full prompt",
+                "The prompt goes out every round — the first, each later round, and each one after a `/clear`",
+                "Writes `review<r>.md` (the OUTFILE, in scratch) and `round<r>.json` (the input)",
+            ],
+        ),
+        (
+            "talita/flow.md",
+            "Conventions in the step blocks",
+            "## 1. Actors",
+            vec![
+                "`k` is the builder job number per task, from 0",
+                "names `brief<k>.md` and `report<k>.md`",
+                "`r` is the external review round, the external rounds filed + 1",
+                "a self round does not count",
+                "`review-brief<r>.md`, `review<r>.md` and `round<r>.json`",
+            ],
+        ),
+        (
+            "talita/flow.md",
+            "### W11 Dispatch the review",
+            "### W12 Review round",
+            vec![
+                "then the full prompt",
+                "The prompt is sent every round — the first, each later round, and each one after a `/clear`",
+                "writes `<round>/review-brief1.md`, the external round `r` = 1's brief: the `REPORT` of the last builder job (`REPORT=report0.md`, job `k` = 0)",
+                "names no REPORT and says so",
+            ],
+        ),
+        (
+            "talita/flow.md",
+            "### W15 Next round",
+            "### W16 Pass and commit",
+            vec![
+                "writes `review-brief2.md`, the external round `r` = 2's brief",
+                "the `REPORT` of the last builder job, `report1.md`",
+                "then the full prompt again (W11)",
+                "round `r+1`",
+            ],
+        ),
+    ] {
+        let path = docs.join(file);
+        let body =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let part = section(&body, from, to);
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        for needle in expected {
+            assert!(
+                flat.contains(needle),
+                "{file}: {needle} is missing from {from}:\n{part}"
+            );
+        }
+        for gone in [
+            "brief<n>.md",
+            "report<n>.md",
+            "review<n>.md",
+            "round<n>.json",
+            "round `n+1`",
+        ] {
+            assert!(
+                !flat.contains(gone),
+                "{file}: {from} still carries {gone}:\n{part}"
+            );
+        }
+    }
+}

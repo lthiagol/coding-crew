@@ -93,13 +93,21 @@ skill holds:
   for (`2`→`a` … `7`→`f`).
 - Builder `<tag>-b-<tsk>-<k>`; reviewer `<tag>-r`. The task id is lowercased and
   every character herdr refuses becomes `-`, its `.` included: `k3f9ds-b-tsk03-1-0`.
-  A task id too long for the 32-character limit is shortened to fit.
+  A task id too long for the 32-character limit is shortened to fit. `k` starts at 0
+  for each task; each fix job, retry or takeover takes the next.
 - Free before use: `herdr agent list` before `talita session new --as`. A name is
   taken if herdr lists it, the crew holds it (its rows in `talita run show`), or this
   run has used it; the agent takes the next suffix (`-2`, `-3`, …). A replacement
   reviewer takes the next suffix too.
 - The 1-agent crew starts no herdr agent: the same pattern, and no herdr check. The
   crew check and the suffix rule still apply.
+
+The round folder's files are named by two counters, and they never mix:
+
+- `k`, the builder job number per task, from 0: the build job is `0`; each fix job, retry or takeover takes the next. It names `brief<k>.md` and `report<k>.md`.
+- `r`, the external review round: the external rounds filed + 1, read from `talita round show TSK04` — the rounds of kind `external`; a self round does not count. It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`.
+
+No single counter serves both: a builder job's brief is `brief<k>.md`, a review brief is `review-brief<r>.md`.
 
 The examples use the tag `k3f9ds`.
 
@@ -271,13 +279,18 @@ rounds filed so far.
   else Q9: a replacement files a fresh round, which spends budget, and gives the
   verdict on it (the ruling of 2026-11-30). If the dead round was the budget's
   last, no fresh round can be filed: the replacement escalates, and S8 follows.
-- `remediating`: S6 with a fresh fix builder, then S5 with round `n+1`.
+- `remediating`: S6 with a fresh fix builder, then S5 with the next external round, `r+1`.
 
 ### S3 Brief — orchestrator
 
-- Write `<round>/TSK04/brief0.md`: the task id, the files it may touch, the
-  decisions already made, and `REPORT=<round>/TSK04/report0.md`. The criteria come
+- Two counters, never one (§ Names). A builder job `k` writes `<round>/TSK04/brief<k>.md`: the task id, the files it may touch, the
+  decisions already made, and `REPORT=<round>/TSK04/report<k>.md`. The criteria come
   from `talita task show`, not from the brief.
+- An external review round `r` writes `<round>/TSK04/review-brief<r>.md`: the `REPORT` of the last builder job —
+  `REPORT=<round>/TSK04/report<k>.md` of the highest `k` this task ran — plus
+  `OUTFILE=<round>/TSK04/review<r>.md`, `INPUT=<round>/TSK04/round<r>.json` and `FOCUS`. A task resumed straight into Review,
+  with no builder job in this run, names no REPORT and says so in the brief.
+- Focus: `r` = 1 `spec-compliance`; each later round the first unused of `edge-cases`, `security`, `empirical`, `design`.
 
 ### S4 Build — builder
 
@@ -338,9 +351,8 @@ Orchestrator:
   such row: mint its native id (`NATIVE=$(hugo --native-id --harness <h>)`),
   `talita session new --as k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`, then
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`; start the reviewer agent
-  with its env (`@native-id@` replaced by `$NATIVE`) and prompt it with `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <path>.`,
-  sent as S4's prompt is (`--wait --until working --until blocked`, once more if
-  left `idle`). Its tab's root pane goes in `<round>/reviewer-pane`, its session in `<round>/reviewer-session`.
+  with its env (`@native-id@` replaced by `$NATIVE`); its first round's prompt is the per-round prompt below.
+  Its tab's root pane goes in `<round>/reviewer-pane`, its session in `<round>/reviewer-session`.
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
   under the reviewer role by flag, with its own review session (see Identity),
@@ -348,18 +360,24 @@ Orchestrator:
   `--native-session` (`TALITA_*`) besides `--role reviewer --session` (the session in the round folder).
 - Each round: `talita crew assign k3f9ds-r TSK04` (in the 2- and 1-agent crews,
   `talita crew assign orchestrator TSK04 --review`), then `talita crew leave k3f9ds-b-tsk04-0`
-  (the build row is no longer needed; the review row now holds the task).
+  (the build row is no longer needed; the review row now holds the task), then the full
+  prompt `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <round>/TSK04/review-brief<r>.md.`,
+  sent as S4's prompt is (`--wait --until working --until blocked`, once more if left
+  `idle`). The prompt goes out every round — the first, each later round, and each one
+  after a `/clear` — not only when the reviewer starts: its context carries no later
+  round's brief, and a `/clear` empties it. In the 2- and 1-agent crews the
+  orchestrator reviews in its own pane, so there is no prompt to send.
   A dead reviewer is `talita crew leave`d before its replacement joins: a row
   that still reviews keeps the runtime counting a round in flight, so the budget
   reads one high (D-F7).
 
 Reviewer:
-- `talita task show TSK04`, then the diff. Writes `review<n>.md` (the OUTFILE, in
-  scratch) and `round<n>.json` (the input).
+- `talita task show TSK04`, then the diff. Writes `review<r>.md` (the OUTFILE, in
+  scratch) and `round<r>.json` (the input).
 - Budget: `talita round show TSK04` (the external rounds filed) against
   `review.max_rounds` in `task show`; the runtime's `budget` counts the round in
   flight, so it reads one high while any row reviews.
-- `talita round file TSK04 --input <path>/round<n>.json` — `kind: external`, the
+- `talita round file TSK04 --input <path>/round<r>.json` — `kind: external`, the
   focus, the verdict, and `findings[]` with a `ref` each.
 - Exactly one verdict, except the budget's last round:
   - `talita task pass-review TSK04` — `ok`, no open findings → S7.
@@ -414,7 +432,7 @@ Reviewer-gone-before-round-file row.
   `<round>/reviewer-pane` and `<round>/reviewer-session` as the first one's were, and it
   is checked after its own first round file.
 
-Pane: `crew assign` → reviewer reviewing, round external `n`, budget `n of 5`
+Pane: `crew assign` → reviewer reviewing, round external `r`, budget `r of 5`
 (the round in flight counts). After `round file`, the reviewer is idle and the
 round reads `self` until the next assignment, while the budget still counts it.
 
@@ -447,7 +465,7 @@ Mint the fix builder's own native id
 `talita session new --as k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env (`@native-id@` replaced by `$NATIVE`), and the prompt
-`Run talita --skill builder and follow it. Brief: <path>.` with `brief<n>.md`. The findings are on the task: `talita task show TSK04`.
+`Run talita --skill builder and follow it. Brief: <path>.` with `brief<k+1>.md` (`REPORT=<round>/TSK04/report<k+1>.md`). The findings are on the task: `talita task show TSK04`.
 A fix job takes no claim: it stays with the execution session, and `claim take`
 refuses a `remediating` task (`claim.status`). So `talita task show TSK04` must read
 `remediating` before the tab opens.
@@ -461,7 +479,7 @@ Builder:
 - REPORT, one reply line.
 
 Orchestrator: wait for REPORT and status `code-review` by S4's wait rule; close the tab; `talita crew leave k3f9ds-b-tsk04-1`;
-back to S5 with round `n+1` (the review row is assigned there).
+back to S5 with the next external round, `r+1` (the review row is assigned there).
 
 Pane: `remediating` shows the external stage, numbered for the next round; the
 findings count falls as they close.
@@ -642,7 +660,7 @@ is, replaced by a talita call or a hugo action, or dropped.
 | `unit.sh`: `/clear` the reviewer | kept, between tasks |
 | `unit.sh`: `build` → `spawn.sh` | replaced by S4's start and prompt: `crew_tab` with the job's `TALITA_*` env, `herdr agent start`, `herdr agent prompt` with the skill prompt, then the wait on `herdr agent get`. The talita session and `crew join` before it, `crew leave` after (S5, S6) |
 | `unit.sh`: `review` → prompt, `await.sh`, `VERDICT` | kept as the prompt and the wait, by the skill's Build rule; the verdict is the task's status (Q2) |
-| `unit.sh`: `verdict()` grep of `VERDICT:` | replaced: the status and `talita round show TSK04 <n>`. The OUTFILE's line stays for the human |
+| `unit.sh`: `verdict()` grep of `VERDICT:` | replaced: the status and `talita round show TSK04 <r>`. The OUTFILE's line stays for the human |
 | `unit.sh`: `NO_PROGRESS` (same findings, same tree) | kept as a rule: the same finding descriptions on an unchanged tree, from `round show` and the tree digest |
 | `unit.sh`: the `CREW_ROUNDS` loop and fix briefs | replaced by S4–S6; the findings are `FIND-nn` on the task |
 | `unit.sh`: setting old files aside on re-run | dropped: the rounds are the task's record (ADR 0011) |
@@ -651,7 +669,7 @@ is, replaced by a talita call or a hugo action, or dropped.
 | `changed.sh`, `commit.sh` | replaced: the orchestrator lists the paths with `git status` and commits by name with plain git at S7. The project has no `scripts/commit.sh` |
 | `lib.sh` (`crew_tab`, `crew_status`, `crew_owner`, `crew_tree_state`) | kept |
 | `templates/full-review.md` | kept outside the loop: a whole-project review has no task |
-| round folder: `review<n>.md`, `report<n>.md`, `log`, tree digests | kept as scratch. Findings and verdicts live in the task (ADR 0011). The folder does not survive the machine; the task's baseline is not here, it lives in the git dir (§ S4) |
+| round folder: `review<r>.md`, `report<k>.md`, `log`, tree digests | kept as scratch. Findings and verdicts live in the task (ADR 0011). The folder does not survive the machine; the task's baseline is not here, it lives in the git dir (§ S4) |
 
 ## Choices made here
 

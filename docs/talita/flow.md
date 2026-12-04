@@ -19,7 +19,12 @@ Conventions in the step blocks:
   `round`, `budget`, `findings`, `severities`); that is not repeated per step.
 - **Files**: `task` is `coding-crew/work/TSK04-*.json`; `journal` is
   `coding-crew/activity.json`; `<round>` is the orchestrator's round folder,
-  `<round>/TSK04/`, outside the repository.
+  `<round>/TSK04/`, outside the repository. Two counters name its files and never
+  mix: `k` is the builder job number per task, from 0 — each fix job, retry or
+  takeover takes the next — and names `brief<k>.md` and `report<k>.md`; `r` is the
+  external review round, the external rounds filed + 1 as `talita round show TSK04`
+  lists them (kind `external`; a self round does not count), and names
+  `review-brief<r>.md`, `review<r>.md` and `round<r>.json`.
 
 ## 1. Actors and identities
 
@@ -133,8 +138,8 @@ Conventions in the step blocks:
   round limit — an in-flight task is not skipped for it, since a resume or a
   reopen raises its budget).
 - **Status**: `approved` =. **Journal**: —. **Runtime**: —.
-- **Files**: writes `<round>/brief0.md` (task id, files it may touch,
-  decisions, `REPORT=<round>/report0.md`). **Hands to**: orchestrator (W7).
+- **Files**: writes `<round>/brief0.md`, the builder job `k` = 0's brief (task id, files
+  it may touch, decisions, `REPORT=<round>/report0.md`). **Hands to**: orchestrator (W7).
 
 ### W7 Start the builder — orchestrator
 
@@ -209,13 +214,18 @@ Conventions in the step blocks:
   with `TALITA_SESSION=S_r` and `TALITA_NATIVE_SESSION=N_r` (`@native-id@`
   substituted), `herdr agent start`. Later tasks: `/clear` it.
   Each round: `talita crew assign k3f9ds-r TSK04`;
-  `talita crew leave k3f9ds-b-tsk04-0`; prompt
-  `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <round>/brief1.md.`
+  `talita crew leave k3f9ds-b-tsk04-0`; then the full prompt
+  `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <round>/review-brief1.md.`
+  The prompt is sent every round — the first, each later round, and each one after a
+  `/clear` — not only when the reviewer starts: its context carries no later round's
+  brief, and a `/clear` empties it.
 - **Status**: `code-review` =. **Journal**: —.
 - **Runtime**: reviewer row holds `TSK04`, `reviewing`; builder row removed.
-- **Files**: writes `<round>/brief1.md`: `REPORT=report0.md`,
+- **Files**: writes `<round>/review-brief1.md`, the external round `r` = 1's brief: the
+  `REPORT` of the last builder job (`REPORT=report0.md`, job `k` = 0),
   `OUTFILE=<round>/review1.md`, `INPUT=<round>/round1.json`,
-  `FOCUS=spec-compliance`. **Hands to**: reviewer.
+  `FOCUS=spec-compliance`. A task resumed straight into Review, with no builder job in
+  this run, names no REPORT and says so. **Hands to**: reviewer.
 
 2- and 1-agent crews: the orchestrator reviews. Once per run
 `talita session new --as orchestrator --role reviewer` (`S_ro`); each round
@@ -315,7 +325,7 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session <N_b1>`;
   `talita crew assign k3f9ds-b-tsk04-1 TSK04`; `talita task show TSK04` reads
   `remediating` before the tab opens; tab, start, prompt with
-  `<round>/brief2.md` (`REPORT=<round>/report2.md`).
+  `<round>/brief1.md`, the fix job `k` = 1's brief (`REPORT=<round>/report1.md`).
 - **Builder calls**: `talita task show TSK04` reads `remediating` and
   `talita claim show TSK04` is `S_b0`'s claim, not `S_b1`'s; per finding
   `finding resolve TSK04 FIND-01 --resolution "…"` or
@@ -328,16 +338,17 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   `after round 1`).
 - **Runtime**: fix row holds `TSK04`, `executing`, then `idle`.
 - **Files**: the task (`review.re_reviews[]` gains `{at, after_round: 1, by,
-  session: S_b1}`); the code; `report2.md`. **Hands to**: orchestrator.
+  session: S_b1}`); the code; `report1.md`. **Hands to**: orchestrator.
 
 ### W15 Next round — orchestrator, then reviewer
 
-- **Orchestrator**: waits for `report2.md`, reads `code-review`, closes the
-  tab, `talita crew leave k3f9ds-b-tsk04-1`, writes `brief3.md`
-  (`OUTFILE=review3.md`, `INPUT=round3.json`, `FOCUS=edge-cases`: the first
+- **Orchestrator**: waits for `report1.md`, reads `code-review`, closes the
+  tab, `talita crew leave k3f9ds-b-tsk04-1`, writes `review-brief2.md`, the external
+  round `r` = 2's brief (the `REPORT` of the last builder job, `report1.md`;
+  `OUTFILE=review2.md`, `INPUT=round2.json`, `FOCUS=edge-cases`: the first
   unused of `edge-cases`, `security`, `empirical`, `design`),
-  `talita crew assign k3f9ds-r TSK04`.
-- **Reviewer**: W12 and W13 again, round `n+1`, same `S_r`. A clean round may
+  `talita crew assign k3f9ds-r TSK04`, then the full prompt again (W11).
+- **Reviewer**: W12 and W13 again, round `r+1`, same `S_r`. A clean round may
   be `talita round file TSK04 --kind external --focus edge-cases --verdict ok`.
 - Loop W13 → W14 → W15 until `done` (W16, or W18a when the last round leaves
   only low and medium findings) or a high finding escalates (W18).
