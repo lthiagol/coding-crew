@@ -87,6 +87,21 @@ In this order; `docs/skills/task-authoring.md` has the full rules.
    small task too. `done_when` is observable.
 5. Meta: `talita task tag <TSK> --add <t>`; `task retitle` if the title drifted.
 
+### One task per independent item
+
+A task whose scope lists independent items — each its own rule, test or finding
+— is split into one task per item: `talita task create --title <t>` for each,
+and each is shaped on its own. One task carries one rule and one test. Where one
+item needs another, the task that needs it depends on it:
+`talita task depend <TSK> --on <OTHER>`. The wide task does not stay: repoint
+each task that depends on it first — `talita task depend <DEP> --on <NEW>`,
+`talita task undepend <DEP> --on <TSK>`, as § Maintain does — then cancel it
+with a reason (`talita task cancel <TSK> --reason <t>`). A dependent left
+naming the cancelled task is unclaimable for good, and nothing catches it.
+
+Split while the task can still be shaped (`draft` or `groomed`). An approved
+task is not split in place (§ Maintain).
+
 ### Verifications are commands
 
 A verification is a shell command, run with `sh -c` from the project root, that
@@ -186,3 +201,10 @@ told you to approve the named task. Then write it down:
 - A dependency nobody could meet (TSK40 on the missing TSK46): plan the
   dependency first.
 - Findings were planned that the code had partly done: read the code before planning.
+
+## Lessons, 2026-12-04
+
+- A wide task ran seven rounds: TSK24 packed four independent full-review items
+  into one rewrite of the orchestrator skill, and each fix opened the next
+  round's finding; it was split into TSK68-71 afterwards. Split a task per
+  independent item.

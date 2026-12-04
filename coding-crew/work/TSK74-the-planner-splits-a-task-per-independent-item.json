@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-04T00:48:27Z",
-  "updated": "2026-12-04T00:49:04Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-04T00:49:04Z",
+  "updated": "2026-12-04T07:13:25Z",
+  "revision": 36,
+  "status": "done",
+  "status_since": "2026-12-04T07:13:25Z",
   "overlays": {},
+  "claim": {
+    "by": "ecoyzq-b-tsk74-0",
+    "session": "ses-runner-ecoyzq-b-tsk74-0-nfnu73s2s64y",
+    "at": "2026-12-04T06:37:46Z",
+    "lease_expires_at": "2026-12-04T08:37:46Z"
+  },
   "planned_by": "ses-creator-creator-uezvocbkwczf",
   "meta": {
     "priority": "normal",
@@ -38,16 +44,54 @@
       "id": "ACCEPT-01",
       "description": "The planner skill says to split a task per independent item; the skill test planner_splits_a_task_per_independent_item pins it",
       "verification": "cargo test -p coding-crew-hugo --test skill planner_splits_a_task_per_independent_item -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"planner_splits_a_task_per_independent_item passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill planner_splits_a_task_per_independent_item -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"planner_splits_a_task_per_independent_item passed\"",
+          "exit_code": 0,
+          "summary": "planner_splits_a_task_per_independent_item passed",
+          "at": "2026-12-04T06:48:12Z",
+          "by": "ecoyzq-b-tsk74-0",
+          "session": "ses-runner-ecoyzq-b-tsk74-0-nfnu73s2s64y",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test skill planner_splits_a_task_per_independent_item -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"planner_splits_a_task_per_independent_item passed\"",
+          "exit_code": 0,
+          "summary": "planner_splits_a_task_per_independent_item passed",
+          "at": "2026-12-04T07:03:52Z",
+          "by": "ecoyzq-b-tsk74-1",
+          "session": "ses-runner-ecoyzq-b-tsk74-1-mqqnhbbo2cjz",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T06:51:44Z",
+          "by": "ecoyzq-b-tsk74-0",
+          "session": "ses-runner-ecoyzq-b-tsk74-0-nfnu73s2s64y",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-04T07:07:24Z",
+          "by": "ecoyzq-b-tsk74-1",
+          "session": "ses-runner-ecoyzq-b-tsk74-1-mqqnhbbo2cjz",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -62,7 +106,7 @@
         "docs/skills/task-authoring.md",
         "crates/hugo/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -75,7 +119,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -87,12 +131,93 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-b-tsk74-0",
+        "session": "ses-runner-ecoyzq-b-tsk74-0-nfnu73s2s64y",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T06:51:49Z",
+        "notes": "fixed the split rule's wording, named the wide task's fate, and scoped the stale-example pin to § Maintain",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "changes-needed",
+        "at": "2026-12-04T06:58:43Z",
+        "notes": "Both in-scope items are done and the out-of-scope lines hold: no talita code, no splitting of approved tasks, and only the three allowed files carry the change. make check exits 0. planner_splits_a_task_per_independent_item passes and cannot pass on HEAD's planner.md, which holds none of the strings it asserts and no '## Lessons, 2026-12-04'. The lesson's facts check out: TSK24 took seven external rounds (ADR 0025), its round 1 carried D-F10/D-F14/D-F15/D-F17, and TSK68-71 are its split. The stale-example pin's move to Maintain keeps TSK55 FIND-09's ruling (the stale rule cites no example) while the wide-task lesson names TSK24. One defect: the new rule's cancel clause strands the wide task's dependents.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ecoyzq-r",
+        "session": "ses-reviewer-ecoyzq-r-fnlt45b2dxk6",
+        "verdict": "ok",
+        "at": "2026-12-04T07:13:22Z",
+        "notes": "Round 1's D1 is fixed and holds: the rule repoints each task that depends on the wide task (task depend <DEP> --on <NEW>, task undepend <DEP> --on <TSK>) before the cancel and names the stranding it prevents, and planner_splits_a_task_per_independent_item pins that sentence; 58 skill tests pass and HEAD's planner.md holds none of the asserted strings. Edge cases walked, none defective: a dependent of an unstarted wide task can only be draft, groomed or approved and unclaimed (claim take and task start both gate on dependencies.satisfied, and task depend refuses a claimed or started task), so the repoint is always admitted, overlays included; a dependent in an open batch is refused with batch.order and a named remedy, so nothing is stranded; children are not gated on their parent, so cancelling the wide task strands no child; task cancel gates on overlay.reason_present alone, which the rule supplies. make check exits 0. Only the three allowed files carry the change; no talita code. Not a finding, for the record: the rule does not say to carry the wide task's own depends_on onto the items; nothing refuses the omission and no invariant breaks, since each item's dependencies are the planner's to write under Plan.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/skills/planner.md:94-97 (Shape, One task per independent item); defect: the rule sends the planner straight to talita task cancel <TSK> --reason <t> and says nothing about tasks that already depend on the wide one, where Maintain's cancel-and-replace repoints every dependent first, and task cancel gates on nothing but a reason so nothing catches the omission; scenario: TSKmm is groomed with talita task depend TSKmm --on TSKnn while the wide TSKnn is still draft or groomed (task depend takes any existing --on target), the planner splits TSKnn into TSKaa and TSKbb and cancels TSKnn as the rule says, so TSKmm still names TSKnn in depends_on, cancel is an overlay so TSKnn never reaches done, and dependencies.satisfied fails on every claim take and task start for TSKmm for good while project check stays clean; fix: repoint each dependent before the cancel, as Maintain does (talita task depend <DEP> --on <NEW>, talita task undepend <DEP> --on <TSK>), and pin that sentence in planner_splits_a_task_per_independent_item",
+        "created": "2026-12-04T06:58:43Z",
+        "resolved": "2026-12-04T07:03:49Z",
+        "resolution": "The split rule now repoints each dependent to the split task that replaced its item (talita task depend <DEP> --on <NEW>, talita task undepend <DEP> --on <TSK>) before the cancel, as § Maintain does, and names the stranding it prevents; planner_splits_a_task_per_independent_item pins that sentence and fails on HEAD's skill text.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-04T07:07:26Z",
+        "after_round": 1,
+        "by": "ecoyzq-b-tsk74-1",
+        "session": "ses-runner-ecoyzq-b-tsk74-1-mqqnhbbo2cjz"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2Y (ses-runner-ecoyzq-b-tsk74-0-nfnu73s2s64y)",
+      "at": "2026-12-04T06:37:53Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ecoyzq-b-tsk74-0",
+      "body": "The planner's stale-example pin (planner_s_stale_example_is_the_half_done_finding, from TSK55's FIND-09) forbade TSK24 anywhere in the file, because TSK24 was cited as a false stale-task example. The wide-task lesson needs TSK24 for a different rule, so the pin moved to § Maintain, where the stale rule lives; TSK11, TSK14 and D-F15 stay out of the file.",
+      "at": "2026-12-04T06:51:47Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p2Z (ses-runner-ecoyzq-b-tsk74-1-mqqnhbbo2cjz)",
+      "at": "2026-12-04T06:59:11Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-runner-ecoyzq-b-tsk74-1-mqqnhbbo2cjz",
+      "at": "2026-12-04T06:59:11Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-uezvocbkwczf": {
@@ -101,6 +226,34 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-jfefy5ecoyzq": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_a00a1f35-8955-462c-850a-aa82f36c279c"
+    },
+    "ses-reviewer-ecoyzq-r-fnlt45b2dxk6": {
+      "actor": "ecoyzq-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_81acb2c7-36b8-430a-af7b-65aabb642d2c"
+    },
+    "ses-runner-ecoyzq-b-tsk74-0-nfnu73s2s64y": {
+      "actor": "ecoyzq-b-tsk74-0",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_0c2c9172-8252-450b-ada0-26715648511e"
+    },
+    "ses-runner-ecoyzq-b-tsk74-1-mqqnhbbo2cjz": {
+      "actor": "ecoyzq-b-tsk74-1",
+      "role": "runner",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_13dfd23e-95d7-44ff-98d5-2a69bc3eb040"
     }
   }
 }

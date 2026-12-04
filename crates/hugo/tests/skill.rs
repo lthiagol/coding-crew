@@ -1689,6 +1689,40 @@ fn planner_covers_every_criterion_with_a_step() {
 }
 
 #[test]
+fn planner_splits_a_task_per_independent_item() {
+    // ITM22: TSK24 packed four independent full-review items into one rewrite
+    // of the orchestrator skill and took seven rounds; each fix opened the next
+    // round's finding. The planner splits a task per independent item.
+    let text = skill_text("planner");
+    let shape = section(&text, "## Shape", "## Plan");
+    let flat = shape.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "### One task per independent item",
+        "independent items — each its own rule, test or finding — is split into one task per item",
+        "One task carries one rule and one test",
+        "the task that needs it depends on it: `talita task depend <TSK> --on <OTHER>`",
+        // FIND-01: a dependent left naming the cancelled wide task is
+        // unclaimable for good, and cancel gates on nothing that catches it.
+        "repoint each task that depends on it first — `talita task depend <DEP> --on <NEW>`, `talita task undepend <DEP> --on <TSK>`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{flat}");
+    }
+    // The lesson that carries the example: the wide task that took seven rounds.
+    let lesson = text
+        .split("## Lessons, 2026-12-04")
+        .nth(1)
+        .expect("a 2026-12-04 lesson");
+    let flat = lesson.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "TSK24 packed four independent full-review items",
+        "it was split into TSK68-71 afterwards.",
+        "Split a task per independent item.",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{flat}");
+    }
+}
+
+#[test]
 fn planner_checks_decisions_of_record_before_grooming() {
     let text = skill_text("planner");
     let check = section(&text, "## Check, before you write", "## Capture");
@@ -1745,10 +1779,18 @@ fn planner_refines_a_started_task_with_a_child_and_replaces_only_a_wrong_brief()
 fn planner_s_stale_example_is_the_half_done_finding() {
     // D6: TSK11 and TSK14 were cancelled by the human's picks, not found done.
     // E3: TSK24's D-F15 was never in builder.md; the rule stays generic.
+    // TSK74: TSK24 is the planner's wide-task lesson, so the stale rule's pin
+    // is on the section that holds it. The other ids stay out of the file.
     let flat = planner_flat();
-    for id in ["TSK11", "TSK14", "TSK24", "D-F15"] {
+    for id in ["TSK11", "TSK14", "D-F15"] {
         assert!(!flat.contains(id), "{id}: {flat}");
     }
+    let text = skill_text("planner");
+    let maintain = section(&text, "## Maintain", "## Hand off");
+    assert!(
+        !maintain.contains("TSK24"),
+        "the stale rule cites TSK24:\n{maintain}"
+    );
     assert!(
         flat.contains("Before grooming, check the code and docs for work already done."),
         "{flat}"

@@ -15,6 +15,10 @@ doc's rules as instructions, with the checks to run before grooming.
 
 One unit of work. One JSON file. One lifecycle.
 
+A unit of work is one independent item: a scope that lists independent items —
+each its own rule, test or finding — is split into one task per item, and a
+task that needs another depends on it.
+
 ```
 <project>/coding-crew/work/TSK01-<slug>.json
 ```
@@ -284,7 +288,9 @@ A refusal is not a dead end: the envelope's `error` carries the code, the
    costs, and what is deliberately not in scope.
 2. **Draft the intent.** One sentence for `outcome`, one for `problem`.
 3. **Write the scope.** At least one `out_of_scope` entry. If you cannot name
-   one, the task is not understood yet.
+   one, the task is not understood yet. A scope that lists independent items —
+   each its own rule, test or finding — is split into one task per item, each
+   shaped on its own.
 4. **Write the criteria.** One per observable outcome. `verification` is a
    command that exits 0 when the criterion holds and prints a line saying what
    held; never prose or a manual procedure.
