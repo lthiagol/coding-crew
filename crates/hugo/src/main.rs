@@ -11,7 +11,6 @@ mod launch;
 mod on_path;
 mod pick;
 mod sidebar;
-mod skill;
 mod tasks;
 
 use std::collections::HashMap;
@@ -32,9 +31,8 @@ use coding_crew_core::screen::{plain_text, restore, setup};
 use coding_crew_core::store::RUNTIME_FILE;
 use coding_crew_core::{Store, StoreError};
 use coding_crew_theme::{IconSet, Preset, Theme};
-use skill::SkillRequest;
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--skill [orchestrator|builder|reviewer|planner]] [--native-id --harness claude|opencode]";
+const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode]";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
 /// The rows of a plain render when --height is not given.
@@ -85,9 +83,6 @@ fn main() -> Result<()> {
     if let Some(harness) = options.native_id {
         return print_native_id(&harness);
     }
-    if let Some(request) = options.skill {
-        return print_skill(request, home.as_deref());
-    }
     // The configuration is the tool's, so it is read — and its defaults
     // written when it is absent — before the window is drawn, in render mode
     // too. A configuration that cannot be read is a state of the screen, not
@@ -121,24 +116,8 @@ struct Options {
     width: u16,
     /// The rows of a plain render.
     height: u16,
-    /// Print a skill as text and exit, instead of opening the window.
-    skill: Option<SkillRequest>,
     /// Print a harness's own session id and exit: the harness whose id it is.
     native_id: Option<String>,
-}
-
-/// Print a skill as text and exit: the list of roles, or one role's skill
-/// under the crew in force — the session's, when the orchestrator's tab runs
-/// it, else the configuration's. No window is set up.
-fn print_skill(request: SkillRequest, home: Option<&Path>) -> Result<()> {
-    let text = match request {
-        SkillRequest::List => skill::list(),
-        SkillRequest::Role(role) => skill::for_role(role, config::crew_or_load(home)),
-    };
-    let mut stdout = std::io::stdout();
-    stdout.write_all(text.as_bytes())?;
-    stdout.flush()?;
-    Ok(())
 }
 
 /// Print the harness's own session id and exit: the id the orchestrator hands
@@ -169,7 +148,6 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
     let mut plain = false;
     let mut width = DEFAULT_WIDTH;
     let mut height = DEFAULT_HEIGHT;
-    let mut skill = None;
     let mut native_id = false;
     let mut native_harness: Option<String> = None;
     while let Some(arg) = args.next() {
@@ -231,28 +209,11 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
             other if other.starts_with("--harness=") => {
                 native_harness = Some(other["--harness=".len()..].to_string());
             }
-            // The role is the next word when it is not a flag: a bare
-            // `--skill` lists the roles.
-            "--skill" => {
-                skill = Some(match args.next_if(|next| !next.starts_with('-')) {
-                    Some(name) => SkillRequest::Role(skill::role_of(&name)?),
-                    None => SkillRequest::List,
-                });
-            }
-            other if other.starts_with("--skill=") => {
-                skill = Some(SkillRequest::Role(skill::role_of(
-                    &other["--skill=".len()..],
-                )?));
-            }
             other if other.starts_with('-') => bail!("unknown option {other}\n{USAGE}"),
             other => {
                 bail!("hugo takes no folder: it reads the runtime, not the work\n{other}\n{USAGE}")
             }
         }
-    }
-    // A skill is text for an agent, not a screen: it is not a render.
-    if skill.is_some() && (render || plain) {
-        bail!("--skill prints a skill and does not render\n{USAGE}");
     }
     // The two flags are one mode: one without the other would ask for a
     // render that is not plain, or a plain text that is not a render.
@@ -265,9 +226,9 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
         (false, Some(_)) => bail!("--harness is for --native-id\n{USAGE}"),
         (false, None) => None,
     };
-    // An id is text for an agent, like a skill: it is not a render or a skill.
-    if native_id.is_some() && (render || skill.is_some()) {
-        bail!("--native-id prints an id and does not render or print a skill\n{USAGE}");
+    // An id is text for an agent: it is not a render.
+    if native_id.is_some() && render {
+        bail!("--native-id prints an id and does not render\n{USAGE}");
     }
     let icons = IconSet::resolve(icons.as_deref(), None)
         .map_err(|error| anyhow::anyhow!("{error}\n{USAGE}"))?;
@@ -277,7 +238,6 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
         render,
         width,
         height,
-        skill,
         native_id,
     })
 }
@@ -915,7 +875,7 @@ mod tests {
             (vec!["--harness"], "--harness"),
             (
                 vec!["--native-id", "--harness", "opencode", "--skill", "builder"],
-                "does not render or print a skill",
+                "unknown option --skill",
             ),
             (
                 vec![
@@ -925,7 +885,7 @@ mod tests {
                     "--render",
                     "--plain",
                 ],
-                "does not render or print a skill",
+                "does not render",
             ),
         ] {
             let error = parse_args(args.iter().map(|arg| arg.to_string())).expect_err("refused");

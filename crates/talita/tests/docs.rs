@@ -57,7 +57,7 @@ fn no_doc_names_a_flat_verb() {
     let root = repo_root();
     let mut files = Vec::new();
     markdown_files(&root.join("docs"), &mut files);
-    markdown_files(&root.join("crates/hugo/skills"), &mut files);
+    markdown_files(&root.join("crates/talita/skills"), &mut files);
     assert!(
         files.len() > 20,
         "the docs were not found: {} files",
@@ -143,7 +143,7 @@ fn every_talita_call_in_a_skill_is_in_the_grammar() {
     let commands =
         fs::read_to_string(root.join("docs/talita/commands.md")).expect("the command reference");
     let mut skills = Vec::new();
-    markdown_files(&root.join("crates/hugo/skills"), &mut skills);
+    markdown_files(&root.join("crates/talita/skills"), &mut skills);
     assert_eq!(skills.len(), 4, "the skills were not found: {skills:?}");
 
     let mut hits = Vec::new();

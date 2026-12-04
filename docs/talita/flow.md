@@ -3,7 +3,7 @@
 One task, `TSK04`, from creation to `done`, then its branches. Each step has an
 id (`W1`, `W2`, …) that scenario tests cite. Every call is in
 [commands.md](commands.md); the loop is [orchestrator.md](../hugo/orchestrator.md)
-and the skills in `crates/hugo/skills/`.
+and the skills in `crates/talita/skills/`.
 
 A handoff is a journaled task transition between agents. It is traced by the
 `session` on the journal events; there is no handoff verb and no mid-session
@@ -150,7 +150,7 @@ Conventions in the step blocks:
   `TALITA_ROLE=runner`, `TALITA_SESSION=S_b0`, `TALITA_MODEL`, `TALITA_HARNESS`
   and `TALITA_NATIVE_SESSION=N_b0` (the crew's `@native-id@` substituted),
   `herdr agent start`, and the prompt
-  `Run hugo --skill builder and follow it. Brief: <round>/brief0.md.`
+  `Run talita --skill builder and follow it. Brief: <round>/brief0.md.`
 - **Status**: `approved` → `approved` (claim) → `executing`.
 - **Journal**: `claimed`, then `started`.
 - **Runtime**: the builder's row holds `TSK04`, `executing`; `claimable` false.
@@ -205,7 +205,7 @@ Conventions in the step blocks:
   substituted), `herdr agent start`. Later tasks: `/clear` it.
   Each round: `talita crew assign k3f9ds-r TSK04`;
   `talita crew leave k3f9ds-b-tsk04-0`; prompt
-  `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <round>/brief1.md.`
+  `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <round>/brief1.md.`
 - **Status**: `code-review` =. **Journal**: —.
 - **Runtime**: reviewer row holds `TSK04`, `reviewing`; builder row removed.
 - **Files**: writes `<round>/brief1.md`: `REPORT=report0.md`,

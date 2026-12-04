@@ -19,7 +19,12 @@ use crate::{batch, claim, evidence, item, journal, lifecycle, review, runtime, s
 /// Task Administration, Lifecycle & Interaction Terminal Application — the CLI
 /// tool of coding-crew. Every call prints one JSON object on stdout.
 #[derive(Debug, Parser)]
-#[command(name = "talita", version, about)]
+#[command(
+    name = "talita",
+    version,
+    about,
+    after_help = "talita --skill [orchestrator|builder|reviewer|planner] prints a role's skill."
+)]
 struct Talita {
     /// Project root [env: TALITA_PROJECT]. Default: the nearest parent holding a coding-crew folder.
     #[arg(long, global = true, value_name = "PATH")]

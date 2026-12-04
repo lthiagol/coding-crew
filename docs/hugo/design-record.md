@@ -85,7 +85,7 @@ main pane for what is running, no tabs. It fixes what the main pane reads
 
 hugo starts the orchestrator; the loop itself stays the orchestrator's. The
 `s` key opens a herdr tab, starts the orchestrator on its configured harness and
-model, and prompts it to run `hugo --skill orchestrator` over the queue. hugo
+model, and prompts it to run `talita --skill orchestrator` over the queue. hugo
 does not claim a task, run a round or write the journal: a start is the first
 step towards hugo driving the loop, not the loop. Outside herdr the key says why.
 This settles whether hugo drives the loop or only shows it, which the pick above
@@ -261,7 +261,7 @@ defaults, and raul's Settings edits them. The file is read at launch and by
   (`󰚩󰖷󰈈 one agent per role`). The roles are icons; a role the size leaves out
   is an empty circle, `role_absent` in the icon table, with a unicode fallback.
 - **The session's crew is the crew the sidebar shows**, and `s` and
-  `hugo --skill` use it. The tab `s` opens carries the crew in `HUGO_SESSION`,
+  `talita --skill` use it. The tab `s` opens carries the crew in `HUGO_SESSION`,
   so the orchestrator's skill prints the session's crew.
 - **A session tag marks the difference from the file**: the agent that differs
   carries it, and the agents group does when its roles differ.

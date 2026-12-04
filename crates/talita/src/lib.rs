@@ -20,6 +20,7 @@ mod project;
 mod review;
 mod runtime;
 mod session;
+mod skill;
 mod task;
 mod verification;
 mod write;
@@ -29,5 +30,8 @@ use std::ffi::OsString;
 /// One talita call: `args` is the command line, program name first. Prints
 /// the call's envelope on stdout and returns its exit code.
 pub fn run(args: Vec<OsString>) -> i32 {
+    if skill::asked(&args) {
+        return skill::run(&args);
+    }
     cli::run(args)
 }

@@ -1,125 +1,81 @@
-//! The skills `hugo --skill` prints: the text an agent reads to take one role
-//! of the flow.
+//! The crew a skill opens with: each agent's harness, model and effort, the
+//! arguments and environment that start it, and the review-round limit.
 //!
-//! The texts are markdown embedded in the binary. Each opens with the crew the
-//! configuration in force names — each agent's harness, model and effort, the
-//! arguments and environment that start it, and the review-round limit —
-//! because the texts refer to "the reviewer model above".
-//! The configuration is read the way the window reads it, so the crew printed
-//! is the crew hugo shows.
+//! talita prints it above a role's skill; hugo sets the session's crew on the
+//! orchestrator's tab, in [`CREW_ENV`], so that tab's skills print the crew the
+//! session runs rather than the file's.
 
-use anyhow::Result;
+use std::path::Path;
 
-use coding_crew_core::harness;
-use coding_crew_core::{Config, Role};
+use crate::catalog::effort_word;
+use crate::config::{CONFIG_FILE, Config, config_path};
+use crate::{Role, harness};
 
-use crate::config::{ConfigRead, ConfigState};
-use crate::pick::effort_word;
+/// The environment variable a session's crew travels in. It holds the crew,
+/// not an actor's session (ADR 0015).
+pub const CREW_ENV: &str = "HUGO_CREW";
 
-/// The roles a skill is printed for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SkillName {
-    Orchestrator,
-    Builder,
-    Reviewer,
-    Planner,
+/// The crew a session runs, as the text the environment variable holds: the
+/// configuration's four parts, as JSON. The file's own reader expects the
+/// file's shape, so the parts are written and read one by one.
+pub fn encode_crew(config: &Config) -> String {
+    serde_json::json!({
+        "agents": config.agents,
+        "round_limit": config.round_limit,
+        "order": config.order,
+        "raul": config.raul,
+    })
+    .to_string()
 }
 
-impl SkillName {
-    /// Every role, in the order the list prints them.
-    pub const ALL: [SkillName; 4] = [
-        SkillName::Orchestrator,
-        SkillName::Builder,
-        SkillName::Reviewer,
-        SkillName::Planner,
-    ];
-
-    /// The role's name on the command line.
-    pub fn name(self) -> &'static str {
-        match self {
-            SkillName::Orchestrator => "orchestrator",
-            SkillName::Builder => "builder",
-            SkillName::Reviewer => "reviewer",
-            SkillName::Planner => "planner",
-        }
-    }
-
-    /// The role in one line, for the list.
-    fn describe(self) -> &'static str {
-        match self {
-            SkillName::Orchestrator => "runs the build, review and fix loop",
-            SkillName::Builder => "builds one job, and fixes what a review found",
-            SkillName::Reviewer => "reviews the change and reports its actionable defects",
-            SkillName::Planner => "plans the work with the human, before it starts",
-        }
-    }
-
-    /// The skill's text, as the file holds it.
-    fn text(self) -> &'static str {
-        match self {
-            SkillName::Orchestrator => include_str!("../skills/orchestrator.md"),
-            SkillName::Builder => include_str!("../skills/builder.md"),
-            SkillName::Reviewer => include_str!("../skills/reviewer.md"),
-            SkillName::Planner => include_str!("../skills/planner.md"),
-        }
-    }
+/// The crew a session runs, read from the environment variable's text. Text
+/// that is not a configuration is no crew.
+pub fn decode_crew(text: &str) -> Option<Config> {
+    let value: serde_json::Value = serde_json::from_str(text).ok()?;
+    let part = |key: &str| value.get(key).cloned();
+    Some(Config {
+        agents: serde_json::from_value(part("agents")?).ok()?,
+        round_limit: serde_json::from_value(part("round_limit")?).ok()?,
+        order: serde_json::from_value(part("order")?).ok()?,
+        raul: serde_json::from_value(part("raul")?).ok()?,
+    })
 }
 
-/// What the command line asks a skill for: the list of roles, or one role.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SkillRequest {
-    List,
-    Role(SkillName),
-}
-
-/// The role a name on the command line stands for.
-pub fn role_of(name: &str) -> Result<SkillName> {
-    SkillName::ALL
-        .into_iter()
-        .find(|role| role.name() == name)
-        .ok_or_else(|| {
-            let names: Vec<&str> = SkillName::ALL.iter().map(|role| role.name()).collect();
-            anyhow::anyhow!(
-                "unknown skill role {name}: the roles are {}",
-                names.join(", ")
-            )
-        })
-}
-
-/// The roles and what each one does, one line each.
-pub fn list() -> String {
-    let mut out = String::new();
-    for role in SkillName::ALL {
-        out.push_str(&format!("{:<13}{}\n", role.name(), role.describe()));
+/// The crew in force, and a line naming why it is the defaults when it is:
+/// the session's crew when [`CREW_ENV`] holds one, else the file under `home`.
+/// Nothing is written.
+pub fn in_force(home: Option<&Path>) -> (Config, Option<String>) {
+    if let Some(config) = std::env::var(CREW_ENV)
+        .ok()
+        .and_then(|text| decode_crew(&text))
+    {
+        return (config, None);
     }
-    out.push_str("\nhugo --skill <role> prints that role's skill.\n");
-    out
-}
-
-/// One role's skill, opened by the crew the configuration in force names.
-/// The planner starts no agent and runs no round: its skill is its text alone.
-///
-/// A configuration that cannot be read, or a machine with no home, is not a
-/// reason to fail: the defaults are in force, and one line says so.
-pub fn for_role(role: SkillName, read: ConfigRead) -> String {
-    if role == SkillName::Planner {
-        return role.text().to_string();
-    }
-    let (config, note) = match read.state {
-        ConfigState::Config(config) => (config, None),
-        ConfigState::Absent => (
+    let absent = || {
+        (
             Config::default(),
             Some("no configuration yet: the defaults are in force.".to_string()),
-        ),
-        ConfigState::Unreadable(error) => (
-            Config::default(),
-            Some(format!(
-                "{} is unreadable: the defaults are in force.",
-                error.file
-            )),
-        ),
+        )
     };
-    format!("{}{}", crew(&config, note.as_deref()), role.text())
+    let Some(home) = home else {
+        return absent();
+    };
+    let path = config_path(home);
+    if path.symlink_metadata().is_err() {
+        return absent();
+    }
+    match Config::read(&path) {
+        Ok(config) => (config, None),
+        Err(error) => (Config::default(), Some(unreadable_note(&error.to_string()))),
+    }
+}
+
+/// The line for a configuration that cannot be read: the error, which names
+/// its remedy when it has one, and that the defaults run until it is fixed.
+pub fn unreadable_note(error: &str) -> String {
+    format!(
+        "{CONFIG_FILE} is unreadable: {error}. The defaults are in force until it is fixed; tell the human."
+    )
 }
 
 /// A word a POSIX shell reads back as the text given. Text with nothing a
@@ -148,7 +104,7 @@ pub fn shell_word(text: &str) -> String {
 /// `TALITA_HARNESS`, so the events its talita calls write carry them, and its
 /// native session id, `TALITA_NATIVE_SESSION`, as the token the orchestrator
 /// substitutes the id it minted for (ADR 0021).
-fn crew(config: &Config, note: Option<&str>) -> String {
+pub fn header(config: &Config, note: Option<&str>) -> String {
     let mut out = String::from("# Crew\n\n");
     if let Some(note) = note {
         out.push_str(note);
@@ -165,7 +121,7 @@ fn crew(config: &Config, note: Option<&str>) -> String {
         ));
         match harness::find(&agent.harness) {
             Some(known) => {
-                let native = known.native.map(|_| coding_crew_core::native::PLACEHOLDER);
+                let native = known.native.map(|_| crate::native::PLACEHOLDER);
                 let start = known.invocation(
                     agent.role.as_str(),
                     &agent.model,
@@ -218,108 +174,29 @@ fn crew(config: &Config, note: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ReadError;
 
     #[test]
-    fn the_list_names_the_three_roles_with_a_line_each() {
-        let text = list();
-        for role in ["orchestrator", "builder", "reviewer", "planner"] {
-            let line = text
-                .lines()
-                .find(|line| line.starts_with(role))
-                .unwrap_or_else(|| panic!("{role} is not listed:\n{text}"));
-            assert!(line.len() > role.len() + 1, "{role} has no description");
-        }
+    fn the_crews_environment_variable_is_hugo_crew_and_not_a_session() {
+        // The variable holds the crew, not an actor's session (ADR 0015), so
+        // its name says crew.
+        assert_eq!(CREW_ENV, "HUGO_CREW");
+        assert_ne!(CREW_ENV, "HUGO_SESSION");
     }
 
     #[test]
-    fn a_role_is_named_by_its_name_and_no_other() {
-        for role in SkillName::ALL {
-            assert_eq!(role_of(role.name()).expect("a role"), role);
-        }
-        let error = role_of("runner").expect_err("runner is an old word, not a skill");
-        for role in ["orchestrator", "builder", "reviewer"] {
-            assert!(error.to_string().contains(role), "{error}");
-        }
-    }
-
-    #[test]
-    fn the_planner_is_its_text_alone_with_no_crew() {
-        let text = for_role(
-            SkillName::Planner,
-            ConfigRead::of(ConfigState::Config(Config::default())),
-        );
-        assert_eq!(text, SkillName::Planner.text());
-        assert!(!text.contains("# Crew"), "{text}");
-    }
-
-    #[test]
-    fn the_crew_printed_is_the_session_crew_and_names_the_roles_it_leaves_out() {
-        // A session of one agent prints the orchestrator alone, and names the
-        // builder and the reviewer as the orchestrator's to do.
+    fn a_session_crew_travels_in_the_environment_and_reads_back_whole() {
         let mut crew = Config::default();
-        crew.agents.truncate(1);
-        let text = for_role(
-            SkillName::Orchestrator,
-            ConfigRead::of(ConfigState::Config(crew)),
-        );
-        assert!(text.contains("- orchestrator: harness claude"), "{text}");
-        assert!(!text.contains("- builder: harness"), "{text}");
-        assert!(
-            text.contains("- builder: none; the orchestrator builds it"),
-            "{text}"
-        );
-        assert!(
-            text.contains("- reviewer: none; the orchestrator reviews it"),
-            "{text}"
-        );
-    }
-
-    #[test]
-    fn skill_pick_takes_a_waiting_task_once_its_dependency_is_done_and_skips_it_if_stuck() {
-        let pick = SkillName::Orchestrator.text();
-        let pick = &pick[pick.find("### Pick").expect("a Pick")..];
-        let pick = &pick[..pick.find("### Resume").expect("Pick ends")];
-        assert!(
-            pick.contains("waits on them: take it, in queue order, once each of them is `done`"),
-            "{pick}"
-        );
-        assert!(
-            pick.contains("skip it, named in the report, when one of them is stuck"),
-            "{pick}"
-        );
-        assert!(pick.contains("or was itself skipped this run"), "{pick}");
-        assert!(
-            pick.contains(
-                "- Nothing claimable and nothing in flight: § Stop. Name each task still waiting"
-            ),
-            "{pick}"
-        );
-        assert!(!pick.contains("nothing waiting"), "{pick}");
-        let text = SkillName::Orchestrator.text();
-        let stop = &text[text.find("\n## Stop\n").expect("a Stop")..];
-        assert!(
-            stop.contains("No claimable task left and nothing in flight (a task still waiting"),
-            "{stop}"
-        );
-    }
-
-    #[test]
-    fn each_role_opens_with_the_crew_and_then_its_own_text() {
-        for role in SkillName::ALL
-            .into_iter()
-            .filter(|role| *role != SkillName::Planner)
-        {
-            let text = for_role(role, ConfigRead::of(ConfigState::Config(Config::default())));
-            assert!(text.starts_with("# Crew\n"), "{text}");
-            assert!(text.ends_with(role.text()), "{}", role.name());
-            assert!(text.contains("Review-round limit: 5."), "{text}");
-        }
+        crew.agents.truncate(2);
+        crew.round_limit = 3;
+        let text = encode_crew(&crew);
+        assert!(!text.contains('\n'), "the value spans lines: {text}");
+        assert_eq!(decode_crew(&text), Some(crew));
+        assert_eq!(decode_crew("round_limit = 3"), None, "TOML is no crew");
     }
 
     #[test]
     fn the_crew_names_each_agent_with_its_harness_model_effort_and_start_args() {
-        let text = crew(&Config::default(), None);
+        let text = header(&Config::default(), None);
         assert!(
             text.contains("- builder: harness claude, model claude-haiku-5-5, effort high\n"),
             "{text}"
@@ -354,7 +231,7 @@ mod tests {
         let mut config = Config::default();
         config.agents[1].harness = "opencode".to_string();
         config.agents[1].model = "opencode-go/deepseek-v4.1-flash".to_string();
-        let text = crew(&config, None);
+        let text = header(&config, None);
         for (role, flag) in [
             ("orchestrator", "--session-id"),
             ("builder", "--session"),
@@ -378,7 +255,7 @@ mod tests {
         config.agents[2].harness = "opencode".to_string();
         config.agents[2].model = "opencode-go/glm-5.3".to_string();
         config.agents[2].effort = Some("high".to_string());
-        let text = crew(&config, None);
+        let text = header(&config, None);
         assert!(
             text.contains("  start args: --standalone --auto --session @native-id@\n"),
             "{text}"
@@ -403,9 +280,9 @@ mod tests {
             "reviewer",
             "opencode-go/glm-5.3",
             Some("high"),
-            Some(coding_crew_core::native::PLACEHOLDER),
+            Some(crate::native::PLACEHOLDER),
         );
-        let text = crew(&config, None);
+        let text = header(&config, None);
         // The reviewer is the last agent the crew lists: its lines come last.
         let line = |prefix: &str| -> String {
             text.lines()
@@ -448,10 +325,7 @@ mod tests {
 
     #[test]
     fn each_started_agent_names_its_model_harness_and_native_id_in_its_start_env() {
-        // Builder and reviewer events carry the model and harness the agent
-        // runs, and the native id its transcript is under: the start env gives
-        // them, so no agent composes them by hand.
-        let text = crew(&Config::default(), None);
+        let text = header(&Config::default(), None);
         for (role, model, harness) in [
             ("builder", "claude-haiku-5-5", "claude"),
             ("reviewer", "claude-opus-5-5", "claude"),
@@ -491,7 +365,7 @@ mod tests {
     fn an_agent_with_no_effort_says_it_is_unset() {
         let mut config = Config::default();
         config.agents[1].effort = None;
-        let text = crew(&config, None);
+        let text = header(&config, None);
         assert!(text.contains("effort unset\n"), "{text}");
         assert!(!text.contains("effort default"), "{text}");
         assert!(
@@ -503,25 +377,11 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_configuration_is_the_defaults_and_one_line_says_so() {
-        let read = ConfigRead::of(ConfigState::Unreadable(ReadError {
-            file: "config.toml".to_string(),
-            error: "syntax error".to_string(),
-        }));
-        let text = for_role(SkillName::Builder, read);
-        assert!(
-            text.contains("config.toml is unreadable: the defaults are in force.\n"),
-            "{text}"
-        );
-        assert!(text.contains("- builder: "), "{text}");
-    }
-
-    #[test]
     fn a_crew_with_no_agents_still_prints_the_header() {
         let mut config = Config::default();
         config.agents.clear();
         config.round_limit = 1;
-        let text = crew(&config, None);
+        let text = header(&config, None);
         assert!(!text.contains("harness"), "{text}");
         assert!(text.contains("Review-round limit: 1."), "{text}");
     }
@@ -530,16 +390,12 @@ mod tests {
     fn a_crew_without_a_reviewer_starts_no_reviewer() {
         let mut config = Config::default();
         config.agents.retain(|agent| agent.role != Role::Reviewer);
-        let text = for_role(
-            SkillName::Orchestrator,
-            ConfigRead::of(ConfigState::Config(config)),
-        );
+        let text = header(&config, None);
         assert!(
             text.contains("- reviewer: none; the orchestrator reviews it\n"),
             "{text}"
         );
         assert!(!text.contains("- reviewer: harness"), "{text}");
-        // The orchestrator and the builder are started; nothing else is.
         assert_eq!(text.matches("  start args: ").count(), 2, "{text}");
     }
 
@@ -549,10 +405,7 @@ mod tests {
         config
             .agents
             .retain(|agent| agent.role == Role::Orchestrator);
-        let text = for_role(
-            SkillName::Orchestrator,
-            ConfigRead::of(ConfigState::Config(config)),
-        );
+        let text = header(&config, None);
         assert!(
             text.contains("- builder: none; the orchestrator builds it\n"),
             "{text}"
@@ -564,5 +417,20 @@ mod tests {
         assert!(!text.contains("- builder: harness"), "{text}");
         assert!(!text.contains("- reviewer: harness"), "{text}");
         assert_eq!(text.matches("  start args: ").count(), 1, "{text}");
+    }
+
+    #[test]
+    fn an_unreadable_configuration_names_its_error_and_remedy() {
+        // D3: an agent never runs on the default crew without seeing why.
+        let error = Config::from_toml(
+            "round_limit = 5\n\n[[order]]\nstep = \"build\"\nrole = \"runner\"\ngates = []\n",
+        )
+        .unwrap_err()
+        .to_string();
+        let note = unreadable_note(&error);
+        assert!(note.starts_with("config.toml is unreadable: "), "{note}");
+        assert!(note.contains("runner"), "{note}");
+        assert!(note.contains("talita project migrate"), "{note}");
+        assert!(note.contains("The defaults are in force"), "{note}");
     }
 }

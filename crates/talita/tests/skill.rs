@@ -1,4 +1,4 @@
-//! `hugo --skill` through the real binary.
+//! `talita --skill` through the real binary.
 //!
 //! The skill is text for an agent: it prints and exits, with the crew the
 //! configuration in force names above the role's own words.
@@ -23,7 +23,7 @@ fn skill_text(role: &str) -> String {
 /// guard drops.
 fn fresh_home(name: &str) -> (tempfile::TempDir, PathBuf) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("hugo-skill-{name}-"))
+        .prefix(&format!("talita-skill-{name}-"))
         .tempdir()
         .expect("a scratch home");
     let dir = guard.path().to_path_buf();
@@ -38,7 +38,7 @@ fn config_file(home: &Path) -> PathBuf {
 }
 
 fn run(home: Option<&Path>, args: &[&str]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_hugo"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_talita"));
     // Run from a folder that is no project, so the runtime is never read. The
     // crew variables are cleared: the file's crew is what these tests pin.
     let cwd = tempfile::tempdir().expect("a scratch folder");
@@ -52,13 +52,13 @@ fn run(home: Option<&Path>, args: &[&str]) -> Output {
         Some(home) => command.env("HOME", home),
         None => command.env_remove("HOME"),
     };
-    command.output().expect("running hugo")
+    command.output().expect("running talita")
 }
 
 /// Run the binary with one environment variable set, the crew variables
 /// otherwise cleared, so the case is the only crew in force.
 fn run_with_crew(home: &Path, name: &str, value: &str, args: &[&str]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_hugo"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_talita"));
     let cwd = tempfile::tempdir().expect("a scratch folder");
     command
         .current_dir(cwd.path())
@@ -68,11 +68,11 @@ fn run_with_crew(home: &Path, name: &str, value: &str, args: &[&str]) -> Output 
         .env("HOME", home)
         .env(name, value)
         .args(args);
-    command.output().expect("running hugo")
+    command.output().expect("running talita")
 }
 
 fn stdout_of(output: &Output) -> String {
-    assert!(output.status.success(), "hugo failed: {output:?}");
+    assert!(output.status.success(), "talita failed: {output:?}");
     String::from_utf8(output.stdout.clone()).expect("the skill is UTF-8")
 }
 
@@ -92,21 +92,6 @@ fn agent_block<'a>(text: &'a str, role: &str) -> &'a str {
         .nth(1)
         .unwrap_or_else(|| panic!("no {role} in:\n{text}"));
     rest.split("\n- ").next().unwrap_or(rest)
-}
-
-/// Whether `id` is a uuid v4: 36 characters, with the version and variant
-/// seats as RFC 4122 sets them.
-fn is_uuid_v4(id: &str) -> bool {
-    let bytes = id.as_bytes();
-    let hyphens = [8, 13, 18, 23];
-    bytes.len() == 36
-        && hyphens.iter().all(|index| bytes[*index] == b'-')
-        && bytes[14] == b'4'
-        && matches!(bytes[19], b'8' | b'9' | b'a' | b'b')
-        && bytes
-            .iter()
-            .enumerate()
-            .all(|(index, byte)| hyphens.contains(&index) || byte.is_ascii_hexdigit())
 }
 
 #[test]
@@ -184,14 +169,18 @@ fn an_unreadable_configuration_prints_the_defaults_and_says_so_in_one_line() {
 
     let text = stdout_of(&run(Some(&home), &["--skill", "builder"]));
     assert!(
-        text.contains("config.toml is unreadable: the defaults are in force.\n"),
+        text.contains("config.toml is unreadable: syntax error"),
+        "{text}"
+    );
+    assert!(
+        text.contains("The defaults are in force until it is fixed"),
         "{text}"
     );
     assert!(text.contains("Review-round limit: 5."), "{text}");
     assert_eq!(
         fs::read_to_string(&config).expect("the configuration"),
         "round_limit = \n",
-        "hugo overwrote a configuration it could not read"
+        "talita overwrote a configuration it could not read"
     );
 }
 
@@ -614,38 +603,6 @@ fn a_fix_job_does_not_claim_and_checks_remediating_before_its_tab() {
 }
 
 #[test]
-fn the_native_id_is_minted_for_a_harness_and_shaped_as_it_takes_it() {
-    // hugo mints the harness's own session id, so the orchestrator's skill
-    // needs no uuid tool (ADR 0021, TSK33).
-    let (_scratch, home) = fresh_home("native-id");
-    let claude = stdout_of(&run(Some(&home), &["--native-id", "--harness", "claude"]));
-    let claude = claude.trim();
-    assert!(is_uuid_v4(claude), "{claude}");
-
-    let opencode = stdout_of(&run(Some(&home), &["--native-id", "--harness", "opencode"]));
-    let opencode = opencode.trim();
-    let uuid = opencode
-        .strip_prefix("ses_")
-        .unwrap_or_else(|| panic!("opencode's id is not a `ses` id: {opencode}"));
-    assert!(is_uuid_v4(uuid), "{opencode}");
-
-    // One mint per call: each agent's transcript is its own.
-    let again = stdout_of(&run(Some(&home), &["--native-id", "--harness", "claude"]));
-    assert_ne!(claude, again.trim());
-}
-
-#[test]
-fn an_unknown_harness_is_refused_and_the_harnesses_are_named() {
-    let (_scratch, home) = fresh_home("native-unknown");
-    let output = run(Some(&home), &["--native-id", "--harness", "aider"]);
-    assert!(!output.status.success(), "an unknown harness was taken");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    for name in ["aider", "claude", "opencode"] {
-        assert!(stderr.contains(name), "{stderr}");
-    }
-}
-
-#[test]
 fn the_crew_prints_the_native_id_placeholder_in_the_start_args_and_env() {
     // The crew is printed once for the run, so it names the id's place, not an
     // id: one token in the args and the env, so one substitution fills both.
@@ -848,13 +805,29 @@ fn an_unknown_role_fails_and_names_the_three() {
 }
 
 #[test]
-fn a_skill_is_not_a_render() {
-    let (_scratch, home) = fresh_home("render");
+fn a_skill_takes_no_other_argument() {
+    let (_scratch, home) = fresh_home("extra");
     let output = run(Some(&home), &["--skill", "builder", "--render", "--plain"]);
-    assert!(!output.status.success(), "the skill rendered");
+    assert!(!output.status.success(), "the skill took other arguments");
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("does not render"), "{stderr}");
-    assert!(output.stdout.is_empty(), "the skill printed a screen");
+    assert!(stderr.contains("--skill takes one role"), "{stderr}");
+    assert!(output.stdout.is_empty(), "the skill printed");
+}
+
+#[test]
+fn an_old_role_word_in_the_configuration_names_the_error_and_the_migration() {
+    // D3: the defaults never run without the agent seeing why.
+    let (_scratch, home) = fresh_home("old-role");
+    let mut text = Config::default().to_toml();
+    text = text.replace("role = \"builder\"", "role = \"runner\"");
+    assert!(text.contains("\"runner\""), "{text}");
+    fs::write(config_file(&home), &text).expect("an old configuration");
+    let skill = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let note = skill.lines().nth(2).expect("the note");
+    assert!(note.starts_with("config.toml is unreadable: "), "{skill}");
+    assert!(note.contains("runner"), "{note}");
+    assert!(note.contains("talita project migrate"), "{note}");
+    assert!(note.contains("The defaults are in force"), "{note}");
 }
 
 #[test]

@@ -407,9 +407,12 @@ pub struct App {
     /// the key says why, and starts nothing.
     launch: Option<Arc<dyn Launcher>>,
     /// Whether `hugo` on PATH is the running hugo, which `s` checks before it
-    /// starts: agents run `hugo --skill <role>`. A refusal names the folder
-    /// to add to PATH.
+    /// starts: agents run `hugo --native-id`. A refusal names the folder to
+    /// add to PATH.
     hugo_on_path: fn() -> Result<(), String>,
+    /// Whether `talita` resolves on PATH, which `s` checks before it starts:
+    /// agents run `talita --skill <role>`.
+    talita_on_path: fn() -> Result<(), String>,
     /// The orchestrator's start in flight. It runs off the window's thread,
     /// as the catalogue read does, so no key handling waits on herdr.
     starting: Option<JoinHandle<Result<Start, String>>>,
@@ -498,6 +501,7 @@ impl App {
             crew_unsized: false,
             launch: None,
             hugo_on_path: on_path::check_current,
+            talita_on_path: on_path::check_talita_current,
             starting: None,
             queued: Vec::new(),
             in_flight: Vec::new(),
@@ -1720,6 +1724,7 @@ impl App {
             && self.session().is_some()
             && self.gaps().is_empty()
             && (self.hugo_on_path)().is_ok()
+            && (self.talita_on_path)().is_ok()
     }
 
     /// Start the orchestrator over the queue, from `s`.
@@ -1755,6 +1760,10 @@ impl App {
             return;
         }
         if let Err(why) = (self.hugo_on_path)() {
+            self.note = Some(Note::Failed(format!("{START_FAILED}: {why}")));
+            return;
+        }
+        if let Err(why) = (self.talita_on_path)() {
             self.note = Some(Note::Failed(format!("{START_FAILED}: {why}")));
             return;
         }
@@ -1802,7 +1811,7 @@ impl App {
             .root
             .clone()
             .ok_or_else(|| "the project's folder is not known".to_string())?;
-        // The orchestrator's `hugo --skill` prints the crew this session runs,
+        // The orchestrator's `talita --skill` prints the crew this session runs,
         // so the session's picks reach the agents it starts.
         let mut env = start.env;
         env.push((config::CREW_ENV.to_string(), config::encode_crew(config)));
@@ -5347,6 +5356,7 @@ mod tests {
             START_FAILED.to_string(),
             on_path::MISSING.to_string(),
             on_path::SHADOWED.to_string(),
+            on_path::TALITA_MISSING.to_string(),
             "builder model".to_string(),
             CATALOG_READING.to_string(),
             CATALOG_UNREADABLE.to_string(),
@@ -6406,6 +6416,7 @@ mod tests {
             let mut window = on_orchestrator(Some(home.clone())).with_launcher(Some(fake.clone()));
             window.root = Some(PathBuf::from("/work/project"));
             window.hugo_on_path = || Ok(());
+            window.talita_on_path = || Ok(());
 
             window.on_key(press(KeyCode::Char('c')));
             for _ in CREW_ORDER {
@@ -6620,6 +6631,7 @@ mod tests {
         let mut window = app().with_launcher(Some(fake.clone()));
         window.root = Some(PathBuf::from("/work/project"));
         window.hugo_on_path = || Ok(());
+        window.talita_on_path = || Ok(());
         window
     }
 
@@ -6627,10 +6639,15 @@ mod tests {
         Err(format!("{}: add /opt/bin to PATH", on_path::MISSING))
     }
 
+    fn talita_not_on_path() -> Result<(), String> {
+        Err(on_path::TALITA_MISSING.to_string())
+    }
+
     #[test]
     fn s_refuses_when_hugo_is_not_on_path_and_starts_nothing() {
-        // The agents run `hugo --skill`: with no hugo on PATH the orchestrator
-        // would have no skill to run, so the key names the folder and stops.
+        // The agents run `hugo --native-id`: with no hugo on PATH the
+        // orchestrator could not take its native id, so the key names the
+        // folder and stops.
         let fake = Arc::new(FakeLauncher::default());
         let mut window = in_herdr(&fake);
         window.hugo_on_path = hugo_not_on_path;
@@ -6644,6 +6661,28 @@ mod tests {
             Some(Note::Failed(format!(
                 "{START_FAILED}: {}: add /opt/bin to PATH",
                 on_path::MISSING
+            )))
+        );
+        assert!(fake.requests.lock().expect("the requests").is_empty());
+    }
+
+    #[test]
+    fn s_refuses_when_talita_is_not_on_path_and_starts_nothing() {
+        // The agents run `talita --skill <role>`: with no talita on PATH the
+        // orchestrator's first command fails, so the key names it and stops.
+        let fake = Arc::new(FakeLauncher::default());
+        let mut window = in_herdr(&fake);
+        window.talita_on_path = talita_not_on_path;
+        let runtime = RuntimeRead::Record(runtime());
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        assert!(!rows.last().expect("a footer row").contains("start"));
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(!window.start_pending());
+        assert_eq!(
+            window.note,
+            Some(Note::Failed(format!(
+                "{START_FAILED}: {}",
+                on_path::TALITA_MISSING
             )))
         );
         assert!(fake.requests.lock().expect("the requests").is_empty());
@@ -6853,6 +6892,7 @@ mod tests {
         .with_launcher(Some(fake.clone()));
         unreadable.root = Some(PathBuf::from("/work/project"));
         unreadable.hugo_on_path = || Ok(());
+        unreadable.talita_on_path = || Ok(());
         unreadable.queued = vec!["TSK29".to_string()];
         let (rows, _) = render_app(&mut unreadable, 100, 40, &runtime);
         assert!(!rows.last().expect("a footer row").contains("start"));

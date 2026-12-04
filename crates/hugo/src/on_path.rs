@@ -1,12 +1,16 @@
-//! Whether `hugo` on PATH is the running hugo. Agents run `hugo --skill <role>`,
-//! so `s` starts the orchestrator only when the name resolves to this binary.
-//! A refusal names the folder holding the running hugo, to add to PATH.
+//! Whether the tools agents run resolve on PATH. Agents run `hugo --native-id`,
+//! so `s` starts the orchestrator only when `hugo` resolves to this binary; they
+//! run `talita --skill <role>`, so `talita` must resolve at all. A refusal names
+//! the folder holding the running hugo, to add to PATH.
 
 use std::ffi::OsStr;
 use std::path::Path;
 
-/// The name agents run.
+/// The name agents run for the native id.
 const NAME: &str = "hugo";
+
+/// The name agents run for the skills.
+const TALITA: &str = "talita";
 
 /// The refusal when no `hugo` is on PATH.
 pub const MISSING: &str = "hugo is not on PATH";
@@ -14,11 +18,33 @@ pub const MISSING: &str = "hugo is not on PATH";
 /// The refusal when another `hugo` comes first on PATH.
 pub const SHADOWED: &str = "another hugo comes first on PATH";
 
+/// The refusal when no `talita` is on PATH.
+pub const TALITA_MISSING: &str = "talita is not on PATH";
+
 /// Check the PATH the window runs under against the running binary.
 pub fn check_current() -> Result<(), String> {
     let exe = std::env::current_exe()
         .map_err(|error| format!("hugo's own path is not known: {error}"))?;
     check(&std::env::var_os("PATH").unwrap_or_default(), &exe)
+}
+
+/// Check the PATH the window runs under for a `talita` to run.
+pub fn check_talita_current() -> Result<(), String> {
+    check_talita(&std::env::var_os("PATH").unwrap_or_default())
+}
+
+/// `Ok` when an executable `talita` resolves on `path`.
+pub fn check_talita(path: &OsStr) -> Result<(), String> {
+    let found = std::env::split_paths(path)
+        .map(|dir| dir.join(TALITA))
+        .any(|candidate| is_executable(&candidate));
+    if found {
+        Ok(())
+    } else {
+        Err(format!(
+            "{TALITA_MISSING}: add the folder holding talita to PATH"
+        ))
+    }
 }
 
 /// `Ok` when the first executable `hugo` on `path` is `exe`, by file or by
@@ -163,6 +189,24 @@ mod tests {
         // Linux reports the old file of a running binary with this suffix.
         let exe = bin.join(format!("{NAME} (deleted)"));
         assert_eq!(check(&path_of(&[&bin]), &exe), Ok(()));
+    }
+
+    #[test]
+    fn refuses_when_no_talita_is_on_path() {
+        let (_scratch, root) = scratch("talita-missing");
+        let empty = root.join("empty");
+        fs::create_dir_all(&empty).expect("a folder");
+        let why = check_talita(&path_of(&[&empty])).expect_err("no talita on PATH");
+        assert!(why.starts_with(TALITA_MISSING), "{why}");
+    }
+
+    #[test]
+    fn starts_when_an_executable_talita_is_on_path() {
+        let (_scratch, root) = scratch("talita-present");
+        let bin = root.join("bin");
+        binary(&bin);
+        fs::rename(bin.join(NAME), bin.join(TALITA)).expect("a talita");
+        assert_eq!(check_talita(&path_of(&[&bin])), Ok(()));
     }
 
     #[test]

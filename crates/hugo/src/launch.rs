@@ -1,5 +1,5 @@
 //! Starting the orchestrator: hugo opens a herdr tab, starts the agent the
-//! configuration names, and prompts it to run `hugo --skill orchestrator` over
+//! configuration names, and prompts it to run `talita --skill orchestrator` over
 //! the queue. The loop is the orchestrator's; hugo only starts it.
 //!
 //! herdr is a command, so it is run from a thread the window does not wait
@@ -16,7 +16,7 @@ use serde_json::Value;
 use coding_crew_core::actor::{Role, mint_session};
 use coding_crew_core::bounded::{self, Answer};
 
-use crate::skill::shell_word;
+use coding_crew_core::crew::shell_word;
 
 /// The label of the orchestrator's tab, and the name of its agent in herdr.
 pub const ORCHESTRATOR: &str = "orchestrator";
@@ -291,7 +291,7 @@ fn after_tab(tab: &str, req: &LaunchRequest, named: bool, error: anyhow::Error) 
 /// it runs in, and the tasks in order.
 pub fn prompt(req: &LaunchRequest) -> String {
     format!(
-        "Run `hugo --skill orchestrator` and follow it. Project: {}. Tasks, in order: {}.",
+        "Run `talita --skill orchestrator` and follow it. Project: {}. Tasks, in order: {}.",
         req.project.display(),
         req.tasks.join(", ")
     )
@@ -804,7 +804,7 @@ mod tests {
             ["agent", "prompt", "orchestrator"]
         );
         let text = prompt(&request());
-        assert!(text.contains("`hugo --skill orchestrator`"), "{text}");
+        assert!(text.contains("`talita --skill orchestrator`"), "{text}");
         assert!(text.contains("Project: /work/project."), "{text}");
         assert!(text.contains("Tasks, in order: TSK10, TSK29."), "{text}");
     }

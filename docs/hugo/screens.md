@@ -501,7 +501,7 @@ list` is made, for the batches' titles and statuses.
 
 `s` starts the orchestrator. hugo opens a herdr tab in the current workspace,
 starts the agent the orchestrator row names, on that row's harness and model,
-and prompts it to run `hugo --skill orchestrator` over the queue's tasks, in
+and prompts it to run `talita --skill orchestrator` over the queue's tasks, in
 order. The tab's environment carries the session's crew, in `HUGO_CREW`, so
 the skill prints the crew the session runs, and the orchestrator's talita
 identity: `TALITA_ACTOR`, `TALITA_ROLE` and a `TALITA_SESSION` hugo mints at
@@ -526,7 +526,7 @@ order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`
 only when it can act: herdr hosts hugo, the queue has work, the configuration
 can be read, every agent has its harness, model and effort, no start is in
-flight, and `hugo` on PATH is this hugo.
+flight, `hugo` on PATH is this hugo, and `talita` is on PATH.
 
 | state | what `s` does |
 |---|---|
@@ -537,6 +537,7 @@ flight, and `hugo` on PATH is this hugo.
 | herdr already names an orchestrator | starts nothing: `an orchestrator is already running in herdr` |
 | `hugo` is not on PATH | starts nothing: `the orchestrator did not start:` and `hugo is not on PATH: add <folder> to PATH`, on the failure slot. `<folder>` is the one holding the running hugo |
 | another `hugo` comes first on PATH | starts nothing: `the orchestrator did not start:` and `another hugo comes first on PATH (<path>): put <folder> ahead of it`, on the failure slot |
+| `talita` is not on PATH | starts nothing: `the orchestrator did not start:` and `talita is not on PATH: add the folder holding talita to PATH`, on the failure slot |
 | starting | `starting the orchestrator…`, dim. The herdr calls run beside the window, which keeps drawing and taking keys |
 | started | `orchestrator started in tab <id>`, on `semantic.ok` |
 | failed | `the orchestrator did not start:` and the error, on the failure slot. When the tab was already open, the error names it |
@@ -638,8 +639,8 @@ still open — the task's own fixture holds that finding.
 ## The skills
 
 ```sh
-hugo --skill
-hugo --skill orchestrator|builder|reviewer|planner
+talita --skill
+talita --skill orchestrator|builder|reviewer|planner
 ```
 
 `--skill` prints text and exits; no window is set up. A bare `--skill` lists
@@ -649,5 +650,5 @@ built from the crew in force: the session's, when the orchestrator's tab sets
 `HUGO_CREW`, else the file's. Each agent's role, harness, model and effort
 with the arguments and environment that start it, and the review-round limit,
 are named; a role the crew leaves out is named `none`. A configuration that cannot be read prints the defaults and says so in
-one line. The texts live in `crates/hugo/skills/` and are embedded with
+one line. The texts live in `crates/talita/skills/` and are embedded with
 `include_str!`. `--skill` does not combine with `--render`.

@@ -12,6 +12,7 @@ pub mod catalog;
 pub mod claim;
 pub mod clock;
 pub mod config;
+pub mod crew;
 pub mod harness;
 pub mod item;
 pub mod lifecycle;

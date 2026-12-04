@@ -104,7 +104,7 @@ the batch again in hugo. A member cancelled mid-run
 cannot come back: the human cancels the batch (`talita batch cancel <BAT>
 --reason "…"`) and plans a new batch with the members not done.
 
-Read `hugo --skill reviewer` and `hugo --skill builder` before your first review
+Read `talita --skill reviewer` and `talita --skill builder` before your first review
 or build, if the crew leaves that role to you.
 
 ## The loop, per task
@@ -249,7 +249,7 @@ PANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no builder pane"; e
 herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
 HERDR=$(herdr agent list | jq -er --arg p "$PANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value') || { HERDR=""; talita note add <TSK> --body "herdr reports no session for $PANE ($S)"; }
 RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { RECORD=""; talita note add <TSK> --body "the record holds no native id for $S"; }
-herdr agent prompt k3f9ds-b-tsk04-0 "Run hugo --skill builder and follow it. Brief: <path>." --wait --until working --until blocked --timeout 15000
+herdr agent prompt k3f9ds-b-tsk04-0 "Run talita --skill builder and follow it. Brief: <path>." --wait --until working --until blocked --timeout 15000
 ```
 
 A refusal from the claim or the start stops the dispatch: act on its remedy, or
@@ -307,7 +307,7 @@ A `changes-needed` self round the builder filed before a finish that reached
 `code-review` is normal: it found and fixed something. It is not a skipped gate
 and not a fault.
 
-With no builder in the crew, you build under `hugo --skill builder`'s rules, with
+With no builder in the crew, you build under `talita --skill builder`'s rules, with
 the builder's identity by flag, one fresh session per job. You start no agent,
 so there is no id to mint: the job runs in your pane, under your own native id.
 
@@ -333,7 +333,7 @@ come from that one session.
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab as Build opens one
   (`R=$(herdr tab create …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
   start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
-  `printf '%s\n' "$RPANE" > <round>/reviewer-pane`, `printf '%s\n' "$S" > <round>/reviewer-session`, `herdr agent start`, and the prompt `Run hugo --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
+  `printf '%s\n' "$RPANE" > <round>/reviewer-pane`, `printf '%s\n' "$S" > <round>/reviewer-session`, `herdr agent start`, and the prompt `Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <path>.`,
   sent as Build sends one (`--wait --until working --until blocked`, once more if left `idle`).
   Before each later task's first review, send it `/clear`; its session stays.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run, keep

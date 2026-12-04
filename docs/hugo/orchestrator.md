@@ -2,7 +2,7 @@
 
 Accepted, unit O1, 2026-11-24: the human took every recommendation of § Open questions. O2 builds from it:
 talita's side is built (O2a: Q5, Q8, Q12), hugo's identity (O2b: Q7), and the shipped skills
-(`crates/hugo/skills/`, O2c) follow this loop.
+(`crates/talita/skills/`, O2c) follow this loop.
 
 Sources: [roles](../roles/roles.md), [task model](../tasks/task-model.md) §§ 3–4
 and 11.2, [talita commands](../talita/commands.md), ADRs
@@ -15,8 +15,8 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 
 - `s` opens a herdr tab, puts the session's crew in `HUGO_CREW` (agents with
   harness, model and effort; `round_limit`; `order`; `raul`), and prompts:
-  `Run hugo --skill orchestrator and follow it. Project: <path>. Tasks, in order: <TSK>…`
-- `hugo --skill orchestrator` prints the crew: each agent's start kind, args and
+  `Run talita --skill orchestrator and follow it. Project: <path>. Tasks, in order: <TSK>…`
+- `talita --skill orchestrator` prints the crew: each agent's start kind, args and
   env, and `none` for a role the crew leaves out. Each agent's env also carries
   `TALITA_MODEL=<model>`, `TALITA_HARNESS=<harness>` and
   `TALITA_NATIVE_SESSION=@native-id@`, so its talita events name the model,
@@ -28,14 +28,14 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 
 ## The skills
 
-`hugo --skill` lists them; `hugo --skill <role>` prints one.
+`talita --skill` lists them; `talita --skill <role>` prints one.
 
 | skill | for |
 |---|---|
-| `hugo --skill orchestrator` | runs the build, review and fix loop |
-| `hugo --skill builder` | builds one job, and fixes what a review found |
-| `hugo --skill reviewer` | reviews the change |
-| `hugo --skill planner` | plans the work with the human, before it starts; talita role `creator`. Prints no crew: it never approves, claims or dispatches |
+| `talita --skill orchestrator` | runs the build, review and fix loop |
+| `talita --skill builder` | builds one job, and fixes what a review found |
+| `talita --skill reviewer` | reviews the change |
+| `talita --skill planner` | plans the work with the human, before it starts; talita role `creator`. Prints no crew: it never approves, claims or dispatches |
 
 ## Identity
 
@@ -47,7 +47,7 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
   Do not pass the caller's role as `--role` on a `crew` call.
 - Each agent gets its identity in its tab: `herdr tab create … --env TALITA_ACTOR=… --env TALITA_ROLE=… --env TALITA_SESSION=…`
   (herdr-crew's `crew_tab` in `lib.sh` takes these). The orchestrator also passes
-  each start env line `hugo --skill` printed as `--env`, `TALITA_MODEL`,
+  each start env line `talita --skill` printed as `--env`, `TALITA_MODEL`,
   `TALITA_HARNESS` and `TALITA_NATIVE_SESSION` among them, so the agent's talita
   events carry its model, harness and transcript. An agent never types a session:
   its skill takes `TALITA_SESSION` and `TALITA_NATIVE_SESSION` from that env. The
@@ -269,7 +269,7 @@ Orchestrator:
   then `talita task start TSK04` with the same flags.
   `talita task show TSK04` must read `executing` before the tab opens.
 - Start the agent with its env, `@native-id@` replaced by `$NATIVE` and `TALITA_SESSION="$S"` (see Identity; `spawn.sh` cannot carry it, § From herdr-crew), then
-  `herdr agent prompt <name> "Run hugo --skill builder and follow it. Brief: <path>."`
+  `herdr agent prompt <name> "Run talita --skill builder and follow it. Brief: <path>."`
   with `--wait --until working --until blocked`: the prompt is taken when the agent
   is seen `working` or `blocked`. Left `idle`, it is sent once more; `idle` again,
   or rejected as `agent_blocked`, the agent never took the job and is dead
@@ -281,7 +281,7 @@ Orchestrator:
   and non-empty. A mismatch is never written: it is journaled (`talita note add`),
   named to the human in the report, and the run goes on.
 
-Builder (`hugo --skill builder` holds these):
+Builder (`talita --skill builder` holds these):
 - `talita task show TSK04` and `talita claim show TSK04`: the claim names its own
   actor and session and the task reads `executing`; otherwise it stops and says why
   in its REPORT
@@ -310,7 +310,7 @@ Orchestrator:
   such row: mint its native id (`NATIVE=$(hugo --native-id --harness <h>)`),
   `talita session new --as k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`, then
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`; start the reviewer agent
-  with its env (`@native-id@` replaced by `$NATIVE`) and prompt it with `Run hugo --skill reviewer and follow it. Task: TSK04. Brief: <path>.`,
+  with its env (`@native-id@` replaced by `$NATIVE`) and prompt it with `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <path>.`,
   sent as S4's prompt is (`--wait --until working --until blocked`, once more if
   left `idle`). Its tab's root pane goes in `<round>/reviewer-pane`, its session in `<round>/reviewer-session`.
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
@@ -419,7 +419,7 @@ Mint the fix builder's own native id
 `talita session new --as k3f9ds-b-tsk04-1 --role runner --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env (`@native-id@` replaced by `$NATIVE`), and the prompt
-`Run hugo --skill builder and follow it. Brief: <path>.` with `brief<n>.md`. The findings are on the task: `talita task show TSK04`.
+`Run talita --skill builder and follow it. Brief: <path>.` with `brief<n>.md`. The findings are on the task: `talita task show TSK04`.
 A fix job takes no claim: it stays with the execution session, and `claim take`
 refuses a `remediating` task (`claim.status`). So `talita task show TSK04` must read
 `remediating` before the tab opens.
@@ -603,7 +603,7 @@ is, replaced by a talita call or a hugo action, or dropped.
 |---|---|
 | `SKILL.md`: herdr check, `herdr --skill` | kept |
 | `init.sh`, `crew.env` | replaced: `HUGO_CREW` is the crew; `CREW_ROUNDS` is the task's `review.max_rounds` (Q6); `CREW_IDLE_LIMIT`, `CREW_WORKSPACE`, `CREW_TRAILER` stay as the round folder's settings |
-| `builder-rules.md`, `delta-rules.md` | replaced by `hugo --skill builder` and `--skill reviewer`, which hold the rules. Project rules stay in `AGENTS.md` |
+| `builder-rules.md`, `delta-rules.md` | replaced by `talita --skill builder` and `--skill reviewer`, which hold the rules. Project rules stay in `AGENTS.md` |
 | `templates/job.md` | the brief: task id, paths, REPORT. Criteria come from `talita task show` |
 | `start-reviewer.sh` | replaced: `session new`, `crew join` once per run, `crew_tab`, `herdr agent start` |
 | `unit.sh`: `/clear` the reviewer | kept, between tasks |
@@ -650,9 +650,9 @@ below keeps the options as they were weighed.
 - (B) The task's status alone, polled.
 - (C) **Both**: the file, then the status it must show (`code-review` after a build; `done`, `remediating` or `needs-human` after a review). *Recommended.* The status is the record; the file says why.
 
-**Q3 — Are the agents briefed by `hugo --skill <role>` alone?**
+**Q3 — Are the agents briefed by `talita --skill <role>` alone?**
 No: the skill has no task id, no REPORT or OUTFILE path. Options:
-- (A) **Prompt: "Run `hugo --skill <role>` and follow it. Brief: <path>."** The brief holds the ids and paths; the content comes from talita. *Recommended.*
+- (A) **Prompt: "Run `talita --skill <role>` and follow it. Brief: <path>."** The brief holds the ids and paths; the content comes from talita. *Recommended.*
 - (B) Paste the brief into the prompt.
 - (C) Keep herdr-crew's per-project rules files.
 
