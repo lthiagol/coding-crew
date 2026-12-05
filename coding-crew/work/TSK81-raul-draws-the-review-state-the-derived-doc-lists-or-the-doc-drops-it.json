@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-04T10:27:13Z",
-  "updated": "2026-12-04T10:27:13Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-04T10:27:13Z",
+  "updated": "2026-12-05T21:21:11Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-05T21:21:11Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk81-0",
+    "session": "ses-builder-ebgbpw-b-tsk81-0-wuz6hczgyx77",
+    "at": "2026-12-05T20:58:16Z",
+    "lease_expires_at": "2026-12-05T22:58:16Z"
+  },
   "planned_by": "ses-creator-creator-7h4lo3gl6yys",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,36 @@
       "id": "ACCEPT-01",
       "description": "The row's review state matches § Derived; the render test review_state_matches_the_derived_doc pins it",
       "verification": "cargo test -p coding-crew-raul review_state_matches_the_derived_doc 2>&1 | grep -q 'ok. 1 passed' && echo \"review_state_matches_the_derived_doc passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul review_state_matches_the_derived_doc 2>&1 | grep -q 'ok. 1 passed' && echo \"review_state_matches_the_derived_doc passed\"",
+          "exit_code": 0,
+          "summary": "review_state_matches_the_derived_doc passed",
+          "at": "2026-12-05T21:09:32Z",
+          "by": "ebgbpw-b-tsk81-0",
+          "session": "ses-builder-ebgbpw-b-tsk81-0-wuz6hczgyx77",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T21:13:09Z",
+          "by": "ebgbpw-b-tsk81-0",
+          "session": "ses-builder-ebgbpw-b-tsk81-0-wuz6hczgyx77",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +85,7 @@
         "crates/raul/src/tasks.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -72,7 +98,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -84,20 +110,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk81-0",
+        "session": "ses-builder-ebgbpw-b-tsk81-0-wuz6hczgyx77",
+        "verdict": "ok",
+        "at": "2026-12-05T21:13:13Z",
+        "notes": "read the diff against the brief and § Derived; nothing found",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "ok",
+        "at": "2026-12-05T21:21:10Z",
+        "notes": "Reviewed the diff (crates/raul/src/review_state.rs, docs/tui/screens.md, new crates/raul/tests/review_state_derived.rs) against TSK81's record. The builder's deviation from the brief's file list is sound: crates/raul/src/tasks.rs carries no review state at all (screens.md § Tasks: icon, id, title, sort value), and Needs you and Path both call the one implementation in review_state.rs that review_state_guard.rs pins as the only copy; putting the wording in tasks.rs would have left the bug and made a second copy. The 'draw it' reading matches the record: § Needs you and § Path both describe a drawn review state, so dropping the § Derived line would contradict them. The row now reads coding_crew_core::lifecycle::review_state, so pending-review is drawn apart from clean and from open-findings. Rendered the fixture myself at 100/60/44 columns on both tabs: pending says 'pending review', clean says '1/5 rounds', a stale round says 'pending review · 1/5 rounds', an open finding says the findings; parts are dropped whole and every line fits. A pty sweep of the fixture at 40-120 columns for both icon sets passes, so the new part overflows no row. The named test fails without the fix by construction: the old state() pushed nothing for a task with no findings and no external round, so 'pending review' was absent. The doc sentence 'a task in code-review with no external round filed since it entered says pending review' is not contradicted by the code: talita opens findings only through an external round of the current entry (round file rejects findings on a self round; finding open requires check_round_current) and ReReview requires findings closed, so a code-review task with an open finding always holds a current round and is open-findings, never pending-review. ACCEPT-01 and ACCEPT-02 are both passed with evidence; I re-ran the named test and make check (exit 0) myself.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ebgbpw-b-tsk81-0",
+      "body": "Drew it: the row now says 'pending review' while the model's review_state is pending-review, read from coding_crew_core::lifecycle::review_state in crates/raul/src/review_state.rs — the one implementation Needs you and Path call, so no second copy of the wording. The fix landed in review_state.rs, not tasks.rs as the step's files name: the Tasks tab row carries no review state at all (screens.md § Tasks), so the row that drew only the rounds was Needs you's and Path's. tasks.rs untouched. No mock task is pending-review, so no snapshot or sweep output moved.",
+      "at": "2026-12-05T21:13:13Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk81-0-wuz6hczgyx77": {
+      "actor": "ebgbpw-b-tsk81-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_f58d0eef-5f59-4a3d-b670-31b0f07c5534"
+    },
     "ses-creator-creator-7h4lo3gl6yys": {
       "actor": "creator",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ebgbpw-r-3jm37lqvejtf": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
     }
   }
 }

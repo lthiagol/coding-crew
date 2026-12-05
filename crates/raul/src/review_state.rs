@@ -1,20 +1,30 @@
 //! The review state a row carries: the findings open with their severities,
-//! then the external rounds spent of the task's own budget.
+//! then whether the task still waits for a reviewer, then the external rounds
+//! spent of the task's own budget.
 //!
 //! The triage fact comes first and the context gives way first: a narrow row
 //! keeps the severities it can name before it keeps the rounds. The wording
 //! and the severity rule live here, so the Needs you and Path tabs cannot
 //! grow a copy of their own.
 //!
+//! The three states are the model's own (`docs/tasks/task-model.md` § 12),
+//! read through `coding_crew_core::lifecycle::review_state`: an open finding
+//! is `open-findings`, a task in `code-review` with no external round filed
+//! since it entered is `pending-review`, and a task whose latest external
+//! round is filed is `clean`. The row draws each in its own words — the
+//! findings, the wait, the rounds — so a task that waits for a reviewer is
+//! never read as one whose review came back clean.
+//!
 //! `Task::external_rounds()` and `Task::review.max_rounds` are the model's
 //! measures; the self pre-screen is round 0 and is not part of the external
 //! budget, so it is not counted here. `Task::open_findings()` counts the
 //! findings that are open: a finding that is fixed or dismissed is not one.
 //!
-//! A task with no external round and no open finding has no state: its row
-//! says nothing about the review.
+//! A task with no external round, no open finding and no review to wait for
+//! has no state: its row says nothing about the review.
 
-use coding_crew_core::{FindingStatus, Severity, Task};
+use coding_crew_core::lifecycle::review_state as model_state;
+use coding_crew_core::{FindingStatus, ReviewState, Severity, Task};
 use coding_crew_theme::text::text_width;
 use coding_crew_theme::{Icon, IconSet, Theme};
 use ratatui::text::Span;
@@ -93,7 +103,7 @@ impl Part {
 }
 
 /// The state of a task's review: the findings open with their severities,
-/// then the round spent of the budget.
+/// then the wait for a reviewer, then the round spent of the budget.
 ///
 /// The triage fact comes first: *is there something high here?* is what the
 /// human decides on, and the rounds — *how far through the review is it?* —
@@ -112,6 +122,13 @@ pub fn state(task: &Task) -> Option<Vec<Part>> {
                 .marked(Icon::Finding),
         );
         parts.extend(severity_parts(task));
+    }
+    // A task that waits for a reviewer says so. The model's rule puts an open
+    // finding first, so this part never follows the findings: with no external
+    // round filed since the task entered `code-review`, nothing else on the
+    // row would tell it from a review that came back clean.
+    if model_state(task) == Some(ReviewState::PendingReview) {
+        parts.push(Part::label("pending review"));
     }
     let rounds = task.external_rounds();
     if rounds > 0 {
@@ -235,9 +252,30 @@ pub fn text(parts: &[Part]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use coding_crew_core::{Finding, Round, RoundKind, Task};
+    use coding_crew_core::{Finding, Round, RoundKind, Status, Task};
 
     use super::*;
+
+    /// The instant a task in `code-review` entered it.
+    const ENTERED: &str = "2026-11-20T10:00:00Z";
+
+    /// A task in `code-review`, entered at `ENTERED`, with `rounds` external
+    /// rounds filed at `filed`.
+    fn in_review(rounds: usize, filed: &str) -> Task {
+        let mut task = Task::new("TSK01", "a task");
+        task.status = Status::CodeReview;
+        task.status_since = ENTERED.to_string();
+        task.review.max_rounds = 5;
+        for n in 1..=rounds {
+            task.review.rounds.push(Round {
+                n: n as u32,
+                kind: RoundKind::External,
+                at: filed.to_string(),
+                ..Round::default()
+            });
+        }
+        task
+    }
 
     /// A task with the review facts given: external rounds, a self round, and
     /// findings of a severity and a status.
@@ -340,6 +378,44 @@ mod tests {
         let task = task_with(5, &[]);
         let parts = state(&task).expect("a state");
         assert_eq!(text(&parts), "5/5 rounds");
+    }
+
+    #[test]
+    fn a_task_that_waits_for_a_reviewer_says_so() {
+        // The pin the bug was: with no external round filed since it entered
+        // `code-review`, the row said nothing at all and read as clean.
+        let parts = state(&in_review(0, "")).expect("a state");
+        assert_eq!(text(&parts), "pending review");
+    }
+
+    #[test]
+    fn a_round_filed_since_the_entry_is_clean_and_says_only_its_rounds() {
+        let parts = state(&in_review(1, "2026-11-21T10:00:00Z")).expect("a state");
+        assert_eq!(text(&parts), "1/5 rounds");
+    }
+
+    #[test]
+    fn a_round_filed_before_the_entry_does_not_end_the_wait() {
+        // A verdict on an earlier review is not this review's: the task still
+        // waits, and says so beside the rounds it spent.
+        let parts = state(&in_review(1, "2026-11-19T10:00:00Z")).expect("a state");
+        assert_eq!(text(&parts), "pending review · 1/5 rounds");
+        assert_eq!(parts[0].text(), "pending review", "{parts:?}");
+    }
+
+    #[test]
+    fn an_open_finding_is_said_instead_of_the_wait() {
+        // The model's rule puts an open finding first, whatever the status:
+        // the findings are what the human decides on.
+        let mut task = in_review(0, "");
+        task.review.findings.push(Finding {
+            id: "FIND-01".to_string(),
+            severity: Severity::High,
+            status: FindingStatus::Open,
+            ..Finding::default()
+        });
+        let parts = state(&task).expect("a state");
+        assert_eq!(text(&parts), "1 open finding (1 high)");
     }
 
     #[test]

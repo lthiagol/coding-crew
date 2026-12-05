@@ -78,7 +78,7 @@ The human lane: **approve**, **review**, **escalate**.
 | id | `TSK01` |
 | why | `approve` · `review` · `escalated` |
 | title | the task title |
-| review | the review state: the findings open with their severities, then the external rounds spent of the budget. A task with no open finding and no external round carries none |
+| review | the review state: the findings open with their severities, then `pending review` while the task waits for a reviewer, then the external rounds spent of the budget. A task with no open finding, no review to wait for and no external round carries none |
 | age | how long it has waited |
 
 Rows: `groomed` → approve, `code-review` → review, `needs-human` → escalated.
@@ -88,7 +88,9 @@ not waiting on a human.
 The review state is a suffix, before the age. It is given up whole parts at a
 time: the most urgent severity is named before the others, and the rounds are
 what a narrow row drops first, because the severity is what the human decides
-on and the rounds are context.
+on and the rounds are context. A task in `code-review` with no external round
+filed since it entered says `pending review`, so it is never read as a review
+that came back clean.
 
 ### Path
 
@@ -155,7 +157,8 @@ Rules:
   belongs to.
 - A row names its dependencies: `waits on TSK05, TSK06`.
 - A row carries the **review state** as a suffix, before the age — the findings
-  open with their severities, then the external rounds spent of the budget.
+  open with their severities, then `pending review` while the task waits for a
+  reviewer, then the external rounds spent of the budget.
   The branch already names the phase, so the state does not repeat it. It is
   given up whole parts at a time, and the rounds are what a narrow row drops
   first.
@@ -516,7 +519,7 @@ Every view above is computed from the task files.
 | needs you | the human lane, minus the tasks carrying an overlay |
 | claimable | `approved`, no overlay, no live claim, every dependency `done` |
 | blocked reason | dependency not done · overlay set · claimed by another session |
-| review state | `open-findings` · `pending-review` · `clean`, the first that holds: `open-findings` a finding is open; `pending-review` in `code-review` with no external round filed since the task entered it; `clean` the latest external round is filed. None otherwise |
+| review state | `open-findings` · `pending-review` · `clean`, the first that holds: `open-findings` a finding is open; `pending-review` in `code-review` with no external round filed since the task entered it; `clean` the latest external round is filed. None otherwise. Needs you and Path draw it as the row's review suffix: the findings, `pending review`, the rounds |
 | criterion status | from the latest evidence |
 | children progress | from the children's own statuses |
 | next | the first claimable row of *Path* |
