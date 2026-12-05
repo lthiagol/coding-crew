@@ -63,6 +63,10 @@ struct Hits {
 pub struct App {
     /// The work folder raul reads.
     pub root: PathBuf,
+    /// The path the title names: the folder as the command line gave it, when
+    /// one was, or `root` when the folder was discovered from the current
+    /// directory.
+    pub shown: PathBuf,
     /// The active tab.
     pub tab: Tab,
     /// The row selected on the active tab, when the tab has rows.
@@ -104,6 +108,7 @@ impl App {
     /// A window with a theme of its own.
     pub fn new(root: PathBuf, theme: Theme, icons: IconSet) -> Self {
         Self {
+            shown: root.clone(),
             root,
             tab: Tab::Overview,
             selection: None,
@@ -1088,7 +1093,7 @@ impl App {
         let separator = " · ";
         let head = text_width(&name) + text_width(separator);
         let folder = self.theme.text.dim;
-        let whole = head + text_width(&self.root.display().to_string());
+        let whole = head + text_width(&self.shown.display().to_string());
         if let Some(pill) = self.pill(work, now) {
             let room = usize::from(width).checked_sub(whole + pill.width());
             if let Some(gap) = room.filter(|gap| *gap >= 1) {
@@ -1134,7 +1139,7 @@ impl App {
     /// is what is kept. The cut is on grapheme boundaries, and the columns
     /// are display columns, so a wide character takes two.
     fn path_tail(&self, columns: usize) -> String {
-        let path = self.root.display().to_string();
+        let path = self.shown.display().to_string();
         if text_width(&path) <= columns {
             return path;
         }

@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-05T19:14:32Z",
-  "updated_at": "2026-12-05T23:16:08Z",
+  "updated_at": "2026-12-05T23:43:47Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -10,8 +10,8 @@
     },
     {
       "role": "reviewer",
-      "model": "minimax-coding-plan/m4-review",
-      "actor": "ebgbpw-r",
+      "model": "opencode-go/glm-5.3",
+      "actor": "ebgbpw-r-2",
       "state": "idle"
     }
   ],
@@ -46,8 +46,8 @@
     },
     {
       "id": "TSK32",
-      "status": "approved",
-      "claimable": true,
+      "status": "done",
+      "claimable": false,
       "overlays": {},
       "batch": "BAT03"
     }

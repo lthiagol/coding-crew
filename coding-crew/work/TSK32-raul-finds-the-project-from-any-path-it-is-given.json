@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:26Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 15,
-  "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "updated": "2026-12-05T23:43:47Z",
+  "revision": 30,
+  "status": "done",
+  "status_since": "2026-12-05T23:43:47Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk32-1",
+    "session": "ses-builder-ebgbpw-b-tsk32-1-mltnx4fogshg",
+    "at": "2026-12-05T23:22:59Z",
+    "lease_expires_at": "2026-12-06T01:22:59Z"
+  },
   "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "low",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-01",
       "description": "B-F7, B-F8: raul renders the project and journal from root, coding-crew/ and '.'",
       "verification": "cargo test -p coding-crew-raul raul_finds_the_project_from_its_root 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul raul_finds_the_project_from_the_crew_folder 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul raul_dot_in_work_folder_reads_the_journal 2>&1 | grep -q 'ok. 1 passed' && echo \"raul_finds_the_project_from_its_root raul_finds_the_project_from_the_crew_folder raul_dot_in_work_folder_reads_the_journal passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul raul_finds_the_project_from_its_root 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul raul_finds_the_project_from_the_crew_folder 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul raul_dot_in_work_folder_reads_the_journal 2>&1 | grep -q 'ok. 1 passed' && echo \"raul_finds_the_project_from_its_root raul_finds_the_project_from_the_crew_folder raul_dot_in_work_folder_reads_the_journal passed\"",
+          "exit_code": 0,
+          "summary": "raul_finds_the_project_from_its_root raul_finds_the_project_from_the_crew_folder raul_dot_in_work_folder_reads_the_journal passed",
+          "at": "2026-12-05T23:33:16Z",
+          "by": "ebgbpw-b-tsk32-1",
+          "session": "ses-builder-ebgbpw-b-tsk32-1-mltnx4fogshg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-05T23:36:55Z",
+          "by": "ebgbpw-b-tsk32-1",
+          "session": "ses-builder-ebgbpw-b-tsk32-1-mltnx4fogshg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +84,7 @@
         "crates/raul/src/main.rs",
         "crates/core/src/store.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -71,7 +97,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -83,14 +109,60 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk32-1",
+        "session": "ses-builder-ebgbpw-b-tsk32-1-mltnx4fogshg",
+        "verdict": "ok",
+        "at": "2026-12-05T23:37:22Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r-2",
+        "session": "ses-reviewer-ebgbpw-r-2-5snclxrcfcwl",
+        "verdict": "ok",
+        "at": "2026-12-05T23:43:46Z",
+        "notes": "ACCEPT-01: the three named tests pass and each fails on the old code, which read the given path as the work folder and looked for the journal beside '.'; discovery reuses Store::discover_work on the absolutized path, so root, coding-crew/ and work/ all resolve to the same project, and the journal and batches beside the absolute root are found. ACCEPT-02: make check exits 0 (rerun in review). Deviations weighed and accepted: App.shown keeps the title as typed so snapshots carry no absolute paths; core's absolute made pub with a doc note, small and additive; a path with no project at or above it falls back to being read as the work folder, which the existing bare-folder fixtures require, while a path that is not there is still named by the missing screen. reason is consulted only when the folder is missing (data.rs load_missing), so the NoFolder arm of the fallback names only truly absent paths. No new defect found.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ebgbpw-b-tsk32-1",
+      "body": "Discovery reuses Store::discover_work on the absolutized positional path; root stays absolute for the journal/batches and acts, while App.shown keeps the title as typed (snapshots unchanged). No project above the path falls back to reading that folder as the work folder, as before; a missing path is named by the missing screen.",
+      "at": "2026-12-05T23:37:22Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk32-0-sx4ya2abfwfs": {
+      "actor": "ebgbpw-b-tsk32-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_61d8d27d-ae0a-4903-b611-0b79f551d5a0"
+    },
+    "ses-builder-ebgbpw-b-tsk32-1-mltnx4fogshg": {
+      "actor": "ebgbpw-b-tsk32-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_53900922-e7c4-4ef6-a43f-df76015a632e"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -104,6 +176,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ebgbpw-r-2-5snclxrcfcwl": {
+      "actor": "ebgbpw-r-2",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_5ec25dac-c79a-40dd-9fb9-0e5d3ce18565"
     }
   }
 }

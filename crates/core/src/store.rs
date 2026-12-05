@@ -840,7 +840,11 @@ fn nearest_project(start: &Path, inside: Option<&Path>) -> Result<PathBuf, Store
 /// A drive-relative start such as `C:foo` is rejected: joining it to the
 /// current directory would not make it absolute, and its meaning would still
 /// depend on that drive's current directory.
-fn absolute(path: &Path) -> Result<PathBuf, StoreError> {
+///
+/// raul resolves the path it is given before the walk: a work folder read from
+/// a relative path such as `.` still has an absolute one, so the journal and
+/// the batches beside it are found.
+pub fn absolute(path: &Path) -> Result<PathBuf, StoreError> {
     if has_prefix_without_root(path) {
         return Err(StoreError::InvalidStart(path.to_path_buf()));
     }

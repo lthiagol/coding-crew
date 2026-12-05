@@ -35,7 +35,7 @@ use ratatui::backend::{CrosstermBackend, TestBackend};
 use app::{Action, App};
 use coding_crew_core::config::user_home;
 use coding_crew_core::screen::{plain_text, restore, setup};
-use coding_crew_core::store::{DATA_DIR, WORK_DIR};
+use coding_crew_core::store::{DATA_DIR, WORK_DIR, absolute};
 use coding_crew_core::{Store, StoreError};
 use coding_crew_theme::icons::ENV as ICONS_ENV;
 use coding_crew_theme::{IconSet, Preset};
@@ -89,8 +89,11 @@ fn main() -> Result<()> {
 /// What the command line asks for.
 #[derive(Debug)]
 struct Options {
-    /// The work folder to read.
+    /// The work folder to read, absolute.
     root: PathBuf,
+    /// The path the title shows: the one given on the command line, when one
+    /// was, or the work folder discovered from the current directory.
+    shown: PathBuf,
     /// Why the folder is not there, when it is not.
     reason: Missing,
     /// The palette the flag names, when one does. The file's or the default
@@ -238,15 +241,19 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Options> {
         IconSet::choose(Some(name), None, None)
             .map_err(|error| anyhow::anyhow!("{error}\n{USAGE}"))?;
     }
-    let (root, reason) = match root {
-        Some(root) => {
-            let reason = reason_at(&root);
-            (root, reason)
+    let (root, shown, reason) = match root {
+        Some(given) => {
+            let (root, reason) = given_root(&given)?;
+            (root, given, reason)
         }
-        None => locate_current()?,
+        None => {
+            let (root, reason) = locate_current()?;
+            (root.clone(), root, reason)
+        }
     };
     Ok(Options {
         root,
+        shown,
         reason,
         theme: preset,
         icons,
@@ -314,16 +321,26 @@ fn located(start: &Path, found: Result<Store, StoreError>) -> Result<(PathBuf, M
     }
 }
 
-/// Why a work folder given on the command line is not there.
-fn reason_at(root: &Path) -> Missing {
-    match root.parent() {
-        Some(data)
-            if data.file_name().and_then(|name| name.to_str()) == Some(DATA_DIR)
-                && data.is_dir() =>
-        {
-            Missing::NoWork
-        }
-        _ => Missing::NoFolder,
+/// The work folder of a path given on the command line, and why it is absent
+/// when it is.
+///
+/// The path may be the project root, its `coding-crew/` folder or its work
+/// folder, relative or absolute: the store's walk finds the project from any
+/// of them, and the work folder it names is absolute. A folder outside every
+/// project is read as the work folder itself — the positional argument has
+/// always been one — and a folder that is not there is named by the missing
+/// screen.
+fn given_root(given: &Path) -> Result<(PathBuf, Missing)> {
+    let start = absolute(given)?;
+    match Store::discover_work(&start) {
+        Ok(store) => Ok((store.root().to_path_buf(), Missing::NoWork)),
+        Err(StoreError::NoWorkFolder(data)) => Ok((data.join(WORK_DIR), Missing::NoWork)),
+        // No project at or above the path: the path is the work folder, and
+        // the journal beside it is resolved from its absolute form.
+        Err(StoreError::NoDataFolder) => Ok((start, Missing::NoFolder)),
+        // Discovery returns only the errors above. Any other error is not a
+        // missing folder, and is not swallowed as one.
+        Err(other) => Err(anyhow::anyhow!("finding the work folder: {other}")),
     }
 }
 
@@ -335,7 +352,9 @@ fn run(
     panel: settings::Panel,
 ) -> Result<()> {
     let reason = options.reason;
+    let shown = options.shown;
     let mut app = App::new(options.root, look.theme, look.icons);
+    app.shown = shown;
     app.order = look.order;
     app.notice = look.problem;
     app.settings = panel;
@@ -405,6 +424,7 @@ fn render_plain(options: Options, look: Look, panel: settings::Panel) -> Result<
         eprintln!("{problem}");
     }
     let mut app = App::new(options.root, look.theme, look.icons);
+    app.shown = options.shown;
     app.order = look.order;
     app.settings = panel;
     app.tab = options.tab;

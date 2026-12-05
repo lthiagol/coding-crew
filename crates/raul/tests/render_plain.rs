@@ -59,6 +59,39 @@ fn task_project(tag: &str, tasks: &[(&str, &str, &str, &[&str])]) -> Scratch {
     project
 }
 
+/// A project folder with its `coding-crew/` data folder: one task in `work/`
+/// and a journal beside it. The project root is the folder a render is given
+/// to discover the work folder from.
+fn project_with_journal(tag: &str) -> Scratch {
+    let project = scratch(tag);
+    let data = project.join("coding-crew");
+    let work = data.join("work");
+    fs::create_dir_all(&work).expect("a work folder");
+    let task = serde_json::json!({
+        "schema_version": 1,
+        "id": "TSK01",
+        "title": "the task the project holds",
+        "slug": "the-task-the-project-holds",
+        "created": "2026-11-02T09:00Z",
+        "updated": "2026-11-02T09:00Z",
+        "status": "approved",
+        "status_since": "2026-11-02T09:00Z",
+        "depends_on": [],
+    });
+    fs::write(work.join("TSK01-task.json"), task.to_string()).expect("a task");
+    let journal = serde_json::json!({
+        "events": [{
+            "at": "2026-11-02T09:00Z",
+            "kind": "created",
+            "task": "TSK01",
+            "by": "human",
+            "note": "journal-note-found",
+        }],
+    });
+    fs::write(data.join("activity.json"), journal.to_string()).expect("a journal");
+    project
+}
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -491,6 +524,75 @@ fn wide_task_work() -> Scratch {
 #[test]
 fn the_overview_render_matches_the_snapshot() {
     assert_overview_at(100, "overview.txt");
+}
+
+#[test]
+fn raul_finds_the_project_from_its_root() {
+    // The path given is the project root: raul reads its `coding-crew/work`
+    // from it, instead of reading the root itself as the work folder and
+    // saying there are no tasks.
+    let project = project_with_journal("render-project-root");
+    let root = project.to_str().expect("the project path is UTF-8");
+    let output = run(&[
+        "--render", "--plain", "--tab", "tasks", "--width", "100", "--height", "40", root,
+    ]);
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("the task the project holds"),
+        "the project's task is not drawn: {text}"
+    );
+    assert!(
+        !text.contains("no tasks yet"),
+        "the project root was read as the work folder: {text}"
+    );
+}
+
+#[test]
+fn raul_finds_the_project_from_the_crew_folder() {
+    // The path given is the project's `coding-crew/` folder: the walk finds
+    // the work folder inside it, not the folder read as one.
+    let project = project_with_journal("render-crew-folder");
+    let data = project.join("coding-crew");
+    let data = data.to_str().expect("the data path is UTF-8");
+    let output = run(&[
+        "--render", "--plain", "--tab", "tasks", "--width", "100", "--height", "40", data,
+    ]);
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("the task the project holds"),
+        "the project's task is not drawn: {text}"
+    );
+    assert!(
+        !text.contains("no tasks yet"),
+        "the coding-crew folder was read as the work folder: {text}"
+    );
+}
+
+#[test]
+fn raul_dot_in_work_folder_reads_the_journal() {
+    // `.` in the work folder is the work folder itself. Its absolute form
+    // names the journal beside it, so the activity block reads the record
+    // instead of looking for `./activity.json` and saying there is none.
+    let project = project_with_journal("render-dot-journal");
+    let work = project.join("coding-crew").join("work");
+    let output = run_in(
+        &work,
+        &[
+            "--render", "--plain", "--width", "100", "--height", "40", ".",
+        ],
+    );
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("journal-note-found"),
+        "the journal is not drawn: {text}"
+    );
+    assert!(
+        !text.contains("no activity yet"),
+        "the journal was looked for beside '.': {text}"
+    );
 }
 
 /// The height the detail snapshot renders at: tall enough for the whole TSK13
