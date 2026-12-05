@@ -214,7 +214,7 @@ to the rows, `esc` clears it. The text is words and `key:value` tokens:
 | `effort:<e>` | the effort: `S`, `M`, `L`… |
 | `kind:<k>` | the task kind |
 | `tag:<t>` | a tag, exactly |
-| `claimed:yes` / `claimed:no` | whether a claim is held |
+| `claimed:yes` / `claimed:no` | whether a live claim is held: a claim whose lease has not expired |
 | `parent:<id>` | the subtasks of a task |
 
 Different keys combine with AND; the same key repeated combines with OR —

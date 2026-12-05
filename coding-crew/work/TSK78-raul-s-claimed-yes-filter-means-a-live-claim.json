@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-04T10:27:12Z",
-  "updated": "2026-12-04T10:27:12Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-04T10:27:12Z",
+  "updated": "2026-12-05T13:30:55Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-05T13:30:55Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk78-0",
+    "session": "ses-builder-ebgbpw-b-tsk78-0-rne22tqnp4bs",
+    "at": "2026-12-05T13:05:05Z",
+    "lease_expires_at": "2026-12-05T15:05:05Z"
+  },
   "planned_by": "ses-creator-creator-7h4lo3gl6yys",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,36 @@
       "id": "ACCEPT-01",
       "description": "claimed:yes matches a live lease only; the render test claimed_yes_means_a_live_claim pins it",
       "verification": "cargo test -p coding-crew-raul claimed_yes_means_a_live_claim 2>&1 | grep -q 'ok. 1 passed' && echo \"claimed_yes_means_a_live_claim passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul claimed_yes_means_a_live_claim 2>&1 | grep -q 'ok. 1 passed' && echo \"claimed_yes_means_a_live_claim passed\"",
+          "exit_code": 0,
+          "summary": "claimed_yes_means_a_live_claim passed",
+          "at": "2026-12-05T13:20:05Z",
+          "by": "ebgbpw-b-tsk78-0",
+          "session": "ses-builder-ebgbpw-b-tsk78-0-rne22tqnp4bs",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T13:23:39Z",
+          "by": "ebgbpw-b-tsk78-0",
+          "session": "ses-builder-ebgbpw-b-tsk78-0-rne22tqnp4bs",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +85,7 @@
         "crates/raul/src/filter.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -72,7 +98,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -84,20 +110,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk78-0",
+        "session": "ses-builder-ebgbpw-b-tsk78-0-rne22tqnp4bs",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T13:23:46Z",
+        "notes": "First attempt read the clock inside filter.rs; the guard only_the_frame_reads_the_clock failed, so now is threaded from the frame through Filter::matches, tasks::groups/row_ids/render_view and app's note/filter_parts/rows_of.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi",
+        "verdict": "ok",
+        "at": "2026-12-05T13:30:54Z",
+        "notes": "ACCEPT-01 and ACCEPT-02 both hold. The named test filter::tests::claimed_yes_means_a_live_claim is the only test of that name in the crate, and ACCEPT-01's verification command passes (1 passed). make check exits 0. Both new tests fail against the old claim.is_some() rule, checked in a scratch copy with the arm reverted: claimed_yes_means_a_live_claim and the_tab_draws_a_row_under_claimed_yes_only_while_its_lease_is_live both FAILED there. The deviation is justified: main.rs's guard only_the_frame_reads_the_clock scans src/ for the clock read and allows only main.rs, twice, so filter.rs cannot read the clock; threading the frame's now through Filter::matches, tasks::groups/row_ids/render_view and app's note/filter_parts/rows_of is the only way to keep the rule, and main.rs is untouched. The pin at the Tasks tab's render_view (draw_filtered) is the path the binary draws; raul's plain render has no --filter flag and no configuration key for a filter (main.rs parse_args, USAGE), so a process render could not carry claimed:yes. The rule matches core: Claim::lease_expired (crates/core/src/task.rs:315) and raul's own data::live_claim; claimed:no now reads an expired claim as free, as an expired claim frees the task. docs/tui/screens.md:217 was the only place naming the rule and is updated. No other doc states the old rule. Nothing committed or staged.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ebgbpw-b-tsk78-0",
+      "body": "claimed:yes read claim.is_some(); it now reads a live lease (Claim::lease_expired at the frame's now). The clock guard (main.rs only_the_frame_reads_the_clock) forbids reading the clock outside main.rs, so now is threaded: Filter::matches(task, now), tasks::groups/row_ids/render_view and app's note/filter_parts/rows_of take it. A plain render cannot carry a filter (no flag, no config key), so the pin is a filter unit test plus a Tasks-tab render test.",
+      "at": "2026-12-05T13:23:42Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk78-0-rne22tqnp4bs": {
+      "actor": "ebgbpw-b-tsk78-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_842225d6-b799-4ad6-bbad-6d3bebcb61e0"
+    },
     "ses-creator-creator-7h4lo3gl6yys": {
       "actor": "creator",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_4524d7c6-586d-4e96-9365-863e36469ab3"
     }
   }
 }

@@ -243,12 +243,12 @@ pub struct Group {
 /// A categorical order holds one group per value, the headings in the order
 /// the key runs. A flat order holds one group with no heading. Only the tasks
 /// the filter text lets through are rows.
-pub fn groups(work: &Work, order: Order, filter: &str) -> Vec<Group> {
+pub fn groups(work: &Work, order: Order, filter: &str, now: &str) -> Vec<Group> {
     let filter = Filter::parse(filter);
     let mut tasks: Vec<&Task> = work
         .tasks
         .iter()
-        .filter(|task| filter.matches(task))
+        .filter(|task| filter.matches(task, now))
         .collect();
     tasks.sort_by(|one, other| order.compare(one, other));
     let mut groups: Vec<Group> = Vec::new();
@@ -285,8 +285,8 @@ pub fn groups(work: &Work, order: Order, filter: &str) -> Vec<Group> {
 /// The ids of the tab's rows, in the order they are shown.
 ///
 /// The detail pane opens from this tab: the rows are what it can open.
-pub fn row_ids(work: &Work, order: Order, filter: &str) -> Vec<String> {
-    groups(work, order, filter)
+pub fn row_ids(work: &Work, order: Order, filter: &str, now: &str) -> Vec<String> {
+    groups(work, order, filter, now)
         .into_iter()
         .flat_map(|group| group.rows.into_iter().map(|row| row.id))
         .collect()
@@ -364,6 +364,7 @@ pub fn render_view(
     view: &mut View,
     order: Order,
     filter: &str,
+    now: &str,
 ) -> Option<usize> {
     let block = chrome::pane("tasks", Icon::TabTasks, icons, false, theme);
     if let Some(missing) = work.missing {
@@ -390,7 +391,7 @@ pub fn render_view(
     }
     let width = usize::from(area.width).saturating_sub(BORDER);
     let height = usize::from(area.height).saturating_sub(BORDER);
-    let groups = groups(work, order, filter);
+    let groups = groups(work, order, filter, now);
     if groups.is_empty() {
         // Only the filter empties the tab: a folder with no tasks was named above.
         frame.render_widget(
@@ -706,6 +707,9 @@ mod tests {
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
 
+    /// The instant every test reads a claim's lease at.
+    const NOW: &str = "2026-11-19T08:00:00Z";
+
     /// A task in a status, with a priority and an effort.
     fn task(id: &str, status: Status, priority: Priority, effort: Effort) -> Task {
         let mut task = Task::new(id, format!("title of {id}"));
@@ -754,7 +758,7 @@ mod tests {
     }
 
     fn ids(work: &Work, order: Order) -> Vec<String> {
-        row_ids(work, order, "")
+        row_ids(work, order, "", NOW)
     }
 
     fn theme() -> Theme {
@@ -798,6 +802,7 @@ mod tests {
                     &mut view,
                     order,
                     filter,
+                    NOW,
                 );
             })
             .expect("a frame");
@@ -814,7 +819,7 @@ mod tests {
     /// The rows of a flat list of lines drawn with no heading and no bar, for
     /// the width checks.
     fn plain_lines(work: &Work, order: Order, width: usize, icons: IconSet) -> Vec<Line<'static>> {
-        let groups = groups(work, order, "");
+        let groups = groups(work, order, "", NOW);
         let columns = Columns::of(&groups);
         groups
             .iter()
@@ -965,7 +970,7 @@ mod tests {
             Priority::Normal,
             Effort::Medium,
         ));
-        let grouped = groups(&work, by(Key::Status), "");
+        let grouped = groups(&work, by(Key::Status), "", NOW);
         assert_eq!(grouped.len(), 8, "one group per status present");
         let done = grouped
             .iter()
@@ -973,7 +978,7 @@ mod tests {
             .expect("done");
         assert_eq!(done.rows.len(), 2);
         assert_eq!(done.status, Some(Status::Done));
-        let flat = groups(&work, by(Key::Id), "");
+        let flat = groups(&work, by(Key::Id), "", NOW);
         assert_eq!(flat.len(), 1, "a flat order has one group");
         assert!(flat[0].value.is_empty(), "and no heading");
         assert_eq!(cells(&flat).len(), 9, "nine rows, no headings");
@@ -984,7 +989,7 @@ mod tests {
     fn the_right_column_is_the_value_of_the_key_in_force() {
         let work = every_status();
         let value_of = |key: Key, id: &str| {
-            groups(&work, by(key), "")
+            groups(&work, by(key), "", NOW)
                 .into_iter()
                 .flat_map(|group| group.rows)
                 .find(|row| row.id == id)
@@ -1218,7 +1223,7 @@ mod tests {
     #[test]
     fn a_heading_names_its_value_and_counts_its_rows() {
         let work = every_status();
-        let grouped = groups(&work, by(Key::Status), "");
+        let grouped = groups(&work, by(Key::Status), "", NOW);
         let done = grouped
             .iter()
             .find(|group| group.value == "done")
@@ -1288,25 +1293,55 @@ mod tests {
     #[test]
     fn a_filter_narrows_the_rows_and_its_words_and_tokens_combine() {
         let work = every_status();
-        assert_eq!(row_ids(&work, by(Key::Id), "status:done"), ["TSK08"]);
+        assert_eq!(row_ids(&work, by(Key::Id), "status:done", NOW), ["TSK08"]);
         assert_eq!(
-            row_ids(&work, by(Key::Id), "status:draft status:done"),
+            row_ids(&work, by(Key::Id), "status:draft status:done", NOW),
             ["TSK01", "TSK08"],
             "the same key is OR'd"
         );
         assert_eq!(
-            row_ids(&work, by(Key::Id), "status:draft priority:high"),
+            row_ids(&work, by(Key::Id), "status:draft priority:high", NOW),
             Vec::<String>::new(),
             "different keys are AND'd"
         );
         assert_eq!(
-            row_ids(&work, by(Key::Id), "TSK03 TSK04"),
+            row_ids(&work, by(Key::Id), "TSK03 TSK04", NOW),
             Vec::<String>::new()
         );
         // The groups of a categorical order hold the rows the filter lets
         // through, and only those.
-        let grouped = groups(&work, by(Key::Status), "status:draft status:done");
+        let grouped = groups(&work, by(Key::Status), "status:draft status:done", NOW);
         assert_eq!(grouped.len(), 2, "{grouped:?}");
+    }
+
+    #[test]
+    fn the_tab_draws_a_row_under_claimed_yes_only_while_its_lease_is_live() {
+        // The tab's rows are where the reader meets the rule: an expired
+        // lease is not a claim, so its task is filtered out of `claimed:yes`
+        // and is a row under `claimed:no`.
+        let claimed = |id: &str, lease_expires_at: &str| {
+            let mut task = task(id, Status::Executing, Priority::Normal, Effort::Medium);
+            task.claim = Some(coding_crew_core::task::Claim {
+                by: "runner-1".to_string(),
+                lease_expires_at: lease_expires_at.to_string(),
+                ..Default::default()
+            });
+            task
+        };
+        let work = Work {
+            tasks: vec![
+                claimed("TSK01", "2026-11-19T10:00:00Z"),
+                claimed("TSK02", "2026-11-19T07:00:00Z"),
+            ],
+            ..Work::default()
+        };
+        assert_eq!(row_ids(&work, by(Key::Id), "claimed:yes", NOW), ["TSK01"]);
+        assert_eq!(row_ids(&work, by(Key::Id), "claimed:no", NOW), ["TSK02"]);
+        for width in [40u16, 100] {
+            let text = draw_filtered(&work, by(Key::Id), width, 8, None, "claimed:yes").join("\n");
+            assert!(text.contains("TSK01"), "{width}: {text}");
+            assert!(!text.contains("TSK02"), "{width}: {text}");
+        }
     }
 
     #[test]

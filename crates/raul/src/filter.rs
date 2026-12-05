@@ -39,7 +39,7 @@ pub enum Token {
     Kind(TaskKind),
     /// A tag, exactly.
     Tag(String),
-    /// Whether a claim is held.
+    /// Whether a live claim is held: a claim whose lease has not expired.
     Claimed(bool),
     /// The subtasks of the task with this id.
     Parent(String),
@@ -93,8 +93,9 @@ impl Filter {
         })
     }
 
-    /// Whether the task passes the filter.
-    pub fn matches(&self, task: &Task) -> bool {
+    /// Whether the task passes the filter. `now` is the frame's instant: the
+    /// clock a claim's lease is read at.
+    pub fn matches(&self, task: &Task, now: &str) -> bool {
         self.words.iter().all(|word| word_matches(task, word))
             && self.tokens.iter().all(|token| {
                 // The tokens of one key are OR'd: this token passes when
@@ -102,7 +103,7 @@ impl Filter {
                 self.tokens
                     .iter()
                     .filter(|other| other.key() == token.key())
-                    .any(|other| other.matches(task))
+                    .any(|other| other.matches(task, now))
             })
     }
 }
@@ -123,15 +124,23 @@ impl Token {
         }
     }
 
-    /// Whether the task has the field the token names.
-    fn matches(&self, task: &Task) -> bool {
+    /// Whether the task has the field the token names. `now` is the instant
+    /// a claim's lease is read at.
+    fn matches(&self, task: &Task, now: &str) -> bool {
         match self {
             Token::Status(statuses) => statuses.contains(&task.status),
             Token::Priority(priority) => task.meta.priority == *priority,
             Token::Effort(effort) => task.meta.effort == *effort,
             Token::Kind(kind) => task.kind == *kind,
             Token::Tag(tag) => task.meta.tags.iter().any(|other| other == tag),
-            Token::Claimed(claimed) => task.claim.is_some() == *claimed,
+            // A claim on record is not a claim held: its lease expires on the
+            // instant it names, and an expired claim frees the task.
+            Token::Claimed(claimed) => {
+                task.claim
+                    .as_ref()
+                    .is_some_and(|claim| !claim.lease_expired(now))
+                    == *claimed
+            }
             Token::Parent(parent) => task.parent.as_deref() == Some(parent.as_str()),
             Token::Unknown(_) => false,
         }
@@ -222,8 +231,11 @@ mod tests {
         Filter::parse(text)
     }
 
+    /// The instant every test reads a lease at.
+    const NOW: &str = "2026-11-19T08:00:00Z";
+
     fn matches(text: &str, task: &Task) -> bool {
-        parsed(text).matches(task)
+        parsed(text).matches(task, NOW)
     }
 
     #[test]
@@ -231,7 +243,7 @@ mod tests {
         let filter = parsed("");
         assert!(filter.is_empty());
         assert!(filter.unknown().is_none());
-        assert!(filter.matches(&task("TSK01", "anything", Status::Draft)));
+        assert!(filter.matches(&task("TSK01", "anything", Status::Draft), NOW));
         assert!(parsed("   \t ").is_empty(), "blank text is no filter");
     }
 
@@ -325,6 +337,8 @@ mod tests {
 
     #[test]
     fn the_claimed_token_says_whether_a_claim_is_held() {
+        // The claim names no lease, and an empty lease never expires, so it
+        // is live at any instant.
         let mut claimed = task("TSK09", "a", Status::Executing);
         claimed.claim = Some(coding_crew_core::task::Claim {
             by: "builder".to_string(),
@@ -335,6 +349,38 @@ mod tests {
         assert!(!matches("claimed:no", &claimed));
         assert!(matches("claimed:no", &free));
         assert!(!matches("claimed:yes", &free));
+    }
+
+    #[test]
+    fn claimed_yes_means_a_live_claim() {
+        // A claim on record is not a claim held: the lease expires on the
+        // instant it names, and an expired claim frees the task. The clock is
+        // named here, so the pin does not wait for a lease to run out.
+        let claimed = |id: &str, lease_expires_at: &str| {
+            let mut task = task(id, "a", Status::Executing);
+            task.claim = Some(coding_crew_core::task::Claim {
+                by: "builder".to_string(),
+                lease_expires_at: lease_expires_at.to_string(),
+                ..Default::default()
+            });
+            task
+        };
+        let live = claimed("TSK23", "2026-11-19T10:00:00Z");
+        let expired = claimed("TSK24", "2026-11-19T07:00:00Z");
+        let free = task("TSK25", "a", Status::Approved);
+
+        let yes = parsed("claimed:yes");
+        assert!(yes.matches(&live, NOW), "a live lease is a claim");
+        assert!(
+            !yes.matches(&expired, NOW),
+            "an expired lease is not a claim"
+        );
+        assert!(!yes.matches(&free, NOW), "no claim at all");
+
+        let no = parsed("claimed:no");
+        assert!(!no.matches(&live, NOW));
+        assert!(no.matches(&expired, NOW), "an expired lease frees it");
+        assert!(no.matches(&free, NOW));
     }
 
     #[test]
@@ -394,7 +440,7 @@ mod tests {
             filter.unknown().map(ToString::to_string).as_deref(),
             Some("unknown key: colour")
         );
-        assert!(!filter.matches(&task("TSK19", "a", Status::Draft)));
+        assert!(!filter.matches(&task("TSK19", "a", Status::Draft), NOW));
     }
 
     #[test]
@@ -404,7 +450,7 @@ mod tests {
             filter.unknown().map(ToString::to_string).as_deref(),
             Some("unknown priority: huge")
         );
-        assert!(!filter.matches(&task("TSK20", "a", Status::Draft)));
+        assert!(!filter.matches(&task("TSK20", "a", Status::Draft), NOW));
         assert_eq!(
             parsed("status:nowhere")
                 .unknown()

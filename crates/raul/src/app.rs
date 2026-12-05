@@ -865,7 +865,7 @@ impl App {
         // keeps the layout it always had. The footer is a rule and one line,
         // or two when the keys do not fit on one. The body takes what the
         // rest leaves, so a short window keeps its footer before its rows.
-        let note = self.note(area.width, work);
+        let note = self.note(area.width, work, now);
         let footer_rows = self.footer(area.width, 2, work, now, None).len();
         let rows = Layout::vertical([
             Constraint::Length(1),
@@ -951,6 +951,7 @@ impl App {
                 &mut self.view,
                 self.order,
                 &self.filter,
+                now,
             ),
             Tab::Backlog => backlog::render_view(
                 frame,
@@ -1419,7 +1420,7 @@ impl App {
     /// The note above the footer's rule: the filter line while it is typed
     /// or in force, or the Settings tab's refusal or save. None when there
     /// is nothing to say.
-    fn note(&self, width: u16, work: &Work) -> Option<Line<'static>> {
+    fn note(&self, width: u16, work: &Work, now: &str) -> Option<Line<'static>> {
         if self.settings.asking() || self.settings.editing() {
             return None;
         }
@@ -1430,7 +1431,7 @@ impl App {
         }
         if self.typing || (self.tab == Tab::Tasks && self.filter_in_force()) {
             let spans = self
-                .filter_parts(work, usize::from(width))
+                .filter_parts(work, now, usize::from(width))
                 .into_iter()
                 .flat_map(|(_, spans, _)| spans)
                 .collect::<Vec<_>>();
@@ -1488,7 +1489,12 @@ impl App {
     /// The parts take `room` columns between them. The token comes first, then
     /// the count if it fits beside it; the line takes what is left, cut from
     /// the left so its tail and its cursor stay in view.
-    fn filter_parts(&self, work: &Work, room: usize) -> Vec<(usize, Vec<Span<'static>>, bool)> {
+    fn filter_parts(
+        &self,
+        work: &Work,
+        now: &str,
+        room: usize,
+    ) -> Vec<(usize, Vec<Span<'static>>, bool)> {
         let open = self.typing;
         if !open && !self.filter_in_force() {
             return Vec::new();
@@ -1496,7 +1502,7 @@ impl App {
         let theme = &self.theme;
         let count = if self.filter_in_force() {
             let total = work.tasks.len();
-            let shown = tasks::row_ids(work, self.order, &self.filter).len();
+            let shown = tasks::row_ids(work, self.order, &self.filter, now).len();
             vec![
                 Span::raw("  "),
                 Span::styled(format!("{shown} of {total}"), theme.text.strong),
@@ -1596,7 +1602,7 @@ fn rows_of(work: &Work, tab: Tab, now: &str, order: Order, filter: &str) -> Opti
     match tab {
         Tab::NeedsYou => Some(needs::row_ids(work, now)),
         Tab::Path => Some(path::row_ids(work, now)),
-        Tab::Tasks => Some(tasks::row_ids(work, order, filter)),
+        Tab::Tasks => Some(tasks::row_ids(work, order, filter, now)),
         Tab::Backlog => Some(backlog::row_ids(work)),
         Tab::Batches => Some(batches::row_ids(work, now)),
         // The Settings rows are the file's value lines: see `App::ids`.
