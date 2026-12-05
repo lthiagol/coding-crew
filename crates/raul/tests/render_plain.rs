@@ -1707,6 +1707,155 @@ fn unreadable_files_are_rendered_in_name_order() {
 }
 
 #[test]
+fn list_tabs_name_unreadable_files() {
+    // Every list tab draws its own empty state, and a folder whose files
+    // could not be read is not an empty one: each tab names the files, with
+    // their errors, instead of saying there are no tasks.
+    let (_scratch, dir) = support::malformed_work("render-unreadable-tabs");
+    let work = dir.to_str().expect("the work folder is UTF-8");
+    for tab in ["tasks", "needs-you", "path", "backlog"] {
+        let output = run(&[
+            "--render", "--plain", "--tab", tab, "--width", "100", "--height", "40", work,
+        ]);
+        assert!(output.status.success(), "raul failed on {tab}: {output:?}");
+        let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+        for name in support::NAME_ORDER {
+            assert!(text.contains(name), "{tab} does not name {name}: {text}");
+        }
+        assert!(
+            !text.contains("no tasks yet") && !text.contains("no backlog yet"),
+            "{tab} still says the folder is empty: {text}"
+        );
+    }
+}
+
+#[test]
+fn list_tabs_name_an_unreadable_file_beside_their_rows() {
+    // A folder that holds one task that reads and files that do not: the tab
+    // that draws the row must name the files it could not read, beside the
+    // rows it did draw. The broken file may be the very task the tab lists.
+    let scratch = scratch("render-unreadable-beside-rows");
+    fs::write(
+        scratch.join("TSK01-good.json"),
+        r#"{"schema_version":1,"id":"TSK01","title":"A task that reads","slug":"a-task-that-reads","revision":1,"created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"approved","status_since":"2026-11-02T09:00Z","depends_on":[]}"#,
+    )
+    .expect("writing the task that reads");
+    let broken = [
+        "TSK02-broken.json",
+        "TSK03-broken.json",
+        "TSK04-broken.json",
+    ];
+    for name in broken {
+        fs::write(scratch.join(name), "{ not json").expect("writing a broken file");
+    }
+    let work = scratch.to_str().expect("the work folder is UTF-8");
+    for tab in ["tasks", "needs-you", "path", "backlog"] {
+        let output = run(&[
+            "--render", "--plain", "--tab", tab, "--width", "100", "--height", "40", work,
+        ]);
+        assert!(output.status.success(), "raul failed on {tab}: {output:?}");
+        let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+        for name in broken {
+            assert!(
+                text.contains(name),
+                "{tab} does not name the file it could not read: {text}"
+            );
+        }
+    }
+    // The tabs that list the task still list it: the name sits beside the rows.
+    for tab in ["tasks", "path"] {
+        let output = run(&[
+            "--render", "--plain", "--tab", tab, "--width", "100", "--height", "40", work,
+        ]);
+        assert!(output.status.success(), "raul failed on {tab}: {output:?}");
+        let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+        assert!(
+            text.contains("TSK01"),
+            "{tab} does not list the task: {text}"
+        );
+        assert!(
+            text.contains("TSK02-broken.json"),
+            "{tab} does not name the file it could not read: {text}"
+        );
+    }
+    // A pane too short for the names says how many it left out: a file that
+    // could not be read is never silently dropped. At this height the pane
+    // holds two lines, and there are three names to draw.
+    for tab in ["tasks", "needs-you", "path", "backlog"] {
+        let output = run(&[
+            "--render", "--plain", "--tab", tab, "--width", "80", "--height", "9", work,
+        ]);
+        assert!(output.status.success(), "raul failed on {tab}: {output:?}");
+        let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+        let named = broken.iter().filter(|name| text.contains(**name)).count();
+        assert!(
+            named < broken.len(),
+            "{tab} names every file at a height that cannot hold them: {text}"
+        );
+        let left = broken.len() - named;
+        let said = if left == 1 {
+            "… 1 more unreadable file".to_string()
+        } else {
+            format!("… {left} more unreadable files")
+        };
+        assert!(
+            text.contains(&said),
+            "{tab} does not say it left out {left} files: {text}"
+        );
+    }
+}
+
+#[test]
+fn a_state_with_no_line_to_spare_says_how_many_files_it_could_not_read() {
+    // The states that say why they have no rows draw lines of their own. A
+    // pane whose lines they all take must still say the folder holds files it
+    // could not read: the state's own line gives way to the count, as the rows
+    // give way to the names. A draft task is in no branch of the tree, so the
+    // Path tab says it has no live work.
+    let scratch = scratch("render-unreadable-no-spare-line");
+    fs::write(
+        scratch.join("TSK01-draft.json"),
+        r#"{"schema_version":1,"id":"TSK01","title":"A task that reads","slug":"a-task-that-reads","revision":1,"created":"2026-11-02T09:00Z","updated":"2026-11-02T09:00Z","status":"draft","status_since":"2026-11-02T09:00Z","depends_on":[]}"#,
+    )
+    .expect("writing the task that reads");
+    let broken = [
+        "TSK02-broken.json",
+        "TSK03-broken.json",
+        "TSK04-broken.json",
+    ];
+    for name in broken {
+        fs::write(scratch.join(name), "{ not json").expect("writing a broken file");
+    }
+    let work = scratch.to_str().expect("the work folder is UTF-8");
+    // At this height the pane holds one line, and the state draws one: there
+    // is no line left for the count.
+    let output = run(&[
+        "--render", "--plain", "--tab", "path", "--width", "80", "--height", "8", work,
+    ]);
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("… 3 more unreadable files"),
+        "the pane says nothing about the files it could not read: {text}"
+    );
+    assert!(
+        !text.contains("no live work yet"),
+        "the state's own line did not give way to the count: {text}"
+    );
+    // One line more, and the state keeps its line: it gives way only when the
+    // count has nowhere else to go.
+    let output = run(&[
+        "--render", "--plain", "--tab", "path", "--width", "80", "--height", "9", work,
+    ]);
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("no live work yet") && text.contains("… 3 more unreadable files"),
+        "the state and the count do not share the pane: {text}"
+    );
+}
+
+#[test]
 fn duplicate_ids_render_the_same_in_every_creation_order() {
     // Two folders with the same files, created in different orders, must
     // render the same bytes. The copy with the higher revision wins, so the

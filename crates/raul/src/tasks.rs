@@ -18,12 +18,12 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
-use coding_crew_core::store::by_number;
+use coding_crew_core::store::{ACTIVITY_FILE, by_number};
 use coding_crew_core::task::{Effort, Priority};
 use coding_crew_core::{Status, Task};
 
 use crate::announce;
-use crate::data::{STATUSES, Work};
+use crate::data::{ReadError, STATUSES, Work};
 use crate::filter::Filter;
 use crate::view::{self, Lines, View};
 use coding_crew_theme::chrome;
@@ -347,6 +347,155 @@ fn cells(groups: &[Group]) -> Vec<Cell> {
     cells
 }
 
+/// The files of the work folder that could not be read, in the order the load
+/// reports them.
+///
+/// The journal and the batches are not a list tab's files — the Overview and
+/// the Batches tab name those — so only the work folder's own errors are kept.
+fn unreadable_files(work: &Work) -> Vec<&ReadError> {
+    let elsewhere: Vec<&str> = work
+        .batch_errors()
+        .map(|error| error.file.as_str())
+        .collect();
+    work.errors
+        .iter()
+        .filter(|error| error.file != ACTIVITY_FILE && !elsewhere.contains(&error.file.as_str()))
+        .collect()
+}
+
+/// The line naming one file that could not be read: the file, then its error,
+/// in at most `width` columns.
+fn unreadable_line(error: &ReadError, theme: &Theme, width: usize) -> Line<'static> {
+    let name = format!("{}: ", error.file);
+    let named = text_width(&name);
+    // The name is what the reader looks for; the error gives way to it.
+    if named >= width {
+        return Line::from(Span::styled(cut_to(&name, width), theme.text.strong));
+    }
+    Line::from(vec![
+        Span::styled(name, theme.text.strong),
+        // The message of a file that could not be read is a failure, not
+        // secondary text, as it is on the Overview.
+        Span::styled(cut_to(&error.error, width - named), theme.semantic.error),
+    ])
+}
+
+/// The lines a list tab draws for the files of the work folder that could not
+/// be read, in at most `height` lines of `width` columns.
+///
+/// A file that could not be read is never silently left out: every file is
+/// named with its error, or — when the pane cannot hold them all — the last
+/// line it has says how many the pane does not name. A pane with no line at
+/// all has no line to say it in, so it draws nothing. Nothing is drawn when
+/// the folder read whole.
+pub(crate) fn unreadable_lines(
+    work: &Work,
+    theme: &Theme,
+    width: usize,
+    height: usize,
+) -> Vec<Line<'static>> {
+    let files = unreadable_files(work);
+    if files.is_empty() || height == 0 {
+        return Vec::new();
+    }
+    if files.len() <= height {
+        return files
+            .into_iter()
+            .map(|error| unreadable_line(error, theme, width))
+            .collect();
+    }
+    // The pane cannot hold them all: the names it can hold, then the count of
+    // the ones it does not name.
+    let named = height - 1;
+    let mut lines: Vec<Line<'static>> = files
+        .iter()
+        .take(named)
+        .map(|error| unreadable_line(error, theme, width))
+        .collect();
+    lines.push(unnamed(files.len() - named, width, theme));
+    lines
+}
+
+/// The line that says how many unreadable files the pane does not name.
+///
+/// The count is what the pane left out, as the rows' announcement counts the
+/// rows the window does not show, and the marker says the names above it are
+/// cut. The count is never cut: the words give way to it.
+fn unnamed(hidden: usize, width: usize, theme: &Theme) -> Line<'static> {
+    let count = hidden.to_string();
+    let word = if hidden == 1 {
+        " more unreadable file"
+    } else {
+        " more unreadable files"
+    };
+    let marker = "… ";
+    if text_width(marker) + text_width(&count) + text_width(word) <= width {
+        return Line::from(vec![
+            Span::styled(marker, theme.text.dim),
+            Span::styled(count, theme.text.strong),
+            Span::styled(word.to_string(), theme.text.dim),
+        ]);
+    }
+    if text_width(marker) + text_width(&count) <= width {
+        return Line::from(vec![
+            Span::styled(marker, theme.text.dim),
+            Span::styled(count, theme.text.strong),
+        ]);
+    }
+    Line::from(Span::styled(cut_to(&count, width), theme.text.strong))
+}
+
+/// The lines a list tab draws when it has no rows: every file that could not
+/// be read, named with its error, or `empty` when the folder read whole, in
+/// at most `height` lines of `width` columns.
+///
+/// A tab with no rows cannot say the folder holds nothing while a file in it
+/// could not be read — the file may be the very task the tab would list — so
+/// it names the files instead. This, with [`unreadable_lines`] and
+/// [`state_lines`], is the one rule the four list tabs share.
+pub(crate) fn empty_lines(
+    work: &Work,
+    theme: &Theme,
+    width: usize,
+    height: usize,
+    empty: &'static str,
+) -> Vec<Line<'static>> {
+    if unreadable_files(work).is_empty() {
+        return vec![Line::from(Span::styled(empty, theme.text.dim))];
+    }
+    unreadable_lines(work, theme, width, height)
+}
+
+/// The lines a list tab draws when it has no rows but says why in lines of its
+/// own — the filter that matches nothing, the tree with no live work — with
+/// the files that could not be read under them, in at most `height` lines of
+/// `width` columns.
+///
+/// A file that could not be read is never silently left out, so the state's own
+/// lines give way to it as the rows give way to the names: a pane with no line
+/// left for the count keeps its last line for the count. This is the one rule
+/// the two such states share.
+pub(crate) fn state_lines(
+    work: &Work,
+    theme: &Theme,
+    width: usize,
+    height: usize,
+    mut state: Vec<Line<'static>>,
+) -> Vec<Line<'static>> {
+    if unreadable_files(work).is_empty() {
+        return state;
+    }
+    let rest = height.saturating_sub(state.len());
+    if rest > 0 {
+        state.extend(unreadable_lines(work, theme, width, rest));
+        return state;
+    }
+    // The pane's lines are all the state's: the last one is the count's.
+    state.truncate(height.saturating_sub(1));
+    state.extend(unreadable_lines(work, theme, width, height.min(1)));
+    state
+}
+
 /// Draw the tab through the window the keys move.
 ///
 /// `selected` is the row the cursor is on: its cells take the selection's
@@ -382,47 +531,62 @@ pub fn render_view(
         );
         return None;
     }
+    let width = usize::from(area.width).saturating_sub(BORDER);
+    let height = usize::from(area.height).saturating_sub(BORDER);
     if work.tasks.is_empty() {
         frame.render_widget(
-            Paragraph::new(Line::from(Span::styled("no tasks yet", theme.text.dim))).block(block),
+            Paragraph::new(empty_lines(work, theme, width, height, "no tasks yet")).block(block),
             area,
         );
         return None;
     }
-    let width = usize::from(area.width).saturating_sub(BORDER);
-    let height = usize::from(area.height).saturating_sub(BORDER);
     let groups = groups(work, order, filter, now);
     if groups.is_empty() {
         // Only the filter empties the tab: a folder with no tasks was named above.
-        frame.render_widget(
-            Paragraph::new(vec![
-                Line::from(Span::styled("no task matches", theme.text.dim)),
-                Line::from(Span::styled(format!("/ {filter}"), theme.text.normal)),
-            ])
-            .wrap(Wrap { trim: true })
-            .block(block),
-            area,
+        // The file that could not be read may be the task the filter would
+        // match, so it is named here too.
+        let lines = state_lines(
+            work,
+            theme,
+            width,
+            height,
+            vec![
+                Line::from(Span::styled(
+                    cut_to("no task matches", width),
+                    theme.text.dim,
+                )),
+                Line::from(Span::styled(
+                    cut_to(&format!("/ {filter}"), width),
+                    theme.text.normal,
+                )),
+            ],
         );
+        frame.render_widget(Paragraph::new(lines).block(block), area);
         return None;
     }
     let columns = Columns::of(&groups);
     let rows: Vec<&Row> = groups.iter().flat_map(|group| group.rows.iter()).collect();
     let line_cells = cells(&groups);
     let ids: Vec<String> = rows.iter().map(|row| row.id.clone()).collect();
-    let (rows_drawn, announced) = view.draw(&ids, selected, |first| {
+    // The unreadable files are drawn under the rows, and the rows give way to
+    // them: a file that could not be read is never silently left out.
+    let unreadable = unreadable_lines(work, theme, width, height);
+    let rows_height = height.saturating_sub(unreadable.len());
+    let (mut rows_drawn, announced) = view.draw(&ids, selected, |first| {
         window(
             &groups,
             &rows,
             &line_cells,
             columns,
             width,
-            height,
+            rows_height,
             theme,
             icons,
             selected,
             first,
         )
     });
+    rows_drawn.extend(unreadable);
     frame.render_widget(
         Paragraph::new(rows_drawn)
             .wrap(Wrap { trim: false })
@@ -1353,6 +1517,46 @@ mod tests {
             assert!(text.contains("/ zzz"), "{width}: {text}");
             assert!(!text.contains("TSK01"), "{width}: a row is drawn: {text}");
         }
+    }
+
+    #[test]
+    fn a_filter_that_matches_nothing_says_the_files_it_could_not_read_without_a_line_to_spare() {
+        // The state's own two lines take the whole pane here, so the count of
+        // the files the pane does not name has its last line: a file that could
+        // not be read is never silently left out.
+        let mut work = every_status();
+        work.errors = [
+            "TSK09-broken.json",
+            "TSK10-broken.json",
+            "TSK11-broken.json",
+        ]
+        .into_iter()
+        .map(|file| ReadError {
+            file: file.to_string(),
+            error: "not json".to_string(),
+        })
+        .collect();
+        // Two lines of pane: the state's first line, then the count.
+        let text = draw_filtered(&work, by(Key::Id), 60, 4, None, "zzz").join("\n");
+        assert!(text.contains("no task matches"), "{text}");
+        assert!(
+            text.contains("… 3 more unreadable files"),
+            "the pane says nothing about the files it could not read: {text}"
+        );
+        assert!(
+            !text.contains("/ zzz"),
+            "the state's second line is drawn: {text}"
+        );
+        // One line of pane: the count has it all.
+        let text = draw_filtered(&work, by(Key::Id), 60, 3, None, "zzz").join("\n");
+        assert!(
+            text.contains("… 3 more unreadable files"),
+            "the pane says nothing about the files it could not read: {text}"
+        );
+        assert!(
+            !text.contains("no task matches"),
+            "the state's own line did not give way to the count: {text}"
+        );
     }
 
     #[test]

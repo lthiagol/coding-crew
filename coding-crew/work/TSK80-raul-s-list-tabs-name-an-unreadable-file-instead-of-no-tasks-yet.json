@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-04T10:27:12Z",
-  "updated": "2026-12-04T10:27:13Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-04T10:27:13Z",
+  "updated": "2026-12-05T20:54:05Z",
+  "revision": 47,
+  "status": "done",
+  "status_since": "2026-12-05T20:54:05Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk80-1",
+    "session": "ses-builder-ebgbpw-b-tsk80-1-cnpmj2yytlvs",
+    "at": "2026-12-05T19:14:45Z",
+    "lease_expires_at": "2026-12-05T21:14:45Z"
+  },
   "planned_by": "ses-creator-creator-7h4lo3gl6yys",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,90 @@
       "id": "ACCEPT-01",
       "description": "Each list tab names an unreadable file; the render test list_tabs_name_unreadable_files pins it",
       "verification": "cargo test -p coding-crew-raul list_tabs_name_unreadable_files 2>&1 | grep -q 'ok. 1 passed' && echo \"list_tabs_name_unreadable_files passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul list_tabs_name_unreadable_files 2>&1 | grep -q 'ok. 1 passed' && echo \"list_tabs_name_unreadable_files passed\"",
+          "exit_code": 0,
+          "summary": "list_tabs_name_unreadable_files passed",
+          "at": "2026-12-05T19:20:46Z",
+          "by": "ebgbpw-b-tsk80-1",
+          "session": "ses-builder-ebgbpw-b-tsk80-1-cnpmj2yytlvs",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul list_tabs_name_unreadable_files 2>&1 | grep -q 'ok. 1 passed' && echo \"list_tabs_name_unreadable_files passed\"",
+          "exit_code": 0,
+          "summary": "list_tabs_name_unreadable_files passed",
+          "at": "2026-12-05T19:49:21Z",
+          "by": "ebgbpw-b-tsk80-2",
+          "session": "ses-builder-ebgbpw-b-tsk80-2-quunzlf4skan",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul list_tabs_name_unreadable_files 2>&1 | grep -q 'ok. 1 passed' && echo \"list_tabs_name_unreadable_files passed\"",
+          "exit_code": 0,
+          "summary": "list_tabs_name_unreadable_files passed",
+          "at": "2026-12-05T20:13:28Z",
+          "by": "ebgbpw-b-tsk80-3",
+          "session": "ses-builder-ebgbpw-b-tsk80-3-ocxvwrwzdkrh",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul list_tabs_name_unreadable_files 2>&1 | grep -q 'ok. 1 passed' && echo \"list_tabs_name_unreadable_files passed\"",
+          "exit_code": 0,
+          "summary": "list_tabs_name_unreadable_files passed",
+          "at": "2026-12-05T20:42:55Z",
+          "by": "ebgbpw-b-tsk80-4",
+          "session": "ses-builder-ebgbpw-b-tsk80-4-5exxf5ue5aam",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T19:28:01Z",
+          "by": "ebgbpw-b-tsk80-1",
+          "session": "ses-builder-ebgbpw-b-tsk80-1-cnpmj2yytlvs",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T19:52:58Z",
+          "by": "ebgbpw-b-tsk80-2",
+          "session": "ses-builder-ebgbpw-b-tsk80-2-quunzlf4skan",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T20:17:05Z",
+          "by": "ebgbpw-b-tsk80-3",
+          "session": "ses-builder-ebgbpw-b-tsk80-3-ocxvwrwzdkrh",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T20:46:31Z",
+          "by": "ebgbpw-b-tsk80-4",
+          "session": "ses-builder-ebgbpw-b-tsk80-4-5exxf5ue5aam",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -60,7 +140,7 @@
         "crates/raul/src/app.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -73,7 +153,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -85,20 +165,202 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk80-1",
+        "session": "ses-builder-ebgbpw-b-tsk80-1-cnpmj2yytlvs",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T19:28:07Z",
+        "notes": "Self review fixed the shared helper's visibility (private, one caller) and imported it by name in needs, path and backlog instead of an inline crate path.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T19:38:24Z",
+        "notes": "The named test passes and make check exits 0; both criteria are passed. One rule now covers the four tabs' empty states and the journal and batch errors stay with their own screens. The gap is the tab that has rows: it still names nothing while a file in the work folder could not be read.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T20:00:16Z",
+        "notes": "FIND-01 is fixed: the four tabs name the work folder's unreadable files under their rows, and 'no task matches' and 'no live work yet' name them too. Both render tests pass and make check exits 0; both criteria are passed. Probed clean: heights 3-40 at widths 40/60/100 on every tab, a long and a CJK file name at width 40, pty-sweep 40-120 on folders with 1 and 29 broken files for all four tabs, and 'no live work yet' beside a broken file. One gap remains: names that do not fit the pane are clipped with nothing said.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T20:24:11Z",
+        "notes": "FIND-02 is fixed: a pane that cannot hold the names says how many it left out (29 broken files at height 24 draw 16 names and '… 13 more unreadable files'; at height 8, '… 29 more unreadable files'), on all four tabs. Both render tests pass and make check exits 0; both criteria are passed. Security: nothing new — a file name carrying an ESC sequence and a malformed task whose content reaches the error text render as they already did on the Overview, and no ESC byte reaches the output on any tab (0 bytes measured on all five); the names and errors come from the user's own folder, no path is built from them and nothing is written. Probed clean: heights 3-40 on three fixtures, pty-sweep 40-120 on all four tabs with 1, 3 and 29 broken files, a long and a CJK file name at width 40. One boundary remains: the two states with a fixed line drop the count when the pane has no spare line.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "ok",
+        "at": "2026-12-05T20:54:02Z",
+        "notes": "FIND-03 is fixed: at --tab path --width 80 --height 8 a draft task beside three broken files now shows '… 3 more unreadable files' with the state's line gone, --height 9 shows both, --height 10 names one and counts two, and one broken file at --height 8 is named. The two pins measure what they claim: rebuilt the round-3 rule in a scratch copy and both fail on it (the path pane shows 'no live work yet' alone; the filter pane shows 'no task matches' and '/ zzz' with no count), and both pass on the tree. ACCEPT-01 and ACCEPT-02 are passed with this round's evidence; make check run by me exits 0 with all four tests of this change green. Sweeps stay green on all four tabs for folders with 3 and 29 broken files, and all four tabs at heights 8-40 on five fixtures name the files or count them on every pane that is drawn.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/tasks.rs:427, crates/raul/src/needs.rs:106, crates/raul/src/path.rs:442, crates/raul/src/backlog.rs:224; defect: the shared rule runs only where a tab has no rows, so a tab with rows names no unreadable file, while screens.md § States says the file name and the error show while the rest of the list still renders; scenario: a work folder with TSK01-good.json (approved) and TSK02-broken.json ({ not json) — the tasks and path tabs list TSK01 and name nothing, and the broken task is absent from every tab that lists tasks; fix: name the work folder's unreadable files beside the rows too, as the Batches tab does with its unreadable list, and extend list_tabs_name_unreadable_files with a fixture mixing one readable task with one broken file.",
+        "created": "2026-12-05T19:38:24Z",
+        "resolved": "2026-12-05T19:49:19Z",
+        "resolution": "The four list tabs now name the work folder's unreadable files beside their rows too: tasks.rs gained unreadable_lines, built on the same unreadable_files rule as empty_lines, and each tab reserves that many lines of its pane before it windows its rows, then draws the names under them, as the Batches tab does with its unreadable list. The no-row states that skipped the shared rule (Tasks' 'no task matches', Path's 'no live work yet') name the files as well. New render test list_tabs_name_an_unreadable_file_beside_their_rows mixes one readable task with one broken file and asserts every tab names the broken one; it fails on the pre-fix sources.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/tasks.rs:500, crates/raul/src/needs.rs:123, crates/raul/src/path.rs:471, crates/raul/src/backlog.rs:241; defect: the names are appended after the window's lines and the paragraph clips what the pane cannot hold, so with more unreadable files than pane lines the rest are dropped with no count and no announcement, while the change's own rule is that a file that could not be read is never silently left out; scenario: one readable task and 29 broken files at --tab tasks --width 80 --height 24 — 17 names are drawn and 12 broken files are named nowhere, and at --height 8 with two broken files one name is drawn and the other is gone while the footer says only 1 hidden; fix: draw the names through the window as the Batches tab does, so the window scrolls and announces them, or say how many names the pane left out, and pin it with a short-height case in list_tabs_name_an_unreadable_file_beside_their_rows.",
+        "created": "2026-12-05T20:00:16Z",
+        "resolved": "2026-12-05T20:13:26Z",
+        "resolution": "The four list tabs now say how many unreadable files the pane left out. unreadable_lines in tasks.rs takes the pane's height: it names every file when they fit, and otherwise draws the names the pane holds and a last line reading '… N more unreadable file(s)'; empty_lines goes through the same rule, and the no-row states (Tasks' 'no task matches', Path's 'no live work yet') and the empty states draw their fixed line cut to the width so every line is one row. The four tabs keep one rule, not four copies. The new short-height case in list_tabs_name_an_unreadable_file_beside_their_rows fails on the pre-fix rule (two names drawn, the third dropped, the footer saying only '1 hidden') and passes now.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/path.rs:457, crates/raul/src/tasks.rs:524; defect: rest is 0 when the pane's lines are all taken by the state's own line, and unreadable_lines with height 0 still returns its count line, which the paragraph clips, so the pane says nothing about the unreadable files, against the change's rule and the sentence it added to screens.md § States; scenario: one readable item and three broken task files at --tab path --width 80 --height 8 — the pane shows 'no live work yet' and nothing else while three files could not be read, and at --height 9 the same pane shows 'no live work yet' and '… 3 more unreadable files'; Tasks' 'no task matches' state has the same hole with its two fixed lines at a pane height of 1 or 2; fix: when there is no room for the state's line and the count, let the count have the pane's last line, and pin it with a case at a height that leaves no spare line.",
+        "created": "2026-12-05T20:24:11Z",
+        "resolved": "2026-12-05T20:42:53Z",
+        "resolution": "The two states that draw lines of their own now share one rule, state_lines in tasks.rs: when the pane has no line left for the count, the state's own lines give way and the count takes the pane's last line, as the rows give way to the names. unreadable_lines draws nothing at height 0 instead of a count line the paragraph clips. Pinned by a_state_with_no_line_to_spare_says_how_many_files_it_could_not_read (path, --height 8: '… 3 more unreadable files', the state's line gone; --height 9: both) and by a_filter_that_matches_nothing_says_the_files_it_could_not_read_without_a_line_to_spare (tasks' two fixed lines at a pane of 2 and 1 lines); both fail on the pre-fix rule.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-05T19:53:00Z",
+        "after_round": 1,
+        "by": "ebgbpw-b-tsk80-2",
+        "session": "ses-builder-ebgbpw-b-tsk80-2-quunzlf4skan"
+      },
+      {
+        "at": "2026-12-05T20:17:07Z",
+        "after_round": 2,
+        "by": "ebgbpw-b-tsk80-3",
+        "session": "ses-builder-ebgbpw-b-tsk80-3-ocxvwrwzdkrh"
+      },
+      {
+        "at": "2026-12-05T20:46:34Z",
+        "after_round": 3,
+        "by": "ebgbpw-b-tsk80-4",
+        "session": "ses-builder-ebgbpw-b-tsk80-4-5exxf5ue5aam"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "ebgbpw-b-tsk80-0 blocked: Token Plan usage limit reached (2056); no edit written, tree clean",
+      "at": "2026-12-05T14:00:20Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p3K (ses-builder-ebgbpw-b-tsk80-1-cnpmj2yytlvs)",
+      "at": "2026-12-05T19:14:49Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "ebgbpw-b-tsk80-1",
+      "body": "The four list tabs now share one empty-state rule in tasks.rs (empty_lines): when the tab has no rows and the work folder holds files that could not be read, each file is named with its error instead of 'no tasks yet' / 'no backlog yet'. Journal and batch errors stay with their own screens. The brief's file list names only tasks.rs and app.rs, but each tab draws its own empty state, so needs.rs, path.rs and backlog.rs had to change too; app.rs and docs/tui/screens.md needed no change.",
+      "at": "2026-12-05T19:28:07Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk80-0-33kul4jshnuu": {
+      "actor": "ebgbpw-b-tsk80-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_4e73ba60-e5f5-42aa-b6f5-d8fb31c7610b"
+    },
+    "ses-builder-ebgbpw-b-tsk80-1-cnpmj2yytlvs": {
+      "actor": "ebgbpw-b-tsk80-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_263267c3-48fc-43d5-86c8-c8b84962aa29"
+    },
+    "ses-builder-ebgbpw-b-tsk80-2-quunzlf4skan": {
+      "actor": "ebgbpw-b-tsk80-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_4815b15c-fd98-4f69-97b1-55e3343f4060"
+    },
+    "ses-builder-ebgbpw-b-tsk80-3-ocxvwrwzdkrh": {
+      "actor": "ebgbpw-b-tsk80-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7daa1ad8-8213-4905-b566-80edd27d2ffe"
+    },
+    "ses-builder-ebgbpw-b-tsk80-4-5exxf5ue5aam": {
+      "actor": "ebgbpw-b-tsk80-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_00bb046d-83e7-418d-9031-56bbbfa504dc"
+    },
     "ses-creator-creator-7h4lo3gl6yys": {
       "actor": "creator",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-ugeotmebgbpw": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_c4de9a9f-9fbf-4abc-aae2-75c407f9da94"
+    },
+    "ses-reviewer-ebgbpw-r-3jm37lqvejtf": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
     }
   }
 }

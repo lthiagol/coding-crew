@@ -529,7 +529,7 @@ Every view above is computed from the task files.
 | empty | "no tasks yet" in the pane, not a blank screen |
 | no project | "no coding-crew folder found" with the path it looked in |
 | no work folder | "this project has no work folder" with the path it looked in |
-| unreadable file | the file name and the error; the rest of the list still renders |
+| unreadable file | the file name and the error; the rest of the list still renders. A pane too short for them all names the ones it can and says how many it left out |
 | missing record | "the record \<id\> is not in the work folder" in the detail pane |
 | stale | the list is read from disk on every redraw; a changed file shows up on the next redraw |
 

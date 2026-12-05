@@ -15,6 +15,7 @@ use coding_crew_core::{Item, ItemKind, ItemStatus, Status, Task};
 use crate::announce;
 use crate::data::Work;
 use crate::tabs::Tab;
+use crate::tasks::{empty_lines, unreadable_lines};
 use crate::view::{self, Lines, View};
 use coding_crew_theme::chrome;
 use coding_crew_theme::text::{cut_to, pad, text_width};
@@ -218,19 +219,24 @@ pub fn render_view(
         return None;
     }
     let groups = groups(work);
+    let width = usize::from(area.width).saturating_sub(BORDER);
+    let height = usize::from(area.height).saturating_sub(BORDER);
     if groups.iter().all(|group| group.rows.is_empty()) {
         frame.render_widget(
-            Paragraph::new(Line::from(Span::styled("no backlog yet", theme.text.dim))).block(block),
+            Paragraph::new(empty_lines(work, theme, width, height, "no backlog yet")).block(block),
             area,
         );
         return None;
     }
-    let width = usize::from(area.width).saturating_sub(BORDER);
-    let height = usize::from(area.height).saturating_sub(BORDER);
     let ids = row_ids(work);
-    let (rows, announced) = view.draw(&ids, selected, |first| {
-        window(&groups, width, height, theme, icons, selected, first)
+    // The unreadable files are drawn under the rows, and the rows give way to
+    // them: a file that could not be read is never silently left out.
+    let unreadable = unreadable_lines(work, theme, width, height);
+    let rows_height = height.saturating_sub(unreadable.len());
+    let (mut rows, announced) = view.draw(&ids, selected, |first| {
+        window(&groups, width, rows_height, theme, icons, selected, first)
     });
+    rows.extend(unreadable);
     frame.render_widget(
         Paragraph::new(rows).wrap(Wrap { trim: false }).block(block),
         area,

@@ -24,6 +24,7 @@ use coding_crew_core::{Status, Task};
 use crate::data::{Work, cancelled_in_flight, has_overlay, live_claim, printable};
 use crate::review_state::{self, Part};
 use crate::tabs::Tab;
+use crate::tasks::{empty_lines, state_lines, unreadable_lines};
 use crate::view::{self, Lines, View};
 use coding_crew_theme::chrome;
 use coding_crew_theme::text::{cut_to, first_grapheme, head_to, text_width};
@@ -436,28 +437,41 @@ pub fn render_view(
         );
         return None;
     }
+    let width = usize::from(area.width).saturating_sub(BORDER);
+    let height = usize::from(area.height).saturating_sub(BORDER);
     if work.is_empty() {
         frame.render_widget(
-            Paragraph::new(Line::from(Span::styled("no tasks yet", theme.text.dim))).block(block),
+            Paragraph::new(empty_lines(work, theme, width, height, "no tasks yet")).block(block),
             area,
         );
         return None;
     }
     let tree = tree(work, now);
     if tree.is_empty() {
-        frame.render_widget(
-            Paragraph::new(Line::from(Span::styled("no live work yet", theme.text.dim)))
-                .block(block),
-            area,
+        // The file that could not be read may hold the live work the tree
+        // would draw, so it is named here too.
+        let lines = state_lines(
+            work,
+            theme,
+            width,
+            height,
+            vec![Line::from(Span::styled(
+                cut_to("no live work yet", width),
+                theme.text.dim,
+            ))],
         );
+        frame.render_widget(Paragraph::new(lines).block(block), area);
         return None;
     }
-    let width = usize::from(area.width).saturating_sub(BORDER);
-    let height = usize::from(area.height).saturating_sub(BORDER);
     let ids = tree.row_ids();
-    let (rows, announced) = view.draw(&ids, selected, |first| {
-        window(&tree, width, height, theme, icons, selected, first)
+    // The unreadable files are drawn under the rows, and the rows give way to
+    // them: a file that could not be read is never silently left out.
+    let unreadable = unreadable_lines(work, theme, width, height);
+    let rows_height = height.saturating_sub(unreadable.len());
+    let (mut rows, announced) = view.draw(&ids, selected, |first| {
+        window(&tree, width, rows_height, theme, icons, selected, first)
     });
+    rows.extend(unreadable);
     frame.render_widget(
         Paragraph::new(rows).wrap(Wrap { trim: false }).block(block),
         area,
