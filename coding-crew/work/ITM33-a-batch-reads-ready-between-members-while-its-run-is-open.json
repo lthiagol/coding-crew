@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "ITM33",
+  "title": "A batch reads ready between members while its run is open",
+  "slug": "a-batch-reads-ready-between-members-while-its-run-is-open",
+  "kind": "bug",
+  "status": "open",
+  "body": "BAT06, 2026-12-04: after TSK68 went done and before TSK69 was claimed (~4 min each gap), batch show derived BAT06 as ready (1 done, rest approved) while run show had runs: true. raul's Batches tab and hugo's queue row show a running batch as idle in those gaps. Expected: running while a live run holds the batch (stamp.runs and the batch in the run's queue).",
+  "scope": [],
+  "tags": [
+    "batch",
+    "talita"
+  ],
+  "created": "2026-12-05T10:48:15Z",
+  "updated": "2026-12-05T10:48:15Z",
+  "dismissed_reason": ""
+}
