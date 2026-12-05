@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T00:34:42Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "updated": "2026-12-05T23:16:08Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-12-05T23:16:08Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk08-0",
+    "session": "ses-builder-ebgbpw-b-tsk08-0-n6hccslvak66",
+    "at": "2026-12-05T22:55:00Z",
+    "lease_expires_at": "2026-12-06T00:55:00Z"
+  },
   "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-01",
       "description": "each sort key and both directions render the indicator, at 40/60/100 columns",
       "verification": "cargo test -p coding-crew-raul sort_indicator_names_key_and_direction 2>&1 | grep -q 'ok. 1 passed' && echo \"sort_indicator_names_key_and_direction passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul sort_indicator_names_key_and_direction 2>&1 | grep -q 'ok. 1 passed' && echo \"sort_indicator_names_key_and_direction passed\"",
+          "exit_code": 0,
+          "summary": "sort_indicator_names_key_and_direction passed",
+          "at": "2026-12-05T22:59:11Z",
+          "by": "ebgbpw-b-tsk08-0",
+          "session": "ses-builder-ebgbpw-b-tsk08-0-n6hccslvak66",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "screens.md documents it; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-05T23:07:38Z",
+          "by": "ebgbpw-b-tsk08-0",
+          "session": "ses-builder-ebgbpw-b-tsk08-0-n6hccslvak66",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +84,7 @@
         "crates/raul/src/tasks.rs",
         "crates/raul/tests/render_plain.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -73,7 +99,7 @@
       "files": [
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -85,9 +111,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk08-0",
+        "session": "ses-builder-ebgbpw-b-tsk08-0-n6hccslvak66",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T23:07:43Z",
+        "notes": "Wrote the indicator as the pane title, pinned every key and both directions at 40/60/100, fixed the created/updated comparison to instants, and documented both in screens.md.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "ok",
+        "at": "2026-12-05T23:16:06Z",
+        "notes": "ACCEPT-01: sort_indicator_names_key_and_direction (crates/raul/src/tasks.rs) drives every key in Key::ALL and both directions through render_view at 40/60/100 and reads the pane title; it fails on the pre-change code, where render_view passed the literal \"tasks\" to chrome::pane. The title's room is width - (BORDER + 4 + icon width), which is exactly what chrome::pane leaves between the corners, so the caption never runs over the border; a_narrow_pane_cuts_the_sort_indicator_and_keeps_the_border pins that for widths 1-40, and render_plain.rs pins the real binary at 40/60/100. The indicator follows o and O because app.rs passes self.order (cycled at app.rs:455, reversed at app.rs:459) into render_view, which derives the caption from it. NOTE-01: by_stamp compares parse_rfc3339 instants with the text as tie-break and as the fallback for a stamp that does not parse; stamps_sort_by_the_instant_they_name_and_by_text_when_they_tie fails on the old text comparison (created would read TSK03, TSK02, TSK01). ACCEPT-02: docs/tui/screens.md documents the indicator, both arrows, the narrow-pane cut and the instant comparison; make check passes (fmt, clippy -D warnings, workspace tests, pty-sweep, install, disk, terminal columns, and the width sweep at 81 widths for both icon sets, Tasks included). The deviation weighed: the named pin lives in the unit tests rather than tests/render_plain.rs because the plain render cannot drive the order; ACCEPT-01's verification names only the test, and render_plain.rs carries a real-binary pin, so the criterion is met. No new defect found: the title costs no row, the pane is drawn in its own body area with nothing over its border, and no other module reads the tasks pane's title.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -96,16 +147,36 @@
       "author": "creator",
       "body": "FR B-F12: Tasks sorts created/updated as strings (crates/raul/src/tasks.rs:147-148); 2026-11-02T09:00Z sorts after 09:00:30Z. Compare parse_rfc3339 instants, text as tie-break, while naming the sort.",
       "at": "2026-11-30T15:19:44Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ebgbpw-b-tsk08-0",
+      "body": "The sort indicator is the pane's title (chrome::pane takes the caption), so it costs no row: the window, the announcement and the unreadable-file lines keep their heights. The title is cut to the columns the border leaves it, so a narrow pane drops 'sorted by' and then cuts with an ellipsis. NOTE-01: created/updated now compare parse_rfc3339 instants, with the text as the tie-break and as the fallback when a stamp does not parse. The named pin sort_indicator_names_key_and_direction lives in crates/raul/src/tasks.rs, not in tests/render_plain.rs: the plain render has no flag for the order, so only the unit tests can drive every key and both directions.",
+      "at": "2026-12-05T23:07:43Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk08-0-n6hccslvak66": {
+      "actor": "ebgbpw-b-tsk08-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_bde0aa8f-9ec1-42bb-9a36-c4c68d3106f8"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ebgbpw-r-3jm37lqvejtf": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
     }
   }
 }

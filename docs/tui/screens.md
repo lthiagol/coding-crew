@@ -205,6 +205,19 @@ sort by id or a date is flat. The Settings tab's sort group names the order the
 window starts in: the file's `[raul.tasks] sort`. `o` and `O` change the
 session's order, not that row.
 
+**The pane names the sort in force.** The title carries the key and the
+direction beside the tab's name — `tasks · sorted by priority ↓` — so the
+order is read, not inferred from the right-hand column; `↓` is the order as
+the key runs and `↑` is `O`'s reverse. The title follows `o` and `O` at once.
+A narrow pane drops the words `sorted by` first and keeps the key and its
+arrow (`tasks · priority ↑`); narrower still, what is left is cut and marked
+with `…`. The title never runs past the border it sits in.
+
+A date key orders by the **instant** a stamp names, not by its text:
+`2026-11-02T09:00Z` comes before `2026-11-02T09:00:30Z`. Stamps that name the
+same instant, and stamps that are not RFC 3339 at all, are ordered by their
+text; the id still breaks the tie.
+
 **The filter** is one line of text, not a form. `/` opens it on the row above
 the footer and every key narrows the rows as it is typed; `enter` keeps it and returns
 to the rows, `esc` clears it. The text is words and `key:value` tokens:

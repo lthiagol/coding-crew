@@ -8,7 +8,8 @@
 //! A subtask carries its parent in a suffix and is never nested.
 //!
 //! The order belongs to the window, not to the tab: `o` cycles the key and
-//! `O` reverses it. A categorical key groups the rows under headings.
+//! `O` reverses it, and the pane's title names the key and the direction in
+//! force. A categorical key groups the rows under headings.
 
 use std::cmp::Ordering;
 
@@ -20,7 +21,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 
 use coding_crew_core::store::{ACTIVITY_FILE, by_number};
 use coding_crew_core::task::{Effort, Priority};
-use coding_crew_core::{Status, Task};
+use coding_crew_core::{Status, Task, parse_rfc3339};
 
 use crate::announce;
 use crate::data::{ReadError, STATUSES, Work};
@@ -146,8 +147,8 @@ impl Order {
     pub fn compare(self, one: &Task, other: &Task) -> Ordering {
         let by_key = match self.key {
             Key::Id => by_number(&one.id, &other.id),
-            Key::Created => one.created.cmp(&other.created),
-            Key::Updated => one.updated.cmp(&other.updated),
+            Key::Created => by_stamp(&one.created, &other.created),
+            Key::Updated => by_stamp(&one.updated, &other.updated),
             Key::Status => rank(&STATUSES, one.status).cmp(&rank(&STATUSES, other.status)),
             Key::Priority => {
                 rank(&PRIORITIES, one.meta.priority).cmp(&rank(&PRIORITIES, other.meta.priority))
@@ -181,6 +182,18 @@ fn rank<T: PartialEq>(order: &[T], value: T) -> usize {
         .iter()
         .position(|other| *other == value)
         .unwrap_or(usize::MAX)
+}
+
+/// The order of two stamps: the instants they name, and their text when the
+/// instants tie or one of them is not a stamp.
+///
+/// A stamp is not compared as text: `2026-11-02T09:00Z` precedes
+/// `2026-11-02T09:00:30Z`, though `Z` sorts after `:`.
+fn by_stamp(one: &str, other: &str) -> Ordering {
+    match (parse_rfc3339(one), parse_rfc3339(other)) {
+        (Some(one), Some(other)) if one != other => one.cmp(&other),
+        _ => one.cmp(other),
+    }
 }
 
 /// The day a stamp was made: its first ten characters.
@@ -496,6 +509,26 @@ pub(crate) fn state_lines(
     state
 }
 
+/// The pane's title: the tab, and the sort in force — the key the rows are
+/// ordered by and the direction they run in.
+///
+/// The words give way before the key does: a narrow pane drops `sorted by`
+/// and keeps the key and its arrow, and a pane narrower still cuts what is
+/// left with `…`. The title never runs past the border it sits in.
+fn caption(order: Order, width: usize, icons: IconSet) -> String {
+    let arrow = if order.reverse { "↑" } else { "↓" };
+    let key = order.key.name();
+    // The columns the pane's title may take: the border's two columns, the
+    // rule segment and the space that lead it, the icon and the two spaces
+    // around it, and the space that closes it.
+    let room = width.saturating_sub(BORDER + 4 + text_width(Icon::TabTasks.glyph(icons)));
+    let full = format!("tasks · sorted by {key} {arrow}");
+    if text_width(&full) <= room {
+        return full;
+    }
+    cut_to(&format!("tasks · {key} {arrow}"), room)
+}
+
 /// Draw the tab through the window the keys move.
 ///
 /// `selected` is the row the cursor is on: its cells take the selection's
@@ -515,7 +548,13 @@ pub fn render_view(
     filter: &str,
     now: &str,
 ) -> Option<usize> {
-    let block = chrome::pane("tasks", Icon::TabTasks, icons, false, theme);
+    let block = chrome::pane(
+        &caption(order, usize::from(area.width), icons),
+        Icon::TabTasks,
+        icons,
+        false,
+        theme,
+    );
     if let Some(missing) = work.missing {
         frame.render_widget(
             Paragraph::new(vec![
@@ -1033,6 +1072,108 @@ mod tests {
         let order = Order::default();
         assert_eq!(order.key, Key::Id);
         assert!(!order.reverse);
+    }
+
+    #[test]
+    fn sort_indicator_names_key_and_direction() {
+        // The pane's title names the sort in force, so the order is not only
+        // implied by the right-hand column: every key, both directions, at
+        // the three widths the sweep reads.
+        let work = every_status();
+        for key in Key::ALL {
+            for reverse in [false, true] {
+                let order = Order { key, reverse };
+                let arrow = if reverse { "↑" } else { "↓" };
+                let named = format!("sorted by {} {arrow}", key.name());
+                for width in [40u16, 60, 100] {
+                    let text = draw(&work, order, width, 12, None);
+                    let joined = text.join("\n");
+                    assert!(
+                        joined.contains(&named),
+                        "{order:?} at {width} does not name {named:?}:\n{joined}"
+                    );
+                    for line in &text {
+                        assert!(text_width(line) <= usize::from(width), "{line:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_narrow_pane_cuts_the_sort_indicator_and_keeps_the_border() {
+        // The words give way before the key does, and the title never runs
+        // past the border it sits in.
+        let work = every_status();
+        let order = Order {
+            key: Key::Priority,
+            reverse: true,
+        };
+        for width in 1..=40u16 {
+            let text = draw(&work, order, width, 6, None);
+            for line in &text {
+                assert!(
+                    text_width(line) <= usize::from(width),
+                    "at {width}: {line:?}"
+                );
+            }
+            let title = text.first().expect("the pane's border");
+            if width >= 4 {
+                assert!(
+                    title.ends_with('╮'),
+                    "the title ran over the border at {width}: {title:?}"
+                );
+            }
+        }
+        // Wide enough for the key and its arrow, too narrow for `sorted by`:
+        // the words give way and the sort is still named.
+        let narrow = draw(&work, order, 26, 6, None).join("\n");
+        assert!(narrow.contains("tasks · priority ↑"), "{narrow}");
+        // Narrower still: what is left is cut, and marked as cut.
+        let cut = draw(&work, order, 20, 6, None).join("\n");
+        assert!(cut.contains("tasks · prio…"), "{cut}");
+    }
+
+    #[test]
+    fn stamps_sort_by_the_instant_they_name_and_by_text_when_they_tie() {
+        // `2026-11-02T09:00Z` is the instant `2026-11-02T09:00:30Z`
+        // precedes, though the text sorts the other way: `Z` follows `:`.
+        let stamped = |id: &str, created: &str, updated: &str| {
+            let mut task = task(id, Status::Approved, Priority::Normal, Effort::Medium);
+            task.created = created.to_string();
+            task.updated = updated.to_string();
+            task
+        };
+        let work = Work {
+            tasks: vec![
+                stamped("TSK01", "2026-11-02T09:00Z", "2026-11-02T09:00:30Z"),
+                stamped("TSK02", "2026-11-02T09:00:30Z", "2026-11-02T09:00Z"),
+                // The same instant, written two ways: the text decides.
+                stamped("TSK03", "2026-11-02T09:00:00Z", "2026-11-02T09:00:00Z"),
+            ],
+            ..Work::default()
+        };
+        assert_eq!(
+            ids(&work, by(Key::Created)),
+            ["TSK03", "TSK01", "TSK02"],
+            "created is ordered by instant"
+        );
+        assert_eq!(
+            ids(&work, by(Key::Updated)),
+            ["TSK03", "TSK02", "TSK01"],
+            "updated is ordered by instant, and by text when the instants tie"
+        );
+        // A stamp that is not one is ordered by its text, and never panics.
+        let mut broken = stamped("TSK01", "2026-11-02T09:00Z", "2026-11-02T09:00:30Z");
+        broken.created = "not a stamp".to_string();
+        let broken = Work {
+            tasks: vec![
+                broken,
+                stamped("TSK02", "2026-11-02T09:00:30Z", "2026-11-02T09:00Z"),
+            ],
+            ..Work::default()
+        };
+        assert_eq!(ids(&broken, by(Key::Created)), ["TSK02", "TSK01"]);
     }
 
     #[test]

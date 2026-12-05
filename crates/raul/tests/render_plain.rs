@@ -1076,6 +1076,21 @@ fn the_tasks_tab_lists_every_task_in_id_order_at_forty_and_one_hundred_columns()
 }
 
 #[test]
+fn the_tasks_tab_names_the_sort_in_force_at_every_canonical_width() {
+    // The real binary opens in the id order, and its pane says so: the sort
+    // is read from the title, not inferred from the right-hand column. Every
+    // key and both directions are pinned by the tab's own unit tests, which
+    // drive the order the plain render cannot.
+    for width in [40u16, 60, 100] {
+        let text = render_tab("tasks", width);
+        assert!(
+            text.contains("tasks · sorted by id ↓"),
+            "the tasks tab at {width} columns does not name its sort: {text}"
+        );
+    }
+}
+
+#[test]
 fn a_subtask_row_names_its_parent_at_one_hundred_columns() {
     // A subtask is a flat row, with its parent in the suffix, the parent icon
     // first. The mock folder has subtasks, so one row carries the suffix.
