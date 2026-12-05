@@ -1,6 +1,6 @@
  󰙅 raul · mock-data/coding-crew/work                                                     8 need you
- 󰕮 Overview   󰂚 Needs you 8   󰘬 Path   󰫧 Tasks   󰚇 Backlog 11   󰏗 Batches   󰒓 Settings
-───────────────────────────────────────────────────────────────────────────▔▔▔▔▔▔▔▔▔▔▔▔─────────────
+ 󰕮 Overview   󰂚 Needs you 8   󰘬 Path   󰫧 Tasks   󰚇 Backlog 9   󰏗 Batches   󰒓 Settings
+──────────────────────────────────────────────────────────────────────────▔▔▔▔▔▔▔▔▔▔▔▔──────────────
 ╭─ 󰒓 ~/.config/coding-crew/config.toml ────────────────────────────────────────────────────────────╮
 │ # coding-crew's flow configuration.                                                              │
 │ #                                                                                                │

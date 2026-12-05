@@ -1247,12 +1247,12 @@ impl App {
     /// The count a tab carries as its badge.
     ///
     /// The count is the one the tab's rows are drawn from, so the badge and
-    /// the rows cannot disagree.
+    /// the rows cannot disagree — except in the Backlog, whose rows keep the
+    /// items that are settled: its badge counts what is still to shape.
     fn badge(&self, tab: Tab, work: &Work, now: &str) -> Option<usize> {
         match tab {
-            Tab::NeedsYou | Tab::Backlog => {
-                rows_of(work, tab, now, self.order, &self.filter).map(|ids| ids.len())
-            }
+            Tab::NeedsYou => rows_of(work, tab, now, self.order, &self.filter).map(|ids| ids.len()),
+            Tab::Backlog => Some(backlog_open(work)),
             Tab::Overview | Tab::Path | Tab::Tasks | Tab::Batches | Tab::Settings => None,
         }
     }
@@ -1608,6 +1608,25 @@ fn rows_of(work: &Work, tab: Tab, now: &str, order: Order, filter: &str) -> Opti
         // The Settings rows are the file's value lines: see `App::ids`.
         Tab::Settings | Tab::Overview => None,
     }
+}
+
+/// What the Backlog's badge counts: the items still open, and the drafts.
+///
+/// The tab's rows keep every item, the settled ones included, so a promoted
+/// or dismissed item stays readable. It is no longer work to shape, so the
+/// badge does not count it.
+fn backlog_open(work: &Work) -> usize {
+    let open = work
+        .items
+        .iter()
+        .filter(|item| item.status == coding_crew_core::ItemStatus::Open)
+        .count();
+    let drafts = work
+        .tasks
+        .iter()
+        .filter(|task| task.status == coding_crew_core::Status::Draft)
+        .count();
+    open + drafts
 }
 
 /// The width of the help popup: three fifths of the window.
@@ -2160,12 +2179,22 @@ mod tests {
     fn the_tab_bar_shows_seven_tabs_in_key_order() {
         // The seven tabs, in the order the keys 1 to 7 reach them: the bar
         // is the visible face of Tab::ALL. Each carries its icon, and the two
-        // whose counts matter carry the count of their rows.
+        // whose counts matter carry a count.
         let work = mock_work();
         let needs =
             rows_of(&work, Tab::NeedsYou, now(), Order::default(), "").map_or(0, |ids| ids.len());
-        let backlog =
-            rows_of(&work, Tab::Backlog, now(), Order::default(), "").map_or(0, |ids| ids.len());
+        // The Backlog's badge is not its row count: it counts what is still
+        // to shape — the open items and the drafts.
+        let backlog = work
+            .items
+            .iter()
+            .filter(|item| item.status == coding_crew_core::ItemStatus::Open)
+            .count()
+            + work
+                .tasks
+                .iter()
+                .filter(|task| task.status == coding_crew_core::Status::Draft)
+                .count();
         let glyph = |icon: Icon| icon.glyph(IconSet::Nerd);
         let rows = draw(100, 20);
         let bar = rows.get(1).expect("the tab bar").trim_end();
@@ -2196,6 +2225,41 @@ mod tests {
             .map(|span| span.content.to_string())
             .collect::<String>();
         assert_eq!(text, "1/7", "the narrow tab bar counts another window");
+    }
+
+    #[test]
+    fn backlog_badge_counts_open_items() {
+        // The tab's rows keep every item, the settled ones included; the
+        // badge counts what is still to shape. Two open items and a draft
+        // task make three: a promoted item, a dismissed item and a task that
+        // is no draft are not counted.
+        let idea = coding_crew_core::Item::new("ITM01", "an open idea");
+        let mut bug = coding_crew_core::Item::new("ITM02", "an open bug");
+        bug.kind = coding_crew_core::ItemKind::Bug;
+        let mut promoted = coding_crew_core::Item::new("ITM03", "a promoted item");
+        promoted.status = coding_crew_core::ItemStatus::Promoted;
+        let mut dismissed = coding_crew_core::Item::new("ITM04", "a dismissed item");
+        dismissed.status = coding_crew_core::ItemStatus::Dismissed;
+        let mut draft = coding_crew_core::Task::new("TSK01", "a draft task");
+        draft.status = coding_crew_core::Status::Draft;
+        let mut groomed = coding_crew_core::Task::new("TSK02", "a groomed task");
+        groomed.status = coding_crew_core::Status::Groomed;
+        let work = Work {
+            root: PathBuf::new(),
+            tasks: vec![draft, groomed],
+            items: vec![idea, bug, promoted, dismissed],
+            batches: Vec::new(),
+            errors: Vec::new(),
+            activity: None,
+            missing: None,
+        };
+        // The rows of the tab are unchanged: every item and the draft.
+        assert_eq!(backlog::row_ids(&work).len(), 5);
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Overview, false);
+        let rows = render_work(&mut app, &work, 100, 20, now()).0;
+        let bar = rows.get(1).expect("the tab bar");
+        assert!(bar.contains("Backlog 3"), "{bar}");
+        assert!(!bar.contains("Backlog 5"), "{bar}");
     }
 
     #[test]

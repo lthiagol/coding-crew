@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-04T10:27:12Z",
-  "updated": "2026-12-04T10:27:12Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-04T10:27:12Z",
+  "updated": "2026-12-05T13:54:17Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-05T13:54:17Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk79-0",
+    "session": "ses-builder-ebgbpw-b-tsk79-0-efy4ogvece6n",
+    "at": "2026-12-05T13:34:54Z",
+    "lease_expires_at": "2026-12-05T15:34:54Z"
+  },
   "planned_by": "ses-creator-creator-7h4lo3gl6yys",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,36 @@
       "id": "ACCEPT-01",
       "description": "The badge counts open items and drafts only; the render test backlog_badge_counts_open_items pins it",
       "verification": "cargo test -p coding-crew-raul backlog_badge_counts_open_items 2>&1 | grep -q 'ok. 1 passed' && echo \"backlog_badge_counts_open_items passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul backlog_badge_counts_open_items 2>&1 | grep -q 'ok. 1 passed' && echo \"backlog_badge_counts_open_items passed\"",
+          "exit_code": 0,
+          "summary": "backlog_badge_counts_open_items passed",
+          "at": "2026-12-05T13:39:58Z",
+          "by": "ebgbpw-b-tsk79-0",
+          "session": "ses-builder-ebgbpw-b-tsk79-0-efy4ogvece6n",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T13:47:29Z",
+          "by": "ebgbpw-b-tsk79-0",
+          "session": "ses-builder-ebgbpw-b-tsk79-0-efy4ogvece6n",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +85,7 @@
         "crates/raul/src/app.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -72,7 +98,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -84,20 +110,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk79-0",
+        "session": "ses-builder-ebgbpw-b-tsk79-0-efy4ogvece6n",
+        "verdict": "ok",
+        "at": "2026-12-05T13:47:34Z",
+        "notes": "Badge counts open items and drafts via backlog_open; named test added and proved failing before the fix; three badge-bearing snapshots regenerated; gate green.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi",
+        "verdict": "ok",
+        "at": "2026-12-05T13:54:15Z",
+        "notes": "Backlog badge counts open items plus Status::Draft tasks (backlog_open, app.rs:1613); rows unchanged. Named test backlog_badge_counts_open_items passes and fails without the fix (badge would read Backlog 5). make check exit 0. The three regenerated snapshots change only the badge line and the one-column shift of the rule under the bar; mock data confirms 9 vs 11 rows and mock-data/ is untouched. backlog.rs:109 and app.rs:1620 agree on the draft rule. screens.md named the rule and now states it. ACCEPT-01 and ACCEPT-02 both passed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ebgbpw-b-tsk79-0",
+      "body": "The Backlog badge now counts open items plus draft tasks (backlog_open in app.rs); the tab's rows are unchanged. Three committed snapshots (overview.txt, batches-100.txt, settings-100.txt) carry the badge and were regenerated: mock data goes from Backlog 11 to Backlog 9. The counting rule lives in app.rs because the brief limits the files to app.rs; backlog.rs holds the same draft rule for its rows, so a future change to what a draft is must touch both.",
+      "at": "2026-12-05T13:47:32Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk79-0-efy4ogvece6n": {
+      "actor": "ebgbpw-b-tsk79-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_07dd74db-727b-4591-bd4d-fdf328b59334"
+    },
     "ses-creator-creator-7h4lo3gl6yys": {
       "actor": "creator",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_4524d7c6-586d-4e96-9365-863e36469ab3"
     }
   }
 }

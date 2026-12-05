@@ -14,7 +14,7 @@ in [vocabulary.md](../vocabulary.md); the roles are in
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ ◆ coding-crew · ~/projects/app                                              │
-│ ▦ Overview ◉ Needs you 8 ⑂ Path ☑ Tasks ≡ Backlog 11 ⧉ Batches ⚙ Settings   │
+│ ▦ Overview ◉ Needs you 8 ⑂ Path ☑ Tasks ≡ Backlog 9 ⧉ Batches ⚙ Settings   │
 │─▔▔▔▔▔▔▔▔▔▔▔▔────────────────────────────────────────────────────────────────│
 │                                                                             │
 │  content pane — rows of the active tab                                      │
@@ -27,7 +27,7 @@ in [vocabulary.md](../vocabulary.md); the roles are in
 | part | behaviour |
 |---|---|
 | header | the app's icon and name, a dim `·`, then the folder the tool reads |
-| tab bar | the seven tabs, each its icon and name; `Needs you` and `Backlog` carry their counts as badges; the active tab is bold and underlined by a `▔` on the rule under the bar; `1`–`7`, `←`/`→`, `h`/`l`, `tab`/`shift+tab` on every tab, Settings included |
+| tab bar | the seven tabs, each its icon and name; `Needs you` and `Backlog` carry counts as badges — `Needs you` the count of its rows, `Backlog` the count of what is still to shape: the open items and the drafts, not the promoted or dismissed ones; the active tab is bold and underlined by a `▔` on the rule under the bar; `1`–`7`, `←`/`→`, `h`/`l`, `tab`/`shift+tab` on every tab, Settings included |
 | content pane | the active tab's rows; `↑`/`↓`, `j`/`k`, `pgup`/`pgdn`, `g`/`G` |
 | detail pane | `enter` on a row opens the task as a full-screen overlay; `esc` returns to the tab and the selection it came from, and `enter` again reopens |
 | footer | the active tab's own keys, centred under a thin rule, then `? help · q quit` — never a key that does nothing. Navigation keys are in the `?` overlay, not the footer. When the content pane has no room for the hidden-rows announcement, the footer carries that count first, and the content pane says nothing about it — the same fact is never painted twice. A narrow footer drops whole keys, the context's first, and says so: its line ends in `+N keys`, N the keys it leaves out. The count takes room of its own, so a key gives way to it; the hidden-rows count gives way last |
