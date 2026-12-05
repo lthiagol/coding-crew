@@ -81,6 +81,9 @@ pub struct App {
     pub icons: IconSet,
     /// The order the Tasks tab keeps its rows in. It lives for the session.
     pub order: Order,
+    /// The order the session kept when the open pick first previewed another:
+    /// esc puts it back, as the pick restores the draft it opened on.
+    pick_order: Option<Order>,
     /// The filter text the Tasks tab narrows its rows by. It lives for the
     /// session.
     pub filter: String,
@@ -111,6 +114,7 @@ impl App {
             theme,
             icons,
             order: Order::default(),
+            pick_order: None,
             filter: String::new(),
             typing: false,
             notice: None,
@@ -331,11 +335,16 @@ impl App {
                 }
                 Some(Act::KeepPick) => {
                     self.settings.keep_pick();
+                    self.pick_order = None;
                     Action::Redraw
                 }
                 Some(Act::DropPick) => {
                     self.settings.drop_pick();
                     self.apply_look();
+                    // The previews took the file's order; the session keeps its own.
+                    if let Some(order) = self.pick_order.take() {
+                        self.order = order;
+                    }
                     Action::Redraw
                 }
                 _ => Action::Redraw,
@@ -698,6 +707,7 @@ impl App {
             // a click on the entry the picker is on keeps it, as `enter` does.
             if index == cursor {
                 self.settings.keep_pick();
+                self.pick_order = None;
             } else {
                 self.settings.step_pick(index as isize - cursor as isize);
                 self.apply_look();
@@ -756,6 +766,11 @@ impl App {
     fn apply_look(&mut self) {
         self.theme = Theme::preset(self.settings.theme());
         self.icons = self.settings.icons();
+        if self.settings.picking() {
+            // The first preview of an open pick takes the order the session
+            // kept until then: esc restores it.
+            self.pick_order.get_or_insert(self.order);
+        }
         if let Some(order) = self.settings.order_changed() {
             self.order = order;
         }
@@ -2737,6 +2752,30 @@ mod tests {
         assert!(!app.settings.picking(), "esc did not close the picker");
         assert_eq!(app.theme.preset, Preset::Dark, "esc kept the preview");
         assert!(!app.settings.unsaved());
+    }
+
+    #[test]
+    fn esc_restores_the_session_sort() {
+        // The Tasks order is the session's own: a sort pick previews the file's
+        // order over it, and esc puts the session's back.
+        let work = mock_work();
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Tasks, false);
+        let (_scratch, panel) = settings_panel("esc-sort");
+        app.settings = panel;
+        app.on_key(key(KeyCode::Char('O')), &work, now());
+        let session = Order::default().reversed();
+        assert_eq!(app.order, session, "O did not reverse the session's order");
+        app.on_key(key(KeyCode::Char('7')), &work, now());
+        assert_eq!(app.tab, Tab::Settings, "7 did not reach Settings");
+        app.selection = Some("raul.tasks.sort".to_string());
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(app.settings.picking(), "enter did not open the picker");
+        app.on_key(key(KeyCode::Down), &work, now());
+        assert_ne!(app.order, session, "the cursor did not preview the order");
+        app.on_key(key(KeyCode::Esc), &work, now());
+        assert!(!app.settings.picking(), "esc did not close the picker");
+        assert_eq!(app.order, session, "esc reset the order to the file's");
+        assert!(!app.settings.unsaved(), "esc left a change in the draft");
     }
 
     #[test]

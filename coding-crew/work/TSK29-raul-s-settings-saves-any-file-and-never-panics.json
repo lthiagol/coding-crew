@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "updated": "2026-12-05T22:50:26Z",
+  "revision": 50,
+  "status": "done",
+  "status_since": "2026-12-05T22:50:26Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk29-1",
+    "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+    "at": "2026-12-05T21:43:14Z",
+    "lease_expires_at": "2026-12-05T23:43:14Z"
+  },
   "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
@@ -36,24 +42,90 @@
       "id": "ACCEPT-01",
       "description": "B-F1: a tab + multi-byte config line renders at every width without panic",
       "verification": "cargo test -p coding-crew-raul settings_cut_never_panics_on_multibyte 2>&1 | grep -q 'ok. 1 passed' && echo \"settings_cut_never_panics_on_multibyte passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul settings_cut_never_panics_on_multibyte 2>&1 | grep -q 'ok. 1 passed' && echo \"settings_cut_never_panics_on_multibyte passed\"",
+          "exit_code": 0,
+          "summary": "settings_cut_never_panics_on_multibyte passed",
+          "at": "2026-12-05T21:50:27Z",
+          "by": "ebgbpw-b-tsk29-1",
+          "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "B-F2, B-F10: a file with an absent effort saves; esc restores the session's sort",
       "verification": "cargo test -p coding-crew-raul absent_effort_file_saves 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul esc_restores_the_session_sort 2>&1 | grep -q 'ok. 1 passed' && echo \"absent_effort_file_saves esc_restores_the_session_sort passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul absent_effort_file_saves 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul esc_restores_the_session_sort 2>&1 | grep -q 'ok. 1 passed' && echo \"absent_effort_file_saves esc_restores_the_session_sort passed\"",
+          "exit_code": 0,
+          "summary": "absent_effort_file_saves esc_restores_the_session_sort passed",
+          "at": "2026-12-05T21:50:29Z",
+          "by": "ebgbpw-b-tsk29-1",
+          "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul absent_effort_file_saves 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul esc_restores_the_session_sort 2>&1 | grep -q 'ok. 1 passed' && echo \"absent_effort_file_saves esc_restores_the_session_sort passed\"",
+          "exit_code": 0,
+          "summary": "absent_effort_file_saves esc_restores_the_session_sort passed",
+          "at": "2026-12-05T22:13:52Z",
+          "by": "ebgbpw-b-tsk29-2",
+          "session": "ses-builder-ebgbpw-b-tsk29-2-yulsefczf3n4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul absent_effort_file_saves 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul esc_restores_the_session_sort 2>&1 | grep -q 'ok. 1 passed' && echo \"absent_effort_file_saves esc_restores_the_session_sort passed\"",
+          "exit_code": 0,
+          "summary": "absent_effort_file_saves esc_restores_the_session_sort passed",
+          "at": "2026-12-05T22:39:35Z",
+          "by": "ebgbpw-b-tsk29-3",
+          "session": "ses-builder-ebgbpw-b-tsk29-3-dk6tmjm6lk6j",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-05T21:54:10Z",
+          "by": "ebgbpw-b-tsk29-1",
+          "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-05T22:17:30Z",
+          "by": "ebgbpw-b-tsk29-2",
+          "session": "ses-builder-ebgbpw-b-tsk29-2-yulsefczf3n4",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-05T22:43:15Z",
+          "by": "ebgbpw-b-tsk29-3",
+          "session": "ses-builder-ebgbpw-b-tsk29-3-dk6tmjm6lk6j",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -67,7 +139,7 @@
         "crates/raul/src/settings.rs",
         "crates/raul/tests/render_plain.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -83,7 +155,7 @@
         "crates/raul/src/settings.rs",
         "crates/raul/src/app.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -98,7 +170,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -110,14 +182,134 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk29-1",
+        "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+        "verdict": "ok",
+        "at": "2026-12-05T21:54:28Z",
+        "notes": "Takeover verified: the three fixes are in the tree, each named test exists and covers its criterion; nothing found to change.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T22:08:01Z",
+        "notes": "Reviewed the diff of crates/raul/src/settings.rs and crates/raul/src/app.rs against the intent, scope, ACCEPT-01/02/03 and STP-01/02/03; no new files in the change (the untracked coding-crew/work/ITM33-*.json predates it). B-F1: cut_spans walks each span's graphemes against a column budget of room - 1 and leaves the last column for the ellipsis, so a cut line is never wider than the pane and a tab takes no column. B-F2: first_reason checks a value only when the draft's text differs from saved, and an empty agent effort is no reason; a changed value is still checked, so a save still refuses what the file cannot hold. B-F10: drop_pick restores applied with the draft it restores and App::pick_order (taken on the first preview of an open pick, cleared on every keep path, put back on Act::DropPick) restores the session's order; ask, undo, reload and save cannot run while a pick is open, so pick_order cannot go stale. The takeover argued the three tests are red on the pre-fix code without running them: I ran them on a scratch copy of HEAD carrying only the three test hunks (the repository untouched) and all three fail - settings_cut_never_panics_on_multibyte panics at settings.rs:1601 'end byte index 12 is not a char boundary; it is inside ç', absent_effort_file_saves is refused with 'not saved:  is not one of claude · opencode', esc_restores_the_session_sort fails on 'esc reset the order to the file's'. The argument holds. STP-01 names crates/raul/tests/render_plain.rs among its files and the cut test landed as a unit test in settings.rs: docs/tasks/task-model.md calls files[] 'a hint, not a contract', so no deviation was owed and NOTE-01 records it. Scope held: no theme presets, no other tab. Gate: make check exit 0. One low finding: the pane's per-row reason still refuses rows the save now accepts.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T22:29:48Z",
+        "notes": "Reviewed the change since round 1: git diff on crates/raul/src/settings.rs - Panel::checks at :859, first_reason at :866, value_line's draw guard at :1252, the doc comment, and the new test the_pane_draws_a_reason_only_for_a_value_the_save_checks; crates/raul/src/app.rs and the three round-1 tests are unchanged and git status shows no new file in the change. All three criteria read passed, FIND-01 is fixed, ACCEPT-02 and ACCEPT-03 carry fresh evidence from the fix session. FIND-01 is really fixed for the rows it named: first_reason and value_line share one predicate, and the new test is red without it - with the draw guard removed it fails on 'a row the save takes drew a reason' with the round-1 rows (is not one of claude · opencode, effort is empty) in the pane; the cleared effort (effort = —) and a value the file cannot hold (xhigh is not one of) are pinned too. first_reason's behaviour is unchanged by the extraction. The keep path still refuses what the file cannot hold: keep() applies the typed text and leaves the edit open on an error, and never consulted checks. Gate: make check exit 0, read from the command itself - fmt, clippy, the workspace tests, pty sweep 106/106, install ok, disk 117/117, terminal columns 509 ranges agree, the raul width sweeps. One edge the fix over-reaches on: a typed value the keep path refuses can now draw no reason.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+        "verdict": "ok",
+        "at": "2026-12-05T22:50:24Z",
+        "notes": "Reviewed the change since round 2: git diff on crates/raul/src/settings.rs - the guard at :1257, the two doc comments (value_line at :1171, Panel::checks at :853) and the new test an_open_edit_draws_its_reason_whatever_the_save_checks; crates/raul/src/app.rs, first_reason, Panel::checks's body and the round-1 and round-2 tests are unchanged, and git status shows no new file in the change. All three criteria read passed, FIND-01 and FIND-02 are fixed, ACCEPT-02 and ACCEPT-03 carry evidence from this fix session (exit 0 each). The equivalence the fix claims holds: keep() at :775 decides on edit.field.apply(&mut self.draft.clone(), &edit.text, &self.levels); value_line's typing branch sets checked to edit.text for the field typing filters on (edit.field == field) and reason() at :847 is field.apply(&mut self.draft.clone(), text, &self.levels).err() - same field, same text, same draft clone, same levels, and nothing mutates the panel between the frame and the key, so the reason line appears exactly when keep() refuses. The row being typed is the only row whose line is drawn whatever checks says; every other row still draws one only for a value first_reason checks, and blocks() iterates the same self.parts() first_reason reads, so no row the save accepts carries a red line. The tree after the in-tree revert test holds one guard, typing.is_some() || self.checks(field, &checked) at :1257, and no copy of the reverted form (it occurs zero times); the only other self.checks( call is first_reason's at :871, and the new test's helper unlisted_effort is HEAD's own. Redness reproduced in a scratch copy: with the guard reverted the test fails on 'a refused keep drew no reason' with effort = and no reason row under it. Security lens: the fix widens when reason() runs, not what it is given - the only texts that now reach apply past checks are an empty one and one equal to what the file holds, both already reached it before round 1's guard, and an empty text on every field ends in an Err (filled, choice, model_id, u32::parse, gates_from_text's toml parse), never a panic; reason() applies to a clone and reads only .err(), so drawing cannot change what a later keep() or save() sees; the reason string embeds the offending text as it always did and is drawn through cut_to, which cuts on the graphemes ratatui draws and drops control characters, and ratatui's set_stringn drops them again at the buffer, so hostile text in a config file or an error string cannot inject escapes or split a character; the cost is one extra Config clone per frame for the single row being typed; nothing in the diff writes a file, resolves a path or spawns a command, and save()'s gate is first_reason, unchanged in this round. Gate: make check exit 0, read from the command itself - fmt, clippy, the workspace tests, pty sweep 106/106, install ok, disk 117/117, terminal columns 509 ranges agree, the six raul width sweeps.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/settings.rs:1246 (value_line's self.reason(field, &checked)), against first_reason at crates/raul/src/settings.rs:858; defect: first_reason now skips a value the draft holds as the file does and an empty effort, but value_line still asks reason() for every row, so the pane shows a red 'not kept' line under rows whose value the save accepts; scenario: a config.toml with [agents.builder] model = \"claude-haiku-5-5\" and no harness or effort, then a theme pick to nord - the pane draws ' is not one of claude · opencode' under harness = and ' effort is empty' under effort = while save() returns true and no notice is set (probed on the built tree), and after a model pick that clears the effort (kimi takes no level) the row effort = — draws ' is not one of' with an empty list after it and the save succeeds; fix: draw the reason only for the values first_reason checks - one predicate shared by both (changed against saved, and not an empty agent effort).",
+        "created": "2026-12-05T22:08:01Z",
+        "resolved": "2026-12-05T22:13:49Z",
+        "resolution": "value_line now draws the reason only for a value Panel::checks says the save checks - the same predicate first_reason uses (changed against saved, and not an empty agent effort) - so the pane no longer shows a 'not kept' line under a row the save accepts. New test the_pane_draws_a_reason_only_for_a_value_the_save_checks pins the drawing: no reason under the absent harness/effort rows and under an effort a model pick cleared, and a reason still drawn for an effort the file cannot hold. make check exit 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/settings.rs:1252 (value_line's if self.checks(field, &checked)), with Panel::checks at crates/raul/src/settings.rs:859; defect: checks is asked about the text being typed as well as the draft's, so an edit whose text is empty - or equal to what the file holds - draws no reason line, while keep() still refuses it, and the reason line is the pane's only account of a refused keep since keep() sets no notice; scenario: an agent whose model the catalogue does not list (or whose levels cannot be read) offers 'type a level…', keeping it opens an edit on an empty text, enter calls keep() which refuses it (filled(\"\", \"effort\")), the edit stays open, notice() is None and the pane draws nothing under effort = - probed on the built tree: TYPED Some(\"\"), STILL EDITING AFTER KEEP true, NOTICE None, no reason row, while with the draw guard removed the same probe draws 'effort is empty'; fix: draw the reason whenever an edit is open, whatever checks says - the save never sees the typed text, keep() is the gate that refuses it - e.g. if typing.is_some() || self.checks(field, &checked).",
+        "created": "2026-12-05T22:29:48Z",
+        "resolved": "2026-12-05T22:39:33Z",
+        "resolution": "value_line now draws the reason whenever an edit is open (typing.is_some() || self.checks(field, &checked)): the save never sees the typed text, keep() is the gate that refuses it, and the reason line is the pane's only account of a refused keep since keep() sets no notice. New test an_open_edit_draws_its_reason_whatever_the_save_checks pins it on the reviewer's probe - type a level… on a model the catalogue does not list, keep() refuses the empty text, the edit stays open, notice() is None, and the pane draws 'effort is empty' - and is red without the fix ('a refused keep drew no reason'). make check exit 0.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-05T22:17:34Z",
+        "after_round": 1,
+        "by": "ebgbpw-b-tsk29-2",
+        "session": "ses-builder-ebgbpw-b-tsk29-2-yulsefczf3n4"
+      },
+      {
+        "at": "2026-12-05T22:43:17Z",
+        "after_round": 2,
+        "by": "ebgbpw-b-tsk29-3",
+        "session": "ses-builder-ebgbpw-b-tsk29-3-dk6tmjm6lk6j"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ebgbpw-b-tsk29-1",
+      "body": "Takeover: the code for B-F1, B-F2 and B-F10 landed with the previous job (ebgbpw-b-tsk29-0), which worked no record verb. This job verified the diff against the three criteria and drove the record: STP-01/02/03 begun and done, ACCEPT-01/02/03 run for real (exit 0 each), make check exit 0. No code change was needed. The cut test lives as a unit test in settings.rs; crates/raul/tests/render_plain.rs, named by STP-01's files, was not touched.",
+      "at": "2026-12-05T21:54:18Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk29-0-tfmetqffqsls": {
+      "actor": "ebgbpw-b-tsk29-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_9f5c49c2-56da-4480-ac03-c4c4b0683f6b"
+    },
+    "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da": {
+      "actor": "ebgbpw-b-tsk29-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_44c02855-71b5-489f-87d9-b07f2b4ecd70"
+    },
+    "ses-builder-ebgbpw-b-tsk29-2-yulsefczf3n4": {
+      "actor": "ebgbpw-b-tsk29-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_f9ba95a4-4438-4ad4-ab94-0b0c79ba5a97"
+    },
+    "ses-builder-ebgbpw-b-tsk29-3-dk6tmjm6lk6j": {
+      "actor": "ebgbpw-b-tsk29-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_e91d3726-8599-4f25-8e49-ba1d4229010f"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -131,6 +323,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ebgbpw-r-3jm37lqvejtf": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
     }
   }
 }

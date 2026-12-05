@@ -10921,6 +10921,207 @@
       "harness": "opencode",
       "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
       "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T21:25:20Z",
+      "kind": "claimed",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-0-tfmetqffqsls",
+      "native": "ses_9f5c49c2-56da-4480-ac03-c4c4b0683f6b"
+    },
+    {
+      "at": "2026-12-05T21:25:20Z",
+      "kind": "started",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-0-tfmetqffqsls",
+      "native": "ses_9f5c49c2-56da-4480-ac03-c4c4b0683f6b"
+    },
+    {
+      "at": "2026-12-05T21:43:00Z",
+      "kind": "released",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-0-tfmetqffqsls",
+      "note": "build stopped short",
+      "native": "ses_9f5c49c2-56da-4480-ac03-c4c4b0683f6b"
+    },
+    {
+      "at": "2026-12-05T21:43:14Z",
+      "kind": "claimed",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+      "native": "ses_44c02855-71b5-489f-87d9-b07f2b4ecd70"
+    },
+    {
+      "at": "2026-12-05T21:54:18Z",
+      "kind": "commented",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+      "native": "ses_44c02855-71b5-489f-87d9-b07f2b4ecd70"
+    },
+    {
+      "at": "2026-12-05T21:54:28Z",
+      "kind": "round_filed",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+      "note": "self, spec-compliance, ok",
+      "native": "ses_44c02855-71b5-489f-87d9-b07f2b4ecd70"
+    },
+    {
+      "at": "2026-12-05T21:54:32Z",
+      "kind": "review_requested",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-1-kehtf5nga6da",
+      "native": "ses_44c02855-71b5-489f-87d9-b07f2b4ecd70"
+    },
+    {
+      "at": "2026-12-05T22:08:01Z",
+      "kind": "round_filed",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "note": "external 1, spec-compliance, changes-needed",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T22:08:01Z",
+      "kind": "finding_raised",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "note": "raised FIND-01",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T22:08:04Z",
+      "kind": "changes_requested",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T22:13:49Z",
+      "kind": "finding_resolved",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-2-yulsefczf3n4",
+      "note": "fixed FIND-01",
+      "native": "ses_f9ba95a4-4438-4ad4-ab94-0b0c79ba5a97"
+    },
+    {
+      "at": "2026-12-05T22:17:34Z",
+      "kind": "remediated",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-2-yulsefczf3n4",
+      "note": "after round 1",
+      "native": "ses_f9ba95a4-4438-4ad4-ab94-0b0c79ba5a97"
+    },
+    {
+      "at": "2026-12-05T22:29:48Z",
+      "kind": "round_filed",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "note": "external 2, edge-cases, changes-needed",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T22:29:48Z",
+      "kind": "finding_raised",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "note": "raised FIND-02",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T22:29:51Z",
+      "kind": "changes_requested",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T22:39:33Z",
+      "kind": "finding_resolved",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-3-dk6tmjm6lk6j",
+      "note": "fixed FIND-02",
+      "native": "ses_e91d3726-8599-4f25-8e49-ba1d4229010f"
+    },
+    {
+      "at": "2026-12-05T22:43:17Z",
+      "kind": "remediated",
+      "task": "TSK29",
+      "by": "builder",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-builder-ebgbpw-b-tsk29-3-dk6tmjm6lk6j",
+      "note": "after round 2",
+      "native": "ses_e91d3726-8599-4f25-8e49-ba1d4229010f"
+    },
+    {
+      "at": "2026-12-05T22:50:24Z",
+      "kind": "round_filed",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "note": "external 3, security, ok",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
+    },
+    {
+      "at": "2026-12-05T22:50:26Z",
+      "kind": "completed",
+      "task": "TSK29",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-review",
+      "harness": "opencode",
+      "session": "ses-reviewer-ebgbpw-r-3jm37lqvejtf",
+      "native": "ses_a7d380b0-b475-4aa3-8592-f34a43c2b13a"
     }
   ]
 }

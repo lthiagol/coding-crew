@@ -760,10 +760,13 @@ impl Panel {
         }
     }
 
-    /// Drop the pick: the draft is what it was before the pick opened.
+    /// Drop the pick: the draft is what it was before the pick opened, and so
+    /// is the order the window last took from it — a previewed order is not one
+    /// the drop hands back.
     pub fn drop_pick(&mut self) {
         if let Some(pick) = self.pick.take() {
             self.draft = pick.before;
+            self.applied = order_of(&self.draft);
         }
     }
 
@@ -847,10 +850,29 @@ impl Panel {
             .err()
     }
 
-    /// The first value of the draft the file cannot hold, and why.
+    /// Whether a value is one the save checks. A value the draft holds as the
+    /// file does is not checked: the file holds it already, so a row the file
+    /// leaves out does not refuse a save that changes another row. An effort
+    /// that is none is no reason either: a model may take no level, and a pick
+    /// of one clears the effort it had. The pane draws a reason for the values
+    /// this says are checked; the text of an open edit is drawn with its reason
+    /// whatever this says, since `keep()` refuses it on its own.
+    fn checks(&self, field: Field, text: &str) -> bool {
+        let unchanged = text == field.text(&self.saved);
+        let no_effort = matches!(field, Field::AgentEffort(_)) && text.is_empty();
+        !(unchanged || no_effort)
+    }
+
+    /// The first changed value of the draft the file cannot hold, and why.
     fn first_reason(&self) -> Option<String> {
         self.parts().iter().find_map(|part| match &part.shape {
-            Shape::Value { field, .. } => self.reason(*field, &field.text(&self.draft)),
+            Shape::Value { field, .. } => {
+                let text = field.text(&self.draft);
+                if !self.checks(*field, &text) {
+                    return None;
+                }
+                self.reason(*field, &text)
+            }
             Shape::Text(..) | Shape::Toml(_) => None,
         })
     }
@@ -1148,7 +1170,8 @@ impl Panel {
     /// A value's line: `key = value`, then its comment, and the note of the flag
     /// that overrides it. A value the file leaves out is dim, with the note that
     /// it is a default. The reason line is the value's text, when the file
-    /// cannot hold it, and keeps the error colour.
+    /// cannot hold a value the save checks or the text of an open edit, and
+    /// keeps the error colour.
     fn value_line(
         &self,
         field: Field,
@@ -1228,12 +1251,19 @@ impl Panel {
             tails.push(vec![Span::styled(format!("  {note}"), dim)]);
         }
         let line = fit(spans, tails, room);
-        let reason = self.reason(field, &checked).map(|reason| {
-            Line::from(Span::styled(
-                cut_to(&format!("  {reason}"), room),
-                theme.semantic.error,
-            ))
-        });
+        // An edit is drawn with its reason whatever `checks` says: the save
+        // never sees the text being typed, `keep()` is the gate that refuses
+        // it, and the reason line is the only account of a refused keep.
+        let reason = if typing.is_some() || self.checks(field, &checked) {
+            self.reason(field, &checked).map(|reason| {
+                Line::from(Span::styled(
+                    cut_to(&format!("  {reason}"), room),
+                    theme.semantic.error,
+                ))
+            })
+        } else {
+            None
+        };
         (line, reason)
     }
 
@@ -1581,26 +1611,45 @@ fn fit(
 
 /// The spans cut to `room` columns, each keeping its own style. A cut is marked
 /// with `…`, as `cut_to` marks one.
+///
+/// The cut is on the graphemes ratatui draws, against the columns they take: a
+/// control character takes none and is dropped, and a multi-byte grapheme is
+/// never split.
 fn cut_spans(spans: Vec<Span<'static>>, room: usize) -> Vec<Span<'static>> {
     let plain: String = spans.iter().map(|span| span.content.as_ref()).collect();
-    let cut = cut_to(&plain, room);
-    if cut == plain {
+    if text_width(&plain) <= room {
         return spans;
     }
-    let Some(head) = cut.strip_suffix('…') else {
+    if room == 0 {
         return Vec::new();
-    };
-    let mut left = head.len();
+    }
+    // The `…` takes the last column; the rest is the budget of the head.
+    let budget = room - 1;
+    let mut used = 0;
     let mut last = spans.first().map_or(Style::default(), |span| span.style);
     let mut out = Vec::new();
+    let mut whole = true;
     for span in spans {
-        if left == 0 {
+        let mut head = String::new();
+        for grapheme in Span::raw(span.content.to_string()).styled_graphemes(Style::default()) {
+            let columns = text_width(grapheme.symbol);
+            if used + columns > budget {
+                whole = false;
+                break;
+            }
+            used += columns;
+            head.push_str(grapheme.symbol);
+        }
+        last = span.style;
+        if !head.is_empty() {
+            out.push(Span::styled(head, span.style));
+        }
+        if !whole {
             break;
         }
-        let take = span.content.len().min(left);
-        out.push(Span::styled(span.content[..take].to_string(), span.style));
-        left -= take;
-        last = span.style;
+    }
+    if whole {
+        return out;
     }
     out.push(Span::styled("…", last));
     out
@@ -2796,6 +2845,131 @@ mod tests {
     }
 
     #[test]
+    fn absent_effort_file_saves() {
+        // The builder's table names a model and no harness or effort: the rows
+        // the file leaves out are not a reason to refuse a save of another row.
+        let (mut absent, _scratch) = panel_with("absent-effort", NO_HARNESS);
+        choose(&mut absent, "raul.theme", 1);
+        assert!(absent.unsaved(), "the pick did not change the theme");
+        assert!(
+            absent.save(),
+            "the save was refused: {:?} {:?}",
+            absent.notice(),
+            absent.first_reason()
+        );
+        let saved = fs::read_to_string(absent.path.clone().expect("the file")).expect("the file");
+        assert!(saved.contains("theme = \"nord\""), "{saved}");
+        assert!(
+            saved.contains("model = \"claude-haiku-5-5\""),
+            "the file's own model was lost: {saved}"
+        );
+
+        // An effort a model pick cleared is none, which is no reason either:
+        // kimi takes no level, so the effort the draft had is gone.
+        let (mut cleared, _, _scratch) = panel("absent-effort-cleared");
+        cleared.reader = listing;
+        cleared.draft.agents[1].harness = "opencode".to_string();
+        cleared.draft.agents[1].model = "opencode-go/glm-5.3".to_string();
+        cleared.draft.agents[1].effort = Some("high".to_string());
+        cleared.begin("agents.builder.model");
+        cleared.step_pick(1);
+        cleared.keep_pick();
+        assert_eq!(cleared.draft.agents[1].effort, None);
+        assert!(
+            cleared.save(),
+            "the save was refused: {:?} {:?}",
+            cleared.notice(),
+            cleared.first_reason()
+        );
+    }
+
+    #[test]
+    fn the_pane_draws_a_reason_only_for_a_value_the_save_checks() {
+        // The builder's table names a model and no harness or effort, and the
+        // theme changed: the save takes the file, so the rows the file leaves
+        // out draw no reason.
+        let (mut absent, _scratch) = panel_with("reason-absent", NO_HARNESS);
+        choose(&mut absent, "raul.theme", 1);
+        let rows = draw(&absent, 100, 200, None);
+        assert!(
+            rows.iter()
+                .all(|row| !row.contains("is not one of") && !row.contains("is empty")),
+            "a row the save takes drew a reason: {rows:?}"
+        );
+        assert!(
+            absent.save(),
+            "the save was refused: {:?} {:?}",
+            absent.notice(),
+            absent.first_reason()
+        );
+
+        // An effort a model pick cleared is none, which is no reason either.
+        let (mut cleared, _, _scratch) = panel("reason-cleared");
+        cleared.reader = listing;
+        cleared.draft.agents[1].harness = "opencode".to_string();
+        cleared.draft.agents[1].model = "opencode-go/glm-5.3".to_string();
+        cleared.draft.agents[1].effort = Some("high".to_string());
+        cleared.begin("agents.builder.model");
+        cleared.step_pick(1);
+        cleared.keep_pick();
+        assert_eq!(cleared.draft.agents[1].effort, None);
+        let rows = draw(&cleared, 100, 200, None);
+        assert!(
+            rows.iter().any(|row| row.contains("effort = —")),
+            "the effort is not drawn as none: {rows:?}"
+        );
+        assert!(
+            rows.iter().all(|row| !row.contains("is not one of")),
+            "an effort that is none drew a reason: {rows:?}"
+        );
+
+        // A value the file cannot hold still draws its reason.
+        let (mut refused, _, _scratch) = panel("reason-refused");
+        refused.reader = listing;
+        refused.draft.agents[1].harness = "opencode".to_string();
+        refused.begin("agents.builder.model");
+        refused.keep_pick();
+        refused.draft.agents[1].effort = Some("xhigh".to_string());
+        let rows = draw(&refused, 100, 200, None);
+        assert!(
+            rows.iter().any(|row| row.contains("xhigh is not one of")),
+            "a value the save refuses drew no reason: {rows:?}"
+        );
+    }
+
+    #[test]
+    fn an_open_edit_draws_its_reason_whatever_the_save_checks() {
+        // `type a level…` on a model the catalogue does not list opens an edit
+        // on nothing. The save never sees the text being typed, so `keep()` is
+        // the gate that refuses it, and the reason line is the pane's only
+        // account of the refusal: `keep()` sets no notice.
+        let (mut panel, _, _scratch) = unlisted_effort("reason-typed");
+        panel.step_pick(4);
+        panel.keep_pick();
+        assert!(panel.editing(), "type a level… did not open the input");
+        assert_eq!(panel.typing().as_deref().map(String::as_str), Some(""));
+        panel.keep();
+        assert!(panel.editing(), "an empty level was kept");
+        assert_eq!(panel.notice(), None, "keep() sets a notice");
+        let rows = draw(&panel, 100, 200, Some("agents.builder.effort"));
+        assert!(
+            rows.iter().any(|row| row.contains("effort is empty")),
+            "a refused keep drew no reason: {rows:?}"
+        );
+
+        // A level the file can hold draws none, and the edit closes.
+        panel.typing().expect("the text").replace_range(.., "ultra");
+        let rows = draw(&panel, 100, 200, Some("agents.builder.effort"));
+        assert!(
+            rows.iter()
+                .all(|row| !row.contains("is empty") && !row.contains("is not one of")),
+            "a level the file can hold drew a reason: {rows:?}"
+        );
+        panel.keep();
+        assert!(!panel.editing());
+    }
+
+    #[test]
     fn a_model_pick_clears_an_effort_the_new_model_does_not_take() {
         let (mut panel, _, _scratch) = panel("model-levels");
         panel.reader = listing;
@@ -3201,6 +3375,31 @@ mod tests {
                     assert!(
                         text_width(row) <= usize::from(width),
                         "{width}x{height}: {row:?} is wider than the pane"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn settings_cut_never_panics_on_multibyte() {
+        // A tab takes no column, so a cut by bytes lands inside a character.
+        let line = "\t# configuração: ação é não … — fim";
+        let (panel, _scratch) = panel_with("multibyte", &format!("# a comment\n{line}\n"));
+        // The same line in a file that cannot be read: the read-only view cuts
+        // its lines the same way.
+        let (broken, _broken_scratch) = panel_with(
+            "multibyte-broken",
+            &format!("round_limit = \n# a comment\n{line}\n"),
+        );
+        assert!(broken.read_only(), "the file reads");
+        for panel in [&panel, &broken] {
+            for width in 10..=100u16 {
+                let rows = draw(panel, width, 200, None);
+                for row in &rows {
+                    assert!(
+                        text_width(row) <= usize::from(width),
+                        "{width}: {row:?} is wider than the pane"
                     );
                 }
             }
