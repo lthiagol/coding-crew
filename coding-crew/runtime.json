@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-04T21:04:25Z",
-  "updated_at": "2026-12-04T21:32:55Z",
+  "started_at": "2026-12-05T10:47:33Z",
+  "updated_at": "2026-12-05T11:57:35Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,16 +11,73 @@
     {
       "role": "reviewer",
       "model": "minimax-coding-plan/m4-review",
-      "actor": "a7ehy3-r",
+      "actor": "ebgbpw-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK82",
+      "id": "TSK77",
       "status": "done",
       "claimable": false,
-      "overlays": {}
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK45",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK78",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK79",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK80",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK81",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK29",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK08",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
+    },
+    {
+      "id": "TSK32",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT03"
     }
   ],
   "budget": {
@@ -29,7 +86,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

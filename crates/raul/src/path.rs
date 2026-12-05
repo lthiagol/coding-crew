@@ -19,7 +19,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 use coding_crew_core::store::by_number;
 use coding_crew_core::{Status, Task};
 
-use crate::data::{Work, has_overlay, live_claim, printable};
+use crate::data::{Work, cancelled_in_flight, has_overlay, live_claim, printable};
 use crate::review_state::{self, Part};
 use crate::tabs::Tab;
 use crate::view::{self, Lines, View};
@@ -262,34 +262,31 @@ fn branch_view(work: &Work, branch: Branch, now: &str) -> BranchView {
             simple(branch, rows)
         }
         Branch::Blocked => blocked(work, now),
-        Branch::Running => {
-            let rows = work
-                .tasks
-                .iter()
-                .filter(|task| matches!(task.status, Status::Executing | Status::Remediating))
-                .map(|task| entry(task, work))
-                .collect();
-            simple(branch, rows)
-        }
-        Branch::Review => {
-            let rows = work
-                .tasks
-                .iter()
-                .filter(|task| task.status == Status::CodeReview)
-                .map(|task| entry(task, work))
-                .collect();
-            simple(branch, rows)
-        }
-        Branch::Escalated => {
-            let rows = work
-                .tasks
-                .iter()
-                .filter(|task| task.status == Status::NeedsHuman)
-                .map(|task| entry(task, work))
-                .collect();
-            simple(branch, rows)
-        }
+        Branch::Running => live(branch, work, |task| {
+            matches!(task.status, Status::Executing | Status::Remediating)
+        }),
+        Branch::Review => live(branch, work, |task| task.status == Status::CodeReview),
+        Branch::Escalated => live(branch, work, |task| task.status == Status::NeedsHuman),
     }
+}
+
+/// A branch of the work in flight: the tasks of one set of statuses.
+///
+/// A cancelled task is not live work: it leaves the branch, and the count with
+/// it. A blocked or deferred one is still in flight, and its row says that an
+/// overlay holds it.
+fn live(branch: Branch, work: &Work, is_in: impl Fn(&Task) -> bool) -> BranchView {
+    let rows = work
+        .tasks
+        .iter()
+        .filter(|task| is_in(task))
+        .filter(|task| !cancelled_in_flight(task))
+        .map(|task| Entry {
+            hold: has_overlay(task).then_some(Hold::Overlay),
+            ..entry(task, work)
+        })
+        .collect();
+    simple(branch, rows)
 }
 
 /// A branch whose tasks are not grouped under a blocker.

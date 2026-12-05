@@ -63,7 +63,7 @@ Not a list — a summary the human reads in one screen.
 
 | block | shows |
 |---|---|
-| counts | tasks per status; smaller tasks per kind |
+| counts | tasks per status — a task cancelled in flight is in none of them, and a task a blocked or deferred overlay holds in flight is counted and named as held; smaller tasks per kind |
 | needs you | the same count *Needs you* shows, with the three reasons: to approve, to review, escalated |
 | claimable | how many tasks an agent could take right now |
 | activity | the last few events; when there is no journal, the block says so |
@@ -134,6 +134,9 @@ Rules:
 
 - The tree holds the **live work**: the tasks that are neither `draft` nor
   `done`. Drafts are the Backlog tab's.
+- A task **cancelled in flight** is not live work either: it leaves the tree
+  and the counts. A task **blocked or deferred** stays in its branch, and its
+  row says that an overlay holds it.
 - The **finished work is counted, not listed**. FINISHED is one row, not a
   task: the cursor does not reach it, and `enter` does nothing on it. The
   Tasks tab holds the finished tasks themselves. Decided 2026-11-22.

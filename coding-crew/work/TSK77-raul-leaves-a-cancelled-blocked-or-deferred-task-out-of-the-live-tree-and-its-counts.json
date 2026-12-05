@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-04T10:27:11Z",
-  "updated": "2026-12-04T10:27:12Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-04T10:27:12Z",
+  "updated": "2026-12-05T11:57:35Z",
+  "revision": 44,
+  "status": "done",
+  "status_since": "2026-12-05T11:57:35Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk77-0",
+    "session": "ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p",
+    "at": "2026-12-05T10:47:57Z",
+    "lease_expires_at": "2026-12-05T12:47:57Z"
+  },
   "planned_by": "ses-creator-creator-7h4lo3gl6yys",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,90 @@
       "id": "ACCEPT-01",
       "description": "A cancelled in-flight task is in no live group or count; a blocked or deferred one is drawn held; the render test cancelled_task_leaves_live_tree_and_counts pins it",
       "verification": "cargo test -p coding-crew-raul cancelled_task_leaves_live_tree_and_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_leaves_live_tree_and_counts passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul cancelled_task_leaves_live_tree_and_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_leaves_live_tree_and_counts passed\"",
+          "exit_code": 0,
+          "summary": "cancelled_task_leaves_live_tree_and_counts passed",
+          "at": "2026-12-05T11:02:52Z",
+          "by": "ebgbpw-b-tsk77-0",
+          "session": "ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul cancelled_task_leaves_live_tree_and_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_leaves_live_tree_and_counts passed\"",
+          "exit_code": 0,
+          "summary": "cancelled_task_leaves_live_tree_and_counts passed",
+          "at": "2026-12-05T11:10:36Z",
+          "by": "ebgbpw-b-tsk77-0",
+          "session": "ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul cancelled_task_leaves_live_tree_and_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_leaves_live_tree_and_counts passed\"",
+          "exit_code": 0,
+          "summary": "cancelled_task_leaves_live_tree_and_counts passed",
+          "at": "2026-12-05T11:34:15Z",
+          "by": "ebgbpw-b-tsk77-1",
+          "session": "ses-builder-ebgbpw-b-tsk77-1-sm6s47zrukwl",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul cancelled_task_leaves_live_tree_and_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_leaves_live_tree_and_counts passed\"",
+          "exit_code": 0,
+          "summary": "cancelled_task_leaves_live_tree_and_counts passed",
+          "at": "2026-12-05T11:48:38Z",
+          "by": "ebgbpw-b-tsk77-2",
+          "session": "ses-builder-ebgbpw-b-tsk77-2-skp7kjixyezw",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T11:06:22Z",
+          "by": "ebgbpw-b-tsk77-0",
+          "session": "ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T11:14:05Z",
+          "by": "ebgbpw-b-tsk77-0",
+          "session": "ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T11:37:49Z",
+          "by": "ebgbpw-b-tsk77-1",
+          "session": "ses-builder-ebgbpw-b-tsk77-1-sm6s47zrukwl",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-05T11:52:10Z",
+          "by": "ebgbpw-b-tsk77-2",
+          "session": "ses-builder-ebgbpw-b-tsk77-2-skp7kjixyezw",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +141,7 @@
         "crates/raul/src/overview.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -74,7 +154,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -86,20 +166,176 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk77-0",
+        "session": "ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p",
+        "verdict": "ok",
+        "at": "2026-12-05T11:14:17Z",
+        "notes": "Both halves pinned by the render test; docs untouched because screens.md does not name the rule.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T11:24:27Z",
+        "notes": "Both halves of in_scope are built and pinned: the named test fails on the pre-change tree (worktree at 1710929) and passes on the changed tree, and make check passes. The in-flight scoping matches the brief's decision. Two defects: the Overview's held line can name a cancelled task, and screens.md was left stating the old membership.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T11:43:36Z",
+        "notes": "FIND-01 is fixed and pinned: held() filters cancelled in flight, the round-1 scenario no longer renders a held line, and the fixture's TSK06 with held_count Some(2) pins it. FIND-02's doc lines are in place but state more than the code does outside the in-flight statuses. make check passes; ACCEPT-01 and ACCEPT-02 both passed.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi",
+        "verdict": "ok",
+        "at": "2026-12-05T11:57:35Z",
+        "notes": "Docs-only round: screens.md's Overview counts row and Path bullet now match the code (no 'live work only', held named for in-flight tasks only, no 'still in flight' for a blocked or deferred task). Code and fixture untouched since round 2. A docs change carries nothing security-relevant. make check passes, exit 0; ACCEPT-01 and ACCEPT-02 passed; FIND-01, FIND-02 and FIND-03 all fixed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/data.rs:257 (Work::held); defect: held() counts an in-flight task carrying blocked or deferred even when it also carries cancelled, so the counts card names a task no status count and no live group holds; scenario: a task executing with both overlays (block then cancel is allowed, cancel's only gate is overlay.reason_present) renders '1 task by status', executing 1 and '1 task held by an overlay' while Path draws only the other task, reproduced with target/debug/raul; fix: add !cancelled_in_flight(task) to held()'s filters and pin it in the fixture.",
+        "created": "2026-12-05T11:24:27Z",
+        "resolved": "2026-12-05T11:34:12Z",
+        "resolution": "Work::held (crates/raul/src/data.rs) now filters cancelled in-flight tasks: !cancelled_in_flight(task) joins in_flight, so a task carrying both blocked and cancelled is in no status count, no live group and no held line — the counts card no longer names a task that no count and no group holds. The fixture in crates/raul/tests/held_overlays.rs gains TSK06 (executing, blocked and cancelled), and the render test pins the held line at 2: the test fails on the pre-fix tree (held count 3) and passes on the fixed tree.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/tui/screens.md:135 (Path rules) and docs/tui/screens.md:66 (Overview); defect: neither section names the cancelled/held rule, so the builder's reading of STP-01 holds on the letter, but the live-work rule and the Overview counts row now state a membership the code no longer follows; scenario: a reader following Path's rules expects a cancelled executing task under RUNNING, and raul draws none while the counts total omits it; fix: one line under Path's rules (a cancelled in-flight task leaves the tree, a blocked or deferred one is drawn held) and a clause in the Overview counts row.",
+        "created": "2026-12-05T11:24:27Z",
+        "resolved": "2026-12-05T11:34:13Z",
+        "resolution": "docs/tui/screens.md now states the rule the code follows. Under § Path's rules, one bullet: a task cancelled in flight is not live work either — it leaves the tree and the counts of the live work — while a task blocked or deferred is still in flight, stays in its branch, and its row says that an overlay holds it. The Overview's counts row now reads that the counts are of the live work only: a task cancelled in flight is in none of them, and a task a blocked or deferred overlay holds is counted and named as held. The pre-existing live-work bullet is left as it stands; the new bullet corrects its membership.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/tui/screens.md:66 and docs/tui/screens.md:137-139; defect: the Overview row says the counts are 'of the live work only' and that 'a task a blocked or deferred overlay holds is counted and named as held', and the Path bullet says a blocked or deferred task 'is still in flight' — none of which holds outside the in-flight statuses; scenario: on the mock data the counts card reads '30 tasks by status' with draft 6 and done 5, and TSK03 (draft, deferred), TSK05 (groomed, blocked) and TSK08 (approved, blocked) are counted with no held line at all; fix: scope both clauses to in flight, as the code is — the counts leave out a task cancelled in flight, and a task a blocked or deferred overlay holds in flight is counted and named as held — and in the Path bullet drop 'is still in flight' for the blocked or deferred task that stays in its branch with the hold.",
+        "created": "2026-12-05T11:43:36Z",
+        "resolved": "2026-12-05T11:48:37Z",
+        "resolution": "docs/tui/screens.md now scopes both clauses to in flight, as the code is. The Overview counts row reads 'tasks per status — a task cancelled in flight is in none of them, and a task a blocked or deferred overlay holds in flight is counted and named as held'; the 'of the live work only' claim is gone, because status_counts counts every status (draft and done included) and only leaves out a task cancelled in flight, and held() filters in_flight. The Path bullet now reads that a task cancelled in flight leaves the tree and the counts, and that a task blocked or deferred stays in its branch with its row saying an overlay holds it; the 'is still in flight' assertion is dropped, which holds only for the in-flight branches while Path draws Hold::Overlay on groomed and approved rows too. Code untouched. make check passes.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-05T11:37:50Z",
+        "after_round": 1,
+        "by": "ebgbpw-b-tsk77-1",
+        "session": "ses-builder-ebgbpw-b-tsk77-1-sm6s47zrukwl"
+      },
+      {
+        "at": "2026-12-05T11:52:11Z",
+        "after_round": 2,
+        "by": "ebgbpw-b-tsk77-2",
+        "session": "ses-builder-ebgbpw-b-tsk77-2-skp7kjixyezw"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p3A (ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p)",
+      "at": "2026-12-05T10:48:13Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ebgbpw-b-tsk77-0",
+      "body": "Cancelled in flight is scoped to the statuses Path's live branches hold (executing, remediating, code-review, needs-human): such a task leaves Running/Review/Escalated and the Overview's status counts. A blocked or deferred in-flight task stays in its group with Hold::Overlay on its row, and the Overview's counts card names them in a dim line 'N tasks held by an overlay' — shown only when there is one, so the mock data's renders are unchanged. A cancelled draft or approved task is untouched (out of the task's scope); screens.md does not name the rule, so it was left alone.",
+      "at": "2026-12-05T11:14:09Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p3C (ses-builder-ebgbpw-b-tsk77-1-sm6s47zrukwl)",
+      "at": "2026-12-05T11:25:14Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-builder-ebgbpw-b-tsk77-1-sm6s47zrukwl",
+      "at": "2026-12-05T11:25:14Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk77-0-ku7buqnkzc3p": {
+      "actor": "ebgbpw-b-tsk77-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_17cebe2d-2d13-4380-8286-4d2d28254b9a"
+    },
+    "ses-builder-ebgbpw-b-tsk77-1-sm6s47zrukwl": {
+      "actor": "ebgbpw-b-tsk77-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_8ebccc54-7c1b-4195-b106-cd4775bcc771"
+    },
+    "ses-builder-ebgbpw-b-tsk77-2-skp7kjixyezw": {
+      "actor": "ebgbpw-b-tsk77-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_f11a227f-bc39-4ec6-8dfc-b6f8e345a0aa"
+    },
     "ses-creator-creator-7h4lo3gl6yys": {
       "actor": "creator",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-ugeotmebgbpw": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_c4de9a9f-9fbf-4abc-aae2-75c407f9da94"
+    },
+    "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_4524d7c6-586d-4e96-9365-863e36469ab3"
     }
   }
 }

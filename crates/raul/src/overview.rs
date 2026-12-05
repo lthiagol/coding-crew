@@ -661,7 +661,19 @@ fn counts_panel(work: &Work, width: u16, icons: IconSet, theme: &Theme) -> Panel
     // The row without its bar: the icon and the space after it, the label, a
     // space and the count. The count stands apart from its label.
     let row = 2 + label_width + 1 + digits;
-    let dense = dense_counts(&counts, total, inner, icons, theme);
+    // The tasks an overlay holds are counted above, so the block names them as
+    // held rather than let them read as moving.
+    let held = work.held().len();
+    let held_line = (held > 0).then(|| {
+        Line::from(Span::styled(
+            format!("{held} {} held by an overlay", task_word(held)),
+            theme.text.dim,
+        ))
+    });
+    let mut dense = dense_counts(&counts, total, inner, icons, theme);
+    if let (Some(dense), Some(line)) = (dense.as_mut(), held_line.as_ref()) {
+        dense.push(line.clone());
+    }
     let mut lines = vec![heading];
     if usize::from(inner) >= row {
         // The bar takes what is left of the card, after a space.
@@ -685,6 +697,7 @@ fn counts_panel(work: &Work, width: u16, icons: IconSet, theme: &Theme) -> Panel
             }
             lines.push(Line::from(spans));
         }
+        lines.extend(held_line.clone());
     } else {
         // The rows do not fit the card. The dense form keeps every count with
         // its status; when it does not fit either, the block is left out whole.

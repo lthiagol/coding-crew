@@ -230,6 +230,10 @@ impl Work {
     }
 
     /// Tasks per status, in the order of the lifecycle.
+    ///
+    /// The counts are of the live work: a task that was cancelled in flight is
+    /// not work in any status, so it is left out. A blocked or deferred one is
+    /// still counted — `held` names those.
     pub fn status_counts(&self) -> Vec<(Status, usize)> {
         STATUSES
             .iter()
@@ -238,9 +242,25 @@ impl Work {
                     .tasks
                     .iter()
                     .filter(|task| task.status == *status)
+                    .filter(|task| !cancelled_in_flight(task))
                     .count();
                 (*status, count)
             })
+            .collect()
+    }
+
+    /// The tasks in flight that a blocked or deferred overlay holds.
+    ///
+    /// They are still live work, so the counts keep them; the screens that
+    /// count the live work name them as held rather than let them read as
+    /// moving. A task cancelled in flight is not live work at all, so no
+    /// overlay holds it: it leaves the counts with its status.
+    pub fn held(&self) -> Vec<&Task> {
+        self.tasks
+            .iter()
+            .filter(|task| in_flight(task))
+            .filter(|task| !cancelled_in_flight(task))
+            .filter(|task| task.overlays.blocked.is_some() || task.overlays.deferred.is_some())
             .collect()
     }
 
@@ -403,6 +423,21 @@ pub const KINDS: [ItemKind; 3] = [ItemKind::Idea, ItemKind::Feature, ItemKind::B
 /// Whether the task carries any overlay.
 pub fn has_overlay(task: &Task) -> bool {
     task.overlays.any()
+}
+
+/// Whether the task has left the agent's queue and has not finished: the
+/// statuses Path's live branches hold.
+pub fn in_flight(task: &Task) -> bool {
+    matches!(
+        task.status,
+        Status::Executing | Status::Remediating | Status::CodeReview | Status::NeedsHuman
+    )
+}
+
+/// Whether the task was cancelled in flight: it is over whatever its status
+/// still says, so it is not live work.
+pub fn cancelled_in_flight(task: &Task) -> bool {
+    in_flight(task) && task.overlays.cancelled.is_some()
 }
 
 /// Whether a claim is live — held, and not expired.
