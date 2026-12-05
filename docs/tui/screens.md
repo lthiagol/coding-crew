@@ -47,7 +47,7 @@ row. The cursor is never on a row the pane does not show.
 |---|---|---|
 | Overview | what is the state of the project | counts, attention, what agents can claim, recent activity |
 | Needs you | what waits on a human | tasks whose next action is the human's |
-| Path | what happens next, in order | claimable, in flight, blocked — with the reason |
+| Path | what happens next, in order | claimable, waiting, held, in flight — with the reason |
 | Tasks | what tasks exist, in any state | every task file, searchable and sortable |
 | Backlog | what is not a task yet | smaller tasks and draft tasks |
 | Batches | what runs, in what order | each batch and its members, in run order |
@@ -93,8 +93,8 @@ on and the rounds are context.
 ### Path
 
 Master-plan's Path tab, reproduced: a **spine** of what can run now, with
-**branches** for what is waiting, and the blocked branch forked under what
-blocks it.
+**branches** for what is waiting, and the waiting branch forked under the
+dependency each task waits on.
 
 ```
  Path Tree 
@@ -107,9 +107,11 @@ blocks it.
  ╵
  ├─ AWAITING APPROVAL · 2
  │   └─ TSK04   Consectetur adipiscing elit
- ├─ BLOCKED · 3
- │   └─ blocked-by TSK04
+ ├─ WAITING · 1
+ │   └─ waiting on TSK04
  │       └─ TSK07   Tempor incididunt ut labore
+ ├─ BLOCKED · 2
+ │   └─ TSK08   Tempor incididunt ut labore
  ├─ RUNNING · 6
  │   └─ TSK10   Tempor incididunt ut labore
  ├─ REVIEW · 3
@@ -123,7 +125,8 @@ blocks it.
 |---|---|
 | spine | the claimable tasks: `approved`, every dependency `done`, no overlay, no live claim — in dependency order, then urgency (urgent, high, normal, low), then id by number. The first is marked `●`: it is what happens next |
 | AWAITING APPROVAL | `groomed` — waiting on the human to approve |
-| BLOCKED | `approved` but not claimable. Forked under **the first of its dependencies that is not done**, and the row names every dependency it waits on, that one included |
+| WAITING | `approved`, waiting on a dependency that is not done. Forked under **the first of its dependencies that is not done**, in a group named `waiting on TSKnn`, and the row names every dependency it waits on, that one included |
+| BLOCKED | `approved`, held: an overlay, or a claim another session holds. A task held and waiting says both on its row |
 | RUNNING | `executing` and `remediating` |
 | REVIEW | `code-review` |
 | ESCALATED | `needs-human` — the review budget ran out |
@@ -137,14 +140,19 @@ Rules:
 - A task **cancelled in flight** is not live work either: it leaves the tree
   and the counts. A task **blocked or deferred** stays in its branch, and its
   row says that an overlay holds it.
+- A **dependency wait is not a hold**: a task that only waits on unfinished
+  work sits in WAITING, forked under what it waits on; a task an overlay or a
+  claim holds sits in BLOCKED, whatever it waits on. The two never share a
+  word.
 - The **finished work is counted, not listed**. FINISHED is one row, not a
   task: the cursor does not reach it, and `enter` does nothing on it. The
   Tasks tab holds the finished tasks themselves. Decided 2026-11-22.
 - An empty branch is skipped. With no done task, FINISHED is skipped too.
 - The status is not in the branch — it is the **colour** of the row. Ready
   rows take the theme's `ok`, blocked rows `error`, running rows `info`; the
-  other branches keep the theme's phase mapping. The branch says who the next
-  action belongs to.
+  other branches keep the theme's phase mapping, a waiting row included — a
+  task that only waits is not an error. The branch says who the next action
+  belongs to.
 - A row names its dependencies: `waits on TSK05, TSK06`.
 - A row carries the **review state** as a suffix, before the age — the findings
   open with their severities, then the external rounds spent of the budget.
@@ -176,6 +184,14 @@ priority — so the order explains itself and no fact is painted twice. Sorted
 by id, the column is the status. A subtask is a row like any other, flat,
 with its parent in the suffix: `↑ TSK03` (the parent icon). Subtasks are never
 nested: nesting breaks under any sort but the id and under a filter.
+
+**An overlay is named beside the status.** A task an overlay holds reads its
+status with the overlay's word after it, dimmed — `approved · cancelled`,
+`executing · blocked` — so a task that is over cannot be taken for one that
+is moving. Every overlay the task carries is named, in the record's own order
+(`blocked`, `deferred`, `cancelled`). The words belong to the status column:
+sorted by another key, the column is that key's value and says nothing of the
+overlay. A dependency wait is not an overlay and is never named here.
 
 **The order.** `o` cycles the sort key — `id`, `created`, `updated`,
 `status` (lifecycle order: draft → done), `priority`, `effort` — and `O`

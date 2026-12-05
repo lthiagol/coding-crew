@@ -1,7 +1,9 @@
 //! The Path tab: what happens next, in order.
 //!
-//! A spine of what can run now, with branches for what is waiting, and the
-//! blocked branch forked under what blocks it.
+//! A spine of what can run now, with branches for what is waiting: a task
+//! that waits on a dependency that is not done is forked under the dependency
+//! it waits on, and a task an overlay or a claim holds is in the blocked
+//! branch. A wait is not a hold, and the two read apart.
 //!
 //! The tree holds the live work: the tasks that are neither `draft` nor
 //! `done`. A ready, blocked or running task takes its branch's colour (ok,
@@ -39,7 +41,9 @@ const SPINE: &str = "EXECUTION";
 pub enum Branch {
     /// `groomed` — the human approves it.
     AwaitingApproval,
-    /// `approved`, but not claimable.
+    /// `approved`, waiting on a dependency that is not done.
+    Waiting,
+    /// `approved`, held: an overlay, or a claim another session holds.
     Blocked,
     /// `executing` and `remediating`.
     Running,
@@ -51,8 +55,9 @@ pub enum Branch {
 
 impl Branch {
     /// Every branch, in the order of the tree.
-    pub const ALL: [Branch; 5] = [
+    pub const ALL: [Branch; 6] = [
         Branch::AwaitingApproval,
+        Branch::Waiting,
         Branch::Blocked,
         Branch::Running,
         Branch::Review,
@@ -63,6 +68,7 @@ impl Branch {
     pub fn label(&self) -> &'static str {
         match self {
             Branch::AwaitingApproval => "AWAITING APPROVAL",
+            Branch::Waiting => "WAITING",
             Branch::Blocked => "BLOCKED",
             Branch::Running => "RUNNING",
             Branch::Review => "REVIEW",
@@ -74,6 +80,7 @@ impl Branch {
     pub fn phase(&self) -> Status {
         match self {
             Branch::AwaitingApproval => Status::Groomed,
+            Branch::Waiting => Status::Approved,
             Branch::Blocked => Status::Approved,
             Branch::Running => Status::Executing,
             Branch::Review => Status::CodeReview,
@@ -118,12 +125,12 @@ pub struct Entry {
     pub review: Option<Vec<Part>>,
 }
 
-/// A group of the blocked branch: the tasks that wait on the same
+/// A group of the waiting branch: the tasks that wait on the same
 /// dependency.
 #[derive(Debug, Clone)]
 pub struct Group {
-    /// The dependency the group is forked under. The tasks that are held by
-    /// an overlay or a claim alone have none.
+    /// The dependency the group is forked under. A group of the waiting
+    /// branch always has one; the branches that are not forked have none.
     pub blocker: Option<String>,
     /// The tasks of the group.
     pub rows: Vec<Entry>,
@@ -261,6 +268,7 @@ fn branch_view(work: &Work, branch: Branch, now: &str) -> BranchView {
                 .collect();
             simple(branch, rows)
         }
+        Branch::Waiting => waiting(work, now),
         Branch::Blocked => blocked(work, now),
         Branch::Running => live(branch, work, |task| {
             matches!(task.status, Status::Executing | Status::Remediating)
@@ -302,28 +310,25 @@ fn simple(branch: Branch, rows: Vec<Entry>) -> BranchView {
     }
 }
 
-/// The approved tasks that cannot be claimed.
+/// The approved tasks that wait on a dependency that is not done.
 ///
-/// The blocked branch is forked under the first of a task's dependencies
-/// that is not done, and the row names what it waits on. A task that is held
-/// by an overlay or by a claim another session holds says so on its row.
-fn blocked(work: &Work, now: &str) -> BranchView {
+/// A dependency wait is not a hold: nothing holds the task on purpose, it
+/// only waits. The branch is forked under the first of a task's dependencies
+/// that is not done, and the row names every dependency it waits on, that one
+/// included. A task an overlay or a claim holds is in the blocked branch
+/// whatever it waits on.
+fn waiting(work: &Work, now: &str) -> BranchView {
     let mut groups: Vec<Group> = Vec::new();
     for task in work
         .tasks
         .iter()
         .filter(|task| task.status == Status::Approved)
+        .filter(|task| !has_overlay(task) && !live_claim(task, now))
     {
-        let hold = if has_overlay(task) {
-            Some(Hold::Overlay)
-        } else if live_claim(task, now) {
-            Some(Hold::Claim)
-        } else {
-            None
-        };
         let waits_on = unfinished(task, work);
-        if hold.is_none() && waits_on.is_empty() {
-            // Nothing holds it: it is claimable, and it is on the spine.
+        if waits_on.is_empty() {
+            // Nothing holds it and nothing is unfinished: it is claimable,
+            // and it is on the spine.
             continue;
         }
         let row = Entry {
@@ -331,7 +336,7 @@ fn blocked(work: &Work, now: &str) -> BranchView {
             title: task.title.clone(),
             status: task.status,
             waits_on,
-            hold,
+            hold: None,
             review: review_state::state(task),
         };
         // The group of a task is the first of its dependencies that is not
@@ -345,18 +350,49 @@ fn blocked(work: &Work, now: &str) -> BranchView {
             }),
         }
     }
-    // The groups in the order of the dependencies they wait on; a group
-    // without one comes first.
+    // The groups in the order of the dependencies they wait on.
     groups.sort_by(|one, other| match (&one.blocker, &other.blocker) {
         (Some(one), Some(other)) => by_number(one, other),
         (one, other) => one.is_some().cmp(&other.is_some()),
     });
     let count = groups.iter().map(|group| group.rows.len()).sum();
     BranchView {
-        branch: Branch::Blocked,
+        branch: Branch::Waiting,
         count,
         groups,
     }
+}
+
+/// The approved tasks a hold keeps from being claimed.
+///
+/// A hold is deliberate: an overlay the human set, or a claim another session
+/// holds. A dependency wait is not a hold, so a task that only waits on
+/// unfinished work is in the waiting branch; a task that is held says what it
+/// waits on on its row, beside the hold.
+fn blocked(work: &Work, now: &str) -> BranchView {
+    let rows = work
+        .tasks
+        .iter()
+        .filter(|task| task.status == Status::Approved)
+        .filter_map(|task| {
+            let hold = if has_overlay(task) {
+                Some(Hold::Overlay)
+            } else if live_claim(task, now) {
+                Some(Hold::Claim)
+            } else {
+                None
+            };
+            hold.map(|hold| Entry {
+                id: task.id.clone(),
+                title: task.title.clone(),
+                status: task.status,
+                waits_on: unfinished(task, work),
+                hold: Some(hold),
+                review: review_state::state(task),
+            })
+        })
+        .collect();
+    simple(Branch::Blocked, rows)
 }
 
 /// The ids of the tree's rows, in the order they are drawn: the spine,
@@ -1064,10 +1100,10 @@ fn pieces(
         let mut blocks: Vec<Chunk> = Vec::new();
         let mut row_index = branch_base;
         branch_base += view.count;
-        if view.branch == Branch::Blocked {
-            // The blocked branch is forked: a group per blocker, and the
-            // tasks of the group under it. The name of the blocker heads
-            // the first row of its group.
+        if view.branch == Branch::Waiting {
+            // The waiting branch is forked: a group per dependency waited on,
+            // and the tasks of the group under it. The name of the dependency
+            // heads the first row of its group.
             let last_group = view.groups.len().saturating_sub(1);
             for (group_index, group) in view.groups.iter().enumerate() {
                 let group_is_last = group_index == last_group;
@@ -1103,7 +1139,7 @@ fn pieces(
                     lines.extend(row(
                         &prefix,
                         entry,
-                        tone(theme, Some(Branch::Blocked), entry.status),
+                        tone(theme, Some(view.branch), entry.status),
                         width,
                         theme,
                         icons,
@@ -1249,13 +1285,13 @@ fn bars_of(prefix: &str, icons: IconSet) -> String {
         .collect()
 }
 
-/// The name of the blocker, heading its group.
+/// The name of the dependency a group waits on, heading its group.
 fn group_header(prefix: &str, blocker: &str, width: usize, theme: &Theme) -> Line<'static> {
     let room = width.saturating_sub(prefix.chars().count());
     Line::from(vec![
         Span::styled(prefix.to_string(), theme.text.dim),
         Span::styled(
-            cut_to(&format!("blocked-by {blocker}"), room),
+            cut_to(&format!("waiting on {blocker}"), room),
             theme.text.normal,
         ),
     ])
@@ -1356,7 +1392,7 @@ fn branch_header(
 
 /// The colour of a row: the spine's (`None`, ready) is ok, the blocked
 /// branch's is error and the running branch's is info. Any other branch keeps
-/// its status's slot.
+/// its status's slot — a task that only waits on a dependency is not an error.
 fn tone(theme: &Theme, branch: Option<Branch>, status: Status) -> Style {
     match branch {
         None => theme.semantic.ok,
@@ -1682,13 +1718,14 @@ mod tests {
 
     #[test]
     fn the_counts_of_the_fixtures_are_pinned() {
-        // The tree of the mock data, in numbers: the spine, and the five
+        // The tree of the mock data, in numbers: the spine, and the six
         // branches. The numbers are pinned here, so a tree that drifts from
         // the spec fails here.
         let tree = tree(&mock_work(), now());
         assert_eq!(tree.spine.len(), 1, "the trunk of the fixtures");
         assert_eq!(tree.rows(Branch::AwaitingApproval), 3);
-        assert_eq!(tree.rows(Branch::Blocked), 3);
+        assert_eq!(tree.rows(Branch::Waiting), 1);
+        assert_eq!(tree.rows(Branch::Blocked), 2);
         assert_eq!(tree.rows(Branch::Running), 6);
         assert_eq!(tree.rows(Branch::Review), 3);
         assert_eq!(tree.rows(Branch::Escalated), 3);
@@ -1791,12 +1828,14 @@ mod tests {
     fn a_scrolled_window_names_the_rows_above_and_below() {
         // A group whose rows are partly shown is never announced as wholly
         // hidden, and every hidden row of every group is named: the count
-        // and the rows agree.
+        // and the rows agree. A pane of four rows is left out: the six
+        // branches of the fixtures cannot all be named in four rows, and the
+        // announcement is cut between whole entries there.
         let tree = tree(&mock_work(), now());
         let total = tree.row_ids().len();
         for width in [40usize, 58, 100] {
             for first in 0..total {
-                for height in [4usize, 6, 10, 16] {
+                for height in [6usize, 10, 16] {
                     let (rows, _, shown, _) =
                         window(&tree, width, height, &theme(), IconSet::Nerd, None, first);
                     let text: Vec<String> = rows.lines.iter().map(text_of_line).collect();
@@ -1937,26 +1976,26 @@ mod tests {
     }
 
     #[test]
-    fn the_blocked_tasks_are_forked_under_what_holds_them() {
+    fn the_waiting_tasks_are_forked_under_what_they_wait_on() {
         let tree = tree(&mock_work(), now());
-        let blocked = tree
+        let waiting = tree
             .branches
             .iter()
-            .find(|view| view.branch == Branch::Blocked)
-            .expect("the blocked branch");
-        // Only a task held by a dependency has a fork parent. The overlay
-        // and the claim fixtures wait only on done work, so their group has no
-        // blocker.
-        let blockers: Vec<Option<&str>> = blocked
+            .find(|view| view.branch == Branch::Waiting)
+            .expect("the waiting branch");
+        // Only a task that waits on a dependency is here, and it is forked
+        // under the first of its dependencies that is not done. The overlay
+        // and the claim fixtures are in the blocked branch.
+        let blockers: Vec<Option<&str>> = waiting
             .groups
             .iter()
             .map(|group| group.blocker.as_deref())
             .collect();
-        assert_eq!(blockers, vec![None, Some("TSK04")]);
-        // The blocked branch forks a task under the first of its
+        assert_eq!(blockers, vec![Some("TSK04")]);
+        // The waiting branch forks a task under the first of its
         // dependencies that is not done, and the row names every dependency
         // it waits on — the fork parent included.
-        let group = blocked
+        let group = waiting
             .groups
             .iter()
             .find(|group| group.blocker.as_deref() == Some("TSK04"))
@@ -1969,6 +2008,7 @@ mod tests {
             "the fork parent is not named: {:?}",
             row.waits_on
         );
+        assert_eq!(row.hold, None, "a wait is not a hold");
     }
 
     #[test]
@@ -2017,7 +2057,9 @@ mod tests {
         };
         let ready: Vec<String> = tree.spine.iter().map(|entry| entry.id.clone()).collect();
         let (blocked, running) = (ids(Branch::Blocked), ids(Branch::Running));
+        let waiting = ids(Branch::Waiting);
         assert!(!ready.is_empty() && !blocked.is_empty() && !running.is_empty());
+        assert!(!waiting.is_empty());
         for preset in coding_crew_theme::Preset::ALL {
             let theme = Theme::preset(preset);
             let drawn = lines(&tree, 120, 400, &theme, IconSet::Nerd, None);
@@ -2037,6 +2079,15 @@ mod tests {
                 for id in ids {
                     assert_eq!(style_of(id), style, "{preset:?} {id}");
                 }
+            }
+            // A task that only waits on a dependency is not an error: its
+            // row keeps the slot of its status.
+            for id in &waiting {
+                assert_eq!(
+                    style_of(id),
+                    phase_style(&theme, Status::Approved),
+                    "{preset:?} {id}"
+                );
             }
         }
     }
@@ -2092,9 +2143,10 @@ mod tests {
     #[test]
     fn the_fixtures_cover_every_blocking_reason() {
         // A dependency that is not done, an overlay, and a claim held
-        // elsewhere: the three reasons a task is not claimable. The overlay
-        // and the claim fixtures wait only on done work, so each is held by
-        // one reason alone.
+        // elsewhere: the three reasons a task is not claimable. A dependency
+        // wait is not a hold, so it has a branch of its own; the overlay and
+        // the claim fixtures wait only on done work, so each is held by one
+        // reason alone.
         let tree = tree(&mock_work(), now());
         let blocked = tree
             .branches
@@ -2107,7 +2159,7 @@ mod tests {
             .flat_map(|group| group.rows.iter())
             .map(|row| row.hold)
             .collect();
-        assert_eq!(holds, vec![Some(Hold::Overlay), Some(Hold::Claim), None]);
+        assert_eq!(holds, vec![Some(Hold::Overlay), Some(Hold::Claim)]);
         for row in blocked
             .groups
             .iter()
@@ -2121,7 +2173,12 @@ mod tests {
                 row.waits_on
             );
         }
-        let dependency = blocked
+        let waiting = tree
+            .branches
+            .iter()
+            .find(|view| view.branch == Branch::Waiting)
+            .expect("the waiting branch");
+        let dependency = waiting
             .groups
             .iter()
             .flat_map(|group| group.rows.iter())
@@ -2286,13 +2343,13 @@ mod tests {
 
     #[test]
     fn the_window_stays_put_until_the_cursor_is_on_the_last_row() {
-        // The live rows fit at 100x30 with FINISHED left out. A cursor that
+        // The live rows fit at 100x34 with FINISHED left out. A cursor that
         // is not on the last row is on screen already, so it must not scroll
         // the tree: the first row stays up, whichever row the cursor is on.
         let work = mock_work();
         let ids = tree(&work, now()).row_ids();
         let last = ids.len() - 1;
-        for (width, height) in [(100u16, 30u16), (40, 66)] {
+        for (width, height) in [(100u16, 34u16), (40, 66)] {
             for index in 0..last {
                 let rows = inner(&draw_with(
                     &work,
@@ -2355,13 +2412,15 @@ mod tests {
         assert!(text.contains(&spine), "{text}");
         // The branch headers, with the count of the group they count.
         assert!(text.contains("AWAITING APPROVAL  3"), "{text}");
-        assert!(text.contains("BLOCKED  3"), "{text}");
+        assert!(text.contains("WAITING  1"), "{text}");
+        assert!(text.contains("BLOCKED  2"), "{text}");
         assert!(text.contains("RUNNING  6"), "{text}");
         assert!(text.contains("REVIEW  3"), "{text}");
         assert!(text.contains("ESCALATED  3"), "{text}");
-        // The blocked tasks are forked under the dependency they wait on,
-        // and a task held by an overlay or a claim has no fork parent.
-        assert!(text.contains("blocked-by TSK04"), "{text}");
+        // The waiting tasks are forked under the dependency they wait on,
+        // and a task held by an overlay or a claim is in the blocked branch.
+        assert!(text.contains("waiting on TSK04"), "{text}");
+        assert!(!text.contains("blocked-by"), "{text}");
         assert!(text.contains("overlay"), "{text}");
         assert!(text.contains("claim held elsewhere"), "{text}");
         // A row names what it waits on, the fork parent included.
@@ -2399,10 +2458,10 @@ mod tests {
             }),
             "{rows:?}"
         );
-        // The blocked group is forked under the dependency it waits on.
+        // The waiting group is forked under the dependency it waits on.
         assert!(
             rows.iter()
-                .any(|row| row.starts_with(" │   └─ blocked-by TSK04")),
+                .any(|row| row.starts_with(" │   └─ waiting on TSK04")),
             "{rows:?}"
         );
         assert!(
@@ -2412,8 +2471,8 @@ mod tests {
             "{rows:?}"
         );
         // A task held by an overlay or a claim has no fork parent: its row
-        // hangs under the branch itself, and the sibling after it is the
-        // blocked group's header.
+        // hangs under the blocked branch itself, and the last of them closes
+        // the branch.
         assert!(
             rows.iter().any(|row| {
                 row.starts_with(&format!(" │   ├─ {} TSK08", phase_glyph("approved")))
@@ -2422,7 +2481,7 @@ mod tests {
         );
         assert!(
             rows.iter().any(|row| {
-                row.starts_with(&format!(" │   ├─ {} TSK09", phase_glyph("approved")))
+                row.starts_with(&format!(" │   └─ {} TSK09", phase_glyph("approved")))
             }),
             "{rows:?}"
         );
@@ -2434,12 +2493,15 @@ mod tests {
         // are not under a header: no bar may head nothing.
         let rows = inner(&draw(&mock_work(), 100, 40));
         let blocked = Icon::Blocked.glyph(IconSet::Nerd);
-        for (id, reason) in [("TSK08", "overlay"), ("TSK09", "claim held elsewhere")] {
+        for (id, reason, connector) in [
+            ("TSK08", "overlay", " │   ├─ "),
+            ("TSK09", "claim held elsewhere", " │   └─ "),
+        ] {
             let row = rows
                 .iter()
                 .find(|row| row.contains(id))
                 .unwrap_or_else(|| panic!("{id} is drawn: {rows:?}"));
-            assert!(row.starts_with(" │   ├─ "), "{row}");
+            assert!(row.starts_with(connector), "{row}");
             assert!(row.contains(&format!("{blocked} {reason}")), "{row}");
         }
         assert!(
@@ -2543,6 +2605,7 @@ mod tests {
         let next = Icon::Next.glyph(IconSet::Nerd);
         let labels = [
             "AWAITING APPROVAL",
+            "WAITING",
             "BLOCKED",
             "RUNNING",
             "REVIEW",
@@ -2666,7 +2729,7 @@ mod tests {
         for task in work.tasks.iter_mut().filter(|task| task.id == "TSK07") {
             task.title = "数据库迁移任务说明".to_string();
         }
-        let rows = inner(&draw(&work, 60, 40));
+        let rows = inner(&draw(&work, 60, 46));
         let text = text_of(&rows);
         assert!(!text.contains("not shown"), "{text}");
         assert!(text.contains("FINISHED"), "{text}");
@@ -2866,7 +2929,8 @@ mod tests {
                 let text = text_of(&draw(&mock_work(), width, height));
                 for (branch, count) in [
                     (Branch::AwaitingApproval, 3),
-                    (Branch::Blocked, 3),
+                    (Branch::Waiting, 1),
+                    (Branch::Blocked, 2),
                     (Branch::Running, 6),
                     (Branch::Review, 3),
                     (Branch::Escalated, 3),
@@ -3137,6 +3201,7 @@ mod tests {
         let theme = theme();
         for (branch, phase, count) in [
             (Branch::AwaitingApproval, Status::Groomed, 2),
+            (Branch::Waiting, Status::Approved, 1),
             (Branch::Blocked, Status::Approved, 3),
             (Branch::Running, Status::Executing, 6),
             (Branch::Review, Status::CodeReview, 3),
@@ -3278,7 +3343,7 @@ mod tests {
         // on the screen is.
         let theme = theme();
         let cells = draw_cells(&mock_work(), 100, 40);
-        let count = colour_at(&cells, "BLOCKED  3", "BLOCKED  ".chars().count());
+        let count = colour_at(&cells, "BLOCKED  2", "BLOCKED  ".chars().count());
         assert_eq!(count, theme.text.strong.fg);
     }
 

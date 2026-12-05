@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-01T15:23:01Z",
-  "updated": "2026-12-04T10:27:22Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "updated": "2026-12-05T13:00:37Z",
+  "revision": 33,
+  "status": "done",
+  "status_since": "2026-12-05T13:00:37Z",
   "overlays": {},
+  "claim": {
+    "by": "ebgbpw-b-tsk45-0",
+    "session": "ses-builder-ebgbpw-b-tsk45-0-ywgnv2ntyz7k",
+    "at": "2026-12-05T12:02:23Z",
+    "lease_expires_at": "2026-12-05T14:02:23Z"
+  },
   "planned_by": "ses-creator-creator-3cszjmqovpnw",
   "meta": {
     "priority": "normal",
@@ -34,32 +40,159 @@
       "id": "ACCEPT-01",
       "description": "Tasks shows 'approved · cancelled' dimmed for a cancelled task; Path groups a task with unmet dependencies under 'waiting on TSKnn', not BLOCKED",
       "verification": "cargo test -p coding-crew-raul cancelled_task_reads_status_with_overlay 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul dependency_wait_reads_waiting_not_blocked 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_reads_status_with_overlay dependency_wait_reads_waiting_not_blocked passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul cancelled_task_reads_status_with_overlay 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul dependency_wait_reads_waiting_not_blocked 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_reads_status_with_overlay dependency_wait_reads_waiting_not_blocked passed\"",
+          "exit_code": 0,
+          "summary": "cancelled_task_reads_status_with_overlay dependency_wait_reads_waiting_not_blocked passed",
+          "at": "2026-12-05T12:28:24Z",
+          "by": "ebgbpw-b-tsk45-0",
+          "session": "ses-builder-ebgbpw-b-tsk45-0-ywgnv2ntyz7k",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul cancelled_task_reads_status_with_overlay 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-raul dependency_wait_reads_waiting_not_blocked 2>&1 | grep -q 'ok. 1 passed' && echo \"cancelled_task_reads_status_with_overlay dependency_wait_reads_waiting_not_blocked passed\"",
+          "exit_code": 0,
+          "summary": "cancelled_task_reads_status_with_overlay dependency_wait_reads_waiting_not_blocked passed",
+          "at": "2026-12-05T12:50:44Z",
+          "by": "ebgbpw-b-tsk45-1",
+          "session": "ses-builder-ebgbpw-b-tsk45-1-5l2eydyp7cz7",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "docs match; the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-05T12:31:57Z",
+          "by": "ebgbpw-b-tsk45-0",
+          "session": "ses-builder-ebgbpw-b-tsk45-0-ywgnv2ntyz7k",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "sweep: 81 widths 40-120, height 40: every line fits; output removed",
+          "at": "2026-12-05T12:54:21Z",
+          "by": "ebgbpw-b-tsk45-1",
+          "session": "ses-builder-ebgbpw-b-tsk45-1-5l2eydyp7cz7",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
   "steps": [],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-b-tsk45-0",
+        "session": "ses-builder-ebgbpw-b-tsk45-0-ywgnv2ntyz7k",
+        "verdict": "ok",
+        "at": "2026-12-05T12:32:17Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi",
+        "verdict": "changes-needed",
+        "at": "2026-12-05T12:42:35Z",
+        "notes": "Both halves of the contract are built and pinned: the two named tests fail on the pre-change tree (worktree at 58c4b3e, 0 passed 2 failed) and pass on the changed tree; make check passes; ACCEPT-01 and ACCEPT-02 passed; TSK77's ground (data.rs, overview.rs, held_overlays.rs) is untouched. The Path split partitions the approved-not-claimable tasks with nothing lost or counted twice, and the moved tests still test what they claimed. One defect: the Tasks right column now gives way per row, so a task carrying an overlay loses both its status and its overlay mark at narrow widths.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ebgbpw-r",
+        "session": "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi",
+        "verdict": "ok",
+        "at": "2026-12-05T13:00:37Z",
+        "notes": "The round-1 finding is fixed and pinned: Columns takes the widest row.overlay and every row pads to it, so on the mock data widths 40-46 drop the right column for every row and from 47 up the status words end on one column; the new unit test fails with the two hunks reverted (scratch worktree at 58c4b3e, 'at 30 the right column gives way row by row'). Edge cases hold: a non-status sort key leaves columns.overlay at 0, Columns::of follows the filtered rows, the pad keeps each row's tail exactly value_width so the sweep stays green, and the parent suffix still gives way per row as before. The alternative not taken is rightly rejected: dropping the overlay words first would show a status word the overlay exists to qualify. make check passes, exit 0; ACCEPT-01 and ACCEPT-02 passed. The brief calls the finding FIND-04; the task's only finding is FIND-01, which the record holds as fixed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/tasks.rs:643-644 (row_line_plain), with overlay set per row at crates/raul/src/tasks.rs:267; defect: the tail width is computed per row, so the right column gives way row by row instead of as a column — a row whose overlay words push the tail past MIN_TITLE drops the status word and the overlay words together while its neighbours keep their status; scenario: on the mock data at width 44 (--tab tasks --width 44) TSK02 (draft · cancelled), TSK03, TSK05 and TSK08 draw no right column at all while TSK01, TSK04, TSK06 and TSK07 still show draft, groomed, approved — the cancelled task reads as the plain status the task exists to fix — and the same holds at every width from 40 to 46, while from 47 up the status words are ragged; fix: make the column uniform again — take the widest row.overlay among the rows in Columns::of and use it in value_width for every row, padding each row's overlay words to it, so all rows give way together and the status words stay aligned — or drop the overlay words before the status word is given up.",
+        "created": "2026-12-05T12:42:35Z",
+        "resolved": "2026-12-05T12:50:42Z",
+        "resolution": "Columns::of now takes the widest row.overlay among the rows and row_line_plain uses it for every row, padding each row's overlay words to it, so the right column gives way as a column: at widths 40-46 on the mock data no row keeps its status word alone, and from 47 up every status word ends on the same column. New unit test tasks::tests::the_right_column_gives_way_as_a_column_and_keeps_the_status_words_aligned fails on the pre-fix row_line_plain; both named tests and the width sweep stay green.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-05T12:54:24Z",
+        "after_round": 1,
+        "by": "ebgbpw-b-tsk45-1",
+        "session": "ses-builder-ebgbpw-b-tsk45-1-5l2eydyp7cz7"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p3E (ses-builder-ebgbpw-b-tsk45-0-ywgnv2ntyz7k)",
+      "at": "2026-12-05T12:02:27Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ebgbpw-b-tsk45-0",
+      "body": "Path's approved-not-claimable tasks are split by cause: WAITING (a dependency not done; forked under 'waiting on TSKnn') and BLOCKED (an overlay or a claim holds it). A sixth branch makes the tree two lines taller and the announcement one entry longer, so panes of 100x30 / 60x40 / 100x16 no longer hold it; the tests that pinned those sizes moved.",
+      "at": "2026-12-05T12:32:15Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "ebgbpw-b-tsk45-1",
+      "body": "The Tasks right column is one column again: Columns::of takes the widest row.overlay and every row pads its own words to it, so the column gives way for all rows at once (widths 40-46 on the mock data) and the status words end on one column from 47 up. At the narrow end the column is dropped whole rather than kept per row — the alternative the reviewer offered (drop the overlay words first) would keep a status word the overlay exists to qualify.",
+      "at": "2026-12-05T12:54:24Z"
+    }
+  ],
   "depends_on": [
     "TSK77"
   ],
   "sessions": {
+    "ses-builder-ebgbpw-b-tsk45-0-ywgnv2ntyz7k": {
+      "actor": "ebgbpw-b-tsk45-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_8552a46e-d160-4918-975f-5b1c013aa575"
+    },
+    "ses-builder-ebgbpw-b-tsk45-1-5l2eydyp7cz7": {
+      "actor": "ebgbpw-b-tsk45-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_97e7d152-1fe6-4279-86d5-b83aaa97b47e"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -80,6 +213,20 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-ugeotmebgbpw": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_c4de9a9f-9fbf-4abc-aae2-75c407f9da94"
+    },
+    "ses-reviewer-ebgbpw-r-hk4m5bcpdmvi": {
+      "actor": "ebgbpw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_4524d7c6-586d-4e96-9365-863e36469ab3"
     }
   }
 }

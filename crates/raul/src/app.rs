@@ -4009,7 +4009,7 @@ mod tests {
         for tab in list_tabs() {
             let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a list tab");
             let mut app = window(&theme, tab, false);
-            render(&mut app, 100, 16);
+            render(&mut app, 100, 20);
             let page = app.view.page();
             assert!(page > 1, "{tab:?}: the pane shows {page} rows");
             // One page down moves the cursor by exactly the rows on
@@ -4257,9 +4257,10 @@ mod tests {
                         .to_string(),
                 ],
                 Tab::Path => vec![
-                    "not shown: EXECUTION (1 hidden), AWAITING APPROVAL (3 hidden), BLOCKED (3 hidden)"
+                    "not shown: EXECUTION (1 hidden), AWAITING APPROVAL (3 hidden), WAITING (1 hidden)"
                         .to_string(),
-                    "RUNNING (6 hidden), REVIEW (3 hidden)".to_string(),
+                    "BLOCKED (2 hidden), RUNNING (6 hidden), REVIEW (3 hidden), ESCALATED (1 hidden)"
+                        .to_string(),
                 ],
                 Tab::Backlog => {
                     // The hidden count is what the group holds minus the rows

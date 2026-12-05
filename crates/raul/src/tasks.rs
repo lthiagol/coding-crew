@@ -3,7 +3,9 @@
 //! The index of the work. Drafts and finished tasks are here too, so a task
 //! is reachable without knowing its id. A row is the Needs you row: the status
 //! icon, the id and the title, with the value of the sort key in force on the
-//! right. A subtask carries its parent in a suffix and is never nested.
+//! right. When that value is the status, the words of the overlays the task
+//! carries follow it dimmed, so a held task is not read as one that is moving.
+//! A subtask carries its parent in a suffix and is never nested.
 //!
 //! The order belongs to the window, not to the tab: `o` cycles the key and
 //! `O` reverses it. A categorical key groups the rows under headings.
@@ -186,6 +188,27 @@ fn date(stamp: &str) -> String {
     stamp.chars().take(10).collect()
 }
 
+/// The overlays a task carries, as the words that follow its status word:
+/// ` · cancelled`, each overlay named in the order the record keeps them.
+///
+/// An overlay is a hold someone set on purpose, so the status alone would
+/// read as a task that is moving. A dependency wait is not an overlay and is
+/// never named here.
+fn overlay_words(task: &Task) -> String {
+    let mut words = String::new();
+    for (set, word) in [
+        (task.overlays.blocked.is_some(), "blocked"),
+        (task.overlays.deferred.is_some(), "deferred"),
+        (task.overlays.cancelled.is_some(), "cancelled"),
+    ] {
+        if set {
+            words.push_str(" · ");
+            words.push_str(word);
+        }
+    }
+    words
+}
+
 /// A task row: what the tab shows of a task.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Row {
@@ -199,6 +222,9 @@ pub struct Row {
     pub parent: Option<String>,
     /// The value of the sort key: the right column.
     pub value: String,
+    /// The overlays the task carries, as words that follow the status word
+    /// dimmed: ` · cancelled`. Empty unless the right column is the status.
+    pub overlay: String,
 }
 
 /// The rows under one heading: a value of a categorical key.
@@ -238,6 +264,11 @@ pub fn groups(work: &Work, order: Order, filter: &str) -> Vec<Group> {
             status: task.status,
             parent: task.parent.clone(),
             value: order.value(task),
+            overlay: if matches!(order.key, Key::Id | Key::Status) {
+                overlay_words(task)
+            } else {
+                String::new()
+            },
         };
         match groups.last_mut() {
             Some(group) if group.value == value => group.rows.push(row),
@@ -268,6 +299,10 @@ struct Columns {
     id: usize,
     /// The widest value of the sort key.
     value: usize,
+    /// The widest overlay words: every row's own words are padded to it, so
+    /// the right column gives way as a column and the status words stay
+    /// aligned.
+    overlay: usize,
 }
 
 impl Columns {
@@ -280,6 +315,10 @@ impl Columns {
                 .unwrap_or(0)
                 .max(ID_WIDTH),
             value: rows().map(|row| text_width(&row.value)).max().unwrap_or(0),
+            overlay: rows()
+                .map(|row| text_width(&row.overlay))
+                .max()
+                .unwrap_or(0),
         }
     }
 }
@@ -592,8 +631,12 @@ fn row_line(
 /// A row in its own paint, before the selection.
 ///
 /// The columns give way whole, in order: the parent suffix, then the value of
-/// the sort key. The title keeps `MIN_TITLE` columns before either gives way.
-/// The id is never cut while a row can show it whole.
+/// the sort key with the overlay words that follow it. The title keeps
+/// `MIN_TITLE` columns before either gives way. The id is never cut while a
+/// row can show it whole.
+///
+/// The right column is one column for every row: its width is the widest
+/// overlay words the tab draws, so no row gives up its status word alone.
 fn row_line_plain(
     row: &Row,
     width: usize,
@@ -608,7 +651,7 @@ fn row_line_plain(
         .as_ref()
         .map(|parent| format!("{} {parent}", Icon::Parent.glyph(icons)));
     let suffix_width = suffix.as_ref().map_or(0, |suffix| GAP + text_width(suffix));
-    let value_width = GAP + columns.value + MARGIN;
+    let value_width = GAP + columns.value + columns.overlay + MARGIN;
     for (with_suffix, with_value) in [(true, true), (false, true), (false, false)] {
         let tail =
             if with_suffix { suffix_width } else { 0 } + if with_value { value_width } else { 0 };
@@ -639,6 +682,15 @@ fn row_line_plain(
                 format!("{:>width$}", row.value, width = columns.value),
                 theme.text.dim,
             ));
+            if !row.overlay.is_empty() {
+                spans.push(Span::styled(row.overlay.clone(), theme.text.dim));
+            }
+            // The column is the widest overlay's: a row with narrower words
+            // pads to it, so every status word ends on the same column.
+            let pad = columns.overlay.saturating_sub(text_width(&row.overlay));
+            if pad > 0 {
+                spans.push(Span::raw(" ".repeat(pad)));
+            }
             spans.push(Span::raw(" ".repeat(MARGIN)));
         }
         return Line::from(spans);
@@ -976,6 +1028,126 @@ mod tests {
     }
 
     #[test]
+    fn a_cancelled_task_reads_its_status_with_the_overlay_beside_it() {
+        // The status word stays, and the overlay word follows it dimmed: a
+        // cancelled task cannot be taken for one that is moving.
+        let mut cancelled = task("TSK01", Status::Approved, Priority::Normal, Effort::Medium);
+        cancelled.overlays.cancelled = Some(coding_crew_core::Overlay {
+            reason: "obsolete".into(),
+            by: "human".into(),
+            at: "2026-11-30T15:40:25Z".into(),
+            ..coding_crew_core::Overlay::default()
+        });
+        let work = Work {
+            tasks: vec![
+                cancelled,
+                task("TSK02", Status::Approved, Priority::Normal, Effort::Medium),
+            ],
+            ..Work::default()
+        };
+        let line = plain_lines(&work, by(Key::Id), 100, IconSet::Unicode)
+            .into_iter()
+            .next()
+            .expect("the row");
+        let text: String = line
+            .spans
+            .iter()
+            .map(|span| span.content.to_string())
+            .collect();
+        assert!(text.contains("approved · cancelled"), "{text}");
+        // The overlay word is its own span, dimmed, after the status word.
+        let overlay = line
+            .spans
+            .iter()
+            .find(|span| span.content.as_ref() == " · cancelled")
+            .expect("the overlay word");
+        assert_eq!(overlay.style, theme().text.dim, "{overlay:?}");
+        // A task with no overlay is the row it was.
+        let plain = plain_lines(&work, by(Key::Id), 100, IconSet::Unicode)
+            .into_iter()
+            .nth(1)
+            .expect("the row");
+        let text: String = plain
+            .spans
+            .iter()
+            .map(|span| span.content.to_string())
+            .collect();
+        assert!(text.contains("approved"), "{text}");
+        assert!(!text.contains("cancelled"), "{text}");
+        // The overlay words belong to the status: under another sort key the
+        // right column is that key's value, and says nothing of the overlay.
+        let by_priority = plain_lines(&work, by(Key::Priority), 100, IconSet::Unicode);
+        for line in by_priority {
+            let text: String = line
+                .spans
+                .iter()
+                .map(|span| span.content.to_string())
+                .collect();
+            assert!(!text.contains("cancelled"), "{text}");
+        }
+    }
+
+    #[test]
+    fn the_right_column_gives_way_as_a_column_and_keeps_the_status_words_aligned() {
+        // The overlay words belong to the column, so its width is the widest
+        // of them: every row's status word ends on the same column, and a
+        // pane too narrow for the column drops it for every row at once. A
+        // held task never loses its status word while its neighbours keep
+        // theirs — it would read as the plain status the overlay words exist
+        // to mark.
+        let overlay = || coding_crew_core::Overlay {
+            reason: "held on purpose".into(),
+            by: "human".into(),
+            at: "2026-11-30T15:40:25Z".into(),
+            ..coding_crew_core::Overlay::default()
+        };
+        let mut cancelled = task("TSK01", Status::Approved, Priority::Normal, Effort::Medium);
+        cancelled.overlays.cancelled = Some(overlay());
+        let mut blocked = task("TSK02", Status::Approved, Priority::Normal, Effort::Medium);
+        blocked.overlays.blocked = Some(overlay());
+        let work = Work {
+            tasks: vec![
+                cancelled,
+                blocked,
+                task("TSK03", Status::Approved, Priority::Normal, Effort::Medium),
+            ],
+            ..Work::default()
+        };
+        let text_of = |line: &Line<'_>| -> String {
+            line.spans
+                .iter()
+                .map(|span| span.content.to_string())
+                .collect()
+        };
+        for width in 1..=100usize {
+            let lines = plain_lines(&work, by(Key::Id), width, IconSet::Unicode);
+            let shown: Vec<bool> = lines
+                .iter()
+                .map(|line| text_of(line).contains("approved"))
+                .collect();
+            assert!(
+                shown.iter().all(|shown| *shown) || shown.iter().all(|shown| !*shown),
+                "at {width} the right column gives way row by row: {lines:?}"
+            );
+        }
+        // Aligned: at a width that holds the whole column, every status word
+        // ends on the same column, whatever overlay words follow it.
+        let lines = plain_lines(&work, by(Key::Id), 80, IconSet::Unicode);
+        let ends: Vec<usize> = lines
+            .iter()
+            .map(|line| {
+                let text = text_of(line);
+                text.find("approved").expect("the status word") + "approved".len()
+            })
+            .collect();
+        assert!(
+            ends.windows(2).all(|pair| pair[0] == pair[1]),
+            "the status words are ragged: {ends:?}"
+        );
+        assert_eq!(ends.len(), 3, "every row keeps its status word");
+    }
+
+    #[test]
     fn every_row_fits_its_width_at_every_column_and_icon_set() {
         // The sweep's rule: no row is wider than the pane, at any width, for
         // any sort key, in either icon set.
@@ -984,6 +1156,22 @@ mod tests {
         child.parent = Some("TSK01".to_string());
         child.title = "a much longer title that will not fit in the narrow columns at all".into();
         work.tasks.push(child);
+        // A task carrying every overlay: its status reads with all three
+        // words, the widest right column the tab draws.
+        let mut held = task("TSK10", Status::Approved, Priority::Normal, Effort::Medium);
+        for overlay in [
+            &mut held.overlays.blocked,
+            &mut held.overlays.deferred,
+            &mut held.overlays.cancelled,
+        ] {
+            *overlay = Some(coding_crew_core::Overlay {
+                reason: "held on purpose".into(),
+                by: "human".into(),
+                at: "2026-11-30T15:40:25Z".into(),
+                ..coding_crew_core::Overlay::default()
+            });
+        }
+        work.tasks.push(held);
         let mut order = Order::default();
         for _ in 0..Key::ALL.len() {
             for reverse in [false, true] {

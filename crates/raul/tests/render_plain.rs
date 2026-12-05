@@ -1769,7 +1769,7 @@ fn a_title_with_a_control_character_renders_on_the_path_tab() {
 #[test]
 fn an_escape_sequence_in_a_title_keeps_every_path_branch() {
     // An OSC title inside a row that fills the pane: the check measured it
-    // wider than the layout did, and the blocked branch and every branch
+    // wider than the layout did, and the branch of the row and every branch
     // after it were dropped.
     let title = format!("{}\u{1b}]0;pwn\u{7}", "e".repeat(50));
     let project = task_project(
@@ -1790,8 +1790,8 @@ fn an_escape_sequence_in_a_title_keeps_every_path_branch() {
     let text = String::from_utf8(output.stdout.clone()).expect("the plain render is UTF-8");
     assert!(!text.contains("not shown"), "a branch is dropped: {text}");
     assert!(
-        text.contains("BLOCKED"),
-        "the blocked branch is dropped: {text}"
+        text.contains("WAITING"),
+        "the waiting branch is dropped: {text}"
     );
     assert!(
         text.contains("RUNNING"),
