@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "TSK84",
+  "title": "raul's date sort is a total order, so a malformed stamp cannot make it panic",
+  "slug": "raul-s-date-sort-is-a-total-order-so-a-malformed-stamp-cannot-make-it-panic",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-06T02:55:56Z",
+  "updated": "2026-12-06T02:55:57Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-12-06T02:55:57Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "raul"
+    ]
+  },
+  "intent": {
+    "outcome": "by_stamp orders parsed stamps first by (instant, text), then unparsed stamps by text, so the comparator is a total order.",
+    "problem": "by_stamp (crates/raul/src/tasks.rs:197, 94bf9be) compares by instant only when both stamps parse and by text otherwise; a malformed stamp can form a cycle, and since Rust 1.81 sort_by may panic on that past the small-sort size (independent BAT03 review D2)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/raul/src/tasks.rs by_stamp: rank by class (parsed before unparsed), parsed by (instant, text), unparsed by text",
+      "a unit test: the cycle a=2026-11-02T09:00Z, b=2026-11-02T09:00:30Z, c=2026-11-02T09:00:5 sorts consistently, and a large slice with malformed stamps sorts without panic"
+    ],
+    "out_of_scope": [
+      "the other sort keys; how stamps are written (talita)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The date comparator is a total order on parsed and malformed stamps; the test date_sort_is_a_total_order pins it",
+      "verification": "cargo test -p coding-crew-raul date_sort_is_a_total_order 2>&1 | grep -q 'ok. 1 passed' && echo \"date_sort_is_a_total_order passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite by_stamp to rank by class; add the unit test date_sort_is_a_total_order, written first",
+      "done_when": "date_sort_is_a_total_order passes and fails on HEAD",
+      "files": [
+        "crates/raul/src/tasks.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-txzzywhd2suj": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

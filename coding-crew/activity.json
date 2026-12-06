@@ -11287,6 +11287,79 @@
       "harness": "opencode",
       "session": "ses-reviewer-ebgbpw-r-2-5snclxrcfcwl",
       "native": "ses_5ec25dac-c79a-40dd-9fb9-0e5d3ce18565"
+    },
+    {
+      "at": "2026-12-06T02:55:56Z",
+      "kind": "created",
+      "task": "TSK83",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj"
+    },
+    {
+      "at": "2026-12-06T02:55:56Z",
+      "kind": "created",
+      "task": "TSK84",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "created",
+      "task": "TSK85",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "groomed",
+      "task": "TSK83",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "groomed",
+      "task": "TSK84",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "groomed",
+      "task": "TSK85",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "batch_created",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj",
+      "batch": "BAT08"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "batch_added",
+      "task": "TSK83",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj",
+      "batch": "BAT08"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "batch_added",
+      "task": "TSK84",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj",
+      "batch": "BAT08"
+    },
+    {
+      "at": "2026-12-06T02:55:57Z",
+      "kind": "batch_added",
+      "task": "TSK85",
+      "by": "planner",
+      "session": "ses-planner-planner-txzzywhd2suj",
+      "batch": "BAT08"
     }
   ]
 }

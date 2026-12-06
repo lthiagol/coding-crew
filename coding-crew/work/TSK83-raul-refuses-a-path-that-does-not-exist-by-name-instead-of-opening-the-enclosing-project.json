@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "TSK83",
+  "title": "raul refuses a path that does not exist by name instead of opening the enclosing project",
+  "slug": "raul-refuses-a-path-that-does-not-exist-by-name-instead-of-opening-the-enclosing-project",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-06T02:55:56Z",
+  "updated": "2026-12-06T02:55:57Z",
+  "revision": 13,
+  "status": "groomed",
+  "status_since": "2026-12-06T02:55:57Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "raul"
+    ]
+  },
+  "intent": {
+    "outcome": "raul given a path that does not exist shows the missing state naming that path; an existing folder is read as before TSK32 unless it is a project root, a coding-crew/ folder or a work folder.",
+    "problem": "Since TSK32 (c32bb0b) given_root walks up from any path without checking it exists, so a mistyped path inside a project draws that project's tasks under the missing path's title, and a stray work folder under a project shows the project instead (independent BAT03 review D1)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/raul/src/main.rs given_root: a path that does not exist returns Missing::NoFolder before discovery, naming the path",
+      "discovery walks up only from a project root, a coding-crew/ folder or a work folder; any other existing folder is read as the work folder, as before TSK32",
+      "render tests: a missing path draws the missing state with that path; a stray work folder under a project draws its own tasks"
+    ],
+    "out_of_scope": [
+      "talita's discovery; hugo; the other BAT03 review findings (their own tasks)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A path that does not exist draws the missing state naming it; the test a_missing_path_is_refused_by_name pins it",
+      "verification": "cargo test -p coding-crew-raul a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed' && echo \"a_missing_path_is_refused_by_name passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "A stray work folder under a project draws its own tasks; the test a_stray_work_folder_is_read_as_given pins it",
+      "verification": "cargo test -p coding-crew-raul a_stray_work_folder_is_read_as_given 2>&1 | grep -q 'ok. 1 passed' && echo \"a_stray_work_folder_is_read_as_given passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Check existence in given_root before discovery and limit the walk-up to a project root, coding-crew/ folder or work folder; add both render tests, written first",
+      "done_when": "both tests pass and fail on HEAD",
+      "files": [
+        "crates/raul/src/main.rs",
+        "crates/raul/tests"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-txzzywhd2suj": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

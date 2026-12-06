@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK85",
+  "title": "raul's Overview counts card keeps its dense form when a task is held",
+  "slug": "raul-s-overview-counts-card-keeps-its-dense-form-when-a-task-is-held",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-06T02:55:57Z",
+  "updated": "2026-12-06T02:55:57Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-12-06T02:55:57Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "raul"
+    ]
+  },
+  "intent": {
+    "outcome": "The counts card's dense form stays eligible with a held task in flight: the held line is left out of it or cut to the card's width.",
+    "problem": "Since 58c4b3e the uncut 'N tasks held by an overlay' line (~26 columns) goes into the counts card's dense form; with compact_whole a wrapping line refuses that form, so at inner width ~16-25 on a short window the counts block is dropped whole instead of shrinking (independent BAT03 review D3)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/raul/src/overview.rs:664-675: the held line leaves the dense form, or is cut to the inner width (a short form such as 'N held')",
+      "a render test: a narrow, short Overview with a held task in flight draws the dense counts, not 'counts not shown'"
+    ],
+    "out_of_scope": [
+      "the full form's held line; the other Overview cards"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A narrow, short Overview with a held task draws the dense counts; the test held_line_keeps_the_dense_counts pins it",
+      "verification": "cargo test -p coding-crew-raul held_line_keeps_the_dense_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"held_line_keeps_the_dense_counts passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Keep the held line out of the counts card's dense form or cut it to the inner width; add the render test held_line_keeps_the_dense_counts, written first",
+      "done_when": "held_line_keeps_the_dense_counts passes and fails on HEAD",
+      "files": [
+        "crates/raul/src/overview.rs",
+        "crates/raul/tests"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate",
+      "done_when": "make check passes",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-txzzywhd2suj": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

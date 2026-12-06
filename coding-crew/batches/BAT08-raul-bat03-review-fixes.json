@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "BAT08",
+  "title": "raul: BAT03 review fixes",
+  "slug": "raul-bat03-review-fixes",
+  "tasks": [
+    "TSK83",
+    "TSK84",
+    "TSK85"
+  ],
+  "created": "2026-12-06T02:55:57Z",
+  "updated": "2026-12-06T02:55:57Z",
+  "overlays": {}
+}
