@@ -2280,6 +2280,19 @@ glm-5.3 (high) for BAT06 and m4-review (high) from TSK82 on.
   path opens the enclosing project) and two low ones. They are TSK83–TSK85 in
   BAT08. ITM33 records that a batch reads `ready` between members.
 
+### 2026-12-09 · BAT08, raul: the BAT03 review fixes
+
+Orchestrator glm-5.3, builder m4-builder (medium), reviewer m4-review (high).
+Three tasks, no escalation: `1447de1` TSK83 (round 1 found a low defect — a
+file named `coding-crew` still walked up to the project — fixed and clean at
+round 2), `914145b` TSK84 (clean at round 1), `3737b77` TSK85 (clean at
+round 1). The push after each commit could not run: this clone's
+`chore/audit-patches` branch has no upstream and the remote holds no such
+branch, so the three commits are local (NOTE-06 on TSK83 records it). Two
+untracked files appeared during the run and are not this run's work:
+`coding-crew/batches/BAT09-hugo-orchestrator-prompt.json` and
+`coding-crew/work/TSK86-hugo-s-orchestrator-prompt-names-the-role-and-calls-the-queue-its-work.json`.
+
 ---
 
 ## Lessons
