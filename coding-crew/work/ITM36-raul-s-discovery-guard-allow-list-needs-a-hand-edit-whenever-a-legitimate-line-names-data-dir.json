@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "ITM36",
+  "title": "raul's discovery_guard allow-list needs a hand edit whenever a legitimate line names DATA_DIR",
+  "slug": "raul-s-discovery-guard-allow-list-needs-a-hand-edit-whenever-a-legitimate-line-names-data-dir",
+  "kind": "idea",
+  "status": "open",
+  "body": "`crates/raul/tests/discovery_guard.rs` (audit patch 10) is a text scan with an exact-line ALLOWED list. In TSK83 the builder edited ALLOWED in both rounds: a refusal of a missing path and a check that a path names a project both carry DATA_DIR without walking. Consider a structural rule instead (e.g. raul calls only a core helper that names a project's folders, and the guard forbids `.ancestors(` and `.parent()` loops only), or accept the cost.",
+  "scope": [
+    "crates/raul/tests/discovery_guard.rs",
+    "crates/raul/src/main.rs"
+  ],
+  "tags": [],
+  "created": "2026-12-09T16:30:36Z",
+  "updated": "2026-12-09T16:30:36Z",
+  "dismissed_reason": ""
+}

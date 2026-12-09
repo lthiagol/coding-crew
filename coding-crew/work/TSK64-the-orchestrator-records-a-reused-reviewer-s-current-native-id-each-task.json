@@ -6,17 +6,11 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-04T12:09:44Z",
-  "revision": 19,
+  "updated": "2026-12-09T16:30:36Z",
+  "revision": 20,
   "status": "executing",
   "status_since": "2026-12-04T00:04:13Z",
-  "overlays": {
-    "blocked": {
-      "reason": "Waits for BAT06 (TSK68-TSK71, TSK24's lost D-F work, split); it was claimed before the human's stop and left executing. Unblock when BAT06 is done.",
-      "by": "creator",
-      "at": "2026-12-04T00:13:02Z"
-    }
-  },
+  "overlays": {},
   "planned_by": "ses-creator-creator-co3xcediu3bk",
   "meta": {
     "priority": "high",
@@ -117,6 +111,13 @@
     },
     "ses-creator-creator-uezvocbkwczf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-2c3fxuz5umtz": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
