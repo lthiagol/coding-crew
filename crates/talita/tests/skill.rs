@@ -373,18 +373,24 @@ fn the_orchestrator_checks_herdr_s_session_against_the_record_after_the_start() 
 }
 
 #[test]
-fn the_orchestrator_checks_a_reviewers_herdr_session_after_its_first_round() {
-    // TSK54: after the reviewer session's first round of the run, the same check
-    // runs against its record. A mismatch is noted and told to the human; neither
-    // id is written. Its pane is kept in the round folder when its tab opens.
+fn the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review() {
+    // TSK64: a `/clear` before a later task keeps the reviewer session but gives
+    // herdr a new session id for its pane, so the check runs before each review
+    // and the id herdr reports then goes on that task's calls as
+    // `--native-session`. A record that already holds another id is a mismatch:
+    // the calls carry the record's id, which a write is never refused for, and
+    // the mismatch is noted and told to the human. Its pane is kept in the round
+    // folder when its tab opens.
     let (_scratch, home) = fresh_home("herdr-reviewer-record");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
-    let wait = review.find("Wait for OUTFILE").expect("the wait");
     let check = review.find("agent_session").expect("the herdr check");
+    let prompt = review
+        .find("herdr agent prompt <reviewer>")
+        .expect("the round's prompt");
     assert!(
-        wait < check,
-        "the check is not after the review wait:\n{review}"
+        check < prompt,
+        "the check does not run before the round's prompt:\n{review}"
     );
     let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
@@ -392,34 +398,196 @@ fn the_orchestrator_checks_a_reviewers_herdr_session_after_its_first_round() {
         "`printf '%s\\n' \"$RPANE\" > <round>/reviewer-pane`",
         "`printf '%s\\n' \"$S\" > <round>/reviewer-session`",
         "S=$(cat <round>/reviewer-session)",
-        "Once per reviewer session, not per task",
+        "It runs before each review, not once per reviewer session",
         "A replacement reviewer (§ When it goes wrong) is a new session: its tab's pane and session are written to `<round>/reviewer-pane` and `<round>/reviewer-session`",
-        "A stopped check is a mismatch, already noted: name it to the human in the report and go on with the review.",
-        "`.data.task.review.rounds` with `session` equal to `$S`",
         "herdr agent list | jq -er --arg p \"$RPANE\"",
-        "talita task show <TSK> | jq -er --arg s \"$S\" '.data.task.sessions[$s].native'",
-        "`$HERDR` and `$RECORD` must be equal and non-empty.",
-        "write neither id",
+        "jq -er --arg s \"$S\" '.data.task.sessions[$s].native' <<< \"$TASK\"",
+        "A refused record read is not an absent entry: `talita task show` failing stops the check and the dispatch",
+        // D2: carrying nothing on a mismatch still names the tab env's id, which
+        // is not the record's once a post-`/clear` id has been written by flag.
+        "No entry and `$HERDR` found: they carry `$HERDR`",
+        "An entry whose `native` equals `$HERDR`: they carry `$HERDR`",
+        "An entry whose `native` differs from `$HERDR` — a mismatch, a herdr read that found nothing included: they carry `$RECORD`, the id the map holds",
+        "A write naming it is never refused; carrying nothing would not avoid the refusal",
+        "a call with no `--native-session` flag still names the tab env's `TALITA_NATIVE_SESSION`",
+        "and is refused `identity.conflict`",
         "talita note add <TSK> --body \"herdr session $HERDR is not the record's $RECORD for $S\"",
-        "name the mismatch to the human in the report",
+        "name it to the human in the report, and go on with the review",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
     }
-    // The captures of the check fail closed: a null or refused read stops it.
-    for call in ["agent_session", "sessions[$s].native"] {
-        let line = review
-            .lines()
-            .find(|line| line.contains(call) && line.contains("| jq"))
-            .unwrap_or_else(|| panic!("no {call} capture:\n{review}"));
-        assert!(line.contains("jq -er") && line.contains("|| {"), "{line}");
-        assert!(line.contains("talita note add <TSK>"), "{line}");
-    }
+    // The captures of the check fail closed: a null or refused read of herdr's
+    // session is noted and leaves `$HERDR` empty, and a task the reviewer session
+    // has not written on yet leaves the record empty. A refused `task show` is
+    // told apart from that absent entry and stops the check.
+    let herdr = review
+        .lines()
+        .find(|line| line.contains("agent_session") && line.contains("| jq"))
+        .unwrap_or_else(|| panic!("no agent_session capture:\n{review}"));
+    assert!(
+        herdr.contains("jq -er") && herdr.contains("|| {"),
+        "{herdr}"
+    );
+    assert!(herdr.contains("talita note add <TSK>"), "{herdr}");
+    assert!(herdr.contains("HERDR=\"\""), "{herdr}");
+    assert!(!herdr.contains("exit"), "{herdr}");
+    let record = review
+        .lines()
+        .find(|line| line.contains("sessions[$s].native") && line.contains("jq"))
+        .unwrap_or_else(|| panic!("no record capture:\n{review}"));
+    assert!(
+        record.contains("jq -er") && record.contains("|| {"),
+        "{record}"
+    );
+    assert!(record.contains("RECORD=\"\""), "{record}");
+    assert!(!record.contains("exit"), "{record}");
+    let task = review
+        .lines()
+        .find(|line| line.contains("TASK=$(talita task show <TSK>)"))
+        .unwrap_or_else(|| panic!("no task read:\n{review}"));
+    assert!(task.contains("|| {") && task.contains("exit 1"), "{task}");
     // The check's block stands alone: it reads $S and the pane back from the round folder.
     let block = review.find("RPANE=$(cat").expect("the check block");
     let read_s = review
         .find("S=$(cat <round>/reviewer-session)")
         .expect("S read back");
     assert!(block < read_s && read_s < check, "{review}");
+}
+
+#[test]
+fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
+    // TSK64 D1: in the 3-agent crew the reviewer makes the review calls, and its
+    // skill takes `TALITA_NATIVE_SESSION` from its env, so the orchestrator's
+    // review brief must name the id the herdr check read and tell the reviewer to
+    // pass it, § Brief must list that line, and the reviewer skill must pass it.
+    let (_scratch, home) = fresh_home("review-brief-native-id");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let review = section(&text, "### Review", "### Fix")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "The round's review brief names that id and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
+        "in the 3-agent crew the reviewer makes those calls, not you",
+        "Its skill takes `TALITA_NATIVE_SESSION` from its env, which the `/clear` may have left behind",
+    ] {
+        assert!(
+            review.contains(expected),
+            "{expected} is missing:\n{review}"
+        );
+    }
+    let brief = section(&text, "### Brief", "### Build")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "In a 3-agent crew it also names the native id the herdr check read for the reviewer pane and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
+        "a brief that names no id leaves the reviewer writing with its tab env's `TALITA_NATIVE_SESSION`",
+    ] {
+        assert!(brief.contains(expected), "{expected} is missing:\n{brief}");
+    }
+
+    let reviewer = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let reviewer = reviewer.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "When the brief names a native id for this round, pass it as `--native-session <id>` on every review call you make",
+        "a flag beats your env's `TALITA_NATIVE_SESSION`",
+        "each call carrying `--native-session <id>` when the brief names one",
+    ] {
+        assert!(
+            reviewer.contains(expected),
+            "{expected} is missing:\n{reviewer}"
+        );
+    }
+}
+
+#[test]
+fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
+    // TSK64 FIND-03 and FIND-04: a herdr read that finds nothing while the map
+    // holds no entry would let the reviewer's first write pin the tab env's
+    // `TALITA_NATIVE_SESSION` for every later round of the task, and an entry that
+    // exists with an empty `native` reads as "not written yet" to `jq -er` on
+    // `.native`, so `$HERDR` would be sent and the write refused
+    // `identity.conflict`. The check reads the entry's presence apart from its
+    // native, falls back to `herdr agent get` for the pane's id, and stops the
+    // dispatch in both cases instead of sending a review whose first write pins a
+    // known-wrong id. The case that still goes on is the map holding an id.
+    let (_scratch, home) = fresh_home("review-no-native-id");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let review = section(&text, "### Review", "### Fix");
+    let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        // The entry's presence is read apart from its native.
+        "ENTRY=$(jq -er --arg s \"$S\" '.data.task.sessions[$s] != null' <<< \"$TASK\") || { ENTRY=false; }",
+        "`$ENTRY` reads that presence on its own, since `jq -er` on `.data.task.sessions[$s].native` exits 0 with an empty string for an entry whose `native` is empty and 1 only for an absent entry",
+        // § Native ids' case: the pane's id from `herdr agent get` when the list
+        // reports none, so that id still reaches the round's brief.
+        "|| HERDR=$(herdr agent get \"$RPANE\" | jq -er '.result.agent.agent_session.value | select(. != \"\")')",
+        "the list's, or `herdr agent get`'s for that pane when the list reports none, which is § Native ids' case",
+        // FIND-03: nothing read and nothing in the map stops the dispatch.
+        "No entry and `$HERDR` empty — herdr's read found nothing, already noted: stop the dispatch.",
+        "Send neither the round's `crew assign` nor its prompt",
+        "that first write would pin it for every later round of the task (ADR 0021)",
+        "`talita run stop --why \"no native id for the reviewer pane on <TSK>\"`",
+        "A reviewer gone from `herdr agent list`, which `herdr agent get \"$RPANE\"` answers `agent_not_found`, is not this stop",
+        // FIND-04: an entry that exists with an empty native is a mismatch to stop on.
+        "An entry whose `native` is empty: stop the dispatch the same way",
+        "talita note add <TSK> --body \"the record holds an empty native id for $S\"",
+        "A write naming an id the map does not hold is refused `identity.conflict`, so `$HERDR` cannot be carried",
+        // The map holding an id is what still goes on with the review.
+        "An entry whose `native` differs from `$HERDR` — a mismatch, a herdr read that found nothing included: they carry `$RECORD`, the id the map holds",
+        "name it to the human in the report, and go on with the review",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{review}");
+    }
+    // § Native ids keeps that id in the brief when herdr's list reports none.
+    let native = section(&text, "## Native ids", "## Open the run")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        native.contains(
+            "§ Review's herdr check reads a pane's id the same way when `herdr agent list` reports no `agent_session` for it, so that id still reaches the round's review brief."
+        ),
+        "§ Native ids does not carry the fallback into § Review:\n{native}"
+    );
+}
+
+#[test]
+fn an_empty_herdr_agent_session_reads_as_none_not_as_an_id() {
+    // TSK64 FIND-05: `jq -er` exits 0 on an empty string, so a pane whose
+    // `agent_session.value` is `""` left `$HERDR` empty with the `||` chain
+    // short-circuited — `herdr agent get` was never read and no note was
+    // written, while the text says the fallback runs when the list reports no
+    // `agent_session` for the pane and that an empty `$HERDR` is already noted.
+    // Both reads treat an empty value as a miss, so the fallback and the note
+    // run exactly when `$HERDR` ends empty.
+    let (_scratch, home) = fresh_home("empty-agent-session");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let review = section(&text, "### Review", "### Fix");
+    let herdr = review
+        .lines()
+        .find(|line| line.contains("HERDR=$(herdr agent list") && line.contains("| jq"))
+        .unwrap_or_else(|| panic!("no herdr capture:\n{review}"));
+    assert!(
+        herdr.contains(".agent_session.value | select(. != \"\")'"),
+        "the list read takes an empty value as an id:\n{herdr}"
+    );
+    assert!(
+        herdr.contains("|| HERDR=$(herdr agent get \"$RPANE\" | jq -er '.result.agent.agent_session.value | select(. != \"\")')"),
+        "the fallback read takes an empty value as an id:\n{herdr}"
+    );
+    assert!(
+        herdr.contains("|| { HERDR=\"\"; talita note add <TSK>"),
+        "the note does not run when `$HERDR` ends empty:\n{herdr}"
+    );
+    let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "An empty `agent_session.value` counts as none: `jq -er` exits 0 on an empty string, so both reads end with `select(. != \"\")`, and the fallback and the note run exactly when `$HERDR` ends empty — the note the stop below names is then always written.",
+        "No entry and `$HERDR` empty — herdr's read found nothing, already noted: stop the dispatch.",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{review}");
+    }
 }
 
 #[test]

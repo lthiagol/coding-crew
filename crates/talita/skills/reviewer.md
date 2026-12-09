@@ -38,6 +38,11 @@ Your identity is in the env the orchestrator set: `TALITA_ACTOR`, `TALITA_ROLE`,
 `TALITA_SESSION` and `TALITA_NATIVE_SESSION`, with `TALITA_MODEL` and
 `TALITA_HARNESS`. Every write takes them from that env. Use `TALITA_SESSION` and
 `TALITA_NATIVE_SESSION` from your environment: never pass `--session` by hand.
+When the brief names a native id for this round, pass it as
+`--native-session <id>` on every review call you make: a flag beats your env's
+`TALITA_NATIVE_SESSION`, which the orchestrator's `/clear` between tasks may have
+left naming a transcript herdr no longer reports for your pane, and the id the
+brief names is the one the task's record must hold.
 The acting session must differ from the task's `planned_by` and `claim.session`.
 
 If the orchestrator reviews for you (the crew marks the reviewer `none`), its env
@@ -46,7 +51,8 @@ holds its own session, not a reviewer's. It runs these calls with its own actor,
 `--role reviewer --session "$(cat <round>/reviewer-session)"`.
 
 Read the task (`talita task show <TSK>`) before the diff. Then file the round,
-its findings and one verdict:
+its findings and one verdict, each call carrying `--native-session <id>` when the
+brief names one:
 
 ```sh
 talita round file <TSK> --input <INPUT>

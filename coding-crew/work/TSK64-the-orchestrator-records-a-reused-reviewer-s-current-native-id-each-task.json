@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-09T16:30:36Z",
-  "revision": 20,
-  "status": "executing",
-  "status_since": "2026-12-04T00:04:13Z",
+  "updated": "2026-12-09T18:30:14Z",
+  "revision": 58,
+  "status": "done",
+  "status_since": "2026-12-09T18:30:14Z",
   "overlays": {},
+  "claim": {
+    "by": "rsnddy-b-tsk64-1",
+    "session": "ses-builder-rsnddy-b-tsk64-1-hxzqtcbxvfzb",
+    "at": "2026-12-09T16:37:51Z",
+    "lease_expires_at": "2026-12-09T18:37:51Z"
+  },
   "planned_by": "ses-creator-creator-co3xcediu3bk",
   "meta": {
     "priority": "high",
@@ -38,16 +44,117 @@
       "id": "ACCEPT-01",
       "description": "The orchestrator skill reads the reviewer's agent_session before each review and passes it as --native-session",
       "verification": "grep -q 'agent_session' crates/hugo/skills/orchestrator.md && grep -qi 'before each review' crates/hugo/skills/orchestrator.md && echo 'orchestrator.md re-reads the reviewer id before each review'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "",
+          "exit_code": 0,
+          "summary": "The stored verification greps crates/hugo/skills/orchestrator.md, the pre-move path (NOTE-01); that file does not exist, so the command as stored exits 2. Read with the new path it passes: grep -q 'agent_session' crates/talita/skills/orchestrator.md && grep -qi 'before each review' crates/talita/skills/orchestrator.md -> exit 0.",
+          "at": "2026-12-09T17:02:44Z",
+          "by": "rsnddy-b-tsk64-1",
+          "session": "ses-builder-rsnddy-b-tsk64-1-hxzqtcbxvfzb",
+          "manual": true
+        },
+        {
+          "command": "",
+          "exit_code": 0,
+          "summary": "The stored verification greps crates/hugo/skills/orchestrator.md, the pre-move path (NOTE-01); that file does not exist, so the command as stored exits 2. Read with the new path it passes after this fix: grep -q 'agent_session' crates/talita/skills/orchestrator.md && grep -qi 'before each review' crates/talita/skills/orchestrator.md -> exit 0 (run in this session).",
+          "at": "2026-12-09T17:36:38Z",
+          "by": "rsnddy-b-tsk64-2",
+          "session": "ses-builder-rsnddy-b-tsk64-2-7drtxcxaytmn",
+          "manual": true
+        },
+        {
+          "command": "grep -q 'agent_session' crates/hugo/skills/orchestrator.md && grep -qi 'before each review' crates/hugo/skills/orchestrator.md && echo 'orchestrator.md re-reads the reviewer id before each review'",
+          "exit_code": 2,
+          "summary": "grep: crates/hugo/skills/orchestrator.md: No such file or directory",
+          "at": "2026-12-09T17:59:30Z",
+          "by": "rsnddy-b-tsk64-3",
+          "session": "ses-builder-rsnddy-b-tsk64-3-ntfihhosdqu4",
+          "manual": false
+        },
+        {
+          "command": "",
+          "exit_code": 0,
+          "summary": "The stored verification greps crates/hugo/skills/orchestrator.md, the pre-move path (NOTE-01); that file does not exist, so the command as stored exits 2 whatever the fix says. Read with the new path it passes after this fix: grep -q 'agent_session' crates/talita/skills/orchestrator.md && grep -qi 'before each review' crates/talita/skills/orchestrator.md -> exit 0 (run in this session).",
+          "at": "2026-12-09T18:03:22Z",
+          "by": "rsnddy-b-tsk64-3",
+          "session": "ses-builder-rsnddy-b-tsk64-3-ntfihhosdqu4",
+          "manual": true
+        },
+        {
+          "command": "grep -q 'agent_session' crates/hugo/skills/orchestrator.md && grep -qi 'before each review' crates/hugo/skills/orchestrator.md && echo 'orchestrator.md re-reads the reviewer id before each review'",
+          "exit_code": 2,
+          "summary": "grep: crates/hugo/skills/orchestrator.md: No such file or directory",
+          "at": "2026-12-09T18:24:25Z",
+          "by": "rsnddy-b-tsk64-4",
+          "session": "ses-builder-rsnddy-b-tsk64-4-lkemz3cpiasr",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'agent_session' crates/hugo/skills/orchestrator.md && grep -qi 'before each review' crates/hugo/skills/orchestrator.md && echo 'orchestrator.md re-reads the reviewer id before each review'",
+          "exit_code": 2,
+          "summary": "grep: crates/hugo/skills/orchestrator.md: No such file or directory",
+          "at": "2026-12-09T18:24:28Z",
+          "by": "rsnddy-b-tsk64-4",
+          "session": "ses-builder-rsnddy-b-tsk64-4-lkemz3cpiasr",
+          "manual": false
+        },
+        {
+          "command": "",
+          "exit_code": 0,
+          "summary": "The stored verification greps crates/hugo/skills/orchestrator.md, the pre-move path (NOTE-01); that file does not exist, so the command as stored exits 2 whatever the fix says (talita evidence run records failed for it, as in rounds 1-3). Read with the new path it passes after this fix: grep -q 'agent_session' crates/talita/skills/orchestrator.md && grep -qi 'before each review' crates/talita/skills/orchestrator.md -> exit 0 (run in this session).",
+          "at": "2026-12-09T18:24:36Z",
+          "by": "rsnddy-b-tsk64-4",
+          "session": "ses-builder-rsnddy-b-tsk64-4-lkemz3cpiasr",
+          "manual": true
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate is green",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T17:02:39Z",
+          "by": "rsnddy-b-tsk64-1",
+          "session": "ses-builder-rsnddy-b-tsk64-1-hxzqtcbxvfzb",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T17:36:29Z",
+          "by": "rsnddy-b-tsk64-2",
+          "session": "ses-builder-rsnddy-b-tsk64-2-7drtxcxaytmn",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T18:03:13Z",
+          "by": "rsnddy-b-tsk64-3",
+          "session": "ses-builder-rsnddy-b-tsk64-3-ntfihhosdqu4",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T18:24:21Z",
+          "by": "rsnddy-b-tsk64-4",
+          "session": "ses-builder-rsnddy-b-tsk64-4-lkemz3cpiasr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -60,7 +167,7 @@
       "files": [
         "crates/hugo/skills/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -71,9 +178,145 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-b-tsk64-1",
+        "session": "ses-builder-rsnddy-b-tsk64-1-hxzqtcbxvfzb",
+        "verdict": "ok",
+        "at": "2026-12-09T17:03:04Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T17:13:56Z",
+        "notes": "Gate green: make check, exit 0. ACCEPT-01's override is sound under ADR 0019 and its verification passes read with NOTE-01's path (crates/talita/skills/orchestrator.md). The added crates/talita/tests/skill.rs is justified: the old test pinned the rule this task removes, so the gate would be red without it, and the new test fails on the pre-change text (checked against HEAD). The skill and docs/hugo/orchestrator.md S5, docs/talita/flow.md now differ; out of this task's scope, left for the planner.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T17:44:01Z",
+        "notes": "Round 1's FIND-01 and FIND-02 are fixed: the brief now names the id and tells the reviewer to pass it, reviewer.md says so, the record read tells a refused task show from an absent entry, and a mismatch carries $RECORD. Gate green: make check. Both new findings are on the path where herdr's read finds nothing.",
+        "findings": [
+          "FIND-03",
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T18:11:03Z",
+        "notes": "Round 2's FIND-03 and FIND-04 are fixed: the entry's presence is read apart from its native, the pane's id falls back to herdr agent get (verified against the live binary: herdr agent get w2:p4E answers .result.agent.agent_session.value), and both no-id cases stop the dispatch instead of pinning a wrong id. The decision table covers every combination of entry, native and $HERDR. Gate green: make check. The new tests fail on the round-2 text (checked against /tmp/opencode/rsnddy/TSK64/orchestrator.round2.md). No security defect in the diff: every expansion is quoted, the pane match is unchanged, and the fallback reads the same pane.",
+        "findings": [
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "ok",
+        "at": "2026-12-09T18:30:12Z",
+        "notes": "FIND-05 is fixed and verified against the live shapes: the check's own || chain, run over a stub herdr, takes an empty agent_session.value as a miss on both reads (list empty value -> herdr agent get's id; both empty -> $HERDR empty with the note written), where the round-3 chain left $HERDR empty with no fallback and no note. null, an absent agent_session key and a pane missing from the list all fall through to herdr agent get. Every branch of the decision table was walked against crates/talita/src/write.rs:172-195: no carried id can be refused identity.conflict. an_empty_herdr_agent_session_reads_as_none_not_as_an_id has no pins in orchestrator.round3.md, so it fails on the pre-fix text. Gate green: make check. Section Build's herdr check has the same empty-string shape and is not part of this change.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:423-425 (against crates/talita/skills/reviewer.md:31-35); defect: in the 3-agent crew the reviewer, not the orchestrator, makes the review calls, and its skill says every write takes TALITA_NATIVE_SESSION from its environment, so nothing tells the orchestrator to put the flag instruction in the brief or the reviewer to pass it; scenario: a reused reviewer after /clear, herdr reports H2 while the tab env holds N0, the reviewer follows its skill and writes with env N0, so the sessions map records the pre-clear transcript and a resume opens the wrong one; fix: say in section Review that the review brief must tell the reviewer to pass --native-session <id> on its review calls, and carry the same line in the reviewer skill and in section Brief's list of what a review brief names",
+        "created": "2026-12-09T17:13:56Z",
+        "resolved": "2026-12-09T17:32:32Z",
+        "resolution": "crates/talita/skills/orchestrator.md: § Review now says the round's review brief names the id the herdr check read and tells the reviewer to pass it as --native-session <id> on every review call of that task, since in the 3-agent crew the reviewer makes those calls and its skill takes TALITA_NATIVE_SESSION from its env; § Brief lists that line among what a review brief names; crates/talita/skills/reviewer.md says the reviewer passes the brief's id as --native-session on every review call. Test: crates/talita/tests/skill.rs a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id, which fails on the pre-fix text.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:427-429; defect: a call with no --native-session flag resolves its native id from the tab env TALITA_NATIVE_SESSION, so carrying nothing still names an id, the pane's start id, which is not the record's once a post-/clear id has been written by flag; scenario: task B round 1 records herdr's post-clear H1 by flag while the env holds N0, herdr's id moves again before a later round of B, RECORD=H1 differs from HERDR=H2, the calls carry nothing and the reviewer's round file is refused identity.conflict with N0, stalling the review the text says goes on, and the record read now fails open so a failed task show sends HERDR into the same refusal; fix: on a mismatch carry $RECORD, the id the map holds, which a write is never refused for, and keep a failed record read distinguishable from an absent entry",
+        "created": "2026-12-09T17:13:56Z",
+        "resolved": "2026-12-09T17:32:35Z",
+        "resolution": "crates/talita/skills/orchestrator.md § Review's herdr check: the record is now read from a captured talita task show, so a refused read stops the check and the dispatch while an entry $S has not written yet leaves $RECORD empty and the check goes on (a failed read is no longer an absent entry); on a mismatch the review calls carry $RECORD, the id the map holds, which a write is never refused for, instead of carrying nothing, which still names the tab env's TALITA_NATIVE_SESSION and is refused identity.conflict; a herdr read that found nothing is noted and the calls carry $RECORD. Test: crates/talita/tests/skill.rs the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review grew with these lines and fails on the pre-fix text.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:451-453; defect: when herdr's read finds nothing and the map holds no id for $S the calls carry nothing, so the reviewer's first write records the tab env's TALITA_NATIVE_SESSION, and ADR 0021 keeps that first id for every later round of the task, where the mismatch branch can only carry $RECORD; scenario: a later task after /clear, herdr's read fails once (a transient error, or a pane herdr reports no agent_session for, NOTE-03's opencode probe), $RECORD is empty, the brief names no id, the reviewer writes with the tab env's pre-clear N0 and the record holds N0, and every later round reads $RECORD=N0 against herdr's current id and carries N0, so the transcript this task exists to record is lost for good; fix: when herdr's read finds nothing and the map holds no id, stop the dispatch or read the pane's id with herdr agent get, section Native ids' case, instead of sending a review whose first write pins a known-wrong id, and keep go on with the review for the case where the map holds an id to carry",
+        "created": "2026-12-09T17:44:01Z",
+        "resolved": "2026-12-09T17:59:21Z",
+        "resolution": "crates/talita/skills/orchestrator.md § Review's herdr check: when herdr's list reports no agent_session for the reviewer pane the check now falls back to herdr agent get \"$RPANE\" (.result.agent.agent_session.value), § Native ids' case, and § Native ids says that id still reaches the round's review brief; when neither read finds an id and the map holds no entry for $S the dispatch stops - no crew assign, no prompt - because carrying nothing would name the tab env's TALITA_NATIVE_SESSION and that first write would pin it for every later round of the task (ADR 0021), and the run stops for the human with talita run stop --why \"no native id for the reviewer pane on <TSK>\". A reviewer gone from herdr agent list (agent_not_found) is left to § When it goes wrong's dead-reviewer row. The map holding an id still goes on with the review, carrying $RECORD. Test: crates/talita/tests/skill.rs the_review_check_sends_no_review_when_no_native_id_can_be_carried (new), which fails on the round-2 text.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:422,430-437; defect: jq -er on .data.task.sessions[$s].native exits 0 with an empty string for an entry whose native is empty and 1 only for an absent entry, so both leave $RECORD empty, the rule then sends $HERDR, and a write naming an id the map does not hold is refused identity.conflict (crates/talita/src/write.rs:177-187); scenario: a reviewer whose harness has no session flag (crates/core/src/crew.rs:151-155, no TALITA_NATIVE_SESSION in the tab env, the id read from herdr agent get), round 1's herdr agent list finds nothing, the calls carry nothing and the first write records native empty, then a later round where herdr does report the pane's id reads $RECORD empty, carries $HERDR and talita round file is refused identity.conflict, stalling the review the text says goes on, and the same shape drops section Native ids' fallback of putting herdr agent get's id in the brief; fix: test the entry's presence apart from its native (jq -e '.data.task.sessions[$s] != null'), treat an existing entry with an empty native as a mismatch to note and stop on rather than sending $HERDR, and keep section Native ids' herdr agent get id in the brief when herdr's list reports none",
+        "created": "2026-12-09T17:44:01Z",
+        "resolved": "2026-12-09T17:59:27Z",
+        "resolution": "crates/talita/skills/orchestrator.md § Review's herdr check: the entry's presence is now read apart from its native - ENTRY=$(jq -er --arg s \"$S\" '.data.task.sessions[$s] != null' <<< \"$TASK\") || { ENTRY=false; } - and the text says why jq -er on .native cannot tell an entry whose native is empty from an absent entry. An entry that exists with an empty native is a mismatch to note and stop on (talita note add <TSK> --body \"the record holds an empty native id for $S\", no crew assign, no prompt, run stop for the human) instead of sending $HERDR, which a write naming an id the map does not hold is refused identity.conflict for (crates/talita/src/write.rs:177-187). § Native ids now says § Review's check reads a pane's id with herdr agent get when herdr agent list reports no agent_session for it, so that id still reaches the round's review brief. Test: crates/talita/tests/skill.rs the_review_check_sends_no_review_when_no_native_id_can_be_carried (new), which fails on the round-2 text.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:426 (with 436-438 and 448-456); defect: jq -er exits 0 on an empty string, so a pane whose agent_session.value is empty leaves $HERDR empty with the || chain short-circuited, herdr agent get is never read and no note is written, while the text says the fallback runs when the list reports no agent_session for it and that an empty $HERDR is already noted; scenario: herdr's list reports an empty agent_session.value for the reviewer pane and herdr agent get would report the id (section Native ids' case), $HERDR is empty, no note exists, the fallback never runs, and with no entry for $S the check stops the run for a reason the report must name from a note that was never written, while the id was there to be read; fix: make the list read treat an empty value as a miss (… | .agent_session.value | select(. != \"\"), or || [ -n \"$HERDR\" ] || HERDR=$(herdr agent get …)), so the fallback and the note run exactly when $HERDR ends empty",
+        "created": "2026-12-09T18:11:03Z",
+        "resolved": "2026-12-09T18:20:36Z",
+        "resolution": "crates/talita/skills/orchestrator.md § Review's herdr check: both reads now end with select(. != \"\") — the list read ('.result.agents[] | select(.pane_id == $p) | .agent_session.value | select(. != \"\")') and the herdr agent get fallback ('.result.agent.agent_session.value | select(. != \"\")') — so an empty agent_session.value is a miss, not an id: jq -er exits 0 on an empty string, which left $HERDR empty with the || chain short-circuited, herdr agent get never read and no note written. The text now says an empty value counts as none and that the fallback and the note run exactly when $HERDR ends empty, so the note the no-entry stop names is always written. Tests: crates/talita/tests/skill.rs an_empty_herdr_agent_session_reads_as_none_not_as_an_id (new); the_review_check_sends_no_review_when_no_native_id_can_be_carried pins the fallback's new shape. Both fail on the round-3 text.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-09T17:36:44Z",
+        "after_round": 1,
+        "by": "rsnddy-b-tsk64-2",
+        "session": "ses-builder-rsnddy-b-tsk64-2-7drtxcxaytmn"
+      },
+      {
+        "at": "2026-12-09T18:03:29Z",
+        "after_round": 2,
+        "by": "rsnddy-b-tsk64-3",
+        "session": "ses-builder-rsnddy-b-tsk64-3-ntfihhosdqu4"
+      },
+      {
+        "at": "2026-12-09T18:24:44Z",
+        "after_round": 3,
+        "by": "rsnddy-b-tsk64-4",
+        "session": "ses-builder-rsnddy-b-tsk64-4-lkemz3cpiasr"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
   "notes": [
@@ -82,12 +325,76 @@
       "author": "planner",
       "body": "Paths moved (2026-12-04, b13f3f1, 123048e): crates/hugo/skills → crates/talita/skills; crates/hugo/tests/skill.rs → crates/talita/tests/skill.rs; coding-crew-hugo --test skill → coding-crew-talita --test skill; hugo --skill → talita --skill; --role creator → --role planner; --role runner → --role builder. Read this task's paths and commands with the new names.",
       "at": "2026-12-04T12:09:44Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p4B (ses-builder-rsnddy-b-tsk64-1-hxzqtcbxvfzb)",
+      "at": "2026-12-09T16:38:02Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "rsnddy-b-tsk64-1",
+      "body": "herdr check: /clear changes agent_session. Probe pane w2:p4C (claude agent tsk64-probe, tab closed after): 40adf557-6f1c-45b7-9a16-93e2ed1e08b9 at start, d6b5a7ad-9826-4d30-a131-634e1dcce9ca after the first /clear, 438a24de-4ea0-4533-b55a-9ebba8c04eff after the second; the tab env's TALITA_NATIVE_SESSION does not move with it. An opencode probe pane (w2:p4D, started without a session flag) reported no agent_session at all, before or after /clear, so opencode could not be observed here.",
+      "at": "2026-12-09T16:42:29Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "rsnddy-b-tsk64-1",
+      "body": "The re-read now runs before each review in crates/talita/skills/orchestrator.md: the reviewer pane's current agent_session goes in the round's review brief and on that task's review calls as --native-session, so the reviewer's first write on a task records the id herdr reports at that moment. A record that already holds another id for $S is not forced (ADR 0021: a session keeps the native id of its first write on a task; a later write naming another id is identity.conflict) - it is noted, named to the human, and the review goes on. ACCEPT-01's stored verification names the pre-move path crates/hugo/skills/orchestrator.md, which does not exist, so it was recorded by evidence override with the new-path run.",
+      "at": "2026-12-09T17:02:47Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "rsnddy-b-tsk64-2",
+      "body": "Fix for FIND-01 and FIND-02 in crates/talita/skills/orchestrator.md and crates/talita/skills/reviewer.md: the review brief now names the id the herdr check read and tells the reviewer to pass it as --native-session <id> on its review calls (the reviewer makes them in the 3-agent crew), and on a mismatch the calls carry $RECORD, the id the map holds, which a write is never refused for - carrying nothing still names the tab env's TALITA_NATIVE_SESSION. The record read is taken from a captured talita task show, so a refused read stops the check while an absent entry leaves $RECORD empty. Tests: the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review grew, a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id is new; both fail on the pre-fix text.",
+      "at": "2026-12-09T17:36:41Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "rsnddy-b-tsk64-3",
+      "body": "Fix for FIND-03 and FIND-04 in crates/talita/skills/orchestrator.md: § Review's herdr check reads the entry's presence apart from its native (ENTRY=... .data.task.sessions[$s] != null), falls back to herdr agent get \"$RPANE\" for the pane's id when herdr agent list reports no agent_session for it (§ Native ids now says that id still reaches the round's brief), and stops the dispatch - no crew assign, no prompt, run stop for the human - when nothing can be carried: no entry and no id read (carrying nothing would pin the tab env's TALITA_NATIVE_SESSION for every later round, ADR 0021), or an entry that exists with an empty native (a write naming an id the map does not hold is refused identity.conflict). The map holding an id still goes on with the review, carrying $RECORD. Test: crates/talita/tests/skill.rs the_review_check_sends_no_review_when_no_native_id_can_be_carried (new); it and the grown the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review fail on the round-2 text.",
+      "at": "2026-12-09T18:03:27Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "rsnddy-b-tsk64-4",
+      "body": "Fix for FIND-05 in crates/talita/skills/orchestrator.md: jq -er exits 0 on an empty string, so a pane whose agent_session.value was \"\" left $HERDR empty with the || chain short-circuited - herdr agent get was never read and no note was written, while the text said the fallback runs when the list reports no agent_session for the pane and that an empty $HERDR is already noted. Both reads now end with select(. != \"\") (the list read and the herdr agent get fallback), so an empty value is a miss and the fallback and the note run exactly when $HERDR ends empty; the text says so, and the note the no-entry stop names is then always written. Checked against jq in this session: an empty value exits 4 with select, a null exits 1, a present id exits 0. Tests: crates/talita/tests/skill.rs an_empty_herdr_agent_session_reads_as_none_not_as_an_id (new); the_review_check_sends_no_review_when_no_native_id_can_be_carried pins the fallback's new shape. Both fail on the round-3 text. Left alone: § Build's herdr check has the same read shape but was not in this finding's where, and is outside the brief.",
+      "at": "2026-12-09T18:24:42Z"
     }
   ],
   "depends_on": [
     "TSK24"
   ],
   "sessions": {
+    "ses-builder-rsnddy-b-tsk64-1-hxzqtcbxvfzb": {
+      "actor": "rsnddy-b-tsk64-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_997fc9df-13a3-44a5-b7a4-6459ab606cb0"
+    },
+    "ses-builder-rsnddy-b-tsk64-2-7drtxcxaytmn": {
+      "actor": "rsnddy-b-tsk64-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_bab694ef-d31d-428f-9da5-6cac2ad2419b"
+    },
+    "ses-builder-rsnddy-b-tsk64-3-ntfihhosdqu4": {
+      "actor": "rsnddy-b-tsk64-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_4d916360-785e-4b48-8ce5-d46bb7630eb2"
+    },
+    "ses-builder-rsnddy-b-tsk64-4-lkemz3cpiasr": {
+      "actor": "rsnddy-b-tsk64-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_992457fc-9198-44b0-bf0d-33b8bf23a744"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -116,6 +423,13 @@
       "model": "",
       "native": ""
     },
+    "ses-orchestrator-orchestrator-5vhxelrsnddy": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_64af01e0-70c6-4b50-a760-35225ebae4b9"
+    },
     "ses-planner-planner-2c3fxuz5umtz": {
       "actor": "planner",
       "role": "planner",
@@ -129,6 +443,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-rsnddy-r-krt53betgojy": {
+      "actor": "rsnddy-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_6fb754c6-7616-4843-8f78-bd2b07cb2c81"
     },
     "ses-runner-abddmj-b-tsk64-0-oudr5odidmdk": {
       "actor": "abddmj-b-tsk64-0",

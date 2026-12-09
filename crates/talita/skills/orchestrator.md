@@ -98,7 +98,9 @@ A harness with no session flag has no id to mint: the crew prints
 Start the agent, read the harness's own id from `herdr agent get <name>`, and
 put it in the agent's brief; the calls it makes to talita carry it by
 `--native-session`, and its first write records it. That is the one case where the id is known
-after the tab opens.
+after the tab opens. § Review's herdr check reads a pane's id the same way when
+`herdr agent list` reports no `agent_session` for it, so that id still reaches the
+round's review brief.
 
 ## Open the run
 
@@ -263,10 +265,14 @@ come from `talita task show`. Point at docs; do not retype them.
 An external review round `r` writes `<round>/<TSK>/review-brief<r>.md`. It names the
 `REPORT` of the last builder job — `REPORT=<round>/<TSK>/report<k>.md` of the highest
 `k` this task ran — plus `OUTFILE=<round>/<TSK>/review<r>.md`,
-`INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`. A task resumed straight into Review,
-with no builder job in this run, names no REPORT and says so in the brief. Focus:
-`r` = 1 `spec-compliance`; each later round the first unused of `edge-cases`,
-`security`, `empirical`, `design`.
+`INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`. In a 3-agent crew it also names the
+native id the herdr check read for the reviewer pane and tells the reviewer to pass
+it as `--native-session <id>` on every review call of that task (§ Review's herdr
+check); a brief that names no id leaves the reviewer writing with its tab env's
+`TALITA_NATIVE_SESSION`, which a `/clear` may have left behind. A task resumed
+straight into Review, with no builder job in this run, names no REPORT and says so
+in the brief. Focus: `r` = 1 `spec-compliance`; each later round the first unused of
+`edge-cases`, `security`, `empirical`, `design`.
 
 ### Build
 
@@ -393,7 +399,8 @@ come from that one session.
   (`R=$(herdr tab create …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
   start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
   `printf '%s\n' "$RPANE" > <round>/reviewer-pane`, `printf '%s\n' "$S" > <round>/reviewer-session`, `herdr agent start`. Its first round's prompt is the per-round prompt below, not one sent here.
-  Before each later task's first review, send it `/clear`; its session stays.
+  Before each later task's first review, send it `/clear`; its session stays, and
+  herdr's id for its pane may not (§ The herdr check).
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run, keep
   the session it mints in the round folder:
   `S=$(talita session new --as orchestrator --role reviewer | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
@@ -403,6 +410,79 @@ come from that one session.
   — since your pane is where the review runs; the crew and run verbs keep
   your orchestrator role. Your row is the review row. Review only the diff and the
   task; ignore what you remember of the build. Do not clear your own context.
+
+**The herdr check (3-agent).** It runs before each review, not once per reviewer
+session: the `/clear` before a later task keeps `$S` but gives herdr a new session
+id for the pane, so each task's record must name the id herdr reports at that
+moment. Read it after that `/clear` and before the round's `crew assign` and
+prompt, matched by the reviewer pane's `pane_id` as the Build check does:
+
+```sh
+RPANE=$(cat <round>/reviewer-pane)
+S=$(cat <round>/reviewer-session)
+TASK=$(talita task show <TSK>) || { echo "task show refused for <TSK>: tell the human"; exit 1; }
+ENTRY=$(jq -er --arg s "$S" '.data.task.sessions[$s] != null' <<< "$TASK") || { ENTRY=false; }
+RECORD=$(jq -er --arg s "$S" '.data.task.sessions[$s].native' <<< "$TASK") || { RECORD=""; }
+HERDR=$(herdr agent list | jq -er --arg p "$RPANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value | select(. != "")') || HERDR=$(herdr agent get "$RPANE" | jq -er '.result.agent.agent_session.value | select(. != "")') || { HERDR=""; talita note add <TSK> --body "herdr reports no session for $RPANE ($S)"; }
+```
+
+A refused record read is not an absent entry: `talita task show` failing stops the
+check and the dispatch, while an entry `$S` has not written yet leaves `$RECORD`
+empty and the check goes on. `$ENTRY` reads that presence on its own, since
+`jq -er` on `.data.task.sessions[$s].native` exits 0 with an empty string for an
+entry whose `native` is empty and 1 only for an absent entry, so both leave
+`$RECORD` empty. The cases below read `$ENTRY` for that presence.
+
+`$HERDR` is the session herdr reports for the reviewer pane now — the list's, or
+`herdr agent get`'s for that pane when the list reports none, which is § Native
+ids' case for a harness whose pane carries no `agent_session` in the list. An
+empty `agent_session.value` counts as none: `jq -er` exits 0 on an empty string,
+so both reads end with `select(. != "")`, and the fallback and the note run
+exactly when `$HERDR` ends empty — the note the stop below names is then always
+written.
+`$RECORD` is the native id the task's sessions map holds for `$S`, empty while
+that session has not written on this task, and empty too for an entry that exists
+with an empty `native`. A session keeps the native id of its first write on a task
+(ADR 0021), so the id that task's review calls carry is one of two, and two cases
+send no review at all:
+
+- No entry and `$HERDR` found: they carry `$HERDR`, so the reviewer's first write
+  on the task records the id herdr reports at that moment and a resume opens the
+  right transcript.
+- No entry and `$HERDR` empty — herdr's read found nothing, already noted: stop the
+  dispatch. Send neither the round's `crew assign` nor its prompt: carrying nothing
+  would name the tab env's `TALITA_NATIVE_SESSION`, that first write would pin it
+  for every later round of the task (ADR 0021), and the mismatch branch could only
+  carry `$RECORD`, which is empty. Stop the run for the human —
+  `talita run stop --why "no native id for the reviewer pane on <TSK>"` — and name it
+  in the report. A reviewer gone from `herdr agent list`, which
+  `herdr agent get "$RPANE"` answers `agent_not_found`, is not this stop: it is
+  § When it goes wrong's dead-reviewer row, which replaces it.
+- An entry whose `native` is empty: stop the dispatch the same way, and journal it —
+  `talita note add <TSK> --body "the record holds an empty native id for $S"`. A
+  write naming an id the map does not hold is refused `identity.conflict`, so
+  `$HERDR` cannot be carried, and carrying nothing names the tab env's id, which
+  the record does not hold either. Stop the run for the human and name it in the
+  report.
+- An entry whose `native` equals `$HERDR`: they carry `$HERDR`.
+- An entry whose `native` differs from `$HERDR` — a mismatch, a herdr read that
+  found nothing included: they carry `$RECORD`, the id the map holds. A write
+  naming it is never refused; carrying nothing would not avoid the refusal, since a
+  call with no `--native-session` flag still names the tab env's
+  `TALITA_NATIVE_SESSION`, which is not the record's, and is refused
+  `identity.conflict`. Note the mismatch —
+  `talita note add <TSK> --body "herdr session $HERDR is not the record's $RECORD for $S"` —
+  name it to the human in the report, and go on with the review.
+
+The round's review brief names that id and tells the reviewer to pass it as
+`--native-session <id>` on every review call of that task — flags beat env
+(§ Native ids), and in the 3-agent crew the reviewer makes those calls, not you.
+Its skill takes `TALITA_NATIVE_SESSION` from its env, which the `/clear` may have
+left behind, so a brief that names no id leaves the review recording the wrong
+transcript. A replacement reviewer (§ When it goes wrong) is a new session: its
+tab's pane and session are written to `<round>/reviewer-pane` and
+`<round>/reviewer-session` as the first one's were, and it is read the same way
+before each of its reviews.
 
 Each round — the first, every later round, and each one after a `/clear`:
 
@@ -463,28 +543,6 @@ named refusal — `finding dismiss`, a harness permission prompt — keeps the
 refusal row's stop, to the human. Otherwise an external round with no verdict is
 the Reviewer-gone-after-round-file row, none filed is the
 Reviewer-gone-before-round-file row.
-
-**The herdr check (3-agent).** Its record is written at the reviewer session's
-first round file, so the check runs after the first wait of the run that finds a
-round `$S` filed: `talita task show <TSK>` lists it in `.data.task.review.rounds`
-with `session` equal to `$S`. Once per reviewer session, not per task: the `/clear`
-before a later task keeps `$S` but may move herdr's session. A replacement reviewer
-(§ When it goes wrong) is a new session: its tab's pane and session are written to
-`<round>/reviewer-pane` and `<round>/reviewer-session` as the first one's were, and it
-is checked after its own first round file. As the Build check does, matched by the
-reviewer pane's `pane_id`:
-
-```sh
-RPANE=$(cat <round>/reviewer-pane)
-S=$(cat <round>/reviewer-session)
-HERDR=$(herdr agent list | jq -er --arg p "$RPANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value') || { talita note add <TSK> --body "herdr reports no session for $RPANE ($S)"; echo "no herdr session for $RPANE: tell the human"; exit 1; }
-RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { talita note add <TSK> --body "the record holds no native id for $S"; echo "no native id for $S on <TSK>: tell the human"; exit 1; }
-```
-
-A stopped check is a mismatch, already noted: name it to the human in the
-report and go on with the review. Otherwise `$HERDR` and `$RECORD` must be equal and non-empty. If not, write neither id:
-`talita note add <TSK> --body "herdr session $HERDR is not the record's $RECORD for $S"`,
-name the mismatch to the human in the report, and go on with the review.
 
 ### Fix
 
