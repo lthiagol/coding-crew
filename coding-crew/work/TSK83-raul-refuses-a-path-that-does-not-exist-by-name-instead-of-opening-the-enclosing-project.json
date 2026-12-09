@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-06T02:55:56Z",
-  "updated": "2026-12-09T14:35:41Z",
-  "revision": 39,
+  "updated": "2026-12-09T14:40:43Z",
+  "revision": 40,
   "status": "done",
   "status_since": "2026-12-09T14:35:41Z",
   "overlays": {},
@@ -249,6 +249,12 @@
       "author": "ijgpz6-b-tsk83-1",
       "body": "names_a_project now checks path.is_dir() before the lexical matches: a regular file named coding-crew is read as given, not walked up from. The fix split the condition over four lines, so crates/raul/tests/discovery_guard.rs lists the two lines that still carry DATA_DIR; the guard's every_allowed_line_is_still_there only checks marked lines, so unmarked lines must stay out of ALLOWED. Pinned by a_file_named_coding_crew_is_not_a_project, which fails without the fix.",
       "at": "2026-12-09T14:28:25Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "push after commit did not run: this clone's working branch chore/audit-patches has no upstream and the remote holds no such branch (10 earlier commits also local-only). Commit 1447de1 is local; the human can set an upstream or rule that pushes use -u origin.",
+      "at": "2026-12-09T14:40:43Z"
     }
   ],
   "depends_on": [],
