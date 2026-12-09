@@ -54,3 +54,51 @@ fn no_file_in_the_working_tree_still_says_the_old_project_name() {
         offenders.join("\n")
     );
 }
+
+/// The only binaries the project ships, by the names AGENTS.md defines.
+const BINARIES: [&str; 3] = ["talita", "raul", "hugo"];
+
+#[test]
+fn every_crate_and_binary_carries_a_defined_name() {
+    let root = repo_root();
+    let mut offenders = Vec::new();
+    let crates = fs::read_dir(root.join("crates")).expect("the crates folder");
+    for entry in crates {
+        let dir = entry.expect("a crate folder").path();
+        let manifest = dir.join("Cargo.toml");
+        if !manifest.is_file() {
+            continue;
+        }
+        let folder = dir
+            .file_name()
+            .expect("a folder name")
+            .to_string_lossy()
+            .into_owned();
+        let text = fs::read_to_string(&manifest).expect("a manifest");
+        let doc: toml::Table = text.parse().expect("a valid manifest");
+        let package = doc["package"]["name"].as_str().expect("a package name");
+        if package != format!("coding-crew-{folder}") {
+            offenders.push(format!(
+                "crates/{folder}: package `{package}`, not `coding-crew-{folder}`"
+            ));
+        }
+        for bin in doc
+            .get("bin")
+            .and_then(|b| b.as_array())
+            .into_iter()
+            .flatten()
+        {
+            let name = bin["name"].as_str().expect("a binary name");
+            if !BINARIES.contains(&name) || name != folder {
+                offenders.push(format!(
+                    "crates/{folder}: binary `{name}` is not a defined name"
+                ));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "names outside AGENTS.md's Naming:\n{}",
+        offenders.join("\n")
+    );
+}
