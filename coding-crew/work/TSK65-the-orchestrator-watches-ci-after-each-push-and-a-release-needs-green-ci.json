@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-04T12:09:44Z",
-  "revision": 23,
-  "status": "approved",
-  "status_since": "2026-12-04T12:09:44Z",
+  "updated": "2026-12-09T19:25:21Z",
+  "revision": 53,
+  "status": "done",
+  "status_since": "2026-12-09T19:25:21Z",
   "overlays": {},
+  "claim": {
+    "by": "rsnddy-b-tsk65-0",
+    "session": "ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe",
+    "at": "2026-12-09T18:36:06Z",
+    "lease_expires_at": "2026-12-09T20:36:06Z"
+  },
   "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "high",
@@ -39,24 +45,99 @@
       "id": "ACCEPT-01",
       "description": "The orchestrator skill watches the commit's CI run after the push and stops on red",
       "verification": "grep -q 'gh run watch' crates/talita/skills/orchestrator.md && grep -q 'CI red' crates/talita/skills/orchestrator.md && echo 'orchestrator.md watches CI and stops on red'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'gh run watch' crates/talita/skills/orchestrator.md && grep -q 'CI red' crates/talita/skills/orchestrator.md && echo 'orchestrator.md watches CI and stops on red'",
+          "exit_code": 0,
+          "summary": "orchestrator.md watches CI and stops on red",
+          "at": "2026-12-09T18:38:13Z",
+          "by": "rsnddy-b-tsk65-0",
+          "session": "ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'gh run watch' crates/talita/skills/orchestrator.md && grep -q 'CI red' crates/talita/skills/orchestrator.md && echo 'orchestrator.md watches CI and stops on red'",
+          "exit_code": 0,
+          "summary": "orchestrator.md watches CI and stops on red",
+          "at": "2026-12-09T19:01:46Z",
+          "by": "rsnddy-b-tsk65-1",
+          "session": "ses-builder-rsnddy-b-tsk65-1-inyxuqhovzkx",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'gh run watch' crates/talita/skills/orchestrator.md && grep -q 'CI red' crates/talita/skills/orchestrator.md && echo 'orchestrator.md watches CI and stops on red'",
+          "exit_code": 0,
+          "summary": "orchestrator.md watches CI and stops on red",
+          "at": "2026-12-09T19:16:21Z",
+          "by": "rsnddy-b-tsk65-2",
+          "session": "ses-builder-rsnddy-b-tsk65-2-4yvjwncb5uwb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The homebrew skill refuses a release without a green CI run on the tag commit",
       "verification": "grep -q 'gh run list' .claude/skills/homebrew/SKILL.md && grep -qi 'green CI' .claude/skills/homebrew/SKILL.md && echo 'homebrew skill checks green CI'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'gh run list' .claude/skills/homebrew/SKILL.md && grep -qi 'green CI' .claude/skills/homebrew/SKILL.md && echo 'homebrew skill checks green CI'",
+          "exit_code": 0,
+          "summary": "homebrew skill checks green CI",
+          "at": "2026-12-09T18:38:13Z",
+          "by": "rsnddy-b-tsk65-0",
+          "session": "ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'gh run list' .claude/skills/homebrew/SKILL.md && grep -qi 'green CI' .claude/skills/homebrew/SKILL.md && echo 'homebrew skill checks green CI'",
+          "exit_code": 0,
+          "summary": "homebrew skill checks green CI",
+          "at": "2026-12-09T18:46:04Z",
+          "by": "rsnddy-b-tsk65-0",
+          "session": "ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate is green",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T18:45:53Z",
+          "by": "rsnddy-b-tsk65-0",
+          "session": "ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T19:05:29Z",
+          "by": "rsnddy-b-tsk65-1",
+          "session": "ses-builder-rsnddy-b-tsk65-1-inyxuqhovzkx",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T19:20:03Z",
+          "by": "rsnddy-b-tsk65-2",
+          "session": "ses-builder-rsnddy-b-tsk65-2-4yvjwncb5uwb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -69,7 +150,7 @@
       "files": [
         "crates/talita/skills/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-03"
@@ -85,7 +166,7 @@
       "files": [
         ".claude/skills/homebrew/SKILL.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -95,16 +176,147 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-b-tsk65-0",
+        "session": "ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T18:46:18Z",
+        "notes": "Fixed the release check's tag sha: gh api instead of a peeled ls-remote, which is empty for a lightweight tag",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T18:53:03Z",
+        "notes": "Scope is met: orchestrator.md watches the pushed commit's run after git push and stops on red, the homebrew skill's 2b refuses a release without a green run on the tag commit, ci.yml and the global skills are untouched, and TSK86's files are left alone. make check is green (exit 0). The new pin in crates/talita/tests/skill.rs would fail without the change (none of its strings are in HEAD's orchestrator.md). The gh api tag-sha decision is sound: GET /repos/{o}/{r}/commits/{ref} takes a tag name and returns the commit, where a peeled ls-remote prints nothing for a lightweight tag. The no-run stop the builder added beyond the step is the one defect: it turns an ordinary push into a run stop.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T19:11:11Z",
+        "notes": "FIND-01 is fixed as filed: the no-run stop and its stop reason are gone from orchestrator.md § Pass and commit, the pinned test dropped the string and now asserts its absence, and no other file in the tree names it. make check is green (exit 0). Criteria ACCEPT-01/02/03 all read passed; ACCEPT-02's evidence predates the fix but the homebrew skill is byte-identical to round 1. Scope still holds: ci.yml and the global skills untouched, TSK86's files left alone. Considered and not filed: `--limit 1` shows one run of a commit that can carry both a push run and a pull_request run, but STP-01 and the intent name the commit's run in the singular and the repository holds one workflow. The remaining edge case is the empty list the bullet leaves unruled.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "ok",
+        "at": "2026-12-09T19:25:18Z",
+        "notes": "FIND-02 is fixed as filed: the empty list has a rule of its own in orchestrator.md § Pass and commit (wait and re-run the list for up to a minute, then report a push that still has no run, with no talita run stop and no gh run watch on an empty <id>), and the pinned test carries the three strings and the push < find < watch < empty < pick order. The round-1 shape holds: the red result is still the only stop the bullet adds, and the section carries no 'no CI run for <TSK>' reason. make check is green (exit 0). ACCEPT-01/02/03 all read passed, none failed. .github/workflows/ci.yml, the global skills and TSK86's file are untouched by this task. Security pass: every new command is a read-only gh call; the only interpolations are \"$(git rev-parse HEAD)\" and \"$sha\", both quoted and both a hex sha or the human's tag name; the release gate fails closed on an empty sha, a missing run and any conclusion that is not success; no secret, token, permission or workflow file is touched. Considered and not filed: <tag> is interpolated unquoted in the new gh api line exactly as in the pre-existing steps 1 and 3 of the same section, and the tag is the human's own release tag.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:633-635; defect: the added rule stops the whole run whenever `gh run list --commit <sha>` returns nothing, but .github/workflows/ci.yml triggers only on pushes to main and on pull requests, and GitHub registers a run some seconds after the push, so 'no run to watch' is the normal state of a legitimate push; scenario: the crew passes a task on chore/audit-patches (this tree's branch) and pushes — no push run exists for a non-main ref, the list prints [], and the orchestrator runs `talita run stop --why \"no CI run for <TSK>\"`, halting the run for the human on every such push, and a push to main queried before GitHub has created the run stops the same way; fix: delete the sentence and its stop reason (STP-01 and the intent name only the red result) and drop the matching assertion in the_orchestrator_watches_the_pushed_commits_ci_run_and_stops_on_red, or keep a no-run stop only after polling the list for a bounded window and only for a ref CI triggers on",
+        "created": "2026-12-09T18:53:03Z",
+        "resolved": "2026-12-09T19:01:44Z",
+        "resolution": "Deleted the no-run stop: orchestrator.md § Pass and commit now stops the run only on a red result (talita run stop --why \"CI red after <TSK>\"), and the pinned test dropped the matching assertion and now asserts the section carries no no-run stop reason. Docs settle nothing on polling, so the review's deletion was taken. make check green.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:629-633; defect: the bullet tells the orchestrator to find the run and then `gh run watch <id>`, but says nothing about the list coming back empty, so the registration lag between `git push` and GitHub creating the run leaves the push with no watch and no instruction, and a `gh run watch` given an empty `<id>` fails non-zero, which the same bullet's 'a red result … stops the run' can be read onto; scenario: the orchestrator pushes a passed task to main and runs `gh run list --commit \"$(git rev-parse HEAD)\" --limit 1 --json databaseId` within a couple of seconds, GitHub has not created the run yet, the list is [], and the orchestrator either goes back to Pick with a red run nobody watches — the 2026-12-02 incident this task exists to stop — or reads the failed watch as red and stops the run spuriously, the round-1 defect; fix: give the empty list a rule of its own — wait and re-run the list for a bounded window (a minute) before going on, and report a push that still has no run, never a `talita run stop` and never a `gh run watch` on an empty id",
+        "created": "2026-12-09T19:11:11Z",
+        "resolved": "2026-12-09T19:16:18Z",
+        "resolution": "orchestrator.md § Pass and commit gives the empty list a rule of its own: an empty gh run list is GitHub's registration lag, so wait and re-run the list for up to a minute before going on; a push that still has no run after that window is reported and stops nothing — no talita run stop, and no gh run watch on an empty <id>, whose non-zero exit is not a red result. The red-result stop (talita run stop --why \"CI red after <TSK>\") stays the only stop the bullet adds. The pinned test in crates/talita/tests/skill.rs asserts the three new strings and their place between the watch and Back to Pick; none of them is in HEAD's orchestrator.md, so it fails without the change. make check green.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-09T19:05:39Z",
+        "after_round": 1,
+        "by": "rsnddy-b-tsk65-1",
+        "session": "ses-builder-rsnddy-b-tsk65-1-inyxuqhovzkx"
+      },
+      {
+        "at": "2026-12-09T19:20:09Z",
+        "after_round": 2,
+        "by": "rsnddy-b-tsk65-2",
+        "session": "ses-builder-rsnddy-b-tsk65-2-4yvjwncb5uwb"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p4J (ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe)",
+      "at": "2026-12-09T18:36:38Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "rsnddy-b-tsk65-0",
+      "body": "gh api repos/OWNER/REPO/commits/<tag> --jq .sha resolves a tag to its commit sha; git ls-remote with refs/tags/<tag>^{} prints nothing for a lightweight tag",
+      "at": "2026-12-09T18:46:18Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr session ses_da3dea48bffe0L91TkG9Y7kr7f is not the record's ses_6fb754c6-7616-4843-8f78-bd2b07cb2c81 for ses-reviewer-rsnddy-r-krt53betgojy",
+      "at": "2026-12-09T19:06:10Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "rsnddy-b-tsk65-2",
+      "body": "The empty gh run list is now ruled as registration lag: re-run the list for up to a minute, then report a push that still has no run — never a run stop, never a watch on an empty id",
+      "at": "2026-12-09T19:20:07Z"
+    }
+  ],
   "depends_on": [
     "TSK64"
   ],
   "sessions": {
+    "ses-builder-rsnddy-b-tsk65-0-62f5alo6pxoe": {
+      "actor": "rsnddy-b-tsk65-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_b9265006-b47c-456e-b8f6-fbf7e9e07070"
+    },
+    "ses-builder-rsnddy-b-tsk65-1-inyxuqhovzkx": {
+      "actor": "rsnddy-b-tsk65-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_0a6027e1-9991-4915-85db-064cd45c5286"
+    },
+    "ses-builder-rsnddy-b-tsk65-2-4yvjwncb5uwb": {
+      "actor": "rsnddy-b-tsk65-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_f7471110-1752-4898-8a72-a7797555e22a"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -126,12 +338,26 @@
       "model": "",
       "native": ""
     },
+    "ses-orchestrator-orchestrator-5vhxelrsnddy": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_64af01e0-70c6-4b50-a760-35225ebae4b9"
+    },
     "ses-planner-planner-q3ly4fauxj4c": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-rsnddy-r-krt53betgojy": {
+      "actor": "rsnddy-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_6fb754c6-7616-4843-8f78-bd2b07cb2c81"
     }
   }
 }

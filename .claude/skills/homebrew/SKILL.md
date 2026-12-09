@@ -77,11 +77,21 @@ Commit: `coding-crew <version> (new formula)`.
 ## 2b. release `<vX.Y.Z>` — bump the stable formula
 
 1. `git ls-remote --exit-code https://github.com/lthiagol/coding-crew refs/tags/<tag>`.
-2. url `https://github.com/lthiagol/coding-crew/archive/refs/tags/<tag>.tar.gz`;
+2. The tag commit must have a green CI run, checked before the bump:
+
+   ```bash
+   sha=$(gh api repos/lthiagol/coding-crew/commits/<tag> --jq .sha)
+   gh run list -R lthiagol/coding-crew --commit "$sha" --json databaseId,headSha,status,conclusion
+   ```
+
+   An empty `sha`, no run for that commit, or a run whose `conclusion` is not
+   `success`: stop, report it, and do not bump. Only a green CI run on the tag
+   commit releases.
+3. url `https://github.com/lthiagol/coding-crew/archive/refs/tags/<tag>.tar.gz`;
    `sha256` from `curl -sfL <url> | sha256sum` — empty or failed stops the bump.
-3. Edit only `url` and `sha256`. If a `bottle do … end` block is there, delete
+4. Edit only `url` and `sha256`. If a `bottle do … end` block is there, delete
    it and the blank line after; tell the user to rebuild bottles.
-4. Commit: `coding-crew <X.Y.Z>`.
+5. Commit: `coding-crew <X.Y.Z>`.
 
 ## 2c. dev `[<commit>]` — bump the dev formula
 

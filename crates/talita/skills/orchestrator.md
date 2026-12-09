@@ -626,6 +626,16 @@ under auto mode.
 - Push after the commit: `git push`. A refused push is reported and never
   forced; it stops the run:
   `talita run stop --why "push refused after <TSK>"`.
+- Watch the pushed commit's CI run before the next task: find the run for the
+  pushed sha —
+  `gh run list --commit "$(git rev-parse HEAD)" --limit 1 --json databaseId` —
+  then `gh run watch <id> --exit-status`. A red result is reported and stops the
+  run: `talita run stop --why "CI red after <TSK>"`.
+- A list that comes back empty is GitHub's registration lag, not a result: wait
+  and re-run the list for up to a minute before going on. A push that still has
+  no run after that window is reported and stops nothing — no `talita run stop`,
+  and no `gh run watch` on an empty `<id>`: its non-zero exit is not a red
+  result.
 - Back to Pick.
 
 ### Every other exit leaves the tree clean

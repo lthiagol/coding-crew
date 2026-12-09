@@ -1547,6 +1547,58 @@ fn the_orchestrator_pushes_after_a_passed_task_and_a_refused_push_stops_the_run(
 }
 
 #[test]
+fn the_orchestrator_watches_the_pushed_commits_ci_run_and_stops_on_red() {
+    // TSK65: on 2026-12-02 five red commits and the v0.1.7 tag were pushed and
+    // nobody looked at CI, which failed on macOS. § Pass and commit finds the
+    // run for the pushed sha, watches it to its end, and stops the run on a red
+    // result.
+    let (_scratch, home) = fresh_home("ci-watch");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let pass = section(
+        &text,
+        "### Pass and commit",
+        "### Every other exit leaves the tree clean",
+    );
+    let flat = pass.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "gh run list --commit",
+        "gh run watch <id> --exit-status",
+        "`talita run stop --why \"CI red after <TSK>\"`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{pass}");
+    }
+    // A push CI does not cover is not a failure: no run to watch stops nothing.
+    assert!(
+        !flat.contains("no CI run for <TSK>"),
+        "a push with no run to watch stops the run:\n{pass}"
+    );
+    // A list that comes back empty is the registration lag between the push and
+    // GitHub creating the run: it has a rule of its own, and that rule never
+    // stops the run and never watches an empty id.
+    for expected in [
+        "re-run the list for up to a minute",
+        "reported and stops nothing",
+        "no `gh run watch` on an empty `<id>`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{pass}");
+    }
+    // The watch follows the push and comes before the loop goes on.
+    let index = |needle: &str| {
+        flat.find(needle)
+            .unwrap_or_else(|| panic!("no {needle:?} in § Pass and commit:\n{pass}"))
+    };
+    let push = index("git push");
+    let find = index("gh run list --commit");
+    let watch = index("gh run watch");
+    let empty = index("re-run the list for up to a minute");
+    let pick = index("Back to Pick");
+    assert!(
+        push < find && find < watch && watch < empty && empty < pick,
+        "the CI watch does not sit between the push and Pick:\n{pass}"
+    );
+}
+
+#[test]
 fn the_skills_leave_the_dead_reviewer_read_the_record_and_check_the_limit_once() {
     // TSK19: the Pick check binds a first start only, the dead reviewer is left
     // before its replacement joins, the budget is the record's and not the
