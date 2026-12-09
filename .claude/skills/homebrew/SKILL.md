@@ -13,9 +13,8 @@ argument-hint: "release <vX.Y.Z> | dev [<commit>] | add"
 | `coding-crew` | `lthiagol/tap` | `lthiagol/homebrew-tap` | a release tag `vX.Y.Z` |
 | `coding-crew-dev` | `lthiagol/dev` | `lthiagol/homebrew-dev` | a commit on `main` |
 
-One formula installs every binary: `raul` and `hugo`, and `talita` once its
-crate ships a CLI. The binaries must be on PATH — agents run `hugo --skill`
-(`DONE.md`, "hugo is found on PATH").
+One formula installs every binary: `talita`, `raul` and `hugo`. The binaries
+must be on PATH — agents run `talita --skill <role>` (ADR 0026).
 
 ## Rules
 
