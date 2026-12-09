@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "BAT11",
+  "title": "rex (ADR 0027)",
+  "slug": "rex-adr-0027",
+  "tasks": [
+    "TSK92",
+    "TSK93",
+    "TSK94",
+    "TSK95"
+  ],
+  "created": "2026-12-09T23:28:11Z",
+  "updated": "2026-12-09T23:28:17Z",
+  "overlays": {}
+}

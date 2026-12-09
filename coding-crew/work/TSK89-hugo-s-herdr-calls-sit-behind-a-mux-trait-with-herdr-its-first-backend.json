@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "id": "TSK89",
+  "title": "hugo's herdr calls sit behind a Mux trait, with herdr its first backend",
+  "slug": "hugo-s-herdr-calls-sit-behind-a-mux-trait-with-herdr-its-first-backend",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:28:12Z",
+  "updated": "2026-12-09T23:28:13Z",
+  "revision": 21,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:28:13Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/hugo/src/mux/ holds a Mux trait with the operations of ADR 0027 decision 2 (hosted check, tab open, agent start, agent list and get with state and native id, agent prompt until a state, tab close) and a herdr backend; the orchestrator's start goes through it, and hugo behaves as before.",
+    "problem": "hugo's Launcher (crates/hugo/src/launch.rs) calls herdr directly, so a second mux would mean a second launcher; ADR 0027 puts every mux behind one trait."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/mux/mod.rs: the Mux trait and its types (AgentState working|blocked|idle|gone, Agent {name, pane, state, native})",
+      "crates/hugo/src/mux/herdr.rs: the herdr backend, moved from launch.rs",
+      "launch.rs starts the orchestrator through a Mux",
+      "launch.rs's existing tests keep passing, moved where their code moved"
+    ],
+    "out_of_scope": [
+      "any change visible to the human or the orchestrator",
+      "the hugo mux command line (next task)",
+      "a rex backend"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The herdr backend reads an agent's state and native id from herdr's answer",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo mux::herdr::tests::an_agent_is_read_with_its_state_and_native_id -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'an_agent_is_read_with_its_state_and_native_id passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "launch.rs calls no herdr command itself",
+      "verification": "! grep -qE '\"(agent|tab)\"' crates/hugo/src/launch.rs && echo 'launch.rs leaves herdr to the backend'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add crates/hugo/src/mux/mod.rs with the Mux trait and its types, and crates/hugo/src/mux/herdr.rs moving launch.rs's herdr calls into a Herdr backend, with an_agent_is_read_with_its_state_and_native_id",
+      "done_when": "criterion 1 prints its line",
+      "files": [
+        "crates/hugo/src/mux/mod.rs",
+        "crates/hugo/src/mux/herdr.rs",
+        "crates/hugo/src/main.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Make launch.rs start, name-check and prompt the orchestrator through a Mux; move its herdr-answer tests to mux/herdr.rs",
+      "done_when": "criterion 2 prints its line and launch's tests pass",
+      "files": [
+        "crates/hugo/src/launch.rs",
+        "crates/hugo/src/app.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK88"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

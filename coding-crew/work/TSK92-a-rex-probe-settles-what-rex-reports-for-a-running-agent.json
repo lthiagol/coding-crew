@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "id": "TSK92",
+  "title": "A rex probe settles what rex reports for a running agent",
+  "slug": "a-rex-probe-settles-what-rex-reports-for-a-running-agent",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:28:14Z",
+  "updated": "2026-12-09T23:28:15Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:28:15Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "mux",
+      "rex"
+    ]
+  },
+  "intent": {
+    "outcome": "scripts/rex-probe.sh, run on a machine with rex, starts Claude Code and opencode in a throwaway rex session, prompts each (once short, once with a 4 KB prompt, once to ask a question), records every program_status state and resume record it sees, prints one JSON report, and closes the session; its report is on this task as a note.",
+    "problem": "ADR 0027 leaves three points open before the rex backend: whether rex reports working and blocked while an agent runs, whether opencode reports a resume record after its first prompt, and whether a long prompt arrives whole through rex send."
+  },
+  "scope": {
+    "in_scope": [
+      "scripts/rex-probe.sh with --dry-run (prints the plan, runs nothing)",
+      "one run of the probe, its JSON report added as a note starting 'rex-probe:'",
+      "the session it opens is closed on every exit"
+    ],
+    "out_of_scope": [
+      "the rex backend itself",
+      "a probe in CI or the gate (it spends tokens and needs rex)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The probe's dry run prints its plan",
+      "verification": "bash scripts/rex-probe.sh --dry-run | grep -q 'plan:' && echo 'rex-probe dry run prints its plan'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The probe's report is on the task",
+      "verification": "talita task show TSK92 | grep -q 'rex-probe:' && echo 'the report is on the task'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Write scripts/rex-probe.sh: throwaway session, claude and opencode panes, the three prompts, program_status and program_resume_records polled each second, JSON report, session closed by trap",
+      "done_when": "criterion 1 prints its line",
+      "files": [
+        "scripts/rex-probe.sh"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the probe once and add its report as a note starting 'rex-probe:' (talita note add)",
+      "done_when": "criterion 2 prints its line",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK90"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

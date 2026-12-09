@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "id": "TSK93",
+  "title": "hugo's rex backend",
+  "slug": "hugo-s-rex-backend",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:28:15Z",
+  "updated": "2026-12-09T23:28:16Z",
+  "revision": 22,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:28:16Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "hugo",
+      "mux",
+      "rex"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/hugo/src/mux/rex.rs implements the Mux trait through the rex CLI as ADR 0027 decisions 4 and 5 say: tabs are rex windows in REX_BLOCK's session, an agent's name is its block label and a taken label is refused, state comes from program_status (gone when the process has exited), the native id from the chosen program_resume_records entry, and a prompt is rex send plus enter confirmed by state; HUGO_MUX=rex reaches it.",
+    "problem": "hugo mux answers mux.unsupported under rex: there is no rex backend."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/mux/rex.rs and its selection by HUGO_MUX=rex",
+      "a prompt into an agent already working is refused (agent.busy)",
+      "the rex probe's findings (the 'rex-probe:' note on the probe task) followed where they differ from the ADR's table",
+      "crates/hugo/tests/mux.rs: a fake rex on PATH"
+    ],
+    "out_of_scope": [
+      "choosing the mux in the configuration and sidebar (next task)",
+      "rex hosts and remote servers (-S)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "agent get under rex reads program_status and the resume record",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_get_reads_status_and_resume_record -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_get_reads_status_and_resume_record passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "agent start under rex refuses a taken label",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_start_refuses_a_taken_label -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_start_refuses_a_taken_label passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "agent prompt under rex waits until working, and refuses a busy agent",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_prompt_waits_until_working_and_refuses_a_busy_agent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_prompt_waits_until_working_and_refuses_a_busy_agent passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Write crates/hugo/src/mux/rex.rs over the rex CLI (window new, run/send, send-key, block call program_status / program_resume_records / process, window close, target.resolve for labels) and select it on HUGO_MUX=rex",
+      "done_when": "the backend builds and hugo mux check answers rex under REX_BLOCK",
+      "files": [
+        "crates/hugo/src/mux/rex.rs",
+        "crates/hugo/src/mux/mod.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Add the fake rex and the three tests to crates/hugo/tests/mux.rs",
+      "done_when": "criteria 1-3 print their lines",
+      "files": [
+        "crates/hugo/tests/mux.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK92"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

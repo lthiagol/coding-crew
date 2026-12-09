@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "BAT10",
+  "title": "mux layer on herdr (ADR 0027)",
+  "slug": "mux-layer-on-herdr-adr-0027",
+  "tasks": [
+    "TSK88",
+    "TSK89",
+    "TSK90",
+    "TSK91"
+  ],
+  "created": "2026-12-09T23:28:11Z",
+  "updated": "2026-12-09T23:28:14Z",
+  "overlays": {}
+}

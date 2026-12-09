@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "id": "TSK90",
+  "title": "hugo mux: the agent-facing mux verbs, on herdr",
+  "slug": "hugo-mux-the-agent-facing-mux-verbs-on-herdr",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:28:13Z",
+  "updated": "2026-12-09T23:28:13Z",
+  "revision": 26,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:28:13Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "hugo answers `hugo mux check`, `tab open`, `agent start`, `agent list`, `agent get`, `agent prompt --until` and `tab close` (ADR 0027 decision 2) in JSON with codes as talita does (ADR 0014), through the mux named by HUGO_MUX; hugo sets HUGO_MUX in the orchestrator's tab.",
+    "problem": "The orchestrator skill must call herdr itself because hugo offers no mux verbs; ADR 0027 decisions 2 and 3 give it hugo's."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/main.rs: the `mux` subcommand and its usage line",
+      "the JSON envelope {ok, data, error {code, message, remedy}} and exit codes, codes mux.absent, mux.unsupported, agent.not_found, agent.name_taken, prompt.timeout",
+      "HUGO_MUX=herdr in the orchestrator tab's environment (crates/hugo/src/launch.rs)",
+      "HUGO_MUX=rex answers mux.unsupported until the rex backend exists",
+      "docs/hugo/mux.md: each verb, its arguments, its answer and codes"
+    ],
+    "out_of_scope": [
+      "a rex backend",
+      "changing the orchestrator skill (next task)",
+      "any write under coding-crew/"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "agent get reports state and native id through a fake herdr",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_agent_get_reports_state_and_native -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_agent_get_reports_state_and_native passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "agent prompt waits until the agent is working",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_prompt_waits_until_working -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_waits_until_working passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "Outside a mux the verbs refuse with mux.absent",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_refuses_outside_a_mux -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_refuses_outside_a_mux passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The orchestrator's tab carries HUGO_MUX",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_tab_names_its_mux -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_tab_names_its_mux passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "docs/hugo/mux.md names every verb",
+      "verification": "for v in check 'tab open' 'agent start' 'agent list' 'agent get' 'agent prompt' 'tab close'; do grep -q \"hugo mux $v\" docs/hugo/mux.md || exit 1; done && echo 'mux.md names every verb'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-06",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the `hugo mux` subcommand over the Mux trait, its JSON envelope and codes, reading HUGO_MUX; add crates/hugo/tests/mux.rs with a fake herdr on PATH and the three tests",
+      "done_when": "criteria 1-3 print their lines",
+      "files": [
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/mux/mod.rs",
+        "crates/hugo/tests/mux.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Put HUGO_MUX=herdr in the orchestrator tab's environment and add the_tab_names_its_mux",
+      "done_when": "criterion 4 prints its line",
+      "files": [
+        "crates/hugo/src/launch.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Write docs/hugo/mux.md and link it from docs/README.md",
+      "done_when": "criterion 5 prints its line",
+      "files": [
+        "docs/hugo/mux.md",
+        "docs/README.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-05"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-06"
+      ],
+      "depends_on": [
+        "STP-03"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK89"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

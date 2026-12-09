@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "TSK91",
+  "title": "The orchestrator skill drives agents through hugo mux and names no mux",
+  "slug": "the-orchestrator-skill-drives-agents-through-hugo-mux-and-names-no-mux",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:28:14Z",
+  "updated": "2026-12-09T23:28:14Z",
+  "revision": 21,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:28:14Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "talita",
+      "skills",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/talita/skills/orchestrator.md calls `hugo mux` for every tab, agent start, state, native id, prompt and close, and its preflight runs `hugo mux check`; the skill never names herdr or rex.",
+    "problem": "The orchestrator skill holds about 45 herdr calls, so the crew cannot run under another mux (ADR 0027)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita/skills/orchestrator.md: every herdr call becomes its hugo mux verb; Preflight's HERDR_ENV test and `herdr --skill` become `hugo mux check`",
+      "crates/talita/tests/skill.rs: the pinned passages follow",
+      "the native-id checks (§ The herdr check) read `hugo mux agent get`"
+    ],
+    "out_of_scope": [
+      "docs/hugo/orchestrator.md and docs/talita/flow.md (the rex batch's docs task)",
+      "the global herdr-crew and claude-crew skills outside this repo"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "No talita skill names herdr",
+      "verification": "! grep -qi herdr crates/talita/skills/*.md && echo 'the skills name no mux'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The orchestrator skill's preflight runs hugo mux check",
+      "verification": "grep -q 'hugo mux check' crates/talita/skills/orchestrator.md && echo 'preflight runs hugo mux check'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The skill tests pass",
+      "verification": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite each herdr call in crates/talita/skills/orchestrator.md as its hugo mux verb, keeping every rule it carries (names, native-id checks, waits, closes)",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/talita/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Move the pinned passages in crates/talita/tests/skill.rs to the new text",
+      "done_when": "criterion 3 prints its line",
+      "files": [
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK90"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

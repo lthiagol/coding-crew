@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "id": "TSK95",
+  "title": "The flow and orchestrator docs describe the crew through hugo mux",
+  "slug": "the-flow-and-orchestrator-docs-describe-the-crew-through-hugo-mux",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:28:17Z",
+  "updated": "2026-12-09T23:28:17Z",
+  "revision": 17,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:28:17Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "docs",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "docs/hugo/orchestrator.md, docs/talita/flow.md and docs/hugo/design-record.md describe agents started, watched and prompted through `hugo mux`, and name herdr or rex only as backends.",
+    "problem": "After the skill moved to hugo mux, these docs still quote herdr's own calls."
+  },
+  "scope": {
+    "in_scope": [
+      "docs/hugo/orchestrator.md",
+      "docs/talita/flow.md",
+      "docs/hugo/design-record.md"
+    ],
+    "out_of_scope": [
+      "ADRs before 0027, DONE.md and CHANGELOG.md: they are the record"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "No flow doc quotes a herdr agent call",
+      "verification": "! grep -nE 'herdr (agent|tab) ' docs/hugo/orchestrator.md docs/talita/flow.md docs/hugo/design-record.md && echo 'the flow docs quote hugo mux'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite the herdr calls in the three docs as hugo mux verbs, naming herdr and rex only as backends",
+      "done_when": "criterion 1 prints its line",
+      "files": [
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "docs/hugo/design-record.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK91",
+    "TSK94"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
