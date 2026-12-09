@@ -854,3 +854,29 @@ fn a_batch_list_talita_refuses_is_named_on_the_note_row_and_the_tasks_still_queu
     );
     assert!(text.contains("TSK01"), "{text}");
 }
+
+/// The window sketch in `docs/hugo/screens.md` says it is the pinned
+/// 100-column screen; the two must not drift apart.
+#[test]
+fn the_screens_doc_window_is_the_pinned_screen() {
+    let doc = fs::read_to_string(repo_root().join("docs/hugo/screens.md")).expect("the doc");
+    let after = doc.split_once("## The window").expect("a window section").1;
+    let block = after
+        .split_once("```text\n")
+        .expect("a text block in the window section")
+        .1
+        .split_once("\n```")
+        .expect("a closed text block")
+        .0;
+    let snapshot = fs::read_to_string(snapshot_path("screen-100.txt")).expect("the snapshot");
+    let trim = |text: &str| -> Vec<String> {
+        text.lines()
+            .map(|line| line.trim_end().to_string())
+            .collect()
+    };
+    assert_eq!(
+        trim(block),
+        trim(snapshot.trim_end_matches('\n')),
+        "docs/hugo/screens.md's window sketch differs from tests/snapshots/screen-100.txt"
+    );
+}
