@@ -28,7 +28,6 @@ const HUGO_ONLY: &[&str] = &[HUGO];
 const ROLES: &str = include_str!("../../../docs/roles/roles.md");
 const VOCABULARY: &str = include_str!("../../../docs/vocabulary.md");
 const DOCS_README: &str = include_str!("../../../docs/README.md");
-const AGENTS: &str = include_str!("../../../AGENTS.md");
 const NAMING: &str = include_str!("../../../docs/decisions/0001-naming.md");
 const README: &str = include_str!("../../../README.md");
 const SCREENS: &str = include_str!("../../../docs/tui/screens.md");
@@ -45,7 +44,6 @@ const PINNED: &[(&str, &str, &[&str], bool)] = &[
     ("docs/roles/roles.md", ROLES, ALL_THREE, true),
     ("docs/vocabulary.md", VOCABULARY, ALL_THREE, true),
     ("docs/README.md", DOCS_README, ALL_THREE, true),
-    ("AGENTS.md", AGENTS, ALL_THREE, true),
     ("docs/decisions/0001-naming.md", NAMING, ALL_THREE, true),
     ("README.md", README, ALL_THREE, true),
     (

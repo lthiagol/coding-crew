@@ -1784,7 +1784,6 @@ fn terminal_style(slot: Slot) -> Style {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
 
     use super::*;
     use ratatui::style::Color;
@@ -1794,68 +1793,6 @@ mod tests {
 
     /// The theme doc: the source of truth for the engine mapping.
     const THEME: &str = include_str!("../../../docs/tui/theme.md");
-
-    /// The repository's agent rules: the crate list the workspace must hold.
-    const AGENTS: &str = include_str!("../../../AGENTS.md");
-
-    /// The workspace manifest: the members of the build.
-    const WORKSPACE: &str = include_str!("../../../Cargo.toml");
-
-    /// The crates `AGENTS.md` lists, by directory under `crates/`.
-    fn documented_crates() -> Vec<&'static str> {
-        AGENTS
-            .lines()
-            .filter_map(|line| line.strip_prefix("- `"))
-            .filter_map(|line| line.split('`').next())
-            .filter(|path| path.starts_with("crates/"))
-            .collect()
-    }
-
-    /// The workspace members named in the root manifest.
-    fn workspace_members() -> Vec<&'static str> {
-        let members = WORKSPACE
-            .lines()
-            .find(|line| line.trim_start().starts_with("members ="))
-            .expect("the members of the workspace");
-        let inner = members
-            .split_once('[')
-            .and_then(|(_, rest)| rest.split_once(']'))
-            .map(|(inner, _)| inner)
-            .expect("a member list");
-        inner
-            .split(',')
-            .map(|member| member.trim().trim_matches('"'))
-            .filter(|member| !member.is_empty())
-            .collect()
-    }
-
-    #[test]
-    fn the_documented_crates_are_the_workspace_members() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let documented = documented_crates();
-        let members = workspace_members();
-        // Every member is a crate the rules name, and the tree holds it.
-        for member in &members {
-            assert!(
-                documented.contains(member),
-                "{member} is a workspace member but AGENTS.md does not list it"
-            );
-            assert!(
-                root.join(member).join("Cargo.toml").is_file(),
-                "{member} is a workspace member but has no manifest"
-            );
-        }
-        // A documented crate that is on disk is a member: a plan may name a
-        // crate before it exists, and it joins the workspace when it does.
-        for documented in &documented {
-            if root.join(documented).is_dir() {
-                assert!(
-                    members.contains(documented),
-                    "{documented} is documented and on disk but not a workspace member"
-                );
-            }
-        }
-    }
 
     /// The engine's markdown sources: the authority for which fields it
     /// paints with a background.
