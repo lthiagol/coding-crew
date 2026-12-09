@@ -16,7 +16,7 @@ use coding_crew_core::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::envelope::Done;
+use crate::envelope::{Done, Warning};
 use crate::error::{Code, Failure, GateDetail};
 use crate::parts;
 use crate::project::Project;
@@ -89,10 +89,14 @@ pub fn round_file(call: &Call, id: &str, flags: RoundFlags<'_>) -> Result<Done, 
         RoundKind::External => SideEffect::Idle,
         RoundKind::SelfReview => SideEffect::None,
     };
+    // The warning belongs to the envelope's top-level `warnings` (ADR 0014),
+    // as every other verb's: `file` fills it from the state it read.
+    let mut warnings: Vec<Warning> = Vec::new();
     call.task_journaled_with(id, effect, |task, actor| {
         check_filing(task, actor, &spec, id)?;
-        Ok(file(task, actor, spec))
+        Ok(file(task, actor, spec, &mut warnings))
     })
+    .map(|done| Done { warnings, ..done })
 }
 
 /// Who may file the round, in what status, against what budget, and the
@@ -207,8 +211,14 @@ fn verdict_call(task: &Task, actor: &Actor, id: &str) -> String {
 }
 
 /// The one write: the findings, the round and `review.verdict`, and the
-/// events both append.
-fn file(task: &mut Task, actor: &Actor, spec: RoundSpec) -> (Value, Vec<NewEvent>) {
+/// events both append. The warning a repeated focus raises is appended to
+/// `warnings`, the envelope's own list (ADR 0014).
+fn file(
+    task: &mut Task,
+    actor: &Actor,
+    spec: RoundSpec,
+    warnings: &mut Vec<Warning>,
+) -> (Value, Vec<NewEvent>) {
     let RoundSpec {
         kind,
         focus,
@@ -264,18 +274,19 @@ fn file(task: &mut Task, actor: &Actor, spec: RoundSpec) -> (Value, Vec<NewEvent
         ..Round::default()
     });
     task.review.verdict = Some(verdict);
-    let mut warnings: Vec<Value> = Vec::new();
     if repeated {
-        warnings.push(json!({
-            "code": "review.focus_repeated",
-            "message": format!("{} repeats the previous external round's focus", word(&focus)),
-        }));
+        warnings.push(Warning {
+            code: "review.focus_repeated",
+            message: format!(
+                "{} repeats the previous external round's focus",
+                word(&focus)
+            ),
+        });
     }
     (
         json!({
             "round": task.review.rounds.last(),
             "refs": refs,
-            "warnings": warnings,
         }),
         events,
     )

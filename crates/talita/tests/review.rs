@@ -371,7 +371,7 @@ fn the_readme_unit_runs_through_talita() {
         "ses-builder-runner-1-vt4ybmqe7zja"
     );
     assert_eq!(filed["data"]["round"]["verdict"], "ok");
-    assert!(filed["data"]["warnings"].as_array().unwrap().is_empty());
+    assert!(filed.get("warnings").is_none(), "{filed}");
 
     settle(&dir, &id);
     let done = applied(
@@ -403,7 +403,7 @@ fn the_readme_unit_runs_through_talita() {
     assert_eq!(filed["data"]["refs"]["D1"], "FIND-01");
     assert_eq!(filed["data"]["refs"]["D2"], "FIND-02");
     assert_eq!(filed["data"]["round"]["notes"], "a look");
-    assert!(filed["data"]["warnings"].as_array().unwrap().is_empty());
+    assert!(filed.get("warnings").is_none(), "{filed}");
 
     let task = read(&dir, &id);
     assert_eq!(task.review.verdict, Some(Verdict::ChangesNeeded));
@@ -500,7 +500,7 @@ fn the_readme_unit_runs_through_talita() {
     );
     assert_eq!(second["data"]["round"]["n"], 2, "{second}");
     assert_eq!(second["data"]["round"]["findings"], json!([]));
-    assert!(second["data"]["warnings"].as_array().unwrap().is_empty());
+    assert!(second.get("warnings").is_none(), "{second}");
 
     let passed = applied(
         talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
@@ -795,9 +795,58 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
     );
     assert_eq!(filed["data"]["round"]["n"], 2, "{filed}");
     assert_eq!(
-        filed["data"]["warnings"][0]["code"], "review.focus_repeated",
+        filed["warnings"][0]["code"], "review.focus_repeated",
         "{filed}"
     );
+}
+
+/// The warning rides the envelope's top-level `warnings`, as ADR 0014 and
+/// `criterion add` have it: a caller reading the envelope finds it, and no
+/// verb leaves one under `data`.
+#[test]
+fn focus_repeated_is_a_top_level_warning() {
+    let (_scratch, dir) = project("focus-repeated");
+    let id = to_review(&dir);
+    edit(&dir, &id, |task| {
+        task.review.rounds.push(Round {
+            n: 1,
+            kind: RoundKind::External,
+            focus: Focus::EdgeCases,
+            reviewer: "reviewer-1".to_string(),
+            session: Some("ses-reviewer-reviewer-1-md7rtz3pcyhs".to_string()),
+            verdict: Verdict::Ok,
+            at: task.status_since.clone(),
+            ..Round::default()
+        });
+    });
+
+    let filed = applied(
+        talita(
+            &dir,
+            &REVIEWER2,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "edge-cases",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+    );
+    assert_eq!(filed["data"]["round"]["n"], 2, "{filed}");
+    let warnings = filed["warnings"].as_array().expect("top-level warnings");
+    assert_eq!(warnings.len(), 1, "{filed}");
+    assert_eq!(warnings[0]["code"], "review.focus_repeated", "{filed}");
+    assert_eq!(
+        warnings[0]["message"], "edge-cases repeats the previous external round's focus",
+        "{filed}"
+    );
+    assert!(filed["data"].get("warnings").is_none(), "{filed}");
 }
 
 #[test]

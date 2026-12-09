@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:35Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "updated": "2026-12-09T20:51:01Z",
+  "revision": 31,
+  "status": "done",
+  "status_since": "2026-12-09T20:51:01Z",
   "overlays": {},
+  "claim": {
+    "by": "rsnddy-b-tsk62-0",
+    "session": "ses-builder-rsnddy-b-tsk62-0-sqzyhzpkxdbb",
+    "at": "2026-12-09T20:27:01Z",
+    "lease_expires_at": "2026-12-09T22:27:01Z"
+  },
   "planned_by": "ses-creator-creator-co3xcediu3bk",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,36 @@
       "id": "ACCEPT-02",
       "description": "round file with a repeated focus returns review.focus_repeated in the top-level warnings",
       "verification": "cargo test -p coding-crew-talita focus_repeated_is_a_top_level_warning 2>&1 | grep -q 'focus_repeated_is_a_top_level_warning ... ok' && echo 'focus_repeated_is_a_top_level_warning passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita focus_repeated_is_a_top_level_warning 2>&1 | grep -q 'focus_repeated_is_a_top_level_warning ... ok' && echo 'focus_repeated_is_a_top_level_warning passed'",
+          "exit_code": 0,
+          "summary": "focus_repeated_is_a_top_level_warning passed",
+          "at": "2026-12-09T20:36:51Z",
+          "by": "rsnddy-b-tsk62-0",
+          "session": "ses-builder-rsnddy-b-tsk62-0-sqzyhzpkxdbb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate is green",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T20:40:30Z",
+          "by": "rsnddy-b-tsk62-0",
+          "session": "ses-builder-rsnddy-b-tsk62-0-sqzyhzpkxdbb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +85,7 @@
         "crates/talita/src/evidence.rs",
         "crates/talita/src/review.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -70,16 +96,55 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-b-tsk62-0",
+        "session": "ses-builder-rsnddy-b-tsk62-0-sqzyhzpkxdbb",
+        "verdict": "ok",
+        "at": "2026-12-09T20:40:40Z",
+        "notes": "the warning moved to the envelope's top-level warnings; the named test fails before the change and passes after; make check is green",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "ok",
+        "at": "2026-12-09T20:50:50Z",
+        "notes": "review.focus_repeated now rides the envelope's top-level warnings and data holds no warnings key; no other verb puts a warning under data. The named test fails at HEAD's review.rs and passes with the change; make check exits 0; ACCEPT-02 and ACCEPT-03 read passed. No doc showed the warning under data, and evidence.rs is TSK56's landed work, out of this task's scope.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "rsnddy-b-tsk62-0",
+      "body": "round file's warning now rides the envelope's top-level warnings: file() fills a Vec<Warning> the call maps onto Done, and data no longer carries a warnings key. No doc showed the warning under data, so docs/talita/commands.md needed no change (it says 'warning in output'). Existing review.rs tests that read data.warnings were moved to the top level.",
+      "at": "2026-12-09T20:40:33Z"
+    }
+  ],
   "depends_on": [
     "TSK56"
   ],
   "sessions": {
+    "ses-builder-rsnddy-b-tsk62-0-sqzyhzpkxdbb": {
+      "actor": "rsnddy-b-tsk62-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_80b56e05-046e-45ab-a161-914ce09b5348"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -100,6 +165,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-rsnddy-r-krt53betgojy": {
+      "actor": "rsnddy-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_da38c7d31ffebzKgEqn3cZpn7u"
     }
   }
 }
