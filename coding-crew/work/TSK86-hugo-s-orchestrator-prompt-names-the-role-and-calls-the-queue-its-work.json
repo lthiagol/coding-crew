@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "TSK86",
+  "title": "hugo's orchestrator prompt names the role and calls the queue its work",
+  "slug": "hugo-s-orchestrator-prompt-names-the-role-and-calls-the-queue-its-work",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T13:57:00Z",
+  "updated": "2026-12-09T13:57:34Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-12-09T13:57:34Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "orchestrator"
+    ]
+  },
+  "intent": {
+    "outcome": "hugo starts the orchestrator with a prompt that says it is the orchestrator for this session, that `talita --skill orchestrator` prints its crew and the orchestrator's skill, and that the skill is its role and instructions until the run ends; the queue is labelled 'Work, in order'.",
+    "problem": "The prompt 'Run `talita --skill orchestrator` and follow it. Project: <p>. Tasks, in order: <ids>.' never names the agent's role, so harness and project rules can read as overriding the skill, and it calls batch ids tasks."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/launch.rs prompt(): the new text, exactly: 'You are the orchestrator for this session. Run `talita --skill orchestrator`: it prints your crew and the orchestrator's skill. That skill is your role and your instructions until the run ends. Project: <path>. Work, in order: <ids>.'",
+      "launch.rs unit tests that pin the prompt, renamed and updated",
+      "docs that quote the prompt: docs/hugo/orchestrator.md (What the agent gets), docs/talita/flow.md (W5)"
+    ],
+    "out_of_scope": [
+      "a per-run note or config field appended to the prompt; project specifics (branch, TMPDIR) belong in AGENTS.md",
+      "the builder and reviewer prompts in the orchestrator skill"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The prompt names the role, the skill, the project and the work in order",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_prompt_names_the_role_the_skill_the_project_and_the_work_in_order -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the prompt names the role, skill, project and work'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "A batch id keeps its place in the work, labelled Work, in order",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_prompt_hands_a_batch_by_its_id_in_its_place_among_the_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a batch keeps its place in the work'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The docs quote the new prompt and none still says 'Tasks, in order'",
+      "verification": "grep -q 'You are the orchestrator for this session' docs/hugo/orchestrator.md && grep -q 'Work, in order' docs/talita/flow.md && ! grep -rq 'Tasks, in order' docs crates && echo 'docs quote the new prompt'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Change prompt() in crates/hugo/src/launch.rs to the text in scope; rename and update its two tests to the_prompt_names_the_role_the_skill_the_project_and_the_work_in_order (asserts 'You are the orchestrator for this session', the skill, the project, 'Work, in order: TSK10, TSK29.') and the_prompt_hands_a_batch_by_its_id_in_its_place_among_the_work ('Work, in order: TSK10, BAT01, TSK29.')",
+      "done_when": "both renamed tests pass",
+      "files": [
+        "crates/hugo/src/launch.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Quote the new prompt in docs/hugo/orchestrator.md (What the agent gets) and docs/talita/flow.md (W5), replacing 'Tasks, in order'",
+      "done_when": "no doc or crate says 'Tasks, in order'",
+      "files": [
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run make check in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "make check exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-tw3iqwcz76yz": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
