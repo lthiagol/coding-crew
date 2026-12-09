@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:14Z",
-  "updated": "2026-12-04T12:09:34Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-12-04T12:09:34Z",
+  "updated": "2026-12-09T20:00:43Z",
+  "revision": 30,
+  "status": "done",
+  "status_since": "2026-12-09T20:00:43Z",
   "overlays": {},
+  "claim": {
+    "by": "rsnddy-b-tsk56-0",
+    "session": "ses-builder-rsnddy-b-tsk56-0-dxcgh7pcqip7",
+    "at": "2026-12-09T19:29:24Z",
+    "lease_expires_at": "2026-12-09T21:29:24Z"
+  },
   "planned_by": "ses-planner-planner-tsv3hkamqawt",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,36 @@
       "id": "ACCEPT-01",
       "description": "evidence run on a verification that exits 0 and prints nothing records summary 'exit 0', the criterion reads passed, and no evidence.summary_empty warning is returned; --summary still wins",
       "verification": "cargo test -p coding-crew-talita evidence_run_fills_an_empty_summary 2>&1 | grep -q 'evidence_run_fills_an_empty_summary ... ok' && echo 'evidence_run_fills_an_empty_summary passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita evidence_run_fills_an_empty_summary 2>&1 | grep -q 'evidence_run_fills_an_empty_summary ... ok' && echo 'evidence_run_fills_an_empty_summary passed'",
+          "exit_code": 0,
+          "summary": "evidence_run_fills_an_empty_summary passed",
+          "at": "2026-12-09T19:43:54Z",
+          "by": "rsnddy-b-tsk56-0",
+          "session": "ses-builder-rsnddy-b-tsk56-0-dxcgh7pcqip7",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T19:47:39Z",
+          "by": "rsnddy-b-tsk56-0",
+          "session": "ses-builder-rsnddy-b-tsk56-0-dxcgh7pcqip7",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +85,7 @@
         "crates/talita",
         "docs/talita"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -70,14 +96,53 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-b-tsk56-0",
+        "session": "ses-builder-rsnddy-b-tsk56-0-dxcgh7pcqip7",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T19:47:54Z",
+        "notes": "fixed the docs test that pinned the old planner line and an overstated sentence in commands.md; a silent run now records exit <code>",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "ok",
+        "at": "2026-12-09T20:00:37Z",
+        "notes": "The change does what the intent names: a run that printed nothing records `exit <code>`, exit 0 then reads passed, an explicit --summary still wins, and evidence.summary_empty is gone from the run and from its test (no code emits it any more). Evidence::outcome in core and evidence override are untouched, as the scope requires; the timeout path is unchanged. The new test evidence_run_fills_an_empty_summary fails on HEAD sources, checked in a clean HEAD copy with only the test file taken from the tree (summary \"\", status failed, warning present), so it tests the change. Both criteria read passed. make check exits 0 here. crates/talita/tests/skill.rs is outside the scope list, but the assertion it moved pins the planner line this task changes, so the gate fails without it: a necessary consequence of an in-scope edit, and no rule in AGENTS.md is broken by it. Left alone and reported by the builder: ADR 0019 (docs/decisions/0019-evidence.md:44-45) and docs/skills/task-review.md:208 still state the old rule. They are outside this task's scope and amending a decision record is not a builder's call; they want a follow-up of their own.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "rsnddy-b-tsk56-0",
+      "body": "evidence run now summarizes a silent command as 'exit <code>' (explicit --summary still wins) and the evidence.summary_empty warning is gone from the run and its test. The skill test that pinned the old planner line (crates/talita/tests/skill.rs) had to move with the planner.md edit, or the gate fails. ADR 0019 (docs/decisions/0019-evidence.md:44-45) and docs/skills/task-review.md:208 still state the old rule; they are outside this task's scope.",
+      "at": "2026-12-09T19:47:51Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-rsnddy-b-tsk56-0-dxcgh7pcqip7": {
+      "actor": "rsnddy-b-tsk56-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_b5cd7b2b-8ced-4df4-8733-9a54df4cb9e0"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -105,6 +170,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-rsnddy-r-krt53betgojy": {
+      "actor": "rsnddy-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_da3dea48bffe0L91TkG9Y7kr7f"
     }
   }
 }

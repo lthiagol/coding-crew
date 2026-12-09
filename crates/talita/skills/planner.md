@@ -112,8 +112,9 @@ exits 0 when the criterion holds and prints a line saying what held. Never
 prose.
 
 - The builder's evidence is the exit code and the last non-empty output line.
-  Exit 0 with no output is a failed criterion. A silent `grep -q` or `test`
-  needs a message: `… && echo "<what held>"`.
+  A command that prints nothing is summarized `exit <code>`: the run fills the
+  summary itself, so exit 0 reads passed. A message still says what held:
+  `… && echo "<what held>"`.
 - Prefer a test the step adds, named exactly and checked to have run. A
   `cargo test` filter that matches no test exits 0 with `0 passed`:
   `cargo test -p <pkg> --test <file> <name> -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo "<name> passed"`.

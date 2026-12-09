@@ -1848,7 +1848,9 @@ fn planner_writes_runnable_verifications_that_print() {
         "{flat}"
     );
     assert!(
-        flat.contains("Exit 0 with no output is a failed criterion."),
+        flat.contains(
+            "A command that prints nothing is summarized `exit <code>`: the run fills the summary itself, so exit 0 reads passed."
+        ),
         "{flat}"
     );
     assert!(

@@ -54,16 +54,8 @@ pub fn run(
     ) {
         Ok(answer) => {
             let exit_code = answer.status.code();
-            let summary = cut(&summary.unwrap_or_else(|| last_spoken(&answer)));
-            let silent = exit_code == Some(0) && summary.trim().is_empty();
-            let mut done = record(call, id, cid, &command, exit_code, summary, tail(&answer))?;
-            if silent {
-                done.data["warnings"] = json!([{
-                    "code": "evidence.summary_empty",
-                    "message": "exit 0 with no summary is a failure: pass --summary <what it showed>",
-                }]);
-            }
-            Ok(done)
+            let summary = cut(&summary.unwrap_or_else(|| spoken(&answer, exit_code)));
+            record(call, id, cid, &command, exit_code, summary, tail(&answer))
         }
         Err(error) if error.kind() == io::ErrorKind::TimedOut => {
             let summary = cut(&summary.unwrap_or_default());
@@ -222,11 +214,16 @@ fn deferred(id: &str, cid: &str) -> Failure {
 }
 
 /// The summary a run gives itself: the last non-empty line of stdout, or of
-/// stderr when stdout has none (ADR 0019).
-fn last_spoken(answer: &Answer) -> String {
+/// stderr when stdout has none; a command that said nothing at all is
+/// summarized by what it did, `exit <code>`.
+fn spoken(answer: &Answer, exit_code: Option<i32>) -> String {
     last_line(&answer.stdout)
         .or_else(|| last_line(&answer.stderr))
-        .unwrap_or_default()
+        .unwrap_or_else(|| {
+            exit_code
+                .map(|code| format!("exit {code}"))
+                .unwrap_or_default()
+        })
 }
 
 fn last_line(bytes: &[u8]) -> Option<String> {

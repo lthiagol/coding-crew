@@ -273,24 +273,6 @@ fn evidence_run_records_the_real_exit_code_and_summary() {
     assert_eq!(criterion.evidence[0].exit_code, Some(3));
     assert_eq!(criterion.evidence[0].summary, "nope", "stderr speaks");
 
-    // Exit 0 with nothing said is a failure.
-    let silent = applied(
-        talita(&dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-03"]),
-        "evidence run",
-    );
-    assert_eq!(silent["data"]["exit_code"], 0, "{silent}");
-    assert_eq!(silent["data"]["status"], "failed", "{silent}");
-    assert_eq!(
-        silent["data"]["criterion"]["evidence"][0]["summary"], "",
-        "{silent}"
-    );
-    let warning = &silent["data"]["warnings"][0];
-    assert_eq!(warning["code"], "evidence.summary_empty", "{silent}");
-    assert!(
-        warning["message"].as_str().unwrap().contains("--summary"),
-        "{silent}"
-    );
-
     // --summary stands in for the command's words; the exit code still decides.
     let given = applied(
         talita(
@@ -310,7 +292,7 @@ fn evidence_run_records_the_real_exit_code_and_summary() {
     assert_eq!(given["data"]["status"], "passed", "{given}");
     assert!(given["data"]["warnings"].is_null(), "{given}");
     assert_eq!(
-        given["data"]["criterion"]["evidence"][1]["summary"], "it said nothing",
+        given["data"]["criterion"]["evidence"][0]["summary"], "it said nothing",
         "{given}"
     );
 
@@ -329,6 +311,72 @@ fn evidence_run_records_the_real_exit_code_and_summary() {
         .expect("the summary");
     assert_eq!(summary.chars().count(), 200);
     assert_eq!(summary, "é".repeat(200));
+}
+
+#[test]
+fn evidence_run_fills_an_empty_summary() {
+    let (_scratch, dir) = project("silent");
+    let id = at_work(
+        &dir,
+        "Say nothing",
+        &[
+            ("nothing is printed", "test -d coding-crew"),
+            ("it fails silently", "exit 3"),
+        ],
+    );
+
+    // Exit 0 with nothing printed: the run summarizes what the command did,
+    // and the criterion reads passed.
+    let silent = applied(
+        talita(&dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-01"]),
+        "evidence run",
+    );
+    assert_eq!(silent["data"]["exit_code"], 0, "{silent}");
+    assert_eq!(silent["data"]["status"], "passed", "{silent}");
+    assert!(silent["data"]["warnings"].is_null(), "{silent}");
+    assert_eq!(
+        silent["data"]["criterion"]["evidence"][0]["summary"], "exit 0",
+        "{silent}"
+    );
+    let task = read(&dir, &id);
+    let criterion = task.criterion("ACCEPT-01").expect("the criterion");
+    assert_eq!(criterion.effective_status(), CriterionStatus::Passed);
+    assert_eq!(criterion.status, CriterionStatus::Passed, "the mirror");
+    assert_eq!(criterion.evidence[0].summary, "exit 0");
+
+    // A silent failure says which code it left.
+    let failed = applied(
+        talita(&dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-02"]),
+        "evidence run",
+    );
+    assert_eq!(failed["data"]["exit_code"], 3, "{failed}");
+    assert_eq!(failed["data"]["status"], "failed", "{failed}");
+    assert_eq!(
+        failed["data"]["criterion"]["evidence"][0]["summary"], "exit 3",
+        "{failed}"
+    );
+
+    // --summary still wins over what the run would say itself.
+    let given = applied(
+        talita(
+            &dir,
+            &RUNNER,
+            &[
+                "evidence",
+                "run",
+                &id,
+                "ACCEPT-01",
+                "--summary",
+                "no match, as it should be",
+            ],
+        ),
+        "evidence run",
+    );
+    assert_eq!(given["data"]["status"], "passed", "{given}");
+    assert_eq!(
+        given["data"]["criterion"]["evidence"][1]["summary"], "no match, as it should be",
+        "{given}"
+    );
 }
 
 #[test]
