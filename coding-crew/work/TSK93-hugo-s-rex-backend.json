@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:15Z",
-  "updated": "2026-12-09T23:28:16Z",
-  "revision": 22,
+  "updated": "2026-12-09T23:36:12Z",
+  "revision": 23,
   "status": "groomed",
   "status_since": "2026-12-09T23:28:16Z",
-  "overlays": {},
+  "overlays": {
+    "cancelled": {
+      "reason": "replaced by TSK104, TSK105 and TSK106 (split per operation group, 2026-12-09)",
+      "by": "planner",
+      "at": "2026-12-09T23:36:12Z"
+    }
+  },
   "meta": {
     "priority": "normal",
     "effort": "M",

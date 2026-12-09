@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:16Z",
-  "updated": "2026-12-09T23:28:16Z",
-  "revision": 23,
+  "updated": "2026-12-09T23:36:12Z",
+  "revision": 24,
   "status": "groomed",
   "status_since": "2026-12-09T23:28:16Z",
-  "overlays": {},
+  "overlays": {
+    "cancelled": {
+      "reason": "replaced by TSK107 and TSK108 (setting and choice, then sidebar and s, 2026-12-09)",
+      "by": "planner",
+      "at": "2026-12-09T23:36:12Z"
+    }
+  },
   "meta": {
     "priority": "normal",
     "effort": "M",

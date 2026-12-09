@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "id": "TSK101",
+  "title": "The orchestrator skill's Preflight, Names, Native ids and Open the run use hugo mux",
+  "slug": "the-orchestrator-skill-s-preflight-names-native-ids-and-open-the-run-use-hugo-mux",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:30Z",
+  "updated": "2026-12-09T23:35:31Z",
+  "revision": 23,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:31Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "talita",
+      "skills",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "In crates/talita/skills/orchestrator.md, the sections from Preflight to Open the run call hugo mux (Preflight runs `hugo mux check`, Names reads `hugo mux agent list`), and the crew printout (crates/core/src/crew.rs) and hugo's notice (crates/hugo/src/main.rs:135) say `hugo mux agent get` where they say `herdr agent get`.",
+    "problem": "Those sections test HERDR_ENV, run herdr --skill and read herdr agent list and get, so the skill needs herdr (ADR 0027)."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator.md: Preflight, Names, Native ids, Open the run",
+      "crates/core/src/crew.rs:155 and crates/hugo/src/main.rs:135 texts",
+      "crates/talita/tests/skill.rs passages that pin them"
+    ],
+    "out_of_scope": [
+      "the per-task loop and Stop (next tasks)",
+      "docs/hugo/orchestrator.md and docs/talita/flow.md (the rex batch's docs task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Preflight to Open the run name no herdr",
+      "verification": "! awk '/^## Preflight/,/^## The loop, per task/' crates/talita/skills/orchestrator.md | grep -qi herdr && echo 'Preflight to Open the run name no herdr'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "Preflight runs hugo mux check",
+      "verification": "awk '/^## Preflight/,/^## Names/' crates/talita/skills/orchestrator.md | grep -q 'hugo mux check' && echo 'Preflight runs hugo mux check'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The crew printout and hugo's notice name hugo mux",
+      "verification": "! grep -q 'herdr agent get' crates/core/src/crew.rs crates/hugo/src/main.rs && echo 'crew.rs and main.rs say hugo mux agent get'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The skill tests pass",
+      "verification": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite Preflight, Names, Native ids and Open the run in orchestrator.md with hugo mux, keeping every rule they carry",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/talita/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Change the texts in crates/core/src/crew.rs:155 and crates/hugo/src/main.rs:135, and their tests",
+      "done_when": "criterion 3 prints its line",
+      "files": [
+        "crates/core/src/crew.rs",
+        "crates/hugo/src/main.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Move the pinned passages in crates/talita/tests/skill.rs",
+      "done_when": "criterion 4 prints its line",
+      "files": [
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-05"
+      ],
+      "depends_on": [
+        "STP-03"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK100"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

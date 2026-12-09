@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:13Z",
-  "updated": "2026-12-09T23:28:13Z",
-  "revision": 26,
+  "updated": "2026-12-09T23:36:12Z",
+  "revision": 27,
   "status": "groomed",
   "status_since": "2026-12-09T23:28:13Z",
-  "overlays": {},
+  "overlays": {
+    "cancelled": {
+      "reason": "replaced by TSK98, TSK99 and TSK100 (split per verb group, 2026-12-09)",
+      "by": "planner",
+      "at": "2026-12-09T23:36:12Z"
+    }
+  },
   "meta": {
     "priority": "normal",
     "effort": "M",

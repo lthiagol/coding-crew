@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "TSK100",
+  "title": "hugo mux agent prompt waits until the agent is working or blocked",
+  "slug": "hugo-mux-agent-prompt-waits-until-the-agent-is-working-or-blocked",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:30Z",
+  "updated": "2026-12-09T23:35:30Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:30Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "`hugo mux agent prompt <name> <text> --until working|blocked (repeatable) --timeout <ms>` sends the prompt and answers once the agent reaches a named state, with the rules hugo's orchestrator prompt follows today (one resend when left idle, prompt.timeout when no state is reached, agent.blocked when blocked before input); docs/hugo/mux.md documents it.",
+    "problem": "The orchestrator skill prompts builders and reviewers with herdr agent prompt --wait --until (ADR 0027 decision 2)."
+  },
+  "scope": {
+    "in_scope": [
+      "the verb over the Mux trait, reusing launch.rs's prompt rules",
+      "codes prompt.timeout and agent.blocked",
+      "docs/hugo/mux.md"
+    ],
+    "out_of_scope": [
+      "rex"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "agent prompt waits until working",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_prompt_waits_until_working -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_waits_until_working passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "agent prompt times out with prompt.timeout",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_prompt_times_out_with_its_code -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_times_out_with_its_code passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "docs/hugo/mux.md names agent prompt",
+      "verification": "grep -q 'hugo mux agent prompt' docs/hugo/mux.md && echo 'mux.md names agent prompt'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add agent prompt to the mux subcommand with the two tests",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/mux/mod.rs",
+        "crates/hugo/tests/mux.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Document agent prompt in docs/hugo/mux.md",
+      "done_when": "criterion 3 prints its line",
+      "files": [
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK99"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

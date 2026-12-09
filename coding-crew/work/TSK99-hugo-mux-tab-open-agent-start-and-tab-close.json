@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "TSK99",
+  "title": "hugo mux tab open, agent start and tab close",
+  "slug": "hugo-mux-tab-open-agent-start-and-tab-close",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:29Z",
+  "updated": "2026-12-09T23:36:01Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:30Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "`hugo mux tab open --label <l> --cwd <dir> [--env K=V]...` answers the tab and its pane, `hugo mux agent start <name> --harness <h> --pane <p> -- <args>` starts the harness there under the name, refusing a name taken (agent.name_taken), and `hugo mux tab close <tab>` closes it; docs/hugo/mux.md documents them.",
+    "problem": "The orchestrator skill opens tabs, starts agents and closes tabs with herdr's own commands (ADR 0027 decision 2)."
+  },
+  "scope": {
+    "in_scope": [
+      "the three verbs in crates/hugo/src/main.rs over the Mux trait",
+      "docs/hugo/mux.md",
+      "the --harness argument takes claude or opencode and maps to the harness's herdr_kind on herdr"
+    ],
+    "out_of_scope": [
+      "agent prompt (next task)",
+      "rex"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "tab open then agent start names the agent in the tab's pane",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_tab_open_and_agent_start_name_the_pane -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_tab_open_and_agent_start_name_the_pane passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "agent start refuses a taken name",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_agent_start_refuses_a_taken_name -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_agent_start_refuses_a_taken_name passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "docs/hugo/mux.md names the three verbs",
+      "verification": "for v in 'tab open' 'agent start' 'tab close'; do grep -q \"hugo mux $v\" docs/hugo/mux.md || exit 1; done && echo 'mux.md names tab open, agent start and tab close'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add tab open, agent start and tab close to the mux subcommand, with the two tests in crates/hugo/tests/mux.rs",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/hugo/src/main.rs",
+        "crates/hugo/tests/mux.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Document the three verbs in docs/hugo/mux.md",
+      "done_when": "criterion 3 prints its line",
+      "files": [
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK98"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

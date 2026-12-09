@@ -12716,6 +12716,388 @@
       "by": "planner",
       "session": "ses-planner-planner-zai73av4t2ui",
       "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:22Z",
+      "kind": "batch_removed",
+      "task": "TSK89",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:22Z",
+      "kind": "batch_removed",
+      "task": "TSK90",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:22Z",
+      "kind": "batch_removed",
+      "task": "TSK91",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:25Z",
+      "kind": "batch_removed",
+      "task": "TSK93",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:25Z",
+      "kind": "batch_removed",
+      "task": "TSK94",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:25Z",
+      "kind": "batch_removed",
+      "task": "TSK95",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:27Z",
+      "kind": "created",
+      "task": "TSK96",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:27Z",
+      "kind": "groomed",
+      "task": "TSK96",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:27Z",
+      "kind": "batch_added",
+      "task": "TSK96",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:27Z",
+      "kind": "created",
+      "task": "TSK97",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:28Z",
+      "kind": "groomed",
+      "task": "TSK97",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:28Z",
+      "kind": "batch_added",
+      "task": "TSK97",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:28Z",
+      "kind": "created",
+      "task": "TSK98",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:29Z",
+      "kind": "groomed",
+      "task": "TSK98",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:29Z",
+      "kind": "batch_added",
+      "task": "TSK98",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:29Z",
+      "kind": "created",
+      "task": "TSK99",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:30Z",
+      "kind": "groomed",
+      "task": "TSK99",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:30Z",
+      "kind": "batch_added",
+      "task": "TSK99",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:30Z",
+      "kind": "created",
+      "task": "TSK100",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:30Z",
+      "kind": "groomed",
+      "task": "TSK100",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:30Z",
+      "kind": "batch_added",
+      "task": "TSK100",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:30Z",
+      "kind": "created",
+      "task": "TSK101",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:31Z",
+      "kind": "groomed",
+      "task": "TSK101",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:31Z",
+      "kind": "batch_added",
+      "task": "TSK101",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:31Z",
+      "kind": "created",
+      "task": "TSK102",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:32Z",
+      "kind": "groomed",
+      "task": "TSK102",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:32Z",
+      "kind": "batch_added",
+      "task": "TSK102",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:32Z",
+      "kind": "created",
+      "task": "TSK103",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:33Z",
+      "kind": "groomed",
+      "task": "TSK103",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:33Z",
+      "kind": "batch_added",
+      "task": "TSK103",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT10"
+    },
+    {
+      "at": "2026-12-09T23:35:33Z",
+      "kind": "created",
+      "task": "TSK104",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:34Z",
+      "kind": "groomed",
+      "task": "TSK104",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:34Z",
+      "kind": "batch_added",
+      "task": "TSK104",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:34Z",
+      "kind": "created",
+      "task": "TSK105",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:34Z",
+      "kind": "groomed",
+      "task": "TSK105",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:34Z",
+      "kind": "batch_added",
+      "task": "TSK105",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:34Z",
+      "kind": "created",
+      "task": "TSK106",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:35Z",
+      "kind": "groomed",
+      "task": "TSK106",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:35Z",
+      "kind": "batch_added",
+      "task": "TSK106",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:35Z",
+      "kind": "created",
+      "task": "TSK107",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:36Z",
+      "kind": "groomed",
+      "task": "TSK107",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:36Z",
+      "kind": "batch_added",
+      "task": "TSK107",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:35:36Z",
+      "kind": "created",
+      "task": "TSK108",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:36Z",
+      "kind": "groomed",
+      "task": "TSK108",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui"
+    },
+    {
+      "at": "2026-12-09T23:35:36Z",
+      "kind": "batch_added",
+      "task": "TSK108",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:36:12Z",
+      "kind": "batch_added",
+      "task": "TSK95",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "batch": "BAT11"
+    },
+    {
+      "at": "2026-12-09T23:36:12Z",
+      "kind": "cancelled",
+      "task": "TSK89",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "note": "replaced by TSK96 and TSK97 (split per operation group, 2026-12-09)"
+    },
+    {
+      "at": "2026-12-09T23:36:12Z",
+      "kind": "cancelled",
+      "task": "TSK90",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "note": "replaced by TSK98, TSK99 and TSK100 (split per verb group, 2026-12-09)"
+    },
+    {
+      "at": "2026-12-09T23:36:12Z",
+      "kind": "cancelled",
+      "task": "TSK91",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "note": "replaced by TSK101, TSK102 and TSK103 (split per skill section, 2026-12-09)"
+    },
+    {
+      "at": "2026-12-09T23:36:12Z",
+      "kind": "cancelled",
+      "task": "TSK93",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "note": "replaced by TSK104, TSK105 and TSK106 (split per operation group, 2026-12-09)"
+    },
+    {
+      "at": "2026-12-09T23:36:12Z",
+      "kind": "cancelled",
+      "task": "TSK94",
+      "by": "planner",
+      "session": "ses-planner-planner-zai73av4t2ui",
+      "note": "replaced by TSK107 and TSK108 (setting and choice, then sidebar and s, 2026-12-09)"
     }
   ]
 }

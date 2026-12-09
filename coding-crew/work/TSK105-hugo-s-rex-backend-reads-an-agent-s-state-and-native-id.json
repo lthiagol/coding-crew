@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "id": "TSK105",
+  "title": "hugo's rex backend reads an agent's state and native id",
+  "slug": "hugo-s-rex-backend-reads-an-agent-s-state-and-native-id",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:34Z",
+  "updated": "2026-12-09T23:35:34Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:34Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "mux",
+      "rex"
+    ]
+  },
+  "intent": {
+    "outcome": "Under rex, agent list and agent get read each labelled block's state from program_status (working, blocked, idle) or gone when its process has exited or the block is missing, and its native id from the chosen program_resume_records entry (claude: the id after --resume; opencode: as the probe's report found).",
+    "problem": "The orchestrator watches and checks its agents through agent list and get; under rex they read nothing yet."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/mux/rex.rs: agent list and agent get",
+      "tests in crates/hugo/tests/mux.rs against the fake rex",
+      "docs/hugo/mux.md"
+    ],
+    "out_of_scope": [
+      "inferring state from the screen: if the probe's report says rex does not report working or blocked, stop and write the question in the report"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "agent get under rex reads program_status and the resume record",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_get_reads_status_and_resume_record -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_get_reads_status_and_resume_record passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "An agent whose process exited reads gone",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_whose_process_exited_is_gone -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_whose_process_exited_is_gone passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add agent list and agent get to the rex backend, with the two tests and the docs",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/hugo/src/mux/rex.rs",
+        "crates/hugo/tests/mux.rs",
+        "crates/hugo/tests/support/fake_rex.rs",
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK104",
+    "TSK97"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

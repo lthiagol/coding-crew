@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "TSK103",
+  "title": "The orchestrator skill's Pick, Resume, Stop and recovery use hugo mux; no skill names herdr",
+  "slug": "the-orchestrator-skill-s-pick-resume-stop-and-recovery-use-hugo-mux-no-skill-names-herdr",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:32Z",
+  "updated": "2026-12-09T23:35:33Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:33Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "talita",
+      "skills",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "The rest of crates/talita/skills/orchestrator.md (Pick, Resume, Stop, When it goes wrong, Deciding) uses hugo mux, so no talita skill names herdr or rex, and `talita --skill orchestrator` prints no herdr.",
+    "problem": "Resume, Stop and the recovery sections still call herdr agent get, agent list and tab close."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator.md: Pick, Resume, Stop, When it goes wrong, Deciding",
+      "crates/talita/tests/skill.rs passages that pin them"
+    ],
+    "out_of_scope": [
+      "docs/hugo/orchestrator.md and docs/talita/flow.md (the rex batch's docs task)",
+      "the global herdr-crew and claude-crew skills outside this repo"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "No talita skill names herdr or rex",
+      "verification": "! grep -qiE 'herdr|\\brex\\b' crates/talita/skills/*.md && echo 'the skills name no mux'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "talita --skill orchestrator prints no herdr",
+      "verification": "cargo run -q -p coding-crew-talita -- --skill orchestrator 2>/dev/null | grep -qi herdr && exit 1; echo 'the printed skill names no herdr'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The skill tests pass",
+      "verification": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite Pick, Resume, Stop, When it goes wrong and Deciding in orchestrator.md with hugo mux",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/talita/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Move the pinned passages in crates/talita/tests/skill.rs",
+      "done_when": "criterion 3 prints its line",
+      "files": [
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK102"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

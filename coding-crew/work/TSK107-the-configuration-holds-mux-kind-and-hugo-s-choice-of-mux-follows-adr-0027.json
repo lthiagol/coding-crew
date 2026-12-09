@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "id": "TSK107",
+  "title": "The configuration holds [mux] kind, and hugo's choice of mux follows ADR 0027",
+  "slug": "the-configuration-holds-mux-kind-and-hugo-s-choice-of-mux-follows-adr-0027",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:35Z",
+  "updated": "2026-12-09T23:35:36Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "core",
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/core/src/config.rs reads and writes [mux] kind = auto|herdr|rex (default auto, comments kept), and a pure function in crates/hugo/src/mux/mod.rs turns the setting and the environment into a mux or a refusal: auto takes the one hosting hugo, both or neither under auto refuse naming the setting, a kind not hosting hugo refuses saying so.",
+    "problem": "hugo has no setting for the mux; ADR 0027 decision 1 defines one."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/core/src/config.rs: the [mux] table",
+      "crates/hugo/src/mux/mod.rs: the choice and its four cases",
+      "an unknown kind is refused when the file is read"
+    ],
+    "out_of_scope": [
+      "the sidebar row and the s key (next task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The configuration reads [mux] kind and defaults to auto",
+      "verification": "cargo test -p coding-crew-core --lib config::tests::a_mux_kind_is_read_and_defaults_to_auto -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_mux_kind_is_read_and_defaults_to_auto passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The choice covers auto, both, neither and a kind not hosting hugo",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo mux::tests::the_mux_is_chosen_as_adr_0027_says -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_mux_is_chosen_as_adr_0027_says passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add [mux] kind to crates/core/src/config.rs with a_mux_kind_is_read_and_defaults_to_auto",
+      "done_when": "criterion 1 prints its line",
+      "files": [
+        "crates/core/src/config.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Add the choice function to crates/hugo/src/mux/mod.rs with the_mux_is_chosen_as_adr_0027_says",
+      "done_when": "criterion 2 prints its line",
+      "files": [
+        "crates/hugo/src/mux/mod.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK106"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

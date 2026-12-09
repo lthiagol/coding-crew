@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "id": "TSK97",
+  "title": "hugo's herdr backend lists and reads agents with their native id, and closes tabs",
+  "slug": "hugo-s-herdr-backend-lists-and-reads-agents-with-their-native-id-and-closes-tabs",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:27Z",
+  "updated": "2026-12-09T23:35:28Z",
+  "revision": 18,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:28Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "The Mux trait and its herdr backend add agent list and agent get (name, pane, state, native id or none, read from agent_session) and tab close, so the backend covers every operation ADR 0027 decision 2 names.",
+    "problem": "The orchestrator skill reads agents and closes tabs through herdr (agent list, agent get, tab close); the Mux trait has no such operations yet."
+  },
+  "scope": {
+    "in_scope": [
+      "Agent {name, pane, state, native: Option<String>} in crates/hugo/src/mux/mod.rs",
+      "herdr: agent list, agent get (agent_not_found is gone), tab close",
+      "an empty agent_session value reads as no native id (the jq -er lesson of TSK64's FIND-05)"
+    ],
+    "out_of_scope": [
+      "the hugo mux command line",
+      "rex"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "agent get reads the native id, and an empty one is none",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo mux::herdr::tests::an_agent_is_read_with_its_native_id_and_an_empty_one_is_none -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'an_agent_is_read_with_its_native_id_and_an_empty_one_is_none passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "An agent herdr does not know reads gone",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo mux::herdr::tests::an_agent_herdr_does_not_know_is_gone -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'an_agent_herdr_does_not_know_is_gone passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add agent list, agent get and tab close to the Mux trait and the herdr backend, with the two tests",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/hugo/src/mux/mod.rs",
+        "crates/hugo/src/mux/herdr.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK96"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

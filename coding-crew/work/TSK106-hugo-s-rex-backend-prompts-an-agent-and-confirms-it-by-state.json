@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "TSK106",
+  "title": "hugo's rex backend prompts an agent and confirms it by state",
+  "slug": "hugo-s-rex-backend-prompts-an-agent-and-confirms-it-by-state",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:34Z",
+  "updated": "2026-12-09T23:35:35Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:35Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "mux",
+      "rex"
+    ]
+  },
+  "intent": {
+    "outcome": "Under rex, agent prompt refuses an agent already working (agent.busy), sends the text (whole, as the probe's report found works for a 4 KB prompt) and enter, and answers once the agent reaches a --until state, with the same codes as under herdr.",
+    "problem": "rex has no atomic prompt (ADR 0027, Negative): hugo must send, press enter and confirm by state."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/mux/rex.rs: agent prompt",
+      "code agent.busy",
+      "tests in crates/hugo/tests/mux.rs against the fake rex",
+      "docs/hugo/mux.md"
+    ],
+    "out_of_scope": [
+      "if the probe's report says a long prompt does not arrive whole: stop and write the question in the report"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "agent prompt under rex waits until working",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_prompt_waits_until_working -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_prompt_waits_until_working passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "agent prompt under rex refuses a busy agent",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_prompt_refuses_a_busy_agent -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_prompt_refuses_a_busy_agent passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add agent prompt to the rex backend, with the two tests and the docs",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/hugo/src/mux/rex.rs",
+        "crates/hugo/tests/mux.rs",
+        "crates/hugo/tests/support/fake_rex.rs",
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK105",
+    "TSK100"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

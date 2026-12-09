@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "TSK102",
+  "title": "The orchestrator skill's Brief, Build, Review and Fix use hugo mux",
+  "slug": "the-orchestrator-skill-s-brief-build-review-and-fix-use-hugo-mux",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:31Z",
+  "updated": "2026-12-09T23:35:32Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:32Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "talita",
+      "skills",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "In crates/talita/skills/orchestrator.md, the sections from Brief to Fix open tabs, start builders and the reviewer, read their state and native id, prompt them and run the native-id checks through hugo mux.",
+    "problem": "Build and Review hold about 30 herdr calls (tab create, agent start, agent list, agent get, agent prompt --wait --until)."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator.md: Brief, Build, Review, Fix",
+      "§ The herdr check becomes the mux check and reads `hugo mux agent get`",
+      "crates/talita/tests/skill.rs passages that pin them"
+    ],
+    "out_of_scope": [
+      "Pick, Resume, Stop and the sections after (next task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Brief to Fix name no herdr",
+      "verification": "! awk '/^### Brief/,/^### Pass and commit/' crates/talita/skills/orchestrator.md | grep -qi herdr && echo 'Brief to Fix name no herdr'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "Build prompts through hugo mux agent prompt",
+      "verification": "awk '/^### Build/,/^### Review/' crates/talita/skills/orchestrator.md | grep -q 'hugo mux agent prompt' && echo 'Build prompts through hugo mux'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The skill tests pass",
+      "verification": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite Brief, Build, Review and Fix in orchestrator.md with hugo mux, keeping every rule they carry",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/talita/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Move the pinned passages in crates/talita/tests/skill.rs",
+      "done_when": "criterion 3 prints its line",
+      "files": [
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK101"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

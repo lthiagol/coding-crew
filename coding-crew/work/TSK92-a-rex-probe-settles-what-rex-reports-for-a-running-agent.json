@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:14Z",
-  "updated": "2026-12-09T23:28:15Z",
-  "revision": 19,
+  "updated": "2026-12-09T23:36:12Z",
+  "revision": 24,
   "status": "groomed",
   "status_since": "2026-12-09T23:28:15Z",
   "overlays": {},
@@ -27,11 +27,15 @@
     "in_scope": [
       "scripts/rex-probe.sh with --dry-run (prints the plan, runs nothing)",
       "one run of the probe, its JSON report added as a note starting 'rex-probe:'",
-      "the session it opens is closed on every exit"
+      "the session it opens is closed on every exit",
+      "the harnesses start as the crew starts them: the start args talita --skill orchestrator prints (opencode with --session), with the model the crew configures",
+      "the report answers ADR 0027's three open points as fields: working_and_blocked_reported, opencode_native_id, long_prompt_whole (true, false, with what was seen)",
+      "a false answer is also asked as a question on this task (talita question ask), so the human sees it before the rex backend tasks run"
     ],
     "out_of_scope": [
       "the rex backend itself",
-      "a probe in CI or the gate (it spends tokens and needs rex)"
+      "a probe in CI or the gate (it spends tokens and needs rex)",
+      "building on the answers: TSK104-TSK106 follow them"
     ]
   },
   "acceptance_criteria": [
@@ -115,9 +119,7 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": [
-    "TSK90"
-  ],
+  "depends_on": [],
   "sessions": {
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",

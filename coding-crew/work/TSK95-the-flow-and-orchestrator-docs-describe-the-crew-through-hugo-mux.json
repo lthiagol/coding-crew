@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:17Z",
-  "updated": "2026-12-09T23:28:17Z",
-  "revision": 17,
+  "updated": "2026-12-09T23:36:12Z",
+  "revision": 22,
   "status": "groomed",
   "status_since": "2026-12-09T23:28:17Z",
   "overlays": {},
@@ -27,7 +27,8 @@
     "in_scope": [
       "docs/hugo/orchestrator.md",
       "docs/talita/flow.md",
-      "docs/hugo/design-record.md"
+      "docs/hugo/design-record.md",
+      "docs/hugo/mux.md stays the one place the verbs are defined; the other docs link to it"
     ],
     "out_of_scope": [
       "ADRs before 0027, DONE.md and CHANGELOG.md: they are the record"
@@ -94,8 +95,8 @@
   "questions": [],
   "notes": [],
   "depends_on": [
-    "TSK91",
-    "TSK94"
+    "TSK103",
+    "TSK108"
   ],
   "sessions": {
     "ses-planner-planner-zai73av4t2ui": {

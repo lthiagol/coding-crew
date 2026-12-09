@@ -5,11 +5,14 @@
   "slug": "rex-adr-0027",
   "tasks": [
     "TSK92",
-    "TSK93",
-    "TSK94",
+    "TSK104",
+    "TSK105",
+    "TSK106",
+    "TSK107",
+    "TSK108",
     "TSK95"
   ],
   "created": "2026-12-09T23:28:11Z",
-  "updated": "2026-12-09T23:28:17Z",
+  "updated": "2026-12-09T23:36:12Z",
   "overlays": {}
 }

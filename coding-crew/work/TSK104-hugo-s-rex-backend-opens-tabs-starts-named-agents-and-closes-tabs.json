@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "TSK104",
+  "title": "hugo's rex backend opens tabs, starts named agents and closes tabs",
+  "slug": "hugo-s-rex-backend-opens-tabs-starts-named-agents-and-closes-tabs",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:33Z",
+  "updated": "2026-12-09T23:35:34Z",
+  "revision": 23,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:34Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "hugo",
+      "mux",
+      "rex"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/hugo/src/mux/rex.rs implements hosted check (REX_BLOCK), tab open (a rex window in REX_BLOCK's session with label, cwd, env, no focus), agent start (the harness's binary and args in the tab's pane, the block labelled with the agent's name, a taken label refused) and tab close; HUGO_MUX=rex reaches it.",
+    "problem": "hugo mux answers mux.unsupported under rex (ADR 0027)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/mux/rex.rs and its selection by HUGO_MUX=rex",
+      "crates/hugo/tests/support/fake_rex.rs and tests in crates/hugo/tests/mux.rs",
+      "the rex probe's report (the 'rex-probe:' note on TSK92) followed where it differs from ADR 0027's table",
+      "docs/hugo/mux.md: how each verb maps to rex"
+    ],
+    "out_of_scope": [
+      "agent list, get and prompt under rex (next tasks)",
+      "rex hosts and remote servers (-S)",
+      "if the probe's report says rex cannot run an agent in a labelled pane: stop and write the question in the report"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "hugo mux check answers rex under REX_BLOCK",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_check_answers_rex_under_rex_block -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_check_answers_rex_under_rex_block passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "agent start under rex labels the block and refuses a taken label",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_start_labels_the_block_and_refuses_a_taken_label -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_start_labels_the_block_and_refuses_a_taken_label passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Write crates/hugo/src/mux/rex.rs (hosted check, tab open, agent start, tab close over the rex CLI) and select it on HUGO_MUX=rex",
+      "done_when": "hugo builds and the backend answers under a fake rex",
+      "files": [
+        "crates/hugo/src/mux/rex.rs",
+        "crates/hugo/src/mux/mod.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Add tests/support/fake_rex.rs and the two tests; document the rex mapping in docs/hugo/mux.md",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/hugo/tests/support/fake_rex.rs",
+        "crates/hugo/tests/mux.rs",
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK92",
+    "TSK99"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

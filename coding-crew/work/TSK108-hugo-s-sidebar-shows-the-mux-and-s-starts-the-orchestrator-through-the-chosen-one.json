@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "id": "TSK108",
+  "title": "hugo's sidebar shows the mux, and s starts the orchestrator through the chosen one",
+  "slug": "hugo-s-sidebar-shows-the-mux-and-s-starts-the-orchestrator-through-the-chosen-one",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:35:36Z",
+  "updated": "2026-12-09T23:35:36Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:35:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "hugo's sidebar has a mux row the human sets (auto, herdr, rex), `s` starts the orchestrator through the chosen mux with HUGO_MUX naming it, a refusal is the choice's notice, and outside both muxes the notice says 'start needs herdr or rex'; docs/hugo/screens.md and the snapshots show the row.",
+    "problem": "hugo starts the orchestrator only through herdr, and its notice says 'start needs herdr'."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/sidebar.rs and app.rs: the row and the start rules",
+      "crates/hugo/src/launch.rs: HUGO_MUX from the choice",
+      "docs/hugo/screens.md and crates/hugo/tests/snapshots"
+    ],
+    "out_of_scope": [
+      "changing a running run's mux (HUGO_MUX holds it, ADR 0027 decision 3)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "s under rex starts through the rex backend",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_under_rex_starts_through_the_rex_backend -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_under_rex_starts_through_the_rex_backend passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "s with both muxes under auto refuses and names the setting",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_with_both_muxes_under_auto_names_the_setting -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_with_both_muxes_under_auto_names_the_setting passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The notice outside both muxes names both",
+      "verification": "grep -rq 'start needs herdr or rex' crates/hugo/src/app.rs && echo 'the notice names herdr and rex'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The sidebar doc names the mux row",
+      "verification": "grep -qE '\\bmux\\b' docs/hugo/screens.md && echo 'screens.md names the mux row'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the mux row to the sidebar and the start rules to app.rs and launch.rs, with the two app tests and the new notice",
+      "done_when": "criteria 1-3 print their lines",
+      "files": [
+        "crates/hugo/src/sidebar.rs",
+        "crates/hugo/src/app.rs",
+        "crates/hugo/src/launch.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Update docs/hugo/screens.md and the snapshots under crates/hugo/tests/snapshots",
+      "done_when": "criterion 4 prints its line and render_plain passes",
+      "files": [
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-05"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK107"
+  ],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
