@@ -5,6 +5,27 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+### Changed
+
+- Skills, orchestrator: Preflight goes on when no run exists, and neither
+  Preflight nor an early stop touches another orchestrator's run. Resume checks
+  the builder in herdr before a takeover, and an earlier builder's job ends
+  when its task leaves `executing`. Briefs keep two counters and prompt the
+  reviewer each round.
+- raul: the Tasks tab names the sort in force.
+
+### Fixed
+
+- raul: a cancelled in-flight task is left out of the live tree and its
+  counts; cancelled tasks are marked; a dependency wait is told apart from a
+  hold.
+- raul: the `claimed:yes` filter means a live claim; the Backlog badge counts
+  open items only.
+- raul: a list tab names an unreadable file instead of showing "no tasks yet".
+- raul: the review state is drawn as the derived doc lists it.
+- raul: Settings saves any file and never panics.
+- raul finds the project from any path it is given.
+
 ## v0.1.11 (2026-12-04)
 
 ### Added

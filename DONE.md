@@ -2262,6 +2262,24 @@ served by `talita --skill <role>`, `hugo --skill` gone; `ab6494e` docs and ADR
 one order role. Ten open tasks were repointed to the moved paths; TSK64, already
 started, carries a note instead.
 
+### 2026-12-05 · BAT06, TSK82 and BAT03, the opencode crew from hugo
+
+Orchestrator glm-5.3, builder MiniMax m4-builder (medium). The reviewer was
+glm-5.3 (high) for BAT06 and m4-review (high) from TSK82 on.
+- BAT06, orchestrator skill, four tasks at one round each (TSK24 split per
+  item): `f7fd6eb` TSK68, `2f9af80` TSK69, `ff8c308` TSK70, `be89036` TSK71.
+- TSK82 `f635ba3`: fixes three Resume defects that an independent Opus review
+  of BAT06 found after glm-5.3 had passed the batch clean.
+- BAT03, raul, nine tasks, no escalation: `58c4b3e` TSK77, `3228c8e` TSK45,
+  `30b75e1` TSK78, `857bbc6` TSK79, `07d517b` TSK80, `cc53bf5` TSK81,
+  `d513505` TSK29, `94bf9be` TSK08, `c32bb0b` TSK32.
+- The MiniMax quota ran out twice (TSK80, TSK32). The first time the
+  orchestrator was prompted to resume after the reset. The second time a
+  deepseek-v4.1-flash builder and a glm-5.3 reviewer took over.
+- An independent review of BAT03 found one medium defect (TSK32: a missing
+  path opens the enclosing project) and two low ones. They are TSK83–TSK85 in
+  BAT08. ITM33 records that a batch reads `ready` between members.
+
 ---
 
 ## Lessons
