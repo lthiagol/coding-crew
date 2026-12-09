@@ -2293,6 +2293,35 @@ untracked files appeared during the run and are not this run's work:
 `coding-crew/batches/BAT09-hugo-orchestrator-prompt.json` and
 `coding-crew/work/TSK86-hugo-s-orchestrator-prompt-names-the-role-and-calls-the-queue-its-work.json`.
 
+### 2026-12-09 · BAT01, orchestrator and skills
+
+Orchestrator glm-5.3, builder m4-builder (medium), reviewer m4-review (high).
+Five tasks taken (TSK63, TSK24 were done before the run), no escalation:
+`afa49a1` TSK64 (a takeover of the task an earlier run left `executing`; four
+rounds — two findings, two, one, then clean), `e7ba1d2` TSK65 (three rounds — a
+high finding on the builder's own no-run stop, a medium on the unruled empty
+list, then clean), `aa184df` TSK56 (clean at round 1), `fb6719e` TSK60 (clean at
+round 1), `1f13c89` TSK62 (clean at round 1).
+- TSK64's own probe and this run's reviewer panes both confirm the /clear moves
+  herdr's `agent_session` for a pane while the task record keeps the first id:
+  the mismatch was noted (NOTE-03 on TSK65) and the review calls carried the
+  record's id, exactly the rule the task landed.
+- ACCEPT-01 of TSK64 and TSK60 needed `evidence override`: their stored
+  verifications grep pre-move paths (`crates/hugo/skills`, `-p coding-crew-hugo`),
+  which no longer exist. A planner may prefer to repoint them.
+- Two herdr captures read empty seconds after a tab opened (NOTE-02 on TSK64,
+  NOTE-01 on TSK65): boot timing, both matched the record once the agent's first
+  prompt ran.
+- The push after each commit could not run, as in BAT08: this clone's
+  `chore/audit-patches` branch has no upstream and the remote holds no such
+  branch, so the five commits are local.
+- Follow-ups the reviews named, out of their tasks' scope:
+  `docs/hugo/orchestrator.md` § S5 and `docs/talita/flow.md` still describe the
+  reviewer check as once per session; `docs/decisions/0019-evidence.md:44-45`
+  and `docs/skills/task-review.md:208` still state the old empty-summary rule;
+  § Build's herdr check has the same empty-string exposure § Review's was fixed
+  for.
+
 ---
 
 ## Lessons
