@@ -81,3 +81,4 @@ points at it rather than repeating it. The vocabulary of record is
 | [0024](0024-batches.md) | Batches — an ordered package of tasks, run as one | ✅ accepted |
 | [0025](0025-the-orchestrator-settles-the-last-round.md) | The orchestrator settles the last review round | ✅ accepted |
 | [0026](0026-four-roles-and-talita-skills.md) | Four roles, one name each; talita serves the skills | ✅ accepted |
+| [0027](0027-the-multiplexer.md) | The multiplexer — herdr or rex, behind hugo's mux verbs | ✅ accepted |
