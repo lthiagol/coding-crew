@@ -1955,6 +1955,79 @@ fn planner_checks_decisions_of_record_before_grooming() {
 }
 
 #[test]
+fn planner_states_the_hands_on_rules() {
+    // TSK60: the hands-on test of 2026-12-02 (a fresh agent with only this
+    // skill, three trap requests) caught every trap but had to guess in places.
+    // Each of the nine rules sits where the skill already talks about its
+    // subject.
+    let text = skill_text("planner");
+    let flat = |from: &str, to: &str| {
+        section(&text, from, to)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+
+    // 1: a request already done, or already a task, creates nothing.
+    let check = flat("## Check, before you write", "## Capture");
+    for expected in [
+        "A request whose work the code already does, or that a task already holds, is reported to the human and nothing is created: no task, no item.",
+        // 2: a decision on work with no task yet is asked, or kept as an item.
+        "A decision the human must make about work that has no task yet is asked in the conversation, or kept as an item",
+        "`talita question ask <TSK>` is for a task that exists.",
+        // 3: the ADRs are found from the index.
+        "the ADR index `docs/decisions/README.md` and every ADR in `docs/decisions/` it lists that the work touches",
+    ] {
+        assert!(check.contains(expected), "{expected} is missing:\n{check}");
+    }
+
+    // 4: read-only work mints no session.
+    let calls = flat("## Your calls", "## Check, before you write");
+    assert!(
+        calls.contains(
+            "Read-only work mints no session: `talita task show`, `talita task list` and `talita item list` need no identity, so a conversation that only reads and answers never runs `session new`."
+        ),
+        "§ Your calls mints a session for reading:\n{calls}"
+    );
+
+    // 5: a verification is run once before it is written; 7: the docs' order.
+    let shape = flat("## Shape", "## Plan");
+    for expected in [
+        "Run a verification once before you write it: see it exit 0 and print its line. A command you have not run is a guess.",
+        "On a conflict `docs/tasks/task-model.md` wins, then `docs/skills/task-authoring.md`, then this skill.",
+    ] {
+        assert!(shape.contains(expected), "{expected} is missing:\n{shape}");
+    }
+
+    // 6: a groomed task's intent or scope changes on the human's word.
+    let maintain = flat("## Maintain", "## Hand off");
+    assert!(
+        maintain.contains(
+            "On a groomed task, changing the intent or the scope needs the human's word; a wording fix that leaves what the task asks unchanged does not."
+        ),
+        "§ Maintain regrooms a groomed task's intent on its own:\n{maintain}"
+    );
+
+    // 8: `--instructed-by` takes the name the human gave.
+    let approval = flat("## Approval", "## Lessons, 2026-12-02");
+    assert!(
+        approval.contains(
+            "`--instructed-by` takes the human's name as they gave it in the conversation; never a name you guessed."
+        ),
+        "§ Approval does not say whose name `--instructed-by` takes:\n{approval}"
+    );
+
+    // 9: the TSK39 lesson says how the clash was resolved.
+    let lessons = flat("## Lessons, 2026-12-02", "## Lessons, 2026-12-04");
+    assert!(
+        lessons.contains(
+            "The human ruled on TSK39: a title is a queue item's label, so ADR 0001 and `AGENTS.md` were amended."
+        ),
+        "the TSK39 lesson does not say the clash was resolved by the human's ruling:\n{lessons}"
+    );
+}
+
+#[test]
 fn planner_refines_a_started_task_with_a_child_and_replaces_only_a_wrong_brief() {
     // D2: ADR 0022/0013 route a refinement to a child; cancel-and-replace is
     // for a wrong brief, on the human's word, dependents repointed first.

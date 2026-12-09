@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T17:36:15Z",
-  "updated": "2026-12-04T12:09:44Z",
-  "revision": 17,
-  "status": "approved",
-  "status_since": "2026-12-04T12:09:44Z",
+  "updated": "2026-12-09T20:23:01Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-12-09T20:23:01Z",
   "overlays": {},
+  "claim": {
+    "by": "rsnddy-b-tsk60-0",
+    "session": "ses-builder-rsnddy-b-tsk60-0-r34kjgddhuqt",
+    "at": "2026-12-09T20:05:39Z",
+    "lease_expires_at": "2026-12-09T22:05:39Z"
+  },
   "planned_by": "ses-planner-planner-q3ly4fauxj4c",
   "meta": {
     "priority": "high",
@@ -34,16 +40,45 @@
       "id": "ACCEPT-01",
       "description": "the skill states the nine rules in the outcome",
       "verification": "cargo test -p coding-crew-hugo planner_states_the_hands_on_rules 2>&1 | grep -q 'planner_states_the_hands_on_rules ... ok' && echo 'planner_states_the_hands_on_rules passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo planner_states_the_hands_on_rules 2>&1 | grep -q 'planner_states_the_hands_on_rules ... ok' && echo 'planner_states_the_hands_on_rules passed'",
+          "exit_code": 1,
+          "summary": "",
+          "at": "2026-12-09T20:15:35Z",
+          "by": "rsnddy-b-tsk60-0",
+          "session": "ses-builder-rsnddy-b-tsk60-0-r34kjgddhuqt",
+          "manual": false
+        },
+        {
+          "command": "",
+          "exit_code": 0,
+          "summary": "The stored verification names the pre-move crate: `cargo test -p coding-crew-hugo planner_states_the_hands_on_rules` runs no such test (hugo's tests report 0 passed), so the grep finds no line and the command exits 1 whatever the skill says (`talita evidence run` records failed for it). Read with the post-move path it passes: cargo test -p coding-crew-talita --test skill planner_states_the_hands_on_rules -- --exact 2>&1 | grep -q 'planner_states_the_hands_on_rules ... ok' && echo 'planner_states_the_hands_on_rules passed' -> exit 0 (run in this session). The test pins all nine rules of the outcome, and fails on the skill as it was at HEAD.",
+          "at": "2026-12-09T20:15:52Z",
+          "by": "rsnddy-b-tsk60-0",
+          "session": "ses-builder-rsnddy-b-tsk60-0-r34kjgddhuqt",
+          "manual": true
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T20:15:30Z",
+          "by": "rsnddy-b-tsk60-0",
+          "session": "ses-builder-rsnddy-b-tsk60-0-r34kjgddhuqt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -56,7 +91,7 @@
       "files": [
         "crates/hugo"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -67,16 +102,55 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-b-tsk60-0",
+        "session": "ses-builder-rsnddy-b-tsk60-0-r34kjgddhuqt",
+        "verdict": "ok",
+        "at": "2026-12-09T20:16:04Z",
+        "notes": "nothing found: the nine rules sit in their sections, the pin fails on HEAD's skill and passes now, make check exits 0",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "rsnddy-r",
+        "session": "ses-reviewer-rsnddy-r-krt53betgojy",
+        "verdict": "ok",
+        "at": "2026-12-09T20:22:59Z",
+        "notes": "The nine rules of the outcome each sit in the section that already talks about their subject, and each is true of the tool and the docs: reads bypass identity (ADR 0015, cli.rs), docs/decisions/README.md is the ADR index, DONE.md and ADR 0001 carry the TSK39 ruling. The pin planner_states_the_hands_on_rules checks every rule inside its own section and fails on the skill at HEAD; the skill test file is green (69 passed) and make check exits 0. ACCEPT-01's override has the shape evidence override writes (manual: true, empty command, reason in summary) and is honest: the frozen verification names the pre-move crate and exits 1 on re-run here, and the post-move command it names exits 0 on re-run here. Nothing found.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "rsnddy-b-tsk60-0",
+      "body": "The nine rules are in planner.md, each where the skill already talks about its subject: done-or-duplicate and no-task-yet decisions and the ADR index in § Check, read-only mints no session in § Your calls, run a verification before writing it and the docs' precedence in § Shape, a groomed task's intent or scope in § Maintain, --instructed-by in § Approval, the TSK39 ruling in the 2026-12-02 lessons. The pin is planner_states_the_hands_on_rules in crates/talita/tests/skill.rs; it fails on the skill as it was at HEAD. ACCEPT-01's stored verification names the pre-move crate (coding-crew-hugo), so evidence run records failed and the criterion is recorded by evidence override with the post-move command's exit 0.",
+      "at": "2026-12-09T20:15:57Z"
+    }
+  ],
   "depends_on": [
     "TSK56"
   ],
   "sessions": {
+    "ses-builder-rsnddy-b-tsk60-0-r34kjgddhuqt": {
+      "actor": "rsnddy-b-tsk60-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_65fa6dcb-aff6-42b7-95c9-d770aa4155ff"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -104,6 +178,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-rsnddy-r-krt53betgojy": {
+      "actor": "rsnddy-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_da3a636b8ffeJlWcyonfq4brMZ"
     }
   }
 }

@@ -28,6 +28,10 @@ Run `rm -f "${TMPDIR:-/tmp}/talita-planner-<actor>.session"` at the start of a
 conversation, and when a write is refused with `identity.missing` or
 `identity.invalid`; the next block mints a fresh one.
 
+Read-only work mints no session: `talita task show`, `talita task list` and
+`talita item list` need no identity, so a conversation that only reads and
+answers never runs `session new`.
+
 `<actor>` is `TALITA_ACTOR` when your env sets one, else `planner`. Every
 write carries `--as <actor> --role planner --session "$S"`; the calls below
 leave it out. Never type or copy a session id: take it from the file or from
@@ -47,9 +51,9 @@ Every write prints one JSON object. Read it:
 A spec that clashes with a decision of record is caught here, not by the
 builder. Before you shape or groom a task:
 
-1. Read `AGENTS.md`, every ADR in `docs/decisions/` the work touches, and the
-   design docs it names (`docs/tasks/task-model.md`, `docs/roles/roles.md`, the
-   screen docs).
+1. Read `AGENTS.md`, the ADR index `docs/decisions/README.md` and every ADR
+   in `docs/decisions/` it lists that the work touches, and the design docs it
+   names (`docs/tasks/task-model.md`, `docs/roles/roles.md`, the screen docs).
 2. `talita task list`: is it already a task, or does it overlap or contradict
    an open one? The status column ignores overlays: read each task's
    `overlays` too. A task with `cancelled` is not live, whatever its status; one
@@ -65,6 +69,15 @@ builder. Before you shape or groom a task:
 A spec that contradicts an ADR is not written as if the ADR were not there.
 Either the human amends the ADR (its own task), or the spec changes.
 
+**Already done, or already a task.** A request whose work the code already
+does, or that a task already holds, is reported to the human and nothing is
+created: no task, no item. § Maintain says what becomes of a task found done.
+
+**A decision with no task yet.** A decision the human must make about work
+that has no task yet is asked in the conversation, or kept as an item
+(`talita item create --kind idea|feature|bug --title <t>`). `talita question
+ask <TSK>` is for a task that exists.
+
 ## Capture
 
 - A task: `talita task create --title <t> [--kind task|bug|feature]`. `bug` and
@@ -77,7 +90,9 @@ Either the human amends the ADR (its own task), or the spec changes.
 
 ## Shape
 
-In this order; `docs/skills/task-authoring.md` has the full rules.
+In this order; `docs/skills/task-authoring.md` has the full rules. On a
+conflict `docs/tasks/task-model.md` wins, then `docs/skills/task-authoring.md`,
+then this skill.
 
 1. Intent: `talita task describe <TSK> --outcome <t> --problem <t>`. One
    sentence each. The outcome is what is true when it is done.
@@ -122,6 +137,8 @@ prose.
   (`make check and read the diff`) passes talita's check and proves nothing.
 - A manual check ("swap a glyph and see it go red") is not a verification. Make
   it a test, or a script the task adds.
+- Run a verification once before you write it: see it exit 0 and print its
+  line. A command you have not run is a guess.
 
 Example, 2026-12-02. TSK47-50 were groomed with `read both files` and
 `make check green`: no builder could prove them. The runnable form:
@@ -160,6 +177,8 @@ make check
 
 - Before work starts (`draft`, `groomed`): regroom with the shape verbs —
   `criterion revise|remove`, `step revise|remove`, `scope drop <TSK> --in|--out <n>`.
+  On a groomed task, changing the intent or the scope needs the human's word; a
+  wording fix that leaves what the task asks unchanged does not.
 - `approved` and unclaimed: the sections are frozen. Only the human can thaw
   them: on their word, `talita task unapprove <TSK> --instructed-by <human>
   --reason <t>`, then regroom.
@@ -199,6 +218,8 @@ Approval is the human's word. Never approve unless the human, in this session,
 told you to approve the named task. Then write it down:
 `talita task approve <TSK> --instructed-by <human>`. The same holds for
 `task unapprove` and for answering a question the human decided.
+`--instructed-by` takes the human's name as they gave it in the conversation;
+never a name you guessed.
 
 A task the review budget escalated (`needs-human`) moves on only on the human's
 word too: `talita task resume <TSK> --instructed-by <human> --reason <t>
@@ -213,8 +234,9 @@ it yourself.
 - Specs clashed with decisions of record, caught only by the builder: TSK41 (a
   session registry, against ADR 0015), TSK42 (self-round findings, against ADR
   0017), TSK39 (titles in hugo's queue, against the seam rule in `AGENTS.md`:
-  hugo draws tasks only as queue items). § Check would have found each one
-  before grooming.
+  hugo draws tasks only as queue items). The human ruled on TSK39: a title is a
+  queue item's label, so ADR 0001 and `AGENTS.md` were amended. § Check would
+  have found each one before grooming.
 - Started tasks were regroomed, and the writes were refused: a child task, or
   cancel and replace on the human's word.
 - A dependency nobody could meet (TSK40 on the missing TSK46): plan the
