@@ -114,13 +114,26 @@ fn held_overlay_project() -> Scratch {
 
 /// A tab of the fixture, rendered as plain text at 100 by 40.
 fn render(project: &Path, tab: &str) -> String {
+    render_at(project, tab, 100, 40)
+}
+
+/// A tab of the fixture, rendered as plain text at a given size.
+fn render_at(project: &Path, tab: &str, width: u16, height: u16) -> String {
     let home = scratch("home");
     let output = Command::new(env!("CARGO_BIN_EXE_raul"))
         .current_dir(project)
         .env_remove(ICONS_ENV)
         .env("HOME", home.as_os_str())
         .args([
-            "--render", "--plain", "--tab", tab, "--width", "100", "--height", "40", "work",
+            "--render",
+            "--plain",
+            "--tab",
+            tab,
+            "--width",
+            &width.to_string(),
+            "--height",
+            &height.to_string(),
+            "work",
         ])
         .output()
         .expect("running raul");
@@ -196,6 +209,44 @@ fn cancelled_task_leaves_live_tree_and_counts() {
             "the cancelled {id} is named on the Overview: {overview}"
         );
     }
+}
+
+#[test]
+fn held_line_keeps_the_dense_counts() {
+    let project = held_overlay_project();
+
+    // A narrow, short Overview: the counts card has no room for its rows, so
+    // it takes the dense form. The held line must not cost the card that
+    // form: a line that wraps would have the whole block left out.
+    let overview = render_at(&project, "overview", 28, 36);
+    assert!(
+        !overview.contains("counts not shown"),
+        "the counts card was left out whole: {overview}"
+    );
+    assert!(
+        overview.contains("3 tasks by status"),
+        "the dense counts are not drawn: {overview}"
+    );
+    for (status, count) in [("executing", 2), ("code-review", 1)] {
+        let row = overview
+            .lines()
+            .find(|row| row.contains(status))
+            .unwrap_or_else(|| panic!("the {status} row is not drawn: {overview}"));
+        assert_eq!(
+            count_after(row, status),
+            Some(count),
+            "the {status} count: {row}"
+        );
+    }
+    // The held tasks are still named, on a row of their own that fits.
+    let held_row = overview
+        .lines()
+        .find(|row| row.contains("held"))
+        .unwrap_or_else(|| panic!("the held line is not drawn: {overview}"));
+    assert!(
+        held_row.contains("2 held"),
+        "the held line does not name the count: {held_row}"
+    );
 }
 
 /// The count the held line shows, when it shows one.

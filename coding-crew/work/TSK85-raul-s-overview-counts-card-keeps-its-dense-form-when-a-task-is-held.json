@@ -6,11 +6,18 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-06T02:55:57Z",
-  "updated": "2026-12-06T02:55:57Z",
-  "revision": 11,
-  "status": "groomed",
-  "status_since": "2026-12-06T02:55:57Z",
+  "updated": "2026-12-09T15:33:19Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-09T15:33:19Z",
   "overlays": {},
+  "claim": {
+    "by": "ijgpz6-b-tsk85-0",
+    "session": "ses-builder-ijgpz6-b-tsk85-0-atlwsal6uhlc",
+    "at": "2026-12-09T15:09:10Z",
+    "lease_expires_at": "2026-12-09T17:09:10Z"
+  },
+  "planned_by": "agent",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -36,16 +43,36 @@
       "id": "ACCEPT-01",
       "description": "A narrow, short Overview with a held task draws the dense counts; the test held_line_keeps_the_dense_counts pins it",
       "verification": "cargo test -p coding-crew-raul held_line_keeps_the_dense_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"held_line_keeps_the_dense_counts passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul held_line_keeps_the_dense_counts 2>&1 | grep -q 'ok. 1 passed' && echo \"held_line_keeps_the_dense_counts passed\"",
+          "exit_code": 0,
+          "summary": "held_line_keeps_the_dense_counts passed",
+          "at": "2026-12-09T15:21:13Z",
+          "by": "ijgpz6-b-tsk85-0",
+          "session": "ses-builder-ijgpz6-b-tsk85-0-atlwsal6uhlc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-09T15:24:56Z",
+          "by": "ijgpz6-b-tsk85-0",
+          "session": "ses-builder-ijgpz6-b-tsk85-0-atlwsal6uhlc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +86,7 @@
         "crates/raul/src/overview.rs",
         "crates/raul/tests"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -72,7 +99,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -84,20 +111,79 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ijgpz6-b-tsk85-0",
+        "session": "ses-builder-ijgpz6-b-tsk85-0-atlwsal6uhlc",
+        "verdict": "ok",
+        "at": "2026-12-09T15:25:11Z",
+        "notes": "Held line cut to the inner width in the dense form (short form 'N held'); render test written first and failing on HEAD, passing after.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ijgpz6-r",
+        "session": "ses-reviewer-ijgpz6-r-ivec3loqotl5",
+        "verdict": "ok",
+        "at": "2026-12-09T15:33:17Z",
+        "notes": "Held line in the dense form is cut to the card's inner width with the short form 'N held' as fallback; the full form's held line and the other Overview cards are untouched, as the scope asks. held_line_keeps_the_dense_counts fails on HEAD (counts not shown at 28x36) with only the test applied and passes with the change; make check passes (exit 0). ACCEPT-01 and ACCEPT-02 are passed, no criterion failed. No defect found.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p48 (ses-builder-ijgpz6-b-tsk85-0-atlwsal6uhlc)",
+      "at": "2026-12-09T15:09:17Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ijgpz6-b-tsk85-0",
+      "body": "The dense form's held line is now cut to the card's inner width, with the short form 'N held' when the full line does not fit: a wrapping held line made compact_whole refuse the dense form and the whole counts card was dropped. Repro is narrow and short only in the stacked layout (width below 80): 28x36 draws the dense counts with '2 held', where HEAD showed 'counts not shown'; a wide window never reaches this, since the inner width there is above the held line's 25 columns.",
+      "at": "2026-12-09T15:25:08Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ijgpz6-b-tsk85-0-atlwsal6uhlc": {
+      "actor": "ijgpz6-b-tsk85-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_b64235f5-9b5a-471e-be81-995fd1deebc3"
+    },
+    "ses-orchestrator-orchestrator-3jyf2mijgpz6": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_a1969de0-005d-4bf4-baaa-c95497ccf4f5"
+    },
     "ses-planner-planner-txzzywhd2suj": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ijgpz6-r-ivec3loqotl5": {
+      "actor": "ijgpz6-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_4efc3027-15f1-4d00-9ba5-ad743c25dcb9"
     }
   }
 }

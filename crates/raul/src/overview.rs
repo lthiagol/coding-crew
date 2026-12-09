@@ -664,15 +664,25 @@ fn counts_panel(work: &Work, width: u16, icons: IconSet, theme: &Theme) -> Panel
     // The tasks an overlay holds are counted above, so the block names them as
     // held rather than let them read as moving.
     let held = work.held().len();
-    let held_line = (held > 0).then(|| {
-        Line::from(Span::styled(
-            format!("{held} {} held by an overlay", task_word(held)),
-            theme.text.dim,
-        ))
-    });
+    let held_text = (held > 0).then(|| format!("{held} {} held by an overlay", task_word(held)));
+    let held_line = held_text
+        .as_ref()
+        .map(|text| Line::from(Span::styled(text.clone(), theme.text.dim)));
     let mut dense = dense_counts(&counts, total, inner, icons, theme);
-    if let (Some(dense), Some(line)) = (dense.as_mut(), held_line.as_ref()) {
-        dense.push(line.clone());
+    if let (Some(dense), Some(text)) = (dense.as_mut(), held_text.as_ref()) {
+        // The dense form names the held tasks too, but never at the cost of
+        // the form itself: a held line that wraps would take the dense form
+        // away with it, and the counts with it. The short form is used when
+        // the full line does not fit the card.
+        let text = if text_width(text) <= usize::from(inner) {
+            text.clone()
+        } else {
+            format!("{held} held")
+        };
+        dense.push(Line::from(Span::styled(
+            cut_to(&text, usize::from(inner)),
+            theme.text.dim,
+        )));
     }
     let mut lines = vec![heading];
     if usize::from(inner) >= row {
