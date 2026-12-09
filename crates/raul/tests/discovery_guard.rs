@@ -45,6 +45,15 @@ const ALLOWED: &[(&str, &str)] = &[
         "crates/raul/src/main.rs",
         "Ok((start.join(DATA_DIR).join(WORK_DIR), Missing::NoFolder))",
     ),
+    // The shape of the path given on the command line — whether it names a
+    // project root, its `coding-crew/` folder or its work folder. It reads
+    // the path itself and never above it, so the walk stays the store's.
+    ("crates/raul/src/main.rs", "let data = path.join(DATA_DIR);"),
+    ("crates/raul/src/main.rs", "|| path.ends_with(DATA_DIR)"),
+    (
+        "crates/raul/src/main.rs",
+        "|| path.ends_with(Path::new(DATA_DIR).join(WORK_DIR)))",
+    ),
 ];
 
 /// Every `.rs` file under `dir`, from the working tree's own walk.

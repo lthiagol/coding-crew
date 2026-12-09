@@ -326,12 +326,23 @@ fn located(start: &Path, found: Result<Store, StoreError>) -> Result<(PathBuf, M
 ///
 /// The path may be the project root, its `coding-crew/` folder or its work
 /// folder, relative or absolute: the store's walk finds the project from any
-/// of them, and the work folder it names is absolute. A folder outside every
-/// project is read as the work folder itself — the positional argument has
-/// always been one — and a folder that is not there is named by the missing
-/// screen.
+/// of them, and the work folder it names is absolute. Any other folder is read
+/// as the work folder itself — the positional argument has always been one —
+/// and a path that is not there is named by the missing screen.
 fn given_root(given: &Path) -> Result<(PathBuf, Missing)> {
     let start = absolute(given)?;
+    // A path that is not there is refused by name. Walking up from it would
+    // answer a mistyped path with the enclosing project's tasks, drawn under
+    // a folder that does not exist.
+    if !start.exists() {
+        return Ok((start, Missing::NoFolder));
+    }
+    // The walk starts only from a folder that names a project: any other
+    // folder is the work folder it is, and the walk would answer it with the
+    // tasks of whatever project it happens to sit under.
+    if !names_a_project(&start) {
+        return Ok((start, Missing::NoFolder));
+    }
     match Store::discover_work(&start) {
         Ok(store) => Ok((store.root().to_path_buf(), Missing::NoWork)),
         Err(StoreError::NoWorkFolder(data)) => Ok((data.join(WORK_DIR), Missing::NoWork)),
@@ -342,6 +353,23 @@ fn given_root(given: &Path) -> Result<(PathBuf, Missing)> {
         // missing folder, and is not swallowed as one.
         Err(other) => Err(anyhow::anyhow!("finding the work folder: {other}")),
     }
+}
+
+/// Whether the path names a project the store's walk may start from: a project
+/// root, its `coding-crew/` folder, or its work folder.
+///
+/// Only a folder can name one. A path that merely ends with `coding-crew` is a
+/// name, not a folder: the walk from a file of that name would answer with the
+/// tasks of whatever project the file sits under.
+///
+/// This looks at the path itself and never above it: the nearest-project rule
+/// stays the store's, and this only says whether the walk is asked at all.
+fn names_a_project(path: &Path) -> bool {
+    let data = path.join(DATA_DIR);
+    path.is_dir()
+        && (data.is_dir()
+            || path.ends_with(DATA_DIR)
+            || path.ends_with(Path::new(DATA_DIR).join(WORK_DIR)))
 }
 
 /// The window loop. The folder is read again on every redraw.

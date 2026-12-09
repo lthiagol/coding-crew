@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-05T19:14:32Z",
-  "updated_at": "2026-12-06T02:55:57Z",
+  "started_at": "2026-12-09T13:53:24Z",
+  "updated_at": "2026-12-09T14:35:41Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -10,46 +10,32 @@
     },
     {
       "role": "reviewer",
-      "model": "opencode-go/glm-5.3",
-      "actor": "ebgbpw-r-2",
+      "model": "minimax-coding-plan/m4-review",
+      "actor": "ijgpz6-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK80",
+      "id": "TSK83",
       "status": "done",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT03"
+      "batch": "BAT08"
     },
     {
-      "id": "TSK81",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK84",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT03"
+      "batch": "BAT08"
     },
     {
-      "id": "TSK29",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK85",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT03"
-    },
-    {
-      "id": "TSK08",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT03"
-    },
-    {
-      "id": "TSK32",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT03"
+      "batch": "BAT08"
     }
   ],
   "budget": {
@@ -58,7 +44,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

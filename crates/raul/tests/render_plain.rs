@@ -595,6 +595,113 @@ fn raul_dot_in_work_folder_reads_the_journal() {
     );
 }
 
+#[test]
+fn a_missing_path_is_refused_by_name() {
+    // A mistyped path inside a project is named by the missing screen. The
+    // walk must not answer a path that is not there with the enclosing
+    // project's tasks.
+    let project = project_with_journal("render-missing-path");
+    let missing = project.join("codng-crew");
+    let output = run_in(
+        &project,
+        &[
+            "--render",
+            "--plain",
+            "--width",
+            "100",
+            "--height",
+            "40",
+            "codng-crew",
+        ],
+    );
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("no coding-crew folder found"),
+        "the path that is not there is not refused: {text}"
+    );
+    let named = missing.display().to_string();
+    assert!(
+        text.contains(&named),
+        "the path it looked in, {named}, is not named: {text}"
+    );
+    assert!(
+        !text.contains("the task the project holds"),
+        "the enclosing project's tasks were drawn for a path that is not there: {text}"
+    );
+}
+
+#[test]
+fn a_stray_work_folder_is_read_as_given() {
+    // A folder under a project that is not the project's own work folder is
+    // read as the work folder it is: the positional argument has always been
+    // one, so the walk must not answer it with the project's tasks.
+    let project = project_with_journal("render-stray-work");
+    let stray = project.join("stray");
+    fs::create_dir_all(&stray).expect("a stray folder");
+    let task = serde_json::json!({
+        "schema_version": 1,
+        "id": "TSK01",
+        "title": "the task the stray folder holds",
+        "slug": "the-task-the-stray-folder-holds",
+        "created": "2026-11-02T09:00Z",
+        "updated": "2026-11-02T09:00Z",
+        "status": "approved",
+        "status_since": "2026-11-02T09:00Z",
+        "depends_on": [],
+    });
+    fs::write(stray.join("TSK01-stray.json"), task.to_string()).expect("a task");
+    let output = run_in(
+        &project,
+        &[
+            "--render", "--plain", "--tab", "tasks", "--width", "100", "--height", "40", "stray",
+        ],
+    );
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("the task the stray folder holds"),
+        "the stray folder's own task is not drawn: {text}"
+    );
+    assert!(
+        !text.contains("the task the project holds"),
+        "the project's tasks were drawn for a folder that is not its work folder: {text}"
+    );
+}
+
+#[test]
+fn a_file_named_coding_crew_is_not_a_project() {
+    // A path that ends with `coding-crew` lexically names a project only when
+    // it is a folder. A file of that name is read as given, so the walk must
+    // not answer it with the enclosing project's tasks.
+    let project = project_with_journal("render-file-named-coding-crew");
+    let notes = project.join("notes");
+    fs::create_dir_all(&notes).expect("a notes folder");
+    fs::write(notes.join("coding-crew"), "not a folder").expect("a file");
+    let output = run_in(
+        &project,
+        &[
+            "--render",
+            "--plain",
+            "--width",
+            "100",
+            "--height",
+            "40",
+            "notes/coding-crew",
+        ],
+    );
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(
+        text.contains("no coding-crew folder found"),
+        "the file is not read as given: {text}"
+    );
+    assert!(
+        !text.contains("the task the project holds"),
+        "the enclosing project's tasks were drawn for a file: {text}"
+    );
+}
+
 /// The height the detail snapshot renders at: tall enough for the whole TSK13
 /// document, so the snapshot carries every section — the fenced code block in
 /// its note included — and not a window onto the top of it.

@@ -6,11 +6,18 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-06T02:55:56Z",
-  "updated": "2026-12-06T02:55:57Z",
-  "revision": 13,
-  "status": "groomed",
-  "status_since": "2026-12-06T02:55:57Z",
+  "updated": "2026-12-09T14:35:41Z",
+  "revision": 39,
+  "status": "done",
+  "status_since": "2026-12-09T14:35:41Z",
   "overlays": {},
+  "claim": {
+    "by": "ijgpz6-b-tsk83-0",
+    "session": "ses-builder-ijgpz6-b-tsk83-0-icvn7zfk3mcb",
+    "at": "2026-12-09T13:53:56Z",
+    "lease_expires_at": "2026-12-09T15:53:56Z"
+  },
+  "planned_by": "agent",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -37,24 +44,81 @@
       "id": "ACCEPT-01",
       "description": "A path that does not exist draws the missing state naming it; the test a_missing_path_is_refused_by_name pins it",
       "verification": "cargo test -p coding-crew-raul a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed' && echo \"a_missing_path_is_refused_by_name passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed' && echo \"a_missing_path_is_refused_by_name passed\"",
+          "exit_code": 0,
+          "summary": "a_missing_path_is_refused_by_name passed",
+          "at": "2026-12-09T14:05:51Z",
+          "by": "ijgpz6-b-tsk83-0",
+          "session": "ses-builder-ijgpz6-b-tsk83-0-icvn7zfk3mcb",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed' && echo \"a_missing_path_is_refused_by_name passed\"",
+          "exit_code": 0,
+          "summary": "a_missing_path_is_refused_by_name passed",
+          "at": "2026-12-09T14:24:47Z",
+          "by": "ijgpz6-b-tsk83-1",
+          "session": "ses-builder-ijgpz6-b-tsk83-1-jlnbg6etgrp3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A stray work folder under a project draws its own tasks; the test a_stray_work_folder_is_read_as_given pins it",
       "verification": "cargo test -p coding-crew-raul a_stray_work_folder_is_read_as_given 2>&1 | grep -q 'ok. 1 passed' && echo \"a_stray_work_folder_is_read_as_given passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul a_stray_work_folder_is_read_as_given 2>&1 | grep -q 'ok. 1 passed' && echo \"a_stray_work_folder_is_read_as_given passed\"",
+          "exit_code": 0,
+          "summary": "a_stray_work_folder_is_read_as_given passed",
+          "at": "2026-12-09T14:05:51Z",
+          "by": "ijgpz6-b-tsk83-0",
+          "session": "ses-builder-ijgpz6-b-tsk83-0-icvn7zfk3mcb",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul a_stray_work_folder_is_read_as_given 2>&1 | grep -q 'ok. 1 passed' && echo \"a_stray_work_folder_is_read_as_given passed\"",
+          "exit_code": 0,
+          "summary": "a_stray_work_folder_is_read_as_given passed",
+          "at": "2026-12-09T14:24:47Z",
+          "by": "ijgpz6-b-tsk83-1",
+          "session": "ses-builder-ijgpz6-b-tsk83-1-jlnbg6etgrp3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-09T14:09:28Z",
+          "by": "ijgpz6-b-tsk83-0",
+          "session": "ses-builder-ijgpz6-b-tsk83-0-icvn7zfk3mcb",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-09T14:28:20Z",
+          "by": "ijgpz6-b-tsk83-1",
+          "session": "ses-builder-ijgpz6-b-tsk83-1-jlnbg6etgrp3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -68,7 +132,7 @@
         "crates/raul/src/main.rs",
         "crates/raul/tests"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -82,7 +146,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -94,20 +158,135 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ijgpz6-b-tsk83-0",
+        "session": "ses-builder-ijgpz6-b-tsk83-0-icvn7zfk3mcb",
+        "verdict": "ok",
+        "at": "2026-12-09T14:09:50Z",
+        "notes": "Both criteria proven by tests that fail on HEAD; gate exit 0.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ijgpz6-r",
+        "session": "ses-reviewer-ijgpz6-r-ivec3loqotl5",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T14:16:10Z",
+        "notes": "Gate passes (make check exit 0). Both new render tests fail on HEAD (0 passed, 2 failed) and pass with the change, so they pin it. All three criteria read passed. The walk-up gate matches the scope line for folders, but its lexical checks do not require the given path to be a folder.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ijgpz6-r",
+        "session": "ses-reviewer-ijgpz6-r-ivec3loqotl5",
+        "verdict": "ok",
+        "at": "2026-12-09T14:35:41Z",
+        "notes": "FIND-01 is fixed and verified live on the built binary: a regular file named coding-crew, a file at coding-crew/work, a task file inside the work folder, and the relative, dot-dot and trailing-slash forms of each are read as given and draw the missing state naming the path. A path that is not there is refused by name; the project root, the coding-crew folder and the work folder still open the project; a stray folder, a stray coding-crew/work and a folder named coding-crew that is not the project's data folder each stop at the store's nearest coding-crew and never answer with the enclosing project. The walk can no longer escape above any shape names_a_project accepts. Gate make check exit 0; the new pin fails without the fix (2 passed, 1 failed) and passes with it; all three criteria passed; the guard's four tests pass.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/main.rs:363; defect: names_a_project accepts a path that only ends with coding-crew (or coding-crew/work) lexically, without checking it is a folder, so the store's walk is still asked from a path that is neither a project root, a coding-crew/ folder nor a work folder; scenario: in a project /p holding coding-crew/work, `raul notes/coding-crew` where /p/notes/coding-crew is a regular file draws /p's tasks under the title notes/coding-crew (reproduced with the built binary); fix: require the given path itself to be a folder before the lexical matches, e.g. path.is_dir() && (data.is_dir() || path.ends_with(DATA_DIR) || path.ends_with(Path::new(DATA_DIR).join(WORK_DIR)))",
+        "created": "2026-12-09T14:16:10Z",
+        "resolved": "2026-12-09T14:24:44Z",
+        "resolution": "names_a_project now requires path.is_dir() before the lexical matches, so a regular file named coding-crew (or coding-crew/work) is read as given instead of walking up to the enclosing project. Pinned by the new render test a_file_named_coding_crew_is_not_a_project, which fails without the fix.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-09T14:28:32Z",
+        "after_round": 1,
+        "by": "ijgpz6-b-tsk83-1",
+        "session": "ses-builder-ijgpz6-b-tsk83-1-jlnbg6etgrp3"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p43 (ses-builder-ijgpz6-b-tsk83-0-icvn7zfk3mcb)",
+      "at": "2026-12-09T13:54:13Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ijgpz6-b-tsk83-0",
+      "body": "given_root now refuses a path that does not exist before any discovery, and asks the store's walk only from a path that names a project (project root, coding-crew/ folder, or coding-crew/work). Any other existing folder is read as the work folder, as before TSK32. The two new lines in main.rs carry DATA_DIR, so crates/raul/tests/discovery_guard.rs lists them in ALLOWED: they read the given path itself and never above it. Both render tests fail on HEAD and pass after.",
+      "at": "2026-12-09T14:09:46Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p46 (ses-builder-ijgpz6-b-tsk83-1-jlnbg6etgrp3)",
+      "at": "2026-12-09T14:16:47Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-builder-ijgpz6-b-tsk83-1-jlnbg6etgrp3",
+      "at": "2026-12-09T14:16:47Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "ijgpz6-b-tsk83-1",
+      "body": "names_a_project now checks path.is_dir() before the lexical matches: a regular file named coding-crew is read as given, not walked up from. The fix split the condition over four lines, so crates/raul/tests/discovery_guard.rs lists the two lines that still carry DATA_DIR; the guard's every_allowed_line_is_still_there only checks marked lines, so unmarked lines must stay out of ALLOWED. Pinned by a_file_named_coding_crew_is_not_a_project, which fails without the fix.",
+      "at": "2026-12-09T14:28:25Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ijgpz6-b-tsk83-0-icvn7zfk3mcb": {
+      "actor": "ijgpz6-b-tsk83-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_2719f725-91bf-42aa-94e5-2763fba2b526"
+    },
+    "ses-builder-ijgpz6-b-tsk83-1-jlnbg6etgrp3": {
+      "actor": "ijgpz6-b-tsk83-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_027ae3f0-c6ba-47fa-b10d-bad4eb00501c"
+    },
+    "ses-orchestrator-orchestrator-3jyf2mijgpz6": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_a1969de0-005d-4bf4-baaa-c95497ccf4f5"
+    },
     "ses-planner-planner-txzzywhd2suj": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ijgpz6-r-ivec3loqotl5": {
+      "actor": "ijgpz6-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_4efc3027-15f1-4d00-9ba5-ad743c25dcb9"
     }
   }
 }
