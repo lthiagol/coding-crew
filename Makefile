@@ -88,6 +88,10 @@ sweep: build-raul ## Sweep the plain render at every width from 40 to 120: the O
 	python3 scripts/pty-sweep.py --raul $(CARGO_TARGET_DIR)/debug/raul --work mock-data/coding-crew/work --tab batches --icons unicode
 	python3 scripts/pty-sweep.py --raul $(CARGO_TARGET_DIR)/debug/raul --work mock-data/coding-crew/work --tab batches --icons nerd
 
+.PHONY: commits
+commits: ## Check that every commit subject in RANGE is a conventional commit (default origin/main..HEAD)
+	bash scripts/check-commits.sh $${RANGE:-origin/main..HEAD}
+
 .PHONY: fmt fmt-check
 fmt: ## Format the code
 	$(CARGO) fmt --all
