@@ -65,6 +65,7 @@ test-scripts: ## Run the shell script tests
 	bash scripts/test-pty-sweep.sh
 	bash scripts/test-install.sh
 	bash scripts/test-disk.sh
+	bash scripts/test-guard-bash.sh
 
 .PHONY: disk disk-clean
 disk: ## Report the disk use of the build environment (read-only)
