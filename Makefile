@@ -99,8 +99,13 @@ fmt-check: ## Check formatting
 lint: ## Run clippy with warnings as errors
 	$(CARGO) clippy --all-targets -- -D warnings
 
+.PHONY: data
+data: build-talita ## Check this project's own coding-crew/ folder through talita (writes nothing)
+	@out=$$($(CARGO_TARGET_DIR)/debug/talita --project . project check) || { echo "$$out" >&2; exit 1; }; \
+	case "$$out" in *'"clean":true'*) ;; *) echo "coding-crew/ is not clean:" >&2; echo "$$out" >&2; exit 1;; esac
+
 .PHONY: check ci
-check: fmt-check lint test test-scripts columns sweep ## The gate: fmt, clippy, tests, script tests, column table, width sweep
+check: fmt-check lint test test-scripts columns sweep data ## The gate: fmt, clippy, tests, script tests, column table, width sweep, data folder
 ci: check ## Alias for check
 
 .PHONY: doc
