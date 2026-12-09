@@ -3,7 +3,7 @@
 The agents that act on tasks. Humans act too, but carry no role.
 
 Task structure, statuses, and transitions live in
-[tasks/task-model.md](tasks/task-model.md).
+[tasks/task-model.md](../tasks/task-model.md).
 
 The three interfaces of coding-crew: **talita**, the CLI tool that writes and
 manages tasks (**T**ask **A**dministration, **L**ifecycle & **I**nteraction
@@ -120,7 +120,7 @@ These are gates, not guidance: a transition that would cross a boundary fails.
 | `code-review` → `done`, `code-review` → `remediating`, `code-review` → `needs-human` | reviewer |
 
 Full gate conditions are in
-[tasks/task-model.md](tasks/task-model.md#transitions).
+[tasks/task-model.md](../tasks/task-model.md#transitions).
 
 ## The order
 
