@@ -6,11 +6,18 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-06T02:55:56Z",
-  "updated": "2026-12-06T02:55:57Z",
-  "revision": 11,
-  "status": "groomed",
-  "status_since": "2026-12-06T02:55:57Z",
+  "updated": "2026-12-09T15:05:04Z",
+  "revision": 28,
+  "status": "done",
+  "status_since": "2026-12-09T15:05:04Z",
   "overlays": {},
+  "claim": {
+    "by": "ijgpz6-b-tsk84-0",
+    "session": "ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt",
+    "at": "2026-12-09T14:41:13Z",
+    "lease_expires_at": "2026-12-09T16:41:13Z"
+  },
+  "planned_by": "agent",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -36,16 +43,54 @@
       "id": "ACCEPT-01",
       "description": "The date comparator is a total order on parsed and malformed stamps; the test date_sort_is_a_total_order pins it",
       "verification": "cargo test -p coding-crew-raul date_sort_is_a_total_order 2>&1 | grep -q 'ok. 1 passed' && echo \"date_sort_is_a_total_order passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul date_sort_is_a_total_order 2>&1 | grep -q 'ok. 1 passed' && echo \"date_sort_is_a_total_order passed\"",
+          "exit_code": 0,
+          "summary": "date_sort_is_a_total_order passed",
+          "at": "2026-12-09T14:43:47Z",
+          "by": "ijgpz6-b-tsk84-0",
+          "session": "ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul date_sort_is_a_total_order 2>&1 | grep -q 'ok. 1 passed' && echo \"date_sort_is_a_total_order passed\"",
+          "exit_code": 0,
+          "summary": "date_sort_is_a_total_order passed",
+          "at": "2026-12-09T14:54:58Z",
+          "by": "ijgpz6-b-tsk84-0",
+          "session": "ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check >/dev/null 2>&1 && echo \"make check passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-09T14:51:09Z",
+          "by": "ijgpz6-b-tsk84-0",
+          "session": "ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt",
+          "manual": false
+        },
+        {
+          "command": "make check >/dev/null 2>&1 && echo \"make check passed\"",
+          "exit_code": 0,
+          "summary": "make check passed",
+          "at": "2026-12-09T14:58:32Z",
+          "by": "ijgpz6-b-tsk84-0",
+          "session": "ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +103,7 @@
       "files": [
         "crates/raul/src/tasks.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -71,7 +116,7 @@
       "action": "Run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -83,20 +128,79 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ijgpz6-b-tsk84-0",
+        "session": "ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt",
+        "verdict": "changes-needed",
+        "at": "2026-12-09T14:58:37Z",
+        "notes": "Fixed the test's transitivity check (chained then() was not transitivity) and two comment wordings; by_stamp ranks by class as the task says and the gate passes.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ijgpz6-r",
+        "session": "ses-reviewer-ijgpz6-r-ivec3loqotl5",
+        "verdict": "ok",
+        "at": "2026-12-09T15:05:03Z",
+        "notes": "by_stamp ranks by class as the task's intent and scope say: parsed before unparsed, parsed by (instant, text), unparsed by text; nothing outside crates/raul/src/tasks.rs was touched. Totality checked empirically against parse_rfc3339 over 145 stamps (offsets, fractions, a leap second, trimmed variants, non-ASCII, out-of-range fields): no reflexivity, antisymmetry or transitivity violation, and the sorted corpus is ordered. date_sort_is_a_total_order fails on the old comparator (by_stamp(c, a) and by_stamp(b, c) were Less), verified in a scratch project outside the repo. The existing stamps_sort_by_the_instant_they_name_and_by_text_when_they_tie still passes. ACCEPT-01 and ACCEPT-02 are passed with evidence; no failed criterion. make check in the foreground, exit code 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p47 (ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt)",
+      "at": "2026-12-09T14:41:25Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ijgpz6-b-tsk84-0",
+      "body": "by_stamp now ranks by class (parsed before unparsed), then (instant, text) within parsed and text within unparsed; the order is total, so no malformed stamp can form a cycle. date_sort_is_a_total_order checks antisymmetry and transitivity over the a/b/c triple plus two more stamps, and sorts a 300-stamp slice with every third stamp malformed. It fails on the old comparator (by_stamp(c, a) was Less) and passes now. The existing test stamps_sort_by_the_instant_they_name_and_by_text_when_they_tie still holds: a malformed stamp sorts after every parsed one.",
+      "at": "2026-12-09T14:58:35Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ijgpz6-b-tsk84-0-nbf6jba3gngt": {
+      "actor": "ijgpz6-b-tsk84-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_c9dcd407-31da-48ba-84a5-21a459bccab3"
+    },
+    "ses-orchestrator-orchestrator-3jyf2mijgpz6": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_a1969de0-005d-4bf4-baaa-c95497ccf4f5"
+    },
     "ses-planner-planner-txzzywhd2suj": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ijgpz6-r-ivec3loqotl5": {
+      "actor": "ijgpz6-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-review",
+      "native": "ses_4efc3027-15f1-4d00-9ba5-ad743c25dcb9"
     }
   }
 }

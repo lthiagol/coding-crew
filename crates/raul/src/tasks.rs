@@ -184,15 +184,22 @@ fn rank<T: PartialEq>(order: &[T], value: T) -> usize {
         .unwrap_or(usize::MAX)
 }
 
-/// The order of two stamps: the instants they name, and their text when the
-/// instants tie or one of them is not a stamp.
+/// The order of two stamps: by class — a stamp before one that is not a stamp
+/// — then, within a class, the instants they name and their text when the
+/// instants tie.
 ///
 /// A stamp is not compared as text: `2026-11-02T09:00Z` precedes
-/// `2026-11-02T09:00:30Z`, though `Z` sorts after `:`.
+/// `2026-11-02T09:00:30Z`, though `Z` sorts after `:`. Ranking the classes
+/// first keeps the order total: a malformed stamp that sorts between two
+/// instants as text cannot form a cycle with them.
 fn by_stamp(one: &str, other: &str) -> Ordering {
     match (parse_rfc3339(one), parse_rfc3339(other)) {
-        (Some(one), Some(other)) if one != other => one.cmp(&other),
-        _ => one.cmp(other),
+        (Some(one_instant), Some(other_instant)) => {
+            one_instant.cmp(&other_instant).then_with(|| one.cmp(other))
+        }
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => one.cmp(other),
     }
 }
 
@@ -1174,6 +1181,69 @@ mod tests {
             ..Work::default()
         };
         assert_eq!(ids(&broken, by(Key::Created)), ["TSK02", "TSK01"]);
+    }
+
+    #[test]
+    fn date_sort_is_a_total_order() {
+        // The comparator is a total order, so the sort cannot be handed a
+        // cycle. Three stamps: two instants and a malformed one that sorts
+        // between them as text.
+        let a = "2026-11-02T09:00Z";
+        let b = "2026-11-02T09:00:30Z";
+        let c = "2026-11-02T09:00:5";
+        assert_eq!(by_stamp(a, b), Ordering::Less, "the instant decides");
+        assert_eq!(by_stamp(b, a), Ordering::Greater);
+        assert_eq!(by_stamp(a, a), Ordering::Equal);
+        // A malformed stamp sorts after every stamp, and among themselves by
+        // their text: no pair of them is incomparable.
+        assert_eq!(by_stamp(c, a), Ordering::Greater);
+        assert_eq!(by_stamp(a, c), Ordering::Less);
+        assert_eq!(by_stamp(c, b), Ordering::Greater);
+        assert_eq!(by_stamp("not a stamp", c), Ordering::Greater);
+        // The order is antisymmetric and transitive over every triple of these
+        // stamps, whichever way round they are compared: on the old comparator
+        // a < b, b < c and c < a were a cycle the sort may panic on.
+        let stamps = [a, b, c, "not a stamp", "2026-11-02T09:00:00Z"];
+        for one in stamps {
+            for other in stamps {
+                assert_eq!(
+                    by_stamp(one, other),
+                    by_stamp(other, one).reverse(),
+                    "{one:?} against {other:?} is not antisymmetric"
+                );
+                for third in stamps {
+                    // Transitivity, in both directions: when one does not
+                    // follow other and other does not follow third, one never
+                    // follows third.
+                    if by_stamp(one, other) != Ordering::Greater
+                        && by_stamp(other, third) != Ordering::Greater
+                    {
+                        assert_ne!(
+                            by_stamp(one, third),
+                            Ordering::Greater,
+                            "{one:?} < {other:?} < {third:?} is a cycle"
+                        );
+                    }
+                }
+            }
+        }
+        // And the sort itself: a slice long enough to leave the small sort,
+        // every third stamp malformed, sorts without a panic.
+        let mut many: Vec<String> = (0..300)
+            .map(|index| match index % 3 {
+                0 => format!("2026-11-{:02}T09:00:{:02}Z", index % 28 + 1, index % 60),
+                1 => format!("2026-11-{:02}T09:00:5", index % 28 + 1),
+                _ => "not a stamp".to_string(),
+            })
+            .collect();
+        many.sort_by(|one, other| by_stamp(one, other));
+        let sorted: Vec<&str> = many.iter().map(String::as_str).collect();
+        assert!(
+            sorted
+                .windows(2)
+                .all(|pair| by_stamp(pair[0], pair[1]) != Ordering::Greater),
+            "{sorted:?}"
+        );
     }
 
     #[test]
