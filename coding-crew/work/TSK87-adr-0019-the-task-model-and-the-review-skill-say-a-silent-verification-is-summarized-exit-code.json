@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "id": "TSK87",
+  "title": "ADR 0019, the task model and the review skill say a silent verification is summarized exit <code>",
+  "slug": "adr-0019-the-task-model-and-the-review-skill-say-a-silent-verification-is-summarized-exit-code",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-09T23:06:23Z",
+  "updated": "2026-12-09T23:06:23Z",
+  "revision": 23,
+  "status": "groomed",
+  "status_since": "2026-12-09T23:06:23Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "docs",
+      "evidence"
+    ]
+  },
+  "intent": {
+    "outcome": "ADR 0019, task model section 5 and docs/skills/task-review.md state the rule TSK56 built: evidence run summarizes a command that printed nothing as 'exit <code>', so exit 0 reads passed; and a test keeps the old rule out of the docs.",
+    "problem": "TSK56 (aa184df) made evidence run fill an empty summary with 'exit <code>' on the human's ruling of 2026-12-02, but ADR 0019 (lines 43-45), task-model.md section 5 (lines 500-501) and task-review.md:208 still say exit 0 with nothing said is a failure."
+  },
+  "scope": {
+    "in_scope": [
+      "docs/decisions/0019-evidence.md: the summary bullet states the new rule, and an Amended line names TSK56 and 2026-12-09",
+      "docs/tasks/task-model.md section 5: the 'Exit code is the truth' row and the paragraph after the table",
+      "docs/skills/task-review.md:208: what the reviewer reads in a summary",
+      "a test in crates/talita/tests/docs.rs that no doc under docs/ states the old rule"
+    ],
+    "out_of_scope": [
+      "any change to evidence run's behaviour (TSK56 stands)",
+      "DONE.md, CHANGELOG.md and ADRs other than 0019: they are the record",
+      "crates/talita/skills/planner.md: TSK56 already updated it"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "ADR 0019 states the new rule and no longer says silence is a failure",
+      "verification": "grep -q 'exit <code>' docs/decisions/0019-evidence.md && ! grep -q 'nothing said is a failure' docs/decisions/0019-evidence.md && echo 'ADR 0019 states the exit <code> rule'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "Task model section 5 states the new rule",
+      "verification": "grep -q 'exit <code>' docs/tasks/task-model.md && ! grep -q 'said nothing has proved nothing' docs/tasks/task-model.md && echo 'task model states the exit <code> rule'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The review skill no longer says an empty summary proves nothing",
+      "verification": "! grep -q 'with an empty summary' docs/skills/task-review.md && echo 'task-review.md drops the empty-summary rule'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "A test keeps the old rule out of docs/",
+      "verification": "cargo test -p coding-crew-talita --test docs no_doc_says_a_silent_verification_fails -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'no_doc_says_a_silent_verification_fails passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Amend ADR 0019: state in the summary bullet that a command that printed nothing is summarized 'exit <code>' and exit 0 reads passed, and add an Amended line under the header naming TSK56 (aa184df) and 2026-12-09",
+      "done_when": "criterion 1's command prints its line",
+      "files": [
+        "docs/decisions/0019-evidence.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Update task-model.md section 5 (the 'Exit code is the truth' row and the paragraph after the table) and task-review.md:208 to the same rule",
+      "done_when": "criteria 2 and 3 print their lines",
+      "files": [
+        "docs/tasks/task-model.md",
+        "docs/skills/task-review.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Add no_doc_says_a_silent_verification_fails to crates/talita/tests/docs.rs: no file under docs/ (ADRs other than 0019 skipped, they are the record) says 'nothing said is a failure', 'said nothing has proved nothing' or 'with an empty summary'",
+      "done_when": "the test passes, and fails when one phrase is put back",
+      "files": [
+        "crates/talita/tests/docs.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-04",
+      "order": 4,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-05"
+      ],
+      "depends_on": [
+        "STP-03"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-zai73av4t2ui": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

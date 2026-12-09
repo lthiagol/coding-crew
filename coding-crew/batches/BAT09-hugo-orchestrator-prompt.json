@@ -4,9 +4,10 @@
   "title": "hugo: orchestrator prompt",
   "slug": "hugo-orchestrator-prompt",
   "tasks": [
-    "TSK86"
+    "TSK86",
+    "TSK87"
   ],
   "created": "2026-12-09T13:57:39Z",
-  "updated": "2026-12-09T13:57:40Z",
+  "updated": "2026-12-09T23:06:23Z",
   "overlays": {}
 }
