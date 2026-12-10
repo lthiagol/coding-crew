@@ -8,6 +8,7 @@ mod app;
 mod catalog;
 mod config;
 mod launch;
+mod mux;
 mod on_path;
 mod pick;
 mod sidebar;
@@ -95,7 +96,7 @@ fn main() -> Result<()> {
     }
     // The window starts the orchestrator through herdr when it runs inside
     // herdr. A render never does: a pinned screen is the same in every pane.
-    let app = app.with_launcher(launch::from_env());
+    let app = app.with_mux(launch::from_env());
 
     let mut terminal = setup()?;
     let result = run(&mut terminal, app);

@@ -32,7 +32,8 @@ use coding_crew_theme::{
 
 use crate::catalog::Catalog;
 use crate::config::{self, ConfigRead, ConfigState};
-use crate::launch::{self, LaunchRequest, Launcher, Start};
+use crate::launch::{self, LaunchRequest, Start};
+use crate::mux::Mux;
 use crate::on_path;
 use crate::pick;
 use crate::sidebar::{self, Field, role_icon};
@@ -403,9 +404,9 @@ pub struct App {
     /// The crew in force is no size the selector names, so the cursor starts
     /// on no pick: enter does nothing until a key or a click moves it.
     crew_unsized: bool,
-    /// The launcher `s` starts the orchestrator through. `None` outside herdr:
+    /// The mux `s` starts the orchestrator through. `None` outside a mux:
     /// the key says why, and starts nothing.
-    launch: Option<Arc<dyn Launcher>>,
+    mux: Option<Arc<dyn Mux>>,
     /// Whether `hugo` on PATH is the running hugo, which `s` checks before it
     /// starts: agents run `hugo --native-id`. A refusal names the folder to
     /// add to PATH.
@@ -499,7 +500,7 @@ impl App {
             help: false,
             crew_cursor: None,
             crew_unsized: false,
-            launch: None,
+            mux: None,
             hugo_on_path: on_path::check_current,
             talita_on_path: on_path::check_talita_current,
             starting: None,
@@ -527,10 +528,10 @@ impl App {
         }
     }
 
-    /// The window with the launcher `s` starts the orchestrator through, or
-    /// `None` outside herdr.
-    pub fn with_launcher(mut self, launch: Option<Arc<dyn Launcher>>) -> Self {
-        self.launch = launch;
+    /// The window with the mux `s` starts the orchestrator through, or `None`
+    /// outside a mux.
+    pub fn with_mux(mut self, mux: Option<Arc<dyn Mux>>) -> Self {
+        self.mux = mux;
         self
     }
 
@@ -1718,7 +1719,7 @@ impl App {
     /// configuration can be read, every agent has its harness, model and
     /// effort, and no start is in flight.
     fn can_start(&self) -> bool {
-        self.launch.is_some()
+        self.mux.is_some()
             && !self.queued.is_empty()
             && self.starting.is_none()
             && self.session().is_some()
@@ -1737,7 +1738,7 @@ impl App {
             self.note = Some(Note::Notice(STARTING.to_string()));
             return;
         }
-        let Some(launcher) = self.launch.clone() else {
+        let Some(mux) = self.mux.clone() else {
             self.note = Some(Note::Notice(START_NEEDS_HERDR.to_string()));
             return;
         };
@@ -1776,7 +1777,7 @@ impl App {
         };
         self.note = Some(Note::Notice(STARTING.to_string()));
         self.starting = Some(std::thread::spawn(move || {
-            launch::start(launcher.as_ref(), &request).map_err(|error| format!("{error:#}"))
+            launch::start(mux.as_ref(), &request).map_err(|error| format!("{error:#}"))
         }));
     }
 
@@ -3731,7 +3732,7 @@ mod tests {
     use coding_crew_theme::Preset;
     use std::path::Path;
 
-    use crate::launch::FakeLauncher;
+    use crate::mux::FakeMux;
 
     fn theme() -> Theme {
         Theme::preset(Preset::Dark)
@@ -6412,8 +6413,8 @@ mod tests {
         ];
         for (size, roles) in cases {
             let (_scratch, home) = scratch(&format!("crew-table-{size}"));
-            let fake = Arc::new(FakeLauncher::default());
-            let mut window = on_orchestrator(Some(home.clone())).with_launcher(Some(fake.clone()));
+            let fake = Arc::new(FakeMux::default());
+            let mut window = on_orchestrator(Some(home.clone())).with_mux(Some(fake.clone()));
             window.root = Some(PathBuf::from("/work/project"));
             window.hugo_on_path = || Ok(());
             window.talita_on_path = || Ok(());
@@ -6451,18 +6452,18 @@ mod tests {
             window.queued = vec!["TSK29".to_string()];
             window.on_key(press(KeyCode::Char('s')));
             wait_for_start(&mut window);
-            let requests = fake.requests.lock().expect("the requests");
-            assert_eq!(requests.len(), 1, "size {size}: the start count");
-            let value = requests[0]
+            let tabs = fake.tabs();
+            assert_eq!(tabs.len(), 1, "size {size}: the start count");
+            let value = tabs[0]
                 .env
                 .iter()
                 .find(|(key, _)| key == config::CREW_ENV)
                 .map(|(_, value)| value.clone())
                 .expect("the crew travels in the environment");
             assert!(
-                requests[0].env.iter().all(|(key, _)| key != "HUGO_SESSION"),
+                tabs[0].env.iter().all(|(key, _)| key != "HUGO_SESSION"),
                 "size {size}: the tab sets HUGO_SESSION: {:?}",
-                requests[0].env
+                tabs[0].env
             );
             let started = config::decode_crew(&value).expect("the crew decodes");
             let started_roles: Vec<Role> = started.agents.iter().map(|agent| agent.role).collect();
@@ -6625,10 +6626,10 @@ mod tests {
         }
     }
 
-    /// A window inside herdr: the launcher is the fake, and the project is
+    /// A window inside herdr: the mux is the fake, and the project is
     /// at a root of its own.
-    fn in_herdr(fake: &Arc<FakeLauncher>) -> App {
-        let mut window = app().with_launcher(Some(fake.clone()));
+    fn in_herdr(fake: &Arc<FakeMux>) -> App {
+        let mut window = app().with_mux(Some(fake.clone()));
         window.root = Some(PathBuf::from("/work/project"));
         window.hugo_on_path = || Ok(());
         window.talita_on_path = || Ok(());
@@ -6648,7 +6649,7 @@ mod tests {
         // The agents run `hugo --native-id`: with no hugo on PATH the
         // orchestrator could not take its native id, so the key names the
         // folder and stops.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         window.hugo_on_path = hugo_not_on_path;
         let runtime = RuntimeRead::Record(runtime());
@@ -6663,14 +6664,14 @@ mod tests {
                 on_path::MISSING
             )))
         );
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 
     #[test]
     fn s_refuses_when_talita_is_not_on_path_and_starts_nothing() {
         // The agents run `talita --skill <role>`: with no talita on PATH the
         // orchestrator's first command fails, so the key names it and stops.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         window.talita_on_path = talita_not_on_path;
         let runtime = RuntimeRead::Record(runtime());
@@ -6685,12 +6686,12 @@ mod tests {
                 on_path::TALITA_MISSING
             )))
         );
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 
     #[test]
     fn s_refuses_when_another_hugo_comes_first_on_path() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         window.hugo_on_path = || Err(format!("{}: put /opt/bin ahead of it", on_path::SHADOWED));
         let runtime = RuntimeRead::Record(runtime());
@@ -6701,12 +6702,12 @@ mod tests {
             panic!("a failed start: {:?}", window.note);
         };
         assert!(text.contains(on_path::SHADOWED), "{text}");
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 
     #[test]
     fn s_outside_herdr_says_why_and_starts_nothing() {
-        // Outside herdr there is no launcher: the key is a notice, and the
+        // Outside herdr there is no mux: the key is a notice, and the
         // footer does not name a key that cannot act.
         let mut window = app();
         window.root = Some(PathBuf::from("/work/project"));
@@ -6741,7 +6742,7 @@ mod tests {
 
     #[test]
     fn s_with_an_empty_queue_starts_nothing() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let mut record = runtime();
         record.queue.clear();
@@ -6751,12 +6752,12 @@ mod tests {
         window.on_key(press(KeyCode::Char('s')));
         assert!(!window.start_pending());
         assert_eq!(window.note, Some(Note::Notice(QUEUE_EMPTY.to_string())));
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 
     #[test]
     fn s_starts_the_orchestrator_over_the_queue_and_names_the_tab() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let runtime = RuntimeRead::Record(runtime());
         let (rows, _) = render_app(&mut window, 100, 40, &runtime);
@@ -6782,14 +6783,17 @@ mod tests {
             "{}",
             text_of(&rows)
         );
-        let requests = fake.requests.lock().expect("the requests");
+        let starts = fake.starts();
+        let tabs = fake.tabs();
+        let prompts = fake.prompts();
         assert_eq!(
-            requests.len(),
+            starts.len(),
             1,
             "a second key started a second orchestrator"
         );
-        assert_eq!(requests[0].kind, "claude");
-        let args = &requests[0].args;
+        assert_eq!(starts[0].name, "orchestrator");
+        assert_eq!(starts[0].kind, "claude");
+        let args = &starts[0].args;
         assert_eq!(
             args[..6],
             [
@@ -6806,28 +6810,35 @@ mod tests {
         assert!(is_uuid_v4(&args[7]), "{}", args[7]);
         // The environment the start carries is the session's crew and the
         // orchestrator's talita identity, and nothing else.
+        assert_eq!(tabs.len(), 1, "{tabs:?}");
+        assert_eq!(tabs[0].label, "orchestrator");
         assert!(
-            requests[0]
+            tabs[0]
                 .env
                 .iter()
                 .all(|(key, _)| key == config::CREW_ENV || key.starts_with("TALITA_")),
             "{:?}",
-            requests[0].env
+            tabs[0].env
         );
         assert!(
-            requests[0].env.iter().any(|(key, _)| key == "HUGO_CREW"),
+            tabs[0].env.iter().any(|(key, _)| key == "HUGO_CREW"),
             "{:?}",
-            requests[0].env
+            tabs[0].env
         );
-        assert_eq!(requests[0].project, PathBuf::from("/work/project"));
-        assert_eq!(requests[0].tasks, ["TSK29"]);
+        assert_eq!(tabs[0].cwd, PathBuf::from("/work/project"));
+        assert_eq!(prompts.len(), 1, "{prompts:?}");
+        assert!(
+            prompts[0].text.contains("Work, in order: TSK29."),
+            "{}",
+            prompts[0].text
+        );
     }
 
     #[test]
     fn before_a_run_talitas_queue_is_picked_and_started_as_a_record_is() {
         // No run is open: the queue is talita's approved, claimable tasks,
         // marked and started with the same keys.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let queue = ["TSK01", "TSK04", "TSK10"]
             .iter()
@@ -6843,13 +6854,17 @@ mod tests {
         window.on_key(press(KeyCode::Char(' ')));
         window.on_key(press(KeyCode::Char('s')));
         wait_for_start(&mut window);
-        let requests = fake.requests.lock().expect("the requests");
-        assert_eq!(requests[0].tasks, ["TSK04"]);
+        let prompts = fake.prompts();
+        assert!(
+            prompts[0].text.contains("Work, in order: TSK04."),
+            "{}",
+            prompts[0].text
+        );
     }
 
     #[test]
     fn a_talita_that_cannot_list_leaves_s_off() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let runtime = RuntimeRead::Talita(ReadError {
             file: crate::tasks::LIST_CALL.to_string(),
@@ -6871,7 +6886,7 @@ mod tests {
     fn the_footer_names_start_only_when_the_configuration_can_be_read() {
         // A task waits and herdr hosts hugo, but the configuration cannot be
         // read: `s` would fail, so the footer names no start.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let runtime = RuntimeRead::Record(runtime());
         let mut readable = in_herdr(&fake);
         readable.queued = vec!["TSK29".to_string()];
@@ -6889,7 +6904,7 @@ mod tests {
             ConfigRead::of(ConfigState::Unreadable(error)),
             None,
         )
-        .with_launcher(Some(fake.clone()));
+        .with_mux(Some(fake.clone()));
         unreadable.root = Some(PathBuf::from("/work/project"));
         unreadable.hugo_on_path = || Ok(());
         unreadable.talita_on_path = || Ok(());
@@ -6900,7 +6915,7 @@ mod tests {
 
     #[test]
     fn a_start_that_fails_is_named_on_the_failure_slot() {
-        let fake = Arc::new(FakeLauncher {
+        let fake = Arc::new(FakeMux {
             error: Some("herdr agent start: no pane".to_string()),
             ..Default::default()
         });
@@ -6912,7 +6927,9 @@ mod tests {
         let (rows, paint) = render_app(&mut window, 100, 40, &runtime);
         let text = text_of(&rows);
         assert!(
-            text.contains("the orchestrator did not start: herdr agent start: no pane"),
+            text.contains(
+                "the orchestrator did not start: tab w1:t3 is open: herdr agent start: no pane"
+            ),
             "{text}"
         );
         assert_eq!(
@@ -6923,7 +6940,7 @@ mod tests {
 
     #[test]
     fn an_orchestrator_herdr_already_names_is_a_notice_and_no_second_start() {
-        let fake = Arc::new(FakeLauncher {
+        let fake = Arc::new(FakeMux {
             named: true,
             ..Default::default()
         });
@@ -6932,7 +6949,7 @@ mod tests {
         window.on_key(press(KeyCode::Char('s')));
         wait_for_start(&mut window);
         assert_eq!(window.note, Some(Note::Notice(ALREADY_RUNNING.to_string())));
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 
     /// The runtime with three waiting tasks behind the one in flight and the
@@ -7256,25 +7273,32 @@ mod tests {
     }
 
     /// A window in herdr whose queue is the three waiting tasks of
-    /// [`queued_runtime`], with the fake launcher standing in for herdr.
-    fn picking_window(fake: &Arc<FakeLauncher>) -> App {
+    /// [`queued_runtime`], with the fake mux standing in for herdr.
+    fn picking_window(fake: &Arc<FakeMux>) -> App {
         let mut window = in_herdr(fake);
         screen_of(&mut window, &queued_runtime());
         window
     }
 
-    /// The tasks the fake launcher was asked to start, once a start is done.
-    fn started_tasks(window: &mut App, fake: &FakeLauncher) -> Vec<String> {
+    /// The tasks the fake mux was prompted with, once a start is done. The
+    /// work travels in the prompt, as `launch::prompt` writes it: the ids in
+    /// order, after `Work, in order: `.
+    fn started_tasks(window: &mut App, fake: &FakeMux) -> Vec<String> {
         window.on_key(press(KeyCode::Char('s')));
         wait_for_start(window);
-        let requests = fake.requests.lock().expect("the requests");
-        assert_eq!(requests.len(), 1, "one start was asked: {requests:?}");
-        requests[0].tasks.clone()
+        let prompts = fake.prompts();
+        assert_eq!(prompts.len(), 1, "one start was asked: {prompts:?}");
+        let text = &prompts[0].text;
+        let work = text
+            .split_once("Work, in order: ")
+            .and_then(|(_, rest)| rest.strip_suffix('.'))
+            .unwrap_or_else(|| panic!("no work in the prompt: {text}"));
+        work.split(", ").map(str::to_string).collect()
     }
 
     #[test]
     fn with_no_mark_s_starts_the_whole_queue_in_queue_order() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         assert_eq!(
             started_tasks(&mut window, &fake),
@@ -7293,7 +7317,7 @@ mod tests {
     fn order_minus_on_b_hands_the_marked_c_then_b() {
         // ACCEPT-01: TSK29, TSK07, TSK08 queued; the last two marked; - on
         // TSK07 moves it under TSK08, and s hands TSK08 then TSK07.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         screen_of(&mut window, &stopped_runtime());
         window.on_key(press(KeyCode::Tab));
@@ -7313,7 +7337,7 @@ mod tests {
     #[test]
     fn the_first_move_swaps_the_drawn_rows_whatever_the_offer() {
         // The stack draws TSK29, TSK07, TSK08; talita offers the reverse.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         window.offer = vec!["TSK08".into(), "TSK07".into(), "TSK29".into()];
         let rows = screen_of(&mut window, &stopped_runtime());
@@ -7335,7 +7359,7 @@ mod tests {
     #[test]
     fn the_first_move_keeps_a_stopped_stacks_in_flight_task_first() {
         // The stack lists the in-flight TSK50 last; talita offers it first.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         window.offer = vec![
             "TSK50".into(),
@@ -7359,7 +7383,7 @@ mod tests {
 
     #[test]
     fn a_late_in_flight_task_goes_ahead_of_the_order_and_a_late_one_last() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         screen_of(&mut window, &stopped_runtime());
         window.on_key(press(KeyCode::Tab));
@@ -7378,7 +7402,7 @@ mod tests {
 
     #[test]
     fn a_dependency_added_after_the_order_still_runs_first() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         screen_of(&mut window, &stopped_runtime());
         window.on_key(press(KeyCode::Tab));
@@ -7395,7 +7419,7 @@ mod tests {
 
     #[test]
     fn a_reload_drops_the_order() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         screen_of(&mut window, &stopped_runtime());
         window.on_key(press(KeyCode::Tab));
@@ -7408,7 +7432,7 @@ mod tests {
 
     #[test]
     fn order_ends_do_not_move_and_a_whole_queue_follows_the_order() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         screen_of(&mut window, &stopped_runtime());
         window.on_key(press(KeyCode::Tab));
@@ -7428,7 +7452,7 @@ mod tests {
 
     #[test]
     fn order_refuses_to_move_a_task_above_one_it_waits_on() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = waiting_window(&fake);
         window.runs = false;
         window.on_key(press(KeyCode::Tab));
@@ -7444,7 +7468,7 @@ mod tests {
 
     #[test]
     fn a_live_run_draws_its_stack_after_an_order_was_set() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         screen_of(&mut window, &stopped_runtime());
         window.on_key(press(KeyCode::Tab));
@@ -7465,7 +7489,7 @@ mod tests {
 
     #[test]
     fn order_keys_are_named_only_before_a_run_with_two_queued() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         screen_of(&mut window, &stopped_runtime());
         window.on_key(press(KeyCode::Tab));
@@ -7490,7 +7514,7 @@ mod tests {
     fn a_start_hands_the_resumable_in_flight_tasks_ahead_of_the_approved_ones() {
         // The queue hugo builds before a run puts the in-flight work first:
         // `s` hands it over in that same order.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let mut record = runtime();
         record.queue = vec![
@@ -7506,7 +7530,7 @@ mod tests {
     }
 
     /// A window over a queue before a run: TSK20, and TSK21 waiting on it.
-    fn waiting_window(fake: &Arc<FakeLauncher>) -> App {
+    fn waiting_window(fake: &Arc<FakeMux>) -> App {
         let mut window = in_herdr(fake);
         window.waits = HashMap::from([("TSK21".to_string(), vec!["TSK20".to_string()])]);
         window.offer = vec!["TSK20".to_string(), "TSK21".to_string()];
@@ -7527,7 +7551,7 @@ mod tests {
 
     #[test]
     fn queue_a_waiting_task_is_markable_and_handed_over_after_its_dependency() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = waiting_window(&fake);
         window.on_key(press(KeyCode::Tab));
         window.on_key(press(KeyCode::Down));
@@ -7539,7 +7563,7 @@ mod tests {
 
         // Marked alone, its dependency is not handed over: `s` refuses and
         // launches nothing.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = waiting_window(&fake);
         window.on_key(press(KeyCode::Tab));
         window.on_key(press(KeyCode::Down));
@@ -7547,7 +7571,7 @@ mod tests {
         assert_eq!(window.marked, ["TSK21"]);
         window.on_key(press(KeyCode::Char('s')));
         assert!(window.starting.is_none());
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
         assert!(
             matches!(&window.note, Some(Note::Notice(text)) if text == "TSK21 waits on TSK20: mark it too"),
             "{:?}",
@@ -7557,7 +7581,7 @@ mod tests {
 
     #[test]
     fn s_resumes_in_flight_work_whatever_its_dependencies_say() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = waiting_window(&fake);
         // TSK21 is in flight: its dependency TSK20 is reopened and not handed.
         window.in_flight = vec!["TSK21".to_string()];
@@ -7569,7 +7593,7 @@ mod tests {
     #[test]
     fn marks_drive_what_s_starts_and_keep_the_queue_order() {
         // One marked task: that one.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         window.on_key(press(KeyCode::Tab));
         window.on_key(press(KeyCode::Down));
@@ -7577,7 +7601,7 @@ mod tests {
         assert_eq!(started_tasks(&mut window, &fake), ["TSK07"]);
 
         // Marked out of order: started in queue order, not mark order.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         window.on_key(press(KeyCode::Tab));
         window.on_key(press(KeyCode::Down));
@@ -7589,7 +7613,7 @@ mod tests {
         assert_eq!(started_tasks(&mut window, &fake), ["TSK29", "TSK08"]);
 
         // a marks them all, a again unmarks them: the whole queue again.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         window.on_key(press(KeyCode::Tab));
         window.on_key(press(KeyCode::Char('a')));
@@ -7639,7 +7663,7 @@ mod tests {
     fn a_waiting_task_the_record_does_not_call_claimable_is_drawn_and_not_picked() {
         // TSK07 waits on work not yet done: it is drawn, dim and unmarked, and
         // the cursor and the marks pass over it.
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let mut record = runtime();
         record.queue = vec![
@@ -7675,7 +7699,7 @@ mod tests {
 
     #[test]
     fn a_queue_with_no_claimable_task_starts_nothing_and_says_why() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let mut record = runtime();
         record.queue = vec![QueueItem {
@@ -7692,19 +7716,18 @@ mod tests {
         window.on_key(press(KeyCode::Char('s')));
         assert!(!window.start_pending());
         assert_eq!(window.note, Some(Note::Notice(NONE_CLAIMABLE.to_string())));
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 
     #[test]
     fn s_works_from_the_queue_and_from_the_configuration_alike() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = picking_window(&fake);
         window.on_key(press(KeyCode::Tab));
-        window.on_key(press(KeyCode::Char('s')));
-        wait_for_start(&mut window);
-        let requests = fake.requests.lock().expect("the requests");
-        assert_eq!(requests.len(), 1);
-        assert_eq!(requests[0].tasks, ["TSK29", "TSK07", "TSK08"]);
+        assert_eq!(
+            started_tasks(&mut window, &fake),
+            ["TSK29", "TSK07", "TSK08"]
+        );
     }
 
     /// The harnesses the test machine has: every one.
@@ -8141,7 +8164,7 @@ mod tests {
 
     #[test]
     fn s_refuses_while_an_agent_has_no_model_and_names_which() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let file = {
             let mut config = Config::default();
@@ -8171,7 +8194,7 @@ mod tests {
             "{}",
             text_of(&rows)
         );
-        assert!(fake.requests.lock().expect("the requests").is_empty());
+        assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 
     /// A window on the builder's effort, with the builder on a model the
@@ -8747,7 +8770,7 @@ mod tests {
 
     #[test]
     fn s_hands_a_task_waiting_on_a_member_over_after_its_batch() {
-        let fake = Arc::new(FakeLauncher::default());
+        let fake = Arc::new(FakeMux::default());
         let mut window = in_herdr(&fake);
         let (batched, _) = batched();
         window.batches = batched.batches;
