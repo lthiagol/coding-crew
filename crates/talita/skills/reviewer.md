@@ -41,7 +41,7 @@ Your identity is in the env the orchestrator set: `TALITA_ACTOR`, `TALITA_ROLE`,
 When the brief names a native id for this round, pass it as
 `--native-session <id>` on every review call you make: a flag beats your env's
 `TALITA_NATIVE_SESSION`, which the orchestrator's `/clear` between tasks may have
-left naming a transcript herdr no longer reports for your pane, and the id the
+left naming a transcript the mux no longer reports for your pane, and the id the
 brief names is the one the task's record must hold.
 The acting session must differ from the task's `planned_by` and `claim.session`.
 

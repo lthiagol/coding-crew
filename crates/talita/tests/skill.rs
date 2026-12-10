@@ -863,8 +863,8 @@ fn the_orchestrator_closes_every_tab_at_stop_including_its_own_pane() {
     for expected in [
         "close every tab the run opened that is still up",
         "the reviewer's",
-        "herdr tab close <each tab the run opened that is still up>",
-        "herdr tab close <your own tab>",
+        "hugo mux tab close <each tab the run opened that is still up>",
+        "hugo mux tab close <your own tab>",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{stop}");
     }
@@ -2435,7 +2435,7 @@ fn orchestrator_ignores_its_own_pane_and_never_stops_another_run() {
         .unwrap_or_else(|| panic!("no turn-only early stop:\n{stop}"));
     for expected in [
         "`run start` refuses an active run",
-        "an agent named `orchestrator` in a pane other than `HERDR_PANE_ID`",
+        "an agent named `orchestrator` in a pane other than your own — the one `hugo mux check` answered (`data.pane`, § Preflight)",
         "The run is not yours",
         "no `talita run stop`, no commit of the records, and no tab closed",
     ] {
@@ -2467,10 +2467,10 @@ fn orchestrator_ignores_its_own_pane_and_never_stops_another_run() {
 #[test]
 fn orchestrator_resume_checks_the_builder_before_a_takeover() {
     // D-F15: § Resume took over an `executing` task with no live claim without
-    // asking herdr, so it could take over a builder that still ran. It now reads
-    // `herdr agent get "<claim.by>"` and takes one action per answer, each the
+    // asking the mux, so it could take over a builder that still ran. It now reads
+    // `hugo mux agent get "<claim.by>"` and takes one action per answer, each the
     // builder row of § When it goes wrong.
-    let (_scratch, home) = fresh_home("resume-herdr");
+    let (_scratch, home) = fresh_home("resume-mux");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let resume = section(&text, "### Resume", "### Brief");
     let flat = resume.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -2480,31 +2480,31 @@ fn orchestrator_resume_checks_the_builder_before_a_takeover() {
         .find("talita claim show <TSK>")
         .expect("the claim read");
     let check = flat
-        .find(r#"herdr agent get "<claim.by>""#)
-        .expect("the herdr check");
+        .find(r#"hugo mux agent get "<claim.by>""#)
+        .expect("the mux check");
     let takeover = flat
         .find("talita claim take <TSK> --lease 2h")
         .expect("the takeover");
     assert!(
         claim < check && check < takeover,
-        "the herdr check is not between the claim read and the takeover:\n{resume}"
+        "the mux check is not between the claim read and the takeover:\n{resume}"
     );
 
     for expected in [
         "No claim at all names no builder, so there is nothing to ask",
         // Gone: the takeover, under the next job number.
-        r#"`agent_not_found`: gone. Take it at Build with a new builder under the next job number `k` (§ Names)."#,
+        r#"`agent.not_found`: gone. Take it at Build with a new builder under the next job number `k` (§ Names)."#,
         // Alive and working: the task's status ends the job, not a REPORT this
         // run never briefed (D1, TSK82).
-        r#"listed `working`: it holds the job. Poll `herdr agent get "<claim.by>"` and `talita task show <TSK>`"#,
+        r#"listed `working`: it holds the job. Poll `hugo mux agent get "<claim.by>"` and `talita task show <TSK>`"#,
         // Dead: one prompt with a brief of its own, then the takeover.
-        "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as § Build prompts",
+        "listed `idle` or `gone` while the task is still `executing`: dead. Prompt it once, as § Build prompts",
         r#"`talita crew leave "<claim.by>"` and take it at Build with the next job number `k`."#,
         // Blocked or unreadable: the human decides.
         r#"listed `blocked`: `talita run stop --why "<agent> blocked"` and ask the human"#,
-        r#"herdr answering any other error: `talita run stop --why "herdr agent get failed for <claim.by>"` and ask the human."#,
-        // No builder in the crew: nothing to ask herdr about.
-        "A crew with no builder (you built in your own pane, § Build): no herdr check; go on as the builder.",
+        r#"The mux answering any other error: `talita run stop --why "hugo mux agent get failed for <claim.by>"` and ask the human."#,
+        // No builder in the crew: nothing to ask the mux about.
+        "A crew with no builder (you built in your own pane, § Build): no mux check; go on as the builder.",
         // A builder of an earlier run has no row to leave.
         "A `crew.unknown` refusal from that `talita crew leave` is not a stop",
     ] {
@@ -2764,7 +2764,7 @@ fn orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round() {
 fn orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status() {
     // D1: § Resume waited on a REPORT from a builder of an earlier run, which
     // this run never briefed, so the wait never ended. The job ends when the
-    // task leaves `executing`; a builder listed idle or done while the task is
+    // task leaves `executing`; a builder listed idle or gone while the task is
     // still executing is prompted once with a brief of its own, under the next
     // job number `k`; and the takeover happens only while the task is still
     // executing.
@@ -2775,14 +2775,14 @@ fn orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status() {
 
     for expected in [
         // Working: the status ends the job, not a REPORT.
-        r#"listed `working`: it holds the job. Poll `herdr agent get "<claim.by>"` and `talita task show <TSK>`"#,
+        r#"listed `working`: it holds the job. Poll `hugo mux agent get "<claim.by>"` and `talita task show <TSK>`"#,
         "the task leaving `executing` ends the job",
         "`code-review`: go on at Review",
         "No REPORT is waited on: this run never briefed it",
-        // Idle or done while the task is still executing: one prompt, with a
+        // Idle or gone while the task is still executing: one prompt, with a
         // brief and a REPORT of its own.
-        "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as § Build prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/<TSK>/report<k>.md`",
-        "Still `idle` or `done` with the task still `executing`",
+        "listed `idle` or `gone` while the task is still `executing`: dead. Prompt it once, as § Build prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/<TSK>/report<k>.md`",
+        "Still `idle` or `gone` with the task still `executing`",
         // The takeover is gated on the status, not on the wait.
         "Take over only while `talita task show <TSK>` still reads `executing`",
     ] {
