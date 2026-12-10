@@ -6,8 +6,9 @@
 //! `<command>.out` on stdout, `.err` on stderr, and `.code` as the exit code.
 //! The command is `window new` and `window close` for the window verbs, the
 //! api method for `api call` — whose method follows `-s SESSION`, as hugo
-//! calls it — and the bare command for the rest, so `send` and `send-key`
-//! answer each in their own file. A numbered answer
+//! calls it — the block method for `block call`, which follows `-b BLOCK` the
+//! same way, and the bare command for the rest, so `block ls`, `send` and
+//! `send-key` answer each in their own file. A numbered answer
 //! `<command>.<n>.out` answers that command's n-th call instead, so a verb
 //! that asks again can be answered in turn. A call with no file answers
 //! nothing and exits 0, so a verb that asks for something the fake was not
@@ -24,6 +25,10 @@ echo "$*" >> "$here/calls"
 case "$1" in
   window) base="$here/$1-$2" ;;
   api) base="$here/$1-$2-$5" ;;
+  block) case "$2" in
+           call) base="$here/$1-$2-$5" ;;
+           *) base="$here/$1-$2" ;;
+         esac ;;
   *) base="$here/$1" ;;
 esac
 n=$(cat "$base.n" 2>/dev/null || echo 0)

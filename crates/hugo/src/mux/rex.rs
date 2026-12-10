@@ -9,9 +9,9 @@
 //!
 //! The probe on TSK92 settled what rex reports: `working`, `blocked` and
 //! `idle` through `program_status`, and a resume record only for a harness
-//! that writes one. Reading an agent from that is the backend's later task;
-//! this one hosts the caller, opens tabs, starts named agents and closes
-//! tabs.
+//! that writes one — claude's names the id after `--resume`, and opencode
+//! writes none. An agent is a labelled block, read by those: gone when its
+//! pane's process has exited (`process`) or the block has gone missing.
 
 use std::path::Path;
 use std::time::Duration;
@@ -176,20 +176,65 @@ impl Mux for Rex {
         Ok(())
     }
 
-    fn agent_state(&self, _name: &str) -> Option<AgentState> {
-        // rex says the state through the block's `program_status`; hugo's
-        // reading of it is the backend's later task.
-        None
+    fn agent_state(&self, name: &str) -> Option<AgentState> {
+        self.agent_get(name).ok().and_then(|agent| agent.state)
     }
 
     fn agent_list(&self) -> Result<Vec<Agent>> {
-        // The blocks of the session, read as agents by their labels, follow.
-        Err(anyhow!("hugo lists no agents from rex yet"))
+        if self.block.is_empty() {
+            return Err(anyhow!(
+                "REX_BLOCK is not set: hugo cannot say which rex session holds the agents"
+            ));
+        }
+        let answer = rex_json(
+            &self.program,
+            &words(&["block", "ls", "--json"]),
+            "block ls",
+        )?;
+        let blocks = answer
+            .get("blocks")
+            .and_then(Value::as_array)
+            .with_context(|| "rex answered without blocks")?;
+        let mut agents = Vec::new();
+        for block in blocks {
+            // A block with no label is not an agent: hugo addresses agents by
+            // name, so a block it cannot name is not listed.
+            let Some(name) = block
+                .get("label")
+                .and_then(Value::as_str)
+                .filter(|label| !label.is_empty())
+            else {
+                continue;
+            };
+            let pane = text_at(block, &["block_id"])?;
+            agents.push(block_agent(&self.program, name, &pane)?);
+        }
+        Ok(agents)
     }
 
     fn agent_get(&self, name: &str) -> Result<Agent> {
-        // Reading a block's state and native id follows.
-        Err(anyhow!("hugo reads no agent {name} from rex yet"))
+        if self.block.is_empty() {
+            return Err(anyhow!(
+                "REX_BLOCK is not set: hugo cannot say which rex session holds {name}"
+            ));
+        }
+        // The name check's own look-up pins the block, as it pins it for a
+        // start: one match is the agent, no match is no agent, and several
+        // is a name hugo cannot address.
+        let answer = rex_json(
+            &self.program,
+            &resolve_args(&self.block, name),
+            "api call target.resolve",
+        )?;
+        match pinned(&answer, name)? {
+            Some(pane) => block_agent(&self.program, name, &pane),
+            None => Ok(Agent {
+                name: name.to_string(),
+                pane: String::new(),
+                state: Some(AgentState::Gone),
+                native: None,
+            }),
+        }
     }
 
     fn tab_close(&self, tab: &str) -> Result<()> {
@@ -223,23 +268,157 @@ impl Mux for Rex {
     }
 }
 
-/// Whether a `target.resolve` answer says the session holds a block by that
-/// name. One match, or several, is held; nothing matched is free; a status
-/// rex has not taught hugo reads as nothing matched, as rex's own contract
-/// says to read it. An answer without a result for the query is rex failing
-/// to say.
-fn named_of(answer: &Value, name: &str) -> Result<bool> {
-    let status = answer
+/// The result rex's `target.resolve` answer gives the query. An answer
+/// without one is rex failing to say.
+fn result_of<'a>(answer: &'a Value, name: &str) -> Result<&'a Value> {
+    answer
         .get("results")
         .and_then(Value::as_array)
         .and_then(|results| results.first())
-        .and_then(|result| result.get("status"))
+        .with_context(|| format!("rex answered without a result for {name}"))
+}
+
+/// Whether a `target.resolve` answer says the session holds a block by that
+/// name. One match, or several, is held; nothing matched is free; a status
+/// rex has not taught hugo reads as nothing matched, as rex's own contract
+/// says to read it.
+fn named_of(answer: &Value, name: &str) -> Result<bool> {
+    match result_of(answer, name)?
+        .get("status")
         .and_then(Value::as_str)
-        .with_context(|| format!("rex answered without a result for {name}"))?;
-    match status {
-        "resolved" | "ambiguous" => Ok(true),
+    {
+        Some("resolved") | Some("ambiguous") => Ok(true),
         _ => Ok(false),
     }
+}
+
+/// The block a `target.resolve` answer pins the name to. One match pins its
+/// block, and nothing matched — or a status rex has not taught hugo, read
+/// the same way — pins none. Several is a name hugo cannot address, so it is
+/// an error, as a start reads the same name taken.
+fn pinned(answer: &Value, name: &str) -> Result<Option<String>> {
+    let result = result_of(answer, name)?;
+    match result.get("status").and_then(Value::as_str) {
+        Some("resolved") => text_at(result, &["target", "block_id"]).map(Some),
+        Some("ambiguous") => Err(anyhow!(
+            "rex matches {name} to several blocks: hugo addresses agents by name"
+        )),
+        _ => Ok(None),
+    }
+}
+
+/// The command that asks a pane's own method. The caller's block names the
+/// session, as the send and send-key commands read it.
+fn block_call_args(block: &str, method: &str) -> Vec<String> {
+    words(&["block", "call", "-b", block, method])
+}
+
+/// The agent a labelled block is: its state, and its native id. The pane's
+/// own process is asked first — one that has exited is an agent gone, and
+/// its status needs no reading — then the resume records, which outlive the
+/// program they resume, and, for a pane that runs, the status its program
+/// reports.
+fn block_agent(program: &str, name: &str, pane: &str) -> Result<Agent> {
+    let mut agent = Agent {
+        name: name.to_string(),
+        pane: pane.to_string(),
+        state: None,
+        native: None,
+    };
+    let process = match block_json(program, pane, "process")? {
+        Some(process) => process,
+        // The block has gone missing since it was named: the agent is gone.
+        None => return Ok(gone(agent)),
+    };
+    if exited(&process) {
+        agent.state = Some(AgentState::Gone);
+    }
+    let records = match block_json(program, pane, "program_resume_records")? {
+        Some(records) => records,
+        None => return Ok(gone(agent)),
+    };
+    agent.native = native_of(&records);
+    if agent.state.is_none() {
+        agent.state = match block_json(program, pane, "program_status")? {
+            Some(status) => state_of(&status),
+            None => Some(AgentState::Gone),
+        };
+    }
+    Ok(agent)
+}
+
+/// The agent gone, with nothing else of it left to read: the pane it ran in
+/// stands, as `gone` keeps it.
+fn gone(mut agent: Agent) -> Agent {
+    agent.state = Some(AgentState::Gone);
+    agent.native = None;
+    agent
+}
+
+/// One call on a block, answered as JSON. A call rex answers "not found" for
+/// is the block gone missing since it was named — the agent gone — not rex
+/// failing to say.
+fn block_json(program: &str, block: &str, method: &str) -> Result<Option<Value>> {
+    let command = format!("block call {method}");
+    match rex_json(program, &block_call_args(block, method), &command) {
+        Ok(answer) => Ok(Some(answer)),
+        Err(error) if missing(&error) => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// Whether a failed block call is the block gone missing: rex answers a block
+/// it no longer holds with its own "not found" words.
+fn missing(error: &anyhow::Error) -> bool {
+    error.to_string().contains("not found")
+}
+
+/// Whether the pane's program has exited: rex's `last_exit` is null while it
+/// runs — and for a terminal that started no program of its own — and set
+/// once it has exited.
+fn exited(process: &Value) -> bool {
+    process.get("last_exit").is_some_and(|exit| !exit.is_null())
+}
+
+/// The state the pane's program reported: the root record's, as the probe
+/// read it. `working`, `blocked` and `idle` are the states hugo knows, and
+/// `done` — claude's turn ended, waiting for input — reads as `idle`, as the
+/// orchestrator's dead-agent rule treats the two alike. Any status hugo does
+/// not know is no state at all, not gone: gone is the pane's process exited,
+/// not a turn.
+fn state_of(status: &Value) -> Option<AgentState> {
+    match status
+        .get("records")?
+        .as_array()?
+        .first()?
+        .get("state")?
+        .as_str()?
+    {
+        "working" => Some(AgentState::Working),
+        "blocked" => Some(AgentState::Blocked),
+        "idle" | "done" => Some(AgentState::Idle),
+        _ => None,
+    }
+}
+
+/// The harness's own session id, from the resume record a restart of the pane
+/// would use: the id after `--resume` in its command, as claude reports it.
+/// A pane with no chosen record — opencode, as the probe found — has none
+/// from rex, and the run keeps today's rule (ADR 0027 decision 5). An empty id
+/// is none, as herdr's rule reads it.
+fn native_of(records: &Value) -> Option<String> {
+    let chosen = records.get("records")?.as_array()?.iter().find(|record| {
+        record
+            .get("chosen")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    })?;
+    let command = chosen.get("command")?.as_array()?;
+    let id = command
+        .iter()
+        .position(|arg| arg.as_str() == Some("--resume"))
+        .and_then(|at| command.get(at + 1))?;
+    id.as_str().filter(|id| !id.is_empty()).map(str::to_string)
 }
 
 /// The command that opens the window in the caller's session: the label names
@@ -476,6 +655,32 @@ const ANSWER_WITHOUT_RESULT: &str = r#"{"results":[]}"#;
 /// `session.set_block_label`'s answer: the session's revision.
 #[cfg(test)]
 const LABELLED: &str = r#"{"revision":7}"#;
+/// A `process` answer: the pane's program runs.
+#[cfg(test)]
+const RUNNING: &str = r#"{"last_exit":null}"#;
+/// A `process` answer: the pane's program has exited.
+#[cfg(test)]
+const EXITED: &str = r#"{"last_exit":{"exit_code":0}}"#;
+/// A `program_status` answer: the pane's program reported itself working.
+#[cfg(test)]
+const WORKING: &str = r#"{"records":[{"state":"working","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+/// A `program_status` answer: the pane's program waits at its prompt.
+#[cfg(test)]
+const IDLE: &str = r#"{"records":[{"state":"idle","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+/// A `program_status` answer: claude's way to end a turn.
+#[cfg(test)]
+const DONE: &str = r#"{"records":[{"state":"done","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+/// A `program_resume_records` answer: claude's chosen record, its native id
+/// after `--resume`.
+#[cfg(test)]
+const RESUMED: &str = r#"{"records":[{"owner":{"pid":9,"name":"claude"},"program":"claude","reported_at":"2026-12-10T10:00:00Z","command":["claude","--resume","575a886c-72d5-4f52-9a29-393f3089886e","--model","claude-sonnet-5-5"],"chosen":true}]}"#;
+/// A `program_resume_records` answer with no record: opencode's pane, as the
+/// probe found.
+#[cfg(test)]
+const NOT_RESUMED: &str = r#"{"records":[]}"#;
+/// A `block ls` answer: two labelled blocks and one hugo cannot name.
+#[cfg(test)]
+const BLOCKS: &str = r#"{"blocks":[{"block_id":"block:9","label":"builder"},{"block_id":"block:4","label":"reviewer"},{"block_id":"block:2"}]}"#;
 
 #[cfg(test)]
 mod tests {
@@ -657,6 +862,283 @@ mod tests {
     }
 
     #[test]
+    fn the_agent_get_pins_the_label_and_reads_the_blocks_process_records_and_status() {
+        // The name check's own look-up pins the block, then the block is
+        // read: its process, its resume record — the native id — and its
+        // status, the state.
+        let scripted = Scripted::new(
+            "agent-read",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(WORKING),
+            ],
+        );
+        assert_eq!(
+            scripted.rex().agent_get("builder").expect("the agent"),
+            Agent {
+                name: "builder".to_string(),
+                pane: "block:9".to_string(),
+                state: Some(AgentState::Working),
+                native: Some("575a886c-72d5-4f52-9a29-393f3089886e".to_string()),
+            }
+        );
+        assert_eq!(
+            scripted.calls(),
+            vec![
+                resolve_call("builder"),
+                block_call("block:9", "process"),
+                block_call("block:9", "program_resume_records"),
+                block_call("block:9", "program_status"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_pane_whose_process_exited_is_an_agent_gone_that_keeps_its_resume_record() {
+        // The pane's program has exited: the agent is gone and its status
+        // needs no reading — but the resume record outlives the program it
+        // resumes, so the native id is still the agent's.
+        let scripted = Scripted::new(
+            "agent-exited",
+            &[answered(LABEL_TAKEN), answered(EXITED), answered(RESUMED)],
+        );
+        assert_eq!(
+            scripted.rex().agent_get("builder").expect("the agent"),
+            Agent {
+                name: "builder".to_string(),
+                pane: "block:9".to_string(),
+                state: Some(AgentState::Gone),
+                native: Some("575a886c-72d5-4f52-9a29-393f3089886e".to_string()),
+            }
+        );
+        assert_eq!(
+            scripted.calls(),
+            vec![
+                resolve_call("builder"),
+                block_call("block:9", "process"),
+                block_call("block:9", "program_resume_records"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_label_that_matches_no_block_is_an_agent_gone_and_one_that_matches_several_is_an_error() {
+        // No match: the mux names no agent by that name, so it reads gone,
+        // as the verbs' refusal for an agent the mux does not know. Several:
+        // the name pins no one agent, so rex cannot say what is asked of it.
+        let scripted = Scripted::new("agent-no-match", &[answered(LABEL_FREE)]);
+        assert_eq!(
+            scripted.rex().agent_get("builder").expect("the agent"),
+            Agent {
+                name: "builder".to_string(),
+                pane: String::new(),
+                state: Some(AgentState::Gone),
+                native: None,
+            }
+        );
+        assert_eq!(scripted.calls(), vec![resolve_call("builder")]);
+        let scripted = Scripted::new("agent-ambiguous", &[answered(LABEL_AMBIGUOUS)]);
+        let error = scripted
+            .rex()
+            .agent_get("builder")
+            .expect_err("several blocks");
+        assert!(error.to_string().contains("several blocks"), "{error:#}");
+    }
+
+    #[test]
+    fn a_block_that_went_missing_is_gone_and_a_failed_call_is_rex_failing_to_say() {
+        // The look-up pinned the block, and rex now answers its own "not
+        // found" words for it: the block has gone missing, and the agent is
+        // gone. Any other failure is rex failing to say, not an agent that
+        // finished.
+        let scripted = Scripted::new(
+            "block-missing",
+            &[
+                answered(LABEL_TAKEN),
+                refusing("", r#"Error: block target "block:9" not found"#),
+            ],
+        );
+        assert_eq!(
+            scripted.rex().agent_get("builder").expect("the agent"),
+            Agent {
+                name: "builder".to_string(),
+                pane: "block:9".to_string(),
+                state: Some(AgentState::Gone),
+                native: None,
+            }
+        );
+        let scripted = Scripted::new(
+            "block-refused",
+            &[answered(LABEL_TAKEN), refusing("", "Error: no server")],
+        );
+        let error = scripted
+            .rex()
+            .agent_get("builder")
+            .expect_err("rex could not say");
+        assert!(error.to_string().contains("no server"), "{error:#}");
+    }
+
+    #[test]
+    fn the_list_reads_each_labelled_block_and_leaves_the_blocks_hugo_cannot_name_out() {
+        // Every labelled block is an agent hugo addresses by its label; a
+        // block with no label is not listed, and no call asks for it.
+        let scripted = Scripted::new(
+            "agent-list",
+            &[
+                answered(BLOCKS),
+                // builder, block:9: working, with claude's resume record.
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(WORKING),
+                // reviewer, block:4: idle, with no record — opencode's pane.
+                answered(RUNNING),
+                answered(NOT_RESUMED),
+                answered(IDLE),
+            ],
+        );
+        assert_eq!(
+            scripted.rex().agent_list().expect("the agents"),
+            vec![
+                Agent {
+                    name: "builder".to_string(),
+                    pane: "block:9".to_string(),
+                    state: Some(AgentState::Working),
+                    native: Some("575a886c-72d5-4f52-9a29-393f3089886e".to_string()),
+                },
+                Agent {
+                    name: "reviewer".to_string(),
+                    pane: "block:4".to_string(),
+                    state: Some(AgentState::Idle),
+                    native: None,
+                },
+            ]
+        );
+        assert_eq!(
+            scripted.calls(),
+            vec![
+                "block ls --json".to_string(),
+                block_call("block:9", "process"),
+                block_call("block:9", "program_resume_records"),
+                block_call("block:9", "program_status"),
+                block_call("block:4", "process"),
+                block_call("block:4", "program_resume_records"),
+                block_call("block:4", "program_status"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_done_report_is_idle_and_an_unknown_one_is_no_state() {
+        // `done` is claude's turn ended, waiting for input: the agent is idle,
+        // as the orchestrator's dead-agent rule treats idle and done alike —
+        // not gone, which is the pane's process exited. `error` is a status
+        // hugo does not know: no state, and not gone either. No record at all
+        // is no state, as is an answer without the root record.
+        for answer in [
+            r#"{"records":[{"state":"error","updated_at":"2026-12-10T10:00:00Z"}]}"#,
+            NOT_RESUMED,
+        ] {
+            let answer: Value = serde_json::from_str(answer).expect("an answer");
+            assert_eq!(state_of(&answer), None, "{answer}");
+        }
+        let working: Value = serde_json::from_str(WORKING).expect("an answer");
+        assert_eq!(state_of(&working), Some(AgentState::Working));
+        let idle: Value = serde_json::from_str(IDLE).expect("an answer");
+        assert_eq!(state_of(&idle), Some(AgentState::Idle));
+        let done: Value = serde_json::from_str(DONE).expect("an answer");
+        assert_eq!(state_of(&done), Some(AgentState::Idle));
+    }
+
+    #[test]
+    fn a_claude_agent_that_ended_its_turn_reads_idle_not_gone() {
+        // The turn ended and the agent waits for input: rex reports `done`,
+        // and the agent reads idle — a finished agent the orchestrator can
+        // tell from one rex failed to say about, and from a gone one.
+        let scripted = Scripted::new(
+            "agent-done",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(DONE),
+            ],
+        );
+        assert_eq!(
+            scripted.rex().agent_get("builder").expect("the agent"),
+            Agent {
+                name: "builder".to_string(),
+                pane: "block:9".to_string(),
+                state: Some(AgentState::Idle),
+                native: Some("575a886c-72d5-4f52-9a29-393f3089886e".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn the_native_id_is_the_chosen_records_id_after_resume_and_none_without_one() {
+        // claude's chosen record names the id after `--resume`; a record no
+        // restart would use is not chosen and names none; a command with no
+        // id after `--resume` — opencode's, were one reported — names none.
+        let resumed: Value = serde_json::from_str(RESUMED).expect("an answer");
+        assert_eq!(
+            native_of(&resumed).as_deref(),
+            Some("575a886c-72d5-4f52-9a29-393f3089886e")
+        );
+        let unchosen: Value = serde_json::from_str(
+            r#"{"records":[{"owner":{"pid":9,"name":"claude"},"program":"claude","reported_at":"2026-12-10T10:00:00Z","command":["claude","--resume","575a886c-72d5-4f52-9a29-393f3089886e"]}]}"#,
+        )
+        .expect("an answer");
+        assert_eq!(native_of(&unchosen), None);
+        let bare: Value = serde_json::from_str(
+            r#"{"records":[{"owner":{"pid":9,"name":"opencode"},"program":"opencode","reported_at":"2026-12-10T10:00:00Z","command":["opencode","--standalone"],"chosen":true}]}"#,
+        )
+        .expect("an answer");
+        assert_eq!(native_of(&bare), None);
+        let none: Value = serde_json::from_str(NOT_RESUMED).expect("an answer");
+        assert_eq!(native_of(&none), None);
+    }
+
+    #[test]
+    fn agent_list_and_get_without_rex_block_run_nothing() {
+        // The check is before any rex command: without the caller's block
+        // there is no session to read an agent in, and rex is not run.
+        let rex = Rex::scripted("", "rex");
+        assert!(
+            rex.agent_list()
+                .expect_err("no block")
+                .to_string()
+                .contains("REX_BLOCK")
+        );
+        assert!(
+            rex.agent_get("builder")
+                .expect_err("no block")
+                .to_string()
+                .contains("REX_BLOCK")
+        );
+    }
+
+    #[test]
+    fn the_state_of_an_agent_is_its_own_read() {
+        // `agent_state` is `agent get`'s state: the same reading of the same
+        // block, and none when rex cannot say.
+        let scripted = Scripted::new(
+            "agent-state",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(WORKING),
+            ],
+        );
+        assert_eq!(
+            scripted.rex().agent_state("builder"),
+            Some(AgentState::Working)
+        );
+    }
+
+    #[test]
     fn a_name_check_without_rex_block_runs_nothing() {
         // The check is before any rex command: without the caller's block
         // there is no session to search for the name, and rex is not run.
@@ -789,11 +1271,8 @@ mod tests {
     }
 
     #[test]
-    fn the_verbs_rex_answers_nothing_for_yet_refuse_rather_than_answer() {
+    fn the_prompt_verb_rex_answers_nothing_for_yet_refuses_rather_than_answer() {
         let rex = Rex::scripted("block:1", "rex");
-        assert!(rex.agent_list().is_err());
-        assert!(rex.agent_get("builder").is_err());
-        assert_eq!(rex.agent_state("builder"), None);
         assert!(matches!(
             rex.agent_prompt(
                 "builder",
@@ -816,5 +1295,10 @@ mod tests {
         format!(
             "api call -s block:1 target.resolve {{\"kinds\":[\"block\"],\"queries\":[\"{name}\"],\"scope\":{{\"session\":\"block:1\"}}}}"
         )
+    }
+
+    /// The block call the scripted rex logs for `pane`'s `method`.
+    fn block_call(pane: &str, method: &str) -> String {
+        format!("block call -b {pane} {method}")
     }
 }

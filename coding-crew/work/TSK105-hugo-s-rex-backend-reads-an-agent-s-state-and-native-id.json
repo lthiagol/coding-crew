@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:35:34Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T11:11:26Z",
+  "revision": 45,
+  "status": "done",
+  "status_since": "2026-12-10T11:06:44Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk105-0",
+    "session": "ses-builder-cbe7ws-b-tsk105-0-a6wiolel75v6",
+    "at": "2026-12-10T10:16:15Z",
+    "lease_expires_at": "2026-12-10T12:16:15Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,81 @@
       "id": "ACCEPT-01",
       "description": "agent get under rex reads program_status and the resume record",
       "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_get_reads_status_and_resume_record -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_get_reads_status_and_resume_record passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_get_reads_status_and_resume_record -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_get_reads_status_and_resume_record passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_get_reads_status_and_resume_record passed",
+          "at": "2026-12-10T10:30:31Z",
+          "by": "cbe7ws-b-tsk105-0",
+          "session": "ses-builder-cbe7ws-b-tsk105-0-a6wiolel75v6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_get_reads_status_and_resume_record -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_get_reads_status_and_resume_record passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_get_reads_status_and_resume_record passed",
+          "at": "2026-12-10T10:57:39Z",
+          "by": "cbe7ws-b-tsk105-1",
+          "session": "ses-builder-cbe7ws-b-tsk105-1-dya5wcp6rbn3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "An agent whose process exited reads gone",
       "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_whose_process_exited_is_gone -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_whose_process_exited_is_gone passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_whose_process_exited_is_gone -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_whose_process_exited_is_gone passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_whose_process_exited_is_gone passed",
+          "at": "2026-12-10T10:30:31Z",
+          "by": "cbe7ws-b-tsk105-0",
+          "session": "ses-builder-cbe7ws-b-tsk105-0-a6wiolel75v6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_whose_process_exited_is_gone -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_whose_process_exited_is_gone passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_whose_process_exited_is_gone passed",
+          "at": "2026-12-10T10:57:39Z",
+          "by": "cbe7ws-b-tsk105-1",
+          "session": "ses-builder-cbe7ws-b-tsk105-1-dya5wcp6rbn3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T10:38:55Z",
+          "by": "cbe7ws-b-tsk105-0",
+          "session": "ses-builder-cbe7ws-b-tsk105-0-a6wiolel75v6",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T11:01:32Z",
+          "by": "cbe7ws-b-tsk105-1",
+          "session": "ses-builder-cbe7ws-b-tsk105-1-dya5wcp6rbn3",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -73,7 +136,7 @@
         "crates/hugo/tests/support/fake_rex.rs",
         "docs/hugo/mux.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -87,7 +150,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -99,23 +162,138 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk105-0",
+        "session": "ses-builder-cbe7ws-b-tsk105-0-a6wiolel75v6",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T10:40:54Z",
+        "notes": "own review: the diff reads right against the intent and the live rex's shapes (block ls, process.last_exit, the chosen resume record); one finding fixed — an over-long test name rustfmt had to wrap was shortened back to the file's one-line style",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T10:46:59Z",
+        "notes": "Gate passes (make check exit 0); ACCEPT-01..03 passed; both acceptance tests fail without the change. One finding: done reads as no state.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "ok",
+        "at": "2026-12-10T11:06:44Z",
+        "notes": "FIND-01 fixed: done reads idle, tests flipped and added, docs updated. Gate passes (make check exit 0). Edge cases read (missing block, exited pane, no record, several matches, unlabelled blocks, unknown status): none defective.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "- where: crates/hugo/src/mux/rex.rs:365 (state_of), test at :1012, docs/hugo/mux.md:150\n- defect: program_status `done` (claude's turn ended, waiting for input) reads as no state, so a finished claude agent has state null where ITM38 and docs/hugo/orchestrator.md:610-613 treat done like idle.\n- scenario: a claude reviewer or builder ends its turn: rex reports `done`; `agent get` answers state null, so the orchestrator cannot tell finished-and-waiting from rex failing to say, and its dead-agent rule (`idle`/`done` with no REPORT after one re-prompt) never fires; the same flaw ITM38 records for herdr, now written fresh for rex.\n- fix: map `done` to AgentState::Idle in state_of (gone stays the process exit or a missing block), flip the unit test that pins `done` as None, and fix the docs paragraph; or, if no-state is intended, record that decision in the docs with ITM38's reasoning reversed.",
+        "created": "2026-12-10T10:46:59Z",
+        "resolved": "2026-12-10T10:57:37Z",
+        "resolution": "state_of maps program_status done to AgentState::Idle (gone stays the process exit or a missing block); the unit test that pinned done as None is flipped and a new agent_get test reads a turn-ended claude agent as idle; docs/hugo/mux.md's paragraph now says done reads as idle, as the orchestrator's dead-agent rule treats idle and done alike",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T11:01:38Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk105-1",
+        "session": "ses-builder-cbe7ws-b-tsk105-1-dya5wcp6rbn3"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk105-0 (ses-builder-cbe7ws-b-tsk105-0-a6wiolel75v6)",
+      "at": "2026-12-10T10:16:19Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk105-0",
+      "body": "reading an agent under rex, as the probe's report settles it: program_status's root record gives working/blocked/idle, and done (claude's turn ended) or error is no state at all, not gone — gone is process.last_exit set or the block missing (a block call rex answers 'not found' for); the native id is the chosen program_resume_records entry's id after --resume, read even for a gone pane, and opencode reports no record so its native id stays none from rex (QST-01 on TSK92 still open for the human); an agent get whose name target.resolve matches to several blocks is internal, as a start reads the same name taken; block ls --json answers full ids and REX_BLOCK scopes block ls and block call with no -s, both verified against the live rex 1.0.1",
+      "at": "2026-12-10T10:40:51Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk105-1 (ses-builder-cbe7ws-b-tsk105-1-dya5wcp6rbn3)",
+      "at": "2026-12-10T10:47:33Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "cbe7ws-b-tsk105-1",
+      "body": "FIND-01 fixed: program_status done now reads as AgentState::Idle in rex's state_of (gone stays the process exit or a missing block), the unit test that pinned done as None is flipped, a new agent_get test reads a turn-ended claude agent as idle, and docs/hugo/mux.md says done reads as idle as the orchestrator's dead-agent rule treats idle and done alike; both tests fail with the old match arm, the gate passes",
+      "at": "2026-12-10T11:01:37Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T11:11:26Z"
+    }
+  ],
   "depends_on": [
     "TSK104",
     "TSK97"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk105-0-a6wiolel75v6": {
+      "actor": "cbe7ws-b-tsk105-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_ea016831-e370-4788-858a-61b769b8e027"
+    },
+    "ses-builder-cbe7ws-b-tsk105-1-dya5wcp6rbn3": {
+      "actor": "cbe7ws-b-tsk105-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_a9b11be6-5145-42f0-b684-c3fbdc922e6f"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-6xyef2sk5cig": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "28f39a1a-9889-4f21-a9f0-659863e1691e"
     }
   }
 }

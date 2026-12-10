@@ -42,6 +42,14 @@ const BLOCKED: &str =
     r#"{"error":{"code":"agent_blocked","message":"busy"},"id":"cli:agent:prompt"}"#;
 /// The workspace herdr opens a tab in: `tab create` is refused without it.
 const WORKSPACE: &[(&str, &str)] = &[("HERDR_WORKSPACE_ID", "w1")];
+/// A rex `target.resolve` answer that pins the label to one block.
+const PINNED: &str = r#"{"results":[{"query":"builder","status":"resolved","target":{"kind":"block","session_id":"session:1","window_id":"window:3","block_id":"block:9","label":"builder","where":"window 1"}}]}"#;
+/// A rex `program_status` answer: the pane's program reported itself working.
+const REPORTED_WORKING: &str =
+    r#"{"records":[{"state":"working","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+/// A rex `program_resume_records` answer: claude's chosen record, its native
+/// id after `--resume`.
+const CLAUDE_RESUMED: &str = r#"{"records":[{"owner":{"pid":9,"name":"claude"},"program":"claude","reported_at":"2026-12-10T10:00:00Z","command":["claude","--resume","575a886c-72d5-4f52-9a29-393f3089886e","--model","claude-sonnet-5-5"],"chosen":true}]}"#;
 
 /// A scratch home, and the folder the call runs in: the verbs read neither,
 /// so the test touches nothing of the machine's.
@@ -905,5 +913,130 @@ fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
     assert_eq!(
         fake_rex::calls(&taken),
         vec!["api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}".to_string()]
+    );
+}
+
+#[test]
+fn rex_agent_get_reads_status_and_resume_record() {
+    // Under rex the agent get reads the block the label pins: its process,
+    // its resume record — the native id, the id after `--resume` — and the
+    // status its program reports, the state.
+    let (_scratch, home) = scratch("rex-agent-get");
+    let (_fake, fake) = fake_rex::folder("rex-agent-get");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    fake_rex::answers(&fake, "block call program_status", REPORTED_WORKING);
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &["mux", "agent", "get", "builder"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent get");
+    let agent = &envelope["data"]["agent"];
+    assert_eq!(agent["name"], "builder");
+    assert_eq!(agent["pane"], "block:9");
+    assert_eq!(agent["state"], "working");
+    assert_eq!(agent["native"], "575a886c-72d5-4f52-9a29-393f3089886e");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(
+        fake_rex::calls(&fake),
+        vec![
+            "api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}"
+                .to_string(),
+            "block call -b block:9 process".to_string(),
+            "block call -b block:9 program_resume_records".to_string(),
+            "block call -b block:9 program_status".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn rex_agent_whose_process_exited_is_gone() {
+    // The pane's program has exited: the agent is gone, and its status needs
+    // no reading — but the resume record outlives the program it resumes, so
+    // the native id is still the agent's.
+    let (_scratch, home) = scratch("rex-agent-exited");
+    let (_fake, fake) = fake_rex::folder("rex-agent-exited");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(
+        &fake,
+        "block call process",
+        r#"{"last_exit":{"exit_code":0}}"#,
+    );
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &["mux", "agent", "get", "builder"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent get");
+    let agent = &envelope["data"]["agent"];
+    assert_eq!(agent["name"], "builder");
+    assert_eq!(agent["pane"], "block:9");
+    assert_eq!(agent["state"], "gone");
+    assert_eq!(agent["native"], "575a886c-72d5-4f52-9a29-393f3089886e");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(
+        fake_rex::calls(&fake),
+        vec![
+            "api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}"
+                .to_string(),
+            "block call -b block:9 process".to_string(),
+            "block call -b block:9 program_resume_records".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn rex_agent_list_reads_each_labelled_block() {
+    // The list reads the session's blocks as agents by their labels: a block
+    // with no label is not an agent hugo can address, so no call asks for it.
+    let (_scratch, home) = scratch("rex-agent-list");
+    let (_fake, fake) = fake_rex::folder("rex-agent-list");
+    fake_rex::answers(
+        &fake,
+        "block ls",
+        r#"{"blocks":[{"block_id":"block:9","label":"builder"},{"block_id":"block:2"}]}"#,
+    );
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    fake_rex::answers(&fake, "block call program_status", REPORTED_WORKING);
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &["mux", "agent", "list"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent list");
+    let agents = &envelope["data"]["agents"];
+    assert_eq!(agents.as_array().map(Vec::len), Some(1), "{envelope}");
+    assert_eq!(agents[0]["name"], "builder");
+    assert_eq!(agents[0]["pane"], "block:9");
+    assert_eq!(agents[0]["state"], "working");
+    assert_eq!(agents[0]["native"], "575a886c-72d5-4f52-9a29-393f3089886e");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(
+        fake_rex::calls(&fake),
+        vec![
+            "block ls --json".to_string(),
+            "block call -b block:9 process".to_string(),
+            "block call -b block:9 program_resume_records".to_string(),
+            "block call -b block:9 program_status".to_string(),
+        ]
     );
 }

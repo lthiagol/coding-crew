@@ -125,6 +125,8 @@ How each verb maps:
 | `check` | nothing: `REX_BLOCK` is the caller's own block, set when rex hosts the caller |
 | `tab open` | `rex window new <label> -c <dir> --env K=V … --focus=false --json`, which answers `.window_id` — the tab — and `.block_ids[0]` — its pane |
 | `agent start` | the name check below, then `rex api call -s <REX_BLOCK> session.set_block_label` to label the tab's block with the agent's name, `rex send -b <pane> '<program> <args…>'` to type the harness's line into the pane's shell, and `rex send-key -b <pane> enter` to run it |
+| `agent list` | `rex block ls --json`, then on each labelled block `rex block call -b <block> process`, `rex block call -b <block> program_resume_records` and — for a pane whose process runs — `rex block call -b <block> program_status` |
+| `agent get` | the name check's `target.resolve`, then the pinned block's calls, as the list reads them |
 | `tab close` | `rex window close <tab>` |
 
 The name check asks rex whether the session already holds the name:
@@ -133,7 +135,26 @@ The name check asks rex whether the session already holds the name:
 the caller's block names the session both to attach to and to search, so a
 label another session holds is not this one's. A name that resolves to one
 block, or matches several, is taken: hugo addresses agents by name, so a
-name rex cannot pin to one thing is not free.
+name rex cannot pin to one thing is not free. An `agent get` for a name that
+matches several is refused with `internal`, for the same reason: the name
+pins no one agent to read.
+
+Reading an agent is reading its block. The pane's own process is asked
+first: `process`'s `last_exit` set is the agent `gone` — the pane's program
+has exited — and its status needs no reading. The resume records are asked
+next, for a gone agent too: they outlive the program they resume, so the
+native id is still the agent's, and it is the chosen record's — the id
+after `--resume` in its command, as claude reports it. A harness that
+reports no record — opencode, as the probe on TSK92 found — has no native
+id from rex, and the run keeps today's rule (decision 5). For a pane whose
+process runs, the state is the root `program_status` record's: `working`,
+`blocked` or `idle`, and `done` — claude's turn ended, waiting for input —
+reads as `idle`, as the orchestrator's dead-agent rule treats the two alike. Any
+other status hugo does not know is no state at all, not `gone`: gone is the
+pane's process exited, not a turn. A block rex answers "not found" for between
+the calls has gone missing: the agent is `gone`, and `agent get` for a name the
+resolve matches to nothing says the same, as an agent the mux does not
+know.
 
 The label goes on the block before the harness's line is typed, so a failure
 leaves an empty pane, not a running agent hugo cannot address; the
@@ -142,9 +163,9 @@ harness, and rex starts the harness's own program with the caller's args,
 typed as one line, each arg a word the shell reads back as itself.
 
 `HUGO_MUX=rex` outside rex: `check` answers hosted false and no pane;
-`tab open` and `agent start` refuse with `internal` — without `REX_BLOCK`
-hugo cannot say which rex session to act in — and `tab close` hands the
-tab's own id to rex.
+`tab open`, `agent start`, `agent list` and `agent get` refuse with
+`internal` — without `REX_BLOCK` hugo cannot say which rex session to act
+in — and `tab close` hands the tab's own id to rex.
 
 ## Codes and exit codes
 
@@ -166,9 +187,9 @@ A remedy never names the call that was just refused.
 
 ## What is not here yet
 
-The rex backend hosts the caller, opens tabs, starts named agents and closes
-them; under rex, `agent list`, `agent get` and `agent prompt` answer
-`internal` — hugo lists, reads and prompts no agent through rex yet — until
-the backend's later tasks land. The `[mux]` kind in the configuration, and
-`s` starting the orchestrator through the chosen mux, follow
+The rex backend hosts the caller, opens tabs, starts, lists and reads named
+agents, and closes tabs; under rex, `agent prompt` answers `internal` — hugo
+prompts no agent through rex yet — until the backend's later task lands. The
+`[mux]` kind in the configuration, and `s` starting the orchestrator through
+the chosen mux, follow
 ([ADR 0027](../decisions/0027-the-multiplexer.md), decisions 1 and 2).
