@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:35:30Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T04:37:32Z",
+  "revision": 62,
+  "status": "done",
+  "status_since": "2026-12-10T04:32:52Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk100-0",
+    "session": "ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4",
+    "at": "2026-12-10T03:15:51Z",
+    "lease_expires_at": "2026-12-10T05:15:51Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -39,32 +45,144 @@
       "id": "ACCEPT-01",
       "description": "agent prompt waits until working",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_prompt_waits_until_working -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_waits_until_working passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_prompt_waits_until_working -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_waits_until_working passed'",
+          "exit_code": 0,
+          "summary": "mux_prompt_waits_until_working passed",
+          "at": "2026-12-10T03:21:10Z",
+          "by": "cbe7ws-b-tsk100-0",
+          "session": "ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_prompt_waits_until_working -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_waits_until_working passed'",
+          "exit_code": 0,
+          "summary": "mux_prompt_waits_until_working passed",
+          "at": "2026-12-10T04:00:59Z",
+          "by": "cbe7ws-b-tsk100-2",
+          "session": "ses-builder-cbe7ws-b-tsk100-2-fyrddmfpays5",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_prompt_waits_until_working -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_waits_until_working passed'",
+          "exit_code": 0,
+          "summary": "mux_prompt_waits_until_working passed",
+          "at": "2026-12-10T04:23:57Z",
+          "by": "cbe7ws-b-tsk100-3",
+          "session": "ses-builder-cbe7ws-b-tsk100-3-lifvruxlm4qv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "agent prompt times out with prompt.timeout",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_prompt_times_out_with_its_code -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_times_out_with_its_code passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_prompt_times_out_with_its_code -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_times_out_with_its_code passed'",
+          "exit_code": 0,
+          "summary": "mux_prompt_times_out_with_its_code passed",
+          "at": "2026-12-10T03:21:10Z",
+          "by": "cbe7ws-b-tsk100-0",
+          "session": "ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_prompt_times_out_with_its_code -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_times_out_with_its_code passed'",
+          "exit_code": 0,
+          "summary": "mux_prompt_times_out_with_its_code passed",
+          "at": "2026-12-10T04:01:01Z",
+          "by": "cbe7ws-b-tsk100-2",
+          "session": "ses-builder-cbe7ws-b-tsk100-2-fyrddmfpays5",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_prompt_times_out_with_its_code -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_times_out_with_its_code passed'",
+          "exit_code": 0,
+          "summary": "mux_prompt_times_out_with_its_code passed",
+          "at": "2026-12-10T04:23:57Z",
+          "by": "cbe7ws-b-tsk100-3",
+          "session": "ses-builder-cbe7ws-b-tsk100-3-lifvruxlm4qv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "docs/hugo/mux.md names agent prompt",
       "verification": "grep -q 'hugo mux agent prompt' docs/hugo/mux.md && echo 'mux.md names agent prompt'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'hugo mux agent prompt' docs/hugo/mux.md && echo 'mux.md names agent prompt'",
+          "exit_code": 0,
+          "summary": "mux.md names agent prompt",
+          "at": "2026-12-10T03:21:58Z",
+          "by": "cbe7ws-b-tsk100-0",
+          "session": "ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'hugo mux agent prompt' docs/hugo/mux.md && echo 'mux.md names agent prompt'",
+          "exit_code": 0,
+          "summary": "mux.md names agent prompt",
+          "at": "2026-12-10T04:01:03Z",
+          "by": "cbe7ws-b-tsk100-2",
+          "session": "ses-builder-cbe7ws-b-tsk100-2-fyrddmfpays5",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'hugo mux agent prompt' docs/hugo/mux.md && echo 'mux.md names agent prompt'",
+          "exit_code": 0,
+          "summary": "mux.md names agent prompt",
+          "at": "2026-12-10T04:23:57Z",
+          "by": "cbe7ws-b-tsk100-3",
+          "session": "ses-builder-cbe7ws-b-tsk100-3-lifvruxlm4qv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T03:29:37Z",
+          "by": "cbe7ws-b-tsk100-0",
+          "session": "ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T04:04:48Z",
+          "by": "cbe7ws-b-tsk100-2",
+          "session": "ses-builder-cbe7ws-b-tsk100-2-fyrddmfpays5",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T04:27:43Z",
+          "by": "cbe7ws-b-tsk100-3",
+          "session": "ses-builder-cbe7ws-b-tsk100-3-lifvruxlm4qv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -79,7 +197,7 @@
         "crates/hugo/src/mux/mod.rs",
         "crates/hugo/tests/mux.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -95,7 +213,7 @@
       "files": [
         "docs/hugo/mux.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -110,7 +228,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -122,22 +240,213 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk100-0",
+        "session": "ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4",
+        "verdict": "ok",
+        "at": "2026-12-10T03:31:24Z",
+        "notes": "Reviewed the diff against the task, the criteria and AGENTS.md; nothing found.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T03:36:38Z",
+        "notes": "Gate passes (make check exit 0), criteria all passed. Three findings: timeout not honoured, taken prompt forgotten, wait untested.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T04:11:16Z",
+        "notes": "Gate passes (make check exit 0). Round 1 findings fixed. One new edge case: resend at zero budget.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "ok",
+        "at": "2026-12-10T04:32:52Z",
+        "notes": "Gate passes (make check exit 0). FIND-04 fixed: one prompt at --timeout 0 against a fake herdr, resend only while budget remains. Security: herdr is run with argv, no shell; a name or text starting with '-' is a usage refusal, so neither becomes a herdr flag; herdr's words reach the answer only as JSON strings; a huge --timeout waits as asked, no overflow panic.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "--timeout does not bound the verb\n- where: crates/hugo/src/main.rs:608-650 (mux_agent_prompt), crates/hugo/src/mux/herdr.rs:285\n- defect: the verb's deadline is only checked after `mux.agent_prompt`, which carries herdr's own fixed `--timeout 15000` (bound 20 s), so `--timeout <ms>` does not limit how long the verb takes.\n- scenario: `hugo mux agent prompt builder \"x\" --until working --timeout 1000` against an agent herdr never sees working: herdr waits 15 s, stalls, the agent reads idle, the prompt is sent once more (another 15 s), then `prompt.timeout` after ~30 s, not ~1 s. The orchestrator's budget for the call is ignored; the integration tests use a fake herdr that answers at once (and `--timeout 0`), so none sees it.\n- fix: pass the verb's remaining time to the mux prompt (extend `Mux::agent_prompt` and herdr's args to take the states and a timeout, as ADR 0027 decision 2 writes the verb), or send without herdr's wait and poll `agent_get`; either way a test where the prompt call would outlast `--timeout`.",
+        "created": "2026-12-10T03:36:38Z",
+        "resolved": "2026-12-10T04:05:02Z",
+        "resolution": "The verb's wait is now the mux call's: Mux::agent_prompt takes the states and a timeout, herdr's agent prompt args carry them (--wait, one --until per named state, --timeout <ms>), and the call is bounded by the timeout it is given plus 5 s of room, not herdr's fixed 20 s. The first send passes the whole --timeout, a resend what is left of it, so --timeout bounds the whole verb, and launch.rs passes its own states and 15 s, keeping its wire call. Proven by: mux_prompt_waits_until_working (the logged call carries the verb's --until working --timeout 5000, no call above it), mux_prompt_times_out_with_its_code (--timeout 0 reaches the call), the_prompt_waits_with_the_verbs_own_states_and_timeout (the recorded request carries the verb's states and budget), the_prompt_waits_for_the_callers_states_within_the_callers_timeout and the_prompt_calls_bound_grows_with_the_timeout_it_waits_with (herdr's args and bound).",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "A prompt the mux took is forgotten, so a fast agent gives a false prompt.timeout\n- where: crates/hugo/src/main.rs:629-648\n- defect: `PromptAnswer::Taken` (herdr saw the agent working or blocked) is discarded; the verb answers only if a later `agent_get` still shows a named state.\n- scenario: a short turn: herdr returns success after seeing `working`, the agent is `idle` again by the first `agent_get`, `--until working` -> the verb polls to the timeout and answers `prompt.timeout` for a prompt that was delivered and ran; the orchestrator then resends or treats the agent as unprompted, doing the work twice. `launch.rs` counts a taken prompt as taken whatever the state after.\n- fix: when the mux answers `Taken`, treat the prompt as having reached working or blocked (answer with the state read, or the named state it was taken for) instead of requiring the state to be seen again after the call; at least do not answer `prompt.timeout` for a `Taken` prompt. Add a test with `Taken` and an idle agent.",
+        "created": "2026-12-10T03:36:38Z",
+        "resolved": "2026-12-10T04:05:05Z",
+        "resolution": "A taken prompt answers: after PromptAnswer::Taken the verb answers with the state agent_get shows, or, when the agent has already left it (idle again, or gone), with the first state --until names — the mux says it saw one of them, not which — and never prompt.timeout. Proven by: mux_prompt_answers_a_prompt_the_mux_took (integration: herdr answers success, the agent reads idle, the verb answers working and sends nothing again), a_prompt_the_mux_took_answers_even_when_the_agent_is_idle_again and a_prompt_the_mux_took_answers_when_the_agent_has_finished (unit, idle and gone); a prompt the mux did not take with a gone agent still answers prompt.timeout (a_prompt_the_mux_did_not_take_is_not_waited_for_when_the_agent_is_gone). This supersedes job 0's report decision 3 for a taken prompt; docs/hugo/mux.md states the rule.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "No test proves the verb waits\n- where: crates/hugo/tests/mux.rs `mux_prompt_waits_until_working`; main.rs unit tests\n- defect: every test's `agent get` answers a fixed state, so the poll loop (idle -> working) is never exercised; ACCEPT-01 (\"waits until working\") passes against a verb that looks once.\n- scenario: replace the loop with a single `agent_get` and every test still passes.\n- fix: a fake that answers `agent get` idle once or twice, then working (FakeMux with a scripted sequence, or fake_herdr answering in turn), asserting the verb answers `working` after more than one `agent get`.",
+        "created": "2026-12-10T03:36:38Z",
+        "resolved": "2026-12-10T04:05:08Z",
+        "resolution": "The fakes answer in turn, and the wait is proven. fake_herdr takes a numbered answer per call (answers_in_turn, <noun>-<verb>.<n>.out), and FakeMux gained scripted agent get states (states). mux_prompt_waits_until_working now scripts agent get idle, idle, working against a stalled prompt: the verb resends once and answers working from the third read — a verb that looks once answers prompt.timeout against the same script. the_prompt_reads_the_agent_until_a_named_state_answers does the same through FakeMux and asserts the resend's wait is under the budget left and every scripted look was read.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "A prompt is resent with no budget left, so it goes twice and is never watched\n- where: crates/hugo/src/main.rs:614-672 (mux_agent_prompt: the resend branch precedes the deadline check); tests/mux.rs `mux_prompt_times_out_with_its_code`\n- defect: after the first send consumes the whole `--timeout`, an idle agent still gets the one resend, with `wait = 0`, so the prompt is submitted a second time with no time left to see it taken.\n- scenario: `hugo mux agent prompt builder hi --until working --timeout 0` (real binary, herdr answering `timeout`, agent `idle`) logs `agent prompt … --timeout 0`, `agent get`, `agent prompt … --timeout 0`, `agent get`, then `prompt.timeout`: two submissions in a budget of zero. With `--timeout 1000` and a TUI slower than 1 s, herdr's own `timeout` fires at 1 s, the deadline has passed, and the idle agent is prompted again at once: if the first submission lands late, the agent runs the prompt twice. The test asserts exactly this (2 prompt calls) as the intended rule.\n- fix: resend only while time is left (`Instant::now() < deadline`); when the first wait spent the budget and the agent is still idle, answer `prompt.timeout` without a second submission. Change the timeout test to assert one prompt call at `--timeout 0`, and add a case where budget remains and the one resend still happens.",
+        "created": "2026-12-10T04:11:16Z",
+        "resolved": "2026-12-10T04:23:55Z",
+        "resolution": "The verb resends only while its budget lasts: the gone-or-deadline check now precedes the resend branch in mux_agent_prompt, so a first send that spent the whole --timeout with the agent still idle answers prompt.timeout without a second submission, and a resend with time left is watched for what remains. Proven by: mux_prompt_times_out_with_its_code, changed to assert one prompt call at --timeout 0 (it asserted two and failed before the fix); mux_prompt_resends_once_while_the_budget_lasts, added, where --timeout 1000 against a fake herdr answering at once carries the one resend with the budget that is left, watches it with repeated agent gets, and answers prompt.timeout; a_prompt_is_not_resent_once_the_budget_is_spent, added at the unit level (one prompt at --timeout 0, failed before the fix); and a_prompt_left_idle_is_sent_once_more_and_then_it_is_prompt_timeout, reworked from the budget of zero to the budget-remains case it now names (idle read, one resend, gone read, prompt.timeout). docs/hugo/mux.md states the rule.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T04:05:12Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk100-2",
+        "session": "ses-builder-cbe7ws-b-tsk100-2-fyrddmfpays5"
+      },
+      {
+        "at": "2026-12-10T04:27:45Z",
+        "after_round": 2,
+        "by": "cbe7ws-b-tsk100-3",
+        "session": "ses-builder-cbe7ws-b-tsk100-3-lifvruxlm4qv"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p53 (ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4)",
+      "at": "2026-12-10T03:15:55Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk100-0",
+      "body": "hugo mux agent prompt is built over the Mux trait as it stands: agent_prompt(name, text) carries herdr's own wait and bound, so --until/--timeout are the verb's own wait, reading the agent with agent_get every 100ms. Forwarding them to the mux needs a trait and herdr.rs change that TSK100's file list does not include.",
+      "at": "2026-12-10T03:31:24Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p54 (ses-builder-cbe7ws-b-tsk100-1-2g55ycaer2k3)",
+      "at": "2026-12-10T03:37:38Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "cbe7ws-b-tsk100-1 stopped on the MiniMax Token Plan usage limit after one edit to crates/hugo/src/mux/mod.rs, no REPORT; the builder moves to opencode-go/glm-5.3 on the human's standing instruction",
+      "at": "2026-12-10T03:41:57Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p55 (ses-builder-cbe7ws-b-tsk100-2-fyrddmfpays5)",
+      "at": "2026-12-10T03:42:13Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "cbe7ws-b-tsk100-2",
+      "body": "NOTE-02's deferred trait change is made in this fix: Mux::agent_prompt(name, text, until, timeout), herdr's args and bound follow the caller, and the 15 s wait constant moved from herdr.rs to launch.rs (the caller owns its budget; the call's bound is its timeout plus 5 s room). herdr.rs, launch.rs and tests/support/fake_herdr.rs joined the fix's files as the findings' fixes needed.",
+      "at": "2026-12-10T04:05:11Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p56 (ses-builder-cbe7ws-b-tsk100-3-lifvruxlm4qv)",
+      "at": "2026-12-10T04:12:17Z"
+    },
+    {
+      "id": "NOTE-08",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T04:37:32Z"
+    }
+  ],
   "depends_on": [
     "TSK99"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk100-0-tiv4sgjbxww4": {
+      "actor": "cbe7ws-b-tsk100-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_9a7a106a-2fa6-4404-ba80-dbddbf88ddcd"
+    },
+    "ses-builder-cbe7ws-b-tsk100-2-fyrddmfpays5": {
+      "actor": "cbe7ws-b-tsk100-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_92af6133-c529-4b1b-b5f3-35f4aa2bfd53"
+    },
+    "ses-builder-cbe7ws-b-tsk100-3-lifvruxlm4qv": {
+      "actor": "cbe7ws-b-tsk100-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_e94bfd9f-16f3-43b5-a9a5-c11926ea76a8"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-opbvf7patw2j": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "3e12e86f-87a5-4395-8e00-47fddff2a5c9"
     }
   }
 }

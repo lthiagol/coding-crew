@@ -14,6 +14,7 @@ pub(crate) use herdr::{
 };
 
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::Result;
 
@@ -25,6 +26,8 @@ pub const ENV_MUX: &str = "HUGO_MUX";
 /// The environment variable rex sets in a block it hosts (ADR 0027 decision 1).
 const REX_BLOCK: &str = "REX_BLOCK";
 
+#[cfg(test)]
+use std::collections::VecDeque;
 #[cfg(test)]
 use std::path::PathBuf;
 #[cfg(test)]
@@ -120,8 +123,8 @@ impl TabOpenError {
 /// What a mux answered to a prompt.
 #[derive(Debug)]
 pub enum PromptAnswer {
-    /// The mux took the prompt: it was sent, and the agent was seen working
-    /// or blocked.
+    /// The mux took the prompt: it was sent, and the agent was seen in a
+    /// state the call asked to wait for.
     Taken,
     /// The mux did not take the prompt. `rejected` is true when the mux
     /// refused it before it sent anything, so the agent never saw it;
@@ -177,8 +180,15 @@ pub trait Mux: Send + Sync {
     #[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
     fn tab_close(&self, tab: &str) -> Result<()>;
 
-    /// Prompt the agent, and wait until it is seen working or blocked.
-    fn agent_prompt(&self, name: &str, text: &str) -> PromptAnswer;
+    /// Prompt the agent, and wait until it is seen in a state `until` names,
+    /// or `timeout` runs out. The call takes no longer than `timeout`.
+    fn agent_prompt(
+        &self,
+        name: &str,
+        text: &str,
+        until: &[AgentState],
+        timeout: Duration,
+    ) -> PromptAnswer;
 
     /// The words that prompt `name` with `text` by hand, for an error to carry
     /// when a start failed with its tab left open.
@@ -255,6 +265,10 @@ pub(crate) struct AgentRequest {
 pub(crate) struct PromptRequest {
     pub(crate) name: String,
     pub(crate) text: String,
+    /// The states the caller asked the mux to wait for.
+    pub(crate) until: Vec<AgentState>,
+    /// How long the caller asked the mux to wait.
+    pub(crate) timeout: Duration,
 }
 
 /// A mux that records what it was asked and answers as told: the tests' stand
@@ -268,6 +282,11 @@ pub(crate) struct FakeMux {
     pub(crate) check_error: Option<String>,
     /// The error starting an agent answers with, when it fails.
     pub(crate) error: Option<String>,
+    /// The error a prompt answers with, when the mux does not take it.
+    pub(crate) prompt_error: Option<String>,
+    /// Whether a prompt the mux did not take was rejected before it sent any
+    /// input, so the agent never saw it.
+    pub(crate) rejected: bool,
     /// The tabs the mux was asked to open, in order.
     pub(crate) tabs: Mutex<Vec<TabRequest>>,
     /// The agents the mux was asked to start, in order.
@@ -278,6 +297,9 @@ pub(crate) struct FakeMux {
     pub(crate) closed: Mutex<Vec<String>>,
     /// The agents the mux lists, in order.
     pub(crate) agents: Vec<Agent>,
+    /// The states `agent get` answers in turn, before the agents' own; empty
+    /// is the agents' own states.
+    pub(crate) states: Mutex<VecDeque<AgentState>>,
 }
 
 #[cfg(test)]
@@ -359,11 +381,16 @@ impl Mux for FakeMux {
     }
 
     fn agent_get(&self, name: &str) -> Result<Agent> {
+        let scripted = self.states.lock().expect("the scripted states").pop_front();
         Ok(self
             .agents
             .iter()
             .find(|agent| agent.name == name)
             .cloned()
+            .map(|mut agent| {
+                agent.state = scripted.or(agent.state);
+                agent
+            })
             .unwrap_or_else(|| Agent {
                 name: name.to_string(),
                 pane: String::new(),
@@ -380,15 +407,29 @@ impl Mux for FakeMux {
         Ok(())
     }
 
-    fn agent_prompt(&self, name: &str, text: &str) -> PromptAnswer {
+    fn agent_prompt(
+        &self,
+        name: &str,
+        text: &str,
+        until: &[AgentState],
+        timeout: Duration,
+    ) -> PromptAnswer {
         self.prompts
             .lock()
             .expect("the prompts")
             .push(PromptRequest {
                 name: name.to_string(),
                 text: text.to_string(),
+                until: until.to_vec(),
+                timeout,
             });
-        PromptAnswer::Taken
+        match &self.prompt_error {
+            Some(error) => PromptAnswer::Refused {
+                rejected: self.rejected,
+                error: anyhow::anyhow!("{error}"),
+            },
+            None => PromptAnswer::Taken,
+        }
     }
 
     fn prompt_by_hand(&self, name: &str, text: &str) -> String {

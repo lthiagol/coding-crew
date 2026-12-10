@@ -11,6 +11,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::Result;
 
@@ -20,6 +21,11 @@ use crate::mux::{AgentState, ENV_MUX, Herdr, Mux, PromptAnswer};
 
 /// The label of the orchestrator's tab, and the name of its agent in the mux.
 pub const ORCHESTRATOR: &str = "orchestrator";
+
+/// How long the launch's prompt call may take to show the orchestrator
+/// working. herdr waits five seconds of a prompt sent from idle for that
+/// activity; the rest is the submission.
+const PROMPT_TIMEOUT: Duration = Duration::from_millis(15_000);
 
 /// The environment talita reads the orchestrator's identity from (ADR 0015).
 const ENV_ACTOR: &str = "TALITA_ACTOR";
@@ -167,13 +173,21 @@ fn start_orchestrator(mux: &dyn Mux, req: &LaunchRequest) -> Result<Launched> {
 }
 
 /// Prompt the orchestrator to run the skill, and confirm it took the prompt.
-/// The mux answers from a TUI that may not be ready yet: a prompt it did not
-/// take leaves the agent idle, and is sent once more. The error of a prompt
-/// still not taken stands, and `after_tab` names the prompt to send by hand.
+/// The mux answers from a TUI that may not be ready yet: the call waits for
+/// the orchestrator to be seen working or blocked within the launch's own
+/// budget, and a prompt it did not take leaves the agent idle, and is sent
+/// once more. The error of a prompt still not taken stands, and `after_tab`
+/// names the prompt to send by hand.
 fn prompt_orchestrator(mux: &dyn Mux, text: &str) -> Result<()> {
     let mut resent = false;
     loop {
-        let PromptAnswer::Refused { rejected, error } = mux.agent_prompt(ORCHESTRATOR, text) else {
+        let answer = mux.agent_prompt(
+            ORCHESTRATOR,
+            text,
+            &[AgentState::Working, AgentState::Blocked],
+            PROMPT_TIMEOUT,
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
             return Ok(());
         };
         let state = mux.agent_state(ORCHESTRATOR);

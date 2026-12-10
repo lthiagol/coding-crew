@@ -32,16 +32,17 @@ use coding_crew_core::screen::{plain_text, restore, setup};
 use coding_crew_core::store::RUNTIME_FILE;
 use coding_crew_core::{Store, StoreError};
 use coding_crew_theme::{IconSet, Preset, Theme};
-use mux::{Agent, Mux, Unselected};
+use mux::{Agent, Mux, PromptAnswer, Unselected};
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux tab close <tab>";
+const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the mux verbs, as the orchestrator's skill calls them.
-const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux tab close <tab>";
+const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the verbs that take flags, for a call that names the verb and
 /// not its arguments.
 const TAB_OPEN_USAGE: &str = "usage: hugo mux tab open --label <l> --cwd <dir> [--env K=V]...";
 const AGENT_START_USAGE: &str =
     "usage: hugo mux agent start <name> --harness <h> --pane <p> -- <args>";
+const AGENT_PROMPT_USAGE: &str = "usage: hugo mux agent prompt <name> <text> --until working|blocked [--until working|blocked]... --timeout <ms>";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
 /// The rows of a plain render when --height is not given.
@@ -67,6 +68,10 @@ const WORKING_TICK: Duration = Duration::from_millis(120);
 /// How long talita's last answer stands before the window asks again: the
 /// spinner's pace would otherwise run talita several times a second.
 const TALITA_EVERY: Duration = Duration::from_secs(2);
+
+/// How often the prompt verb looks at the agent while it waits for a state
+/// `--until` names.
+const PROMPT_POLL: Duration = Duration::from_millis(100);
 
 /// How long the loop waits for an event before it redraws: a short look while
 /// a catalogue is being read, the spinner's pace while an agent works, and
@@ -193,6 +198,12 @@ fn mux_answer(words: &[&str]) -> (&'static str, Result<Value, Refusal>) {
             "mux agent get",
             mux_of().and_then(|mux| mux_agent_get(mux.as_ref(), name)),
         ),
+        ["agent", "prompt", rest @ ..] => (
+            "mux agent prompt",
+            AgentPrompt::read(rest).and_then(|request| {
+                mux_of().and_then(|mux| mux_agent_prompt(mux.as_ref(), &request))
+            }),
+        ),
         ["tab", "close", tab] => (
             "mux tab close",
             text("<tab>", tab)
@@ -216,9 +227,9 @@ fn usage_refusal(words: &[&str]) -> Refusal {
     Refusal {
         code: "usage.invalid",
         message: format!(
-            "hugo mux takes check, tab open, agent start, agent list, agent get <name> or tab close <tab>, not {words:?}\n{MUX_USAGE}"
+            "hugo mux takes check, tab open, agent start, agent list, agent get <name>, agent prompt <name> <text> or tab close <tab>, not {words:?}\n{MUX_USAGE}"
         ),
-        remedy: "hugo mux check, hugo mux tab open, hugo mux agent start, hugo mux agent list, hugo mux agent get <name> or hugo mux tab close <tab>".to_string(),
+        remedy: "hugo mux check, hugo mux tab open, hugo mux agent start, hugo mux agent list, hugo mux agent get <name>, hugo mux agent prompt <name> <text> or hugo mux tab close <tab>".to_string(),
     }
 }
 
@@ -365,6 +376,92 @@ impl AgentStart {
     }
 }
 
+/// What `hugo mux agent prompt` was asked for: the agent to prompt, the text
+/// to send it, the states that answer the call, and how long the verb waits
+/// for one of them.
+#[derive(Debug)]
+struct AgentPrompt {
+    name: String,
+    text: String,
+    /// The states `--until` names, in the order they were given.
+    until: Vec<mux::AgentState>,
+    /// How long the verb waits for a state `--until` names.
+    timeout: Duration,
+}
+
+impl AgentPrompt {
+    /// The prompt the words after the verb ask for: the name, then the text,
+    /// then `--until working|blocked` for each state that answers and
+    /// `--timeout <ms>`, which it must have. A flag given twice takes its last
+    /// value, except `--until`, which names a state each time.
+    fn read(words: &[&str]) -> Result<Self, Refusal> {
+        let Some((name, rest)) = words.split_first() else {
+            return Err(verb_usage(AGENT_PROMPT_USAGE, words));
+        };
+        // The name is the first word: a flag there is a name that was not given.
+        if name.starts_with('-') {
+            return Err(verb_usage(AGENT_PROMPT_USAGE, words));
+        }
+        let Some((body, rest)) = rest.split_first() else {
+            return Err(verb_usage(AGENT_PROMPT_USAGE, words));
+        };
+        // So is the text: a flag there is a text that was not given.
+        if body.starts_with('-') {
+            return Err(verb_usage(AGENT_PROMPT_USAGE, words));
+        }
+        let mut until = Vec::new();
+        let mut timeout = None;
+        let mut at = 0;
+        while let Some(word) = rest.get(at).copied() {
+            let flag = match word {
+                "--until" | "--timeout" => word,
+                _ => return Err(verb_usage(AGENT_PROMPT_USAGE, words)),
+            };
+            let Some(value) = rest.get(at + 1).copied() else {
+                return Err(verb_usage(AGENT_PROMPT_USAGE, words));
+            };
+            at += 2;
+            match flag {
+                "--until" => until.push(until_state(value)?),
+                _ => timeout = Some(milliseconds(value)?),
+            }
+        }
+        if until.is_empty() {
+            return Err(verb_usage(AGENT_PROMPT_USAGE, words));
+        }
+        Ok(Self {
+            name: text("<name>", name)?,
+            text: text("<text>", body)?,
+            until,
+            timeout: timeout.ok_or_else(|| verb_usage(AGENT_PROMPT_USAGE, words))?,
+        })
+    }
+}
+
+/// The state `--until` names: one the mux verbs name (ADR 0027 decision 2).
+/// The states an agent can be left in without taking a prompt are not states
+/// to wait for.
+fn until_state(value: &str) -> Result<mux::AgentState, Refusal> {
+    match value {
+        "working" => Ok(mux::AgentState::Working),
+        "blocked" => Ok(mux::AgentState::Blocked),
+        _ => Err(invalid(format!(
+            "--until takes working or blocked, not {value:?}"
+        ))),
+    }
+}
+
+/// The milliseconds `--timeout` takes: a whole number, zero or more. Zero is
+/// one look at the agent: the verb reads its state once and answers.
+fn milliseconds(value: &str) -> Result<Duration, Refusal> {
+    match value.parse::<u64>() {
+        Ok(milliseconds) => Ok(Duration::from_millis(milliseconds)),
+        Err(_) => Err(invalid(format!(
+            "--timeout takes milliseconds, not {value:?}"
+        ))),
+    }
+}
+
 /// The envelope of an answer, and the exit code it stands for.
 fn envelope(command: &str, answer: Result<Value, Refusal>) -> (Value, i32) {
     match answer {
@@ -396,13 +493,14 @@ fn envelope(command: &str, answer: Result<Value, Refusal>) -> (Value, i32) {
 
 /// The exit code a refusal's class stands for (ADR 0014). A mux that does not
 /// host the caller is not there to be found; a mux hugo has no backend for,
-/// and a name the mux already holds, are refused by a rule; a mux that failed
-/// to answer is internal.
+/// a name the mux already holds, a prompt the mux would not send and a prompt
+/// no named state answered are refused by a rule; a mux that failed to answer
+/// is internal.
 fn exit_code(code: &str) -> i32 {
     match code {
         "usage.invalid" | "input.invalid" => 2,
         "agent.not_found" | "mux.absent" => 3,
-        "mux.unsupported" | "agent.name_taken" => 4,
+        "mux.unsupported" | "agent.name_taken" | "agent.blocked" | "prompt.timeout" => 4,
         _ => 1,
     }
 }
@@ -496,6 +594,120 @@ fn mux_agent_get(mux: &dyn Mux, name: &str) -> Result<Value, Refusal> {
         });
     }
     Ok(serde_json::json!({"agent": agent_json(&agent)}))
+}
+
+/// `hugo mux agent prompt <name> <text> --until working|blocked --timeout
+/// <ms>`: the prompt sent, and the state the agent reached.
+///
+/// The rules are the ones hugo's own orchestrator prompt follows
+/// (`launch.rs`): a prompt the mux rejected before it sent input never reached
+/// the agent, and is not sent again (`agent.blocked`); a prompt the mux did
+/// not take leaves the agent idle, and goes once more while the verb's budget
+/// lasts — a first wait that spent all of it leaves no time to watch a resend
+/// in, so the answer is `prompt.timeout`, not a second submission; and the
+/// verb answers once the agent is seen in a state `--until` names. The mux's
+/// own call waits with those states and no longer than the verb's budget, so
+/// `--timeout` bounds the whole call, not only the reading after it. A prompt
+/// the mux took
+/// was seen in a named state while the mux watched: it answers even when the
+/// agent has left the state since, and is never `prompt.timeout` — the caller
+/// would only send the work twice. No named state within the timeout is
+/// `prompt.timeout`; an agent the mux does not know is `agent.not_found`, as
+/// it is for `agent get`.
+fn mux_agent_prompt(mux: &dyn Mux, request: &AgentPrompt) -> Result<Value, Refusal> {
+    let deadline = Instant::now() + request.timeout;
+    let mut resent = false;
+    loop {
+        // The mux's call waits with the verb's own budget: a first send takes
+        // all of it, a resend what is left.
+        let wait = if resent {
+            deadline.saturating_duration_since(Instant::now())
+        } else {
+            request.timeout
+        };
+        let answer = mux.agent_prompt(&request.name, &request.text, &request.until, wait);
+        if let PromptAnswer::Refused {
+            rejected: true,
+            error,
+        } = answer
+        {
+            return Err(Refusal {
+                code: "agent.blocked",
+                message: format!(
+                    "{} rejected the prompt to {} before it sent input: {error:#}",
+                    mux.name(),
+                    request.name
+                ),
+                remedy: format!("hugo mux agent get {}", request.name),
+            });
+        }
+        let refused = matches!(answer, PromptAnswer::Refused { .. });
+        loop {
+            let agent = mux.agent_get(&request.name).map_err(mux_failed)?;
+            if !agent.known() {
+                return Err(Refusal {
+                    code: "agent.not_found",
+                    message: format!("{} names no agent {}", mux.name(), request.name),
+                    remedy: "hugo mux agent list".to_string(),
+                });
+            }
+            if let Some(state) = agent.state
+                && request.until.contains(&state)
+            {
+                return Ok(serde_json::json!({
+                    "name": agent.name,
+                    "state": state.as_str(),
+                }));
+            }
+            // The mux saw the agent in a state `--until` names while it
+            // watched: the prompt was delivered and ran. The agent may have
+            // left the state already, and the read says nothing the mux did
+            // not see — answering `prompt.timeout` would send the work twice.
+            // The mux says it saw one of the named states, not which: of
+            // them, the first stands for the one it saw.
+            if !refused {
+                return Ok(serde_json::json!({
+                    "name": agent.name,
+                    "state": request.until[0].as_str(),
+                }));
+            }
+            // An agent that is gone reaches no named state: it is not waited
+            // for. Neither is a resend past the deadline: a prompt submitted
+            // again with no time left to see it taken would go twice and
+            // never be watched.
+            if agent.state == Some(mux::AgentState::Gone) || Instant::now() >= deadline {
+                return Err(prompt_timeout(request, &agent));
+            }
+            // A prompt the mux did not take left the agent idle, and the
+            // deadline leaves time to watch another: it goes once more.
+            // Sending again while the agent is not idle would queue the
+            // prompt twice.
+            if refused && !resent && agent.state == Some(mux::AgentState::Idle) {
+                resent = true;
+                break;
+            }
+            std::thread::sleep(PROMPT_POLL);
+        }
+    }
+}
+
+/// The refusal for a prompt no state `--until` names answered: what the verb
+/// waited for, how long, and the state the agent was last seen in.
+fn prompt_timeout(request: &AgentPrompt, agent: &Agent) -> Refusal {
+    let named: Vec<&str> = request.until.iter().map(|state| state.as_str()).collect();
+    let seen = agent
+        .state
+        .map_or("in no state hugo knows", |state| state.as_str());
+    Refusal {
+        code: "prompt.timeout",
+        message: format!(
+            "{} reached none of {} within {} ms: it is {seen}",
+            request.name,
+            named.join(", "),
+            request.timeout.as_millis()
+        ),
+        remedy: format!("hugo mux agent get {}", request.name),
+    }
 }
 
 /// `hugo mux tab close <tab>`: the tab, closed.
@@ -1097,6 +1309,8 @@ mod tests {
     use super::*;
     use coding_crew_core::Role;
     use coding_crew_core::runtime::{AgentState, CrewMember};
+    use std::collections::VecDeque;
+    use std::sync::Mutex;
 
     #[test]
     fn talita_names_each_task_title_from_its_list() {
@@ -1385,6 +1599,8 @@ mod tests {
             ("mux.absent", 3),
             ("mux.unsupported", 4),
             ("agent.name_taken", 4),
+            ("agent.blocked", 4),
+            ("prompt.timeout", 4),
         ] {
             assert_eq!(exit_code(code), exit, "{code}");
         }
@@ -1473,6 +1689,51 @@ mod tests {
                 ][..],
                 AGENT_START_USAGE,
             ),
+            (
+                "mux agent prompt",
+                &["agent", "prompt"][..],
+                AGENT_PROMPT_USAGE,
+            ),
+            (
+                "mux agent prompt",
+                &["agent", "prompt", "builder"][..],
+                AGENT_PROMPT_USAGE,
+            ),
+            (
+                "mux agent prompt",
+                &["agent", "prompt", "--until", "working", "--timeout", "1000"][..],
+                AGENT_PROMPT_USAGE,
+            ),
+            (
+                "mux agent prompt",
+                &[
+                    "agent",
+                    "prompt",
+                    "builder",
+                    "run the skill",
+                    "--timeout",
+                    "1000",
+                ][..],
+                AGENT_PROMPT_USAGE,
+            ),
+            (
+                "mux agent prompt",
+                &["agent", "prompt", "builder", "run the skill", "--until"][..],
+                AGENT_PROMPT_USAGE,
+            ),
+            (
+                "mux agent prompt",
+                &[
+                    "agent",
+                    "prompt",
+                    "builder",
+                    "run the skill",
+                    "--until",
+                    "working",
+                    "--wait",
+                ][..],
+                AGENT_PROMPT_USAGE,
+            ),
         ] {
             let (named, answer) = mux_answer(words);
             assert_eq!(named, command, "{words:?}");
@@ -1525,6 +1786,49 @@ mod tests {
             ),
         ] {
             let refusal = AgentStart::read(words).expect_err("not an agent to start");
+            assert_eq!(refusal.code, "input.invalid", "{words:?}");
+            assert!(refusal.message.contains(why), "{refusal:?}");
+        }
+        for (words, why) in [
+            (
+                &[
+                    "",
+                    "run the skill",
+                    "--until",
+                    "working",
+                    "--timeout",
+                    "1000",
+                ][..],
+                "<name>",
+            ),
+            (
+                &["builder", "", "--until", "working", "--timeout", "1000"][..],
+                "<text>",
+            ),
+            (
+                &[
+                    "builder",
+                    "run the skill",
+                    "--until",
+                    "idle",
+                    "--timeout",
+                    "1000",
+                ][..],
+                "--until",
+            ),
+            (
+                &[
+                    "builder",
+                    "run the skill",
+                    "--until",
+                    "working",
+                    "--timeout",
+                    "soon",
+                ][..],
+                "--timeout",
+            ),
+        ] {
+            let refusal = AgentPrompt::read(words).expect_err("not a prompt to send");
             assert_eq!(refusal.code, "input.invalid", "{words:?}");
             assert!(refusal.message.contains(why), "{refusal:?}");
         }
@@ -1694,6 +1998,381 @@ mod tests {
         assert_eq!(envelope["data"]["tab"], "w1:t3");
         assert_eq!(envelope["data"]["closed"], true);
         assert_eq!(fake.closed(), vec!["w1:t3".to_string()]);
+    }
+
+    #[test]
+    fn the_mux_agent_prompt_reads_the_name_the_text_the_states_and_the_timeout() {
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+            "--until",
+            "blocked",
+        ])
+        .expect("the request");
+        assert_eq!(request.name, "builder");
+        assert_eq!(request.text, "run the skill");
+        // Every `--until` names a state, in the order given.
+        assert_eq!(
+            request.until,
+            vec![mux::AgentState::Working, mux::AgentState::Blocked]
+        );
+        assert_eq!(request.timeout, Duration::from_millis(5000));
+        // Zero is one look at the agent, and the last `--timeout` stands.
+        let once = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--timeout",
+            "5000",
+            "--until",
+            "blocked",
+            "--timeout",
+            "0",
+        ])
+        .expect("the request");
+        assert_eq!(once.until, vec![mux::AgentState::Blocked]);
+        assert_eq!(once.timeout, Duration::ZERO);
+    }
+
+    #[test]
+    fn the_mux_agent_prompt_answers_the_state_the_agent_reached() {
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Working),
+                native: None,
+            }],
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "0",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["command"], "mux agent prompt");
+        assert_eq!(envelope["data"]["name"], "builder");
+        assert_eq!(envelope["data"]["state"], "working");
+        let prompts = fake.prompts();
+        assert_eq!(prompts.len(), 1, "{prompts:?}");
+        assert_eq!(prompts[0].name, "builder");
+        assert_eq!(prompts[0].text, "run the skill");
+    }
+
+    #[test]
+    fn a_prompt_the_mux_rejected_before_input_is_agent_blocked_and_is_not_sent_again() {
+        // The mux rejects a prompt to an agent already blocked before it sends
+        // any input: the prompt never reached the agent, so it is not sent
+        // again, whatever state the agent is in.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Blocked),
+                native: None,
+            }],
+            prompt_error: Some("herdr agent prompt: agent_blocked".to_string()),
+            rejected: true,
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "blocked",
+            "--timeout",
+            "0",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 4);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["error"]["code"], "agent.blocked");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("agent_blocked")),
+            "{envelope}"
+        );
+        assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+        assert_eq!(fake.prompts().len(), 1, "{:?}", fake.prompts());
+    }
+
+    #[test]
+    fn a_prompt_left_idle_is_sent_once_more_and_then_it_is_prompt_timeout() {
+        // The first send left the agent idle, and the budget still had time
+        // in it: the prompt goes once more. The agent reads gone after the
+        // resend, so the verb answers the timeout without a third send.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Idle),
+                native: None,
+            }],
+            prompt_error: Some("herdr agent prompt: agent_prompt_stalled".to_string()),
+            states: Mutex::new(VecDeque::from(vec![
+                mux::AgentState::Idle,
+                mux::AgentState::Gone,
+            ])),
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "60000",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 4);
+        assert_eq!(envelope["error"]["code"], "prompt.timeout");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("working") && message.contains("gone")),
+            "{envelope}"
+        );
+        assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+        // The prompt went once more, and no third time.
+        assert_eq!(fake.prompts().len(), 2, "{:?}", fake.prompts());
+    }
+
+    #[test]
+    fn a_prompt_the_mux_took_answers_even_when_the_agent_is_idle_again() {
+        // herdr saw the agent working within its wait, and the turn was short:
+        // the agent is idle again by the read. The prompt was delivered and
+        // ran, so the verb answers the named state it was taken for —
+        // `prompt.timeout` would make the caller send the work twice.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Idle),
+                native: None,
+            }],
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["data"]["name"], "builder");
+        assert_eq!(envelope["data"]["state"], "working");
+        // The prompt was taken: it is not sent again.
+        assert_eq!(fake.prompts().len(), 1, "{:?}", fake.prompts());
+    }
+
+    #[test]
+    fn a_prompt_the_mux_took_answers_when_the_agent_has_finished() {
+        // The mux saw a named state and the agent finished its turn before
+        // the read: the prompt ran, and the verb does not wait for an agent
+        // that is gone to reach another one.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Gone),
+                native: None,
+            }],
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "60000",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["data"]["state"], "working");
+    }
+
+    #[test]
+    fn a_prompt_the_mux_did_not_take_is_not_waited_for_when_the_agent_is_gone() {
+        // The mux did not take the prompt, and the agent is gone: it reaches
+        // no state `--until` names, so the verb does not wait for it.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Gone),
+                native: None,
+            }],
+            prompt_error: Some("herdr agent prompt: agent_prompt_stalled".to_string()),
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "60000",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 4);
+        assert_eq!(envelope["error"]["code"], "prompt.timeout");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("gone")),
+            "{envelope}"
+        );
+    }
+
+    #[test]
+    fn the_prompt_waits_with_the_verbs_own_states_and_timeout() {
+        // The mux's call carries the verb's words: the states `--until` names
+        // and the verb's whole budget, not a wait and bound of the mux's own.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Gone),
+                native: None,
+            }],
+            prompt_error: Some("herdr agent prompt: agent_prompt_stalled".to_string()),
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "1000",
+        ])
+        .expect("the request");
+        let (_, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 4);
+        let prompts = fake.prompts();
+        assert_eq!(prompts.len(), 1, "{prompts:?}");
+        assert_eq!(prompts[0].until, vec![mux::AgentState::Working]);
+        assert_eq!(prompts[0].timeout, Duration::from_millis(1000));
+    }
+
+    #[test]
+    fn the_prompt_reads_the_agent_until_a_named_state_answers() {
+        // The mux did not take the prompt and the agent stays idle a while:
+        // the verb reads it again and again until a state `--until` names
+        // answers, and the resend takes the budget that is left.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Idle),
+                native: None,
+            }],
+            prompt_error: Some("herdr agent prompt: agent_prompt_stalled".to_string()),
+            states: Mutex::new(VecDeque::from(vec![
+                mux::AgentState::Idle,
+                mux::AgentState::Idle,
+                mux::AgentState::Working,
+            ])),
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "60000",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["data"]["state"], "working");
+        // The prompt went once more, and no third time.
+        let prompts = fake.prompts();
+        assert_eq!(prompts.len(), 2, "{prompts:?}");
+        assert_eq!(prompts[0].timeout, Duration::from_secs(60));
+        assert!(
+            prompts[1].timeout < Duration::from_secs(60),
+            "the resend waits no longer than what is left: {prompts:?}"
+        );
+        // Every scripted look was read: the answer came from the third one.
+        assert!(
+            fake.states.lock().expect("the scripted states").is_empty(),
+            "the agent was read exactly as scripted"
+        );
+    }
+
+    #[test]
+    fn a_prompt_is_not_resent_once_the_budget_is_spent() {
+        // The first send took the whole budget and the agent is still idle: a
+        // resend would be submitted with no time left to see it taken, so the
+        // verb answers the timeout without sending again.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Idle),
+                native: None,
+            }],
+            prompt_error: Some("herdr agent prompt: agent_prompt_stalled".to_string()),
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "0",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 4);
+        assert_eq!(envelope["error"]["code"], "prompt.timeout");
+        // The prompt was submitted once: no budget was left to watch a
+        // resend in.
+        assert_eq!(fake.prompts().len(), 1, "{:?}", fake.prompts());
+    }
+
+    #[test]
+    fn a_prompt_to_an_agent_the_mux_does_not_know_is_not_found() {
+        let fake = mux::FakeMux::default();
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "0",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 3);
+        assert_eq!(envelope["error"]["code"], "agent.not_found");
+        assert_eq!(envelope["error"]["remedy"], "hugo mux agent list");
     }
 
     /// A scratch folder for the reader's tests, removed when the guard drops.

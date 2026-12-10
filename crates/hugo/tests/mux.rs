@@ -1,7 +1,7 @@
 //! `hugo mux check`, `hugo mux tab open`, `hugo mux agent start`,
-//! `hugo mux agent list`, `hugo mux agent get <name>` and
-//! `hugo mux tab close <tab>` through the real binary, against a fake herdr
-//! on PATH.
+//! `hugo mux agent list`, `hugo mux agent get <name>`,
+//! `hugo mux agent prompt <name> <text>` and `hugo mux tab close <tab>` through
+//! the real binary, against a fake herdr on PATH.
 //!
 //! The verbs read no configuration and no runtime record: they answer in
 //! talita's envelope and exit, so nothing of the machine's is touched.
@@ -23,6 +23,20 @@ const TAB: &str = r#"{"result":{"tab":{"tab_id":"w1:t3"},"root_pane":{"pane_id":
 const TAB_WITHOUT_PANE: &str = r#"{"result":{"tab":{"tab_id":"w1:t3"}}}"#;
 /// herdr's refusal of `agent get builder`: no agent has that name.
 const NOT_FOUND: &str = r#"{"error":{"code":"agent_not_found","message":"agent target builder not found"},"id":"cli:agent:get"}"#;
+/// herdr's answer to `agent get builder`: an agent that took no prompt.
+const IDLE: &str =
+    r#"{"result":{"agent":{"name":"builder","agent_status":"idle","pane_id":"w1:p9"}}}"#;
+/// herdr's answer to `agent get builder`: an agent waiting on a dialog.
+const BLOCKED_AGENT: &str =
+    r#"{"result":{"agent":{"name":"builder","agent_status":"blocked","pane_id":"w1:p9"}}}"#;
+/// herdr's refusal of `agent prompt`: the agent was seen neither working nor
+/// blocked within herdr's own wait.
+const STALLED: &str =
+    r#"{"error":{"code":"agent_prompt_stalled","message":"no activity"},"id":"cli:agent:prompt"}"#;
+/// herdr's refusal of `agent prompt` to an agent already blocked: the prompt
+/// is rejected before any input is sent.
+const BLOCKED: &str =
+    r#"{"error":{"code":"agent_blocked","message":"busy"},"id":"cli:agent:prompt"}"#;
 /// The workspace herdr opens a tab in: `tab create` is refused without it.
 const WORKSPACE: &[(&str, &str)] = &[("HERDR_WORKSPACE_ID", "w1")];
 
@@ -97,6 +111,17 @@ fn mux_refuses_outside_a_mux() {
         ][..],
         &["mux", "agent", "list"][..],
         &["mux", "agent", "get", "builder"][..],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+        ][..],
         &["mux", "tab", "close", "w1:t3"][..],
     ] {
         let output = run(&home, &fake, None, &[], args);
@@ -328,4 +353,293 @@ fn mux_tab_open_names_the_tab_it_left_open() {
     );
     assert_eq!(envelope["error"]["remedy"], "hugo mux tab close w1:t3");
     assert!(output.stderr.is_empty(), "{output:?}");
+}
+
+#[test]
+fn mux_prompt_waits_until_working() {
+    // The verb sends the prompt through herdr and answers once the agent is
+    // seen in a state `--until` names. herdr's own wait sees nothing: the
+    // prompt goes once more, and the verb reads the agent again and again
+    // until it is working.
+    let (_scratch, home) = scratch("prompt-working");
+    let (_fake, fake) = fake_herdr::folder("prompt-working");
+    fake_herdr::refuses(&fake, "agent prompt", STALLED);
+    fake_herdr::answers_in_turn(&fake, "agent get", &[IDLE, IDLE, BUILDER]);
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["data"]["name"], "builder");
+    assert_eq!(envelope["data"]["state"], "working");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_herdr::calls(&fake);
+    // The mux's call waits with the verb's own states and budget, not a wait
+    // of its own: a first send takes the whole of `--timeout`.
+    assert_eq!(
+        calls.first().map(String::as_str),
+        Some("agent prompt builder run the skill --wait --until working --timeout 5000")
+    );
+    let prompts: Vec<&String> = calls
+        .iter()
+        .filter(|call| call.starts_with("agent prompt"))
+        .collect();
+    assert_eq!(prompts.len(), 2, "the prompt goes once more: {calls:?}");
+    for call in prompts {
+        let ms: u64 = call
+            .rsplit_once("--timeout ")
+            .expect("the call names its timeout")
+            .1
+            .parse()
+            .expect("milliseconds");
+        assert!(
+            ms <= 5000,
+            "no call waits longer than the verb's budget: {calls:?}"
+        );
+    }
+    // The answer came from the third read of the agent, not the first.
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.as_str() == "agent get builder")
+            .count(),
+        3,
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn mux_prompt_answers_a_prompt_the_mux_took() {
+    // herdr saw the agent working within the verb's wait, and the turn was
+    // short: the agent is idle again by the read. The prompt was delivered and
+    // ran, so the verb answers the state it was taken for, not
+    // `prompt.timeout`, which would make the caller send the work twice.
+    let (_scratch, home) = scratch("prompt-taken");
+    let (_fake, fake) = fake_herdr::folder("prompt-taken");
+    fake_herdr::answers(&fake, "agent prompt", "");
+    fake_herdr::answers(&fake, "agent get", IDLE);
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true);
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["data"]["name"], "builder");
+    assert_eq!(envelope["data"]["state"], "working");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_herdr::calls(&fake);
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.starts_with("agent prompt"))
+            .count(),
+        1,
+        "a taken prompt is not sent again: {calls:?}"
+    );
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.as_str() == "agent get builder")
+            .count(),
+        1,
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn mux_prompt_times_out_with_its_code() {
+    // herdr stalls the prompt and the agent stays idle: the first send took
+    // the whole of `--timeout 0`, so the prompt is not sent again — a resend
+    // would go with nothing left to watch it in — and no state `--until`
+    // names answers.
+    let (_scratch, home) = scratch("prompt-timeout");
+    let (_fake, fake) = fake_herdr::folder("prompt-timeout");
+    fake_herdr::refuses(&fake, "agent prompt", STALLED);
+    fake_herdr::answers(&fake, "agent get", IDLE);
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "0",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(4), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["error"]["code"], "prompt.timeout");
+    assert!(
+        envelope["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("working") && message.contains("idle")),
+        "{envelope}"
+    );
+    assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_herdr::calls(&fake);
+    // Even `--timeout 0` reaches the mux's call: the verb's whole budget,
+    // none of herdr's own wait.
+    assert_eq!(
+        calls.first().map(String::as_str),
+        Some("agent prompt builder run the skill --wait --until working --timeout 0")
+    );
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.starts_with("agent prompt"))
+            .count(),
+        1,
+        "no budget is left to watch a resend in: {calls:?}"
+    );
+}
+
+#[test]
+fn mux_prompt_resends_once_while_the_budget_lasts() {
+    // herdr stalls the prompt and the agent stays idle, but the fake answers
+    // at once, so most of the budget is still there: the prompt goes once
+    // more, the verb watches the resend, and no state `--until` names answers
+    // within what is left.
+    let (_scratch, home) = scratch("prompt-resend-budget");
+    let (_fake, fake) = fake_herdr::folder("prompt-resend-budget");
+    fake_herdr::refuses(&fake, "agent prompt", STALLED);
+    fake_herdr::answers(&fake, "agent get", IDLE);
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "1000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(4), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["error"]["code"], "prompt.timeout");
+    assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_herdr::calls(&fake);
+    let prompts: Vec<&String> = calls
+        .iter()
+        .filter(|call| call.starts_with("agent prompt"))
+        .collect();
+    assert_eq!(
+        prompts.len(),
+        2,
+        "the budget left carries one resend, and no second: {calls:?}"
+    );
+    let ms = |call: &str| -> u64 {
+        call.rsplit_once("--timeout ")
+            .expect("the call names its timeout")
+            .1
+            .parse()
+            .expect("milliseconds")
+    };
+    assert_eq!(ms(prompts[0]), 1000, "a first send takes the whole budget");
+    assert!(
+        ms(prompts[1]) < 1000,
+        "the resend waits what is left: {calls:?}"
+    );
+    // The verb watched the resent prompt before the deadline answered.
+    assert!(
+        calls
+            .iter()
+            .filter(|call| call.as_str() == "agent get builder")
+            .count()
+            >= 3,
+        "the resend was watched: {calls:?}"
+    );
+}
+
+#[test]
+fn mux_prompt_refuses_a_prompt_blocked_before_input() {
+    // herdr rejects a prompt to an agent already blocked before it sends any
+    // input: the agent never saw it, so it is not sent again.
+    let (_scratch, home) = scratch("prompt-blocked");
+    let (_fake, fake) = fake_herdr::folder("prompt-blocked");
+    fake_herdr::refuses(&fake, "agent prompt", BLOCKED);
+    fake_herdr::answers(&fake, "agent get", BLOCKED_AGENT);
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "blocked",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(4), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["error"]["code"], "agent.blocked");
+    assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_herdr::calls(&fake);
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.starts_with("agent prompt"))
+            .count(),
+        1,
+        "a refused prompt is not sent again: {calls:?}"
+    );
 }

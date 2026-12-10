@@ -35,13 +35,9 @@ const AGENT_START_TIMEOUT_MS: u64 = 30_000;
 /// report it.
 const AGENT_START_BOUND: Duration = Duration::from_secs(35);
 
-/// How long the prompt may take to show the orchestrator working. herdr waits
-/// five seconds of a prompt sent from idle for that activity; the rest is
-/// the submission.
-const PROMPT_TIMEOUT_MS: u64 = 15_000;
-
-/// How long a prompt call may take: the timeout it names, plus room to report.
-const PROMPT_BOUND: Duration = Duration::from_secs(20);
+/// The room a prompt call is given beyond the timeout it waits with, to send
+/// the prompt and report what was seen.
+const PROMPT_ROOM: Duration = Duration::from_secs(5);
 
 /// herdr, the session hugo runs in.
 pub struct Herdr {
@@ -176,9 +172,15 @@ impl Mux for Herdr {
         Ok(())
     }
 
-    fn agent_prompt(&self, name: &str, text: &str) -> PromptAnswer {
-        let args = agent_prompt_args(name, text);
-        match herdr_answer_within(&self.program, &args, PROMPT_BOUND) {
+    fn agent_prompt(
+        &self,
+        name: &str,
+        text: &str,
+        until: &[AgentState],
+        timeout: Duration,
+    ) -> PromptAnswer {
+        let args = agent_prompt_args(name, text, until, timeout);
+        match herdr_answer_within(&self.program, &args, prompt_bound(timeout)) {
             Ok(answer) if answer.status.success() => PromptAnswer::Taken,
             Ok(answer) => PromptAnswer::Refused {
                 // herdr rejects a prompt to an agent already blocked before it
@@ -277,24 +279,33 @@ fn agent_start_args(name: &str, kind: &str, pane: &str, args: &[String]) -> Vec<
     command_args
 }
 
-/// The command that prompts the agent. `--wait` with `--until working` or
-/// `--until blocked` returns once the agent is seen working or blocked (left
+/// The command that prompts the agent. `--wait` with an `--until` for each
+/// state the caller names returns once the agent is seen in one of them (left
 /// idle, it took no prompt), and fails with `agent_prompt_stalled` when
-/// neither is seen within herdr's five seconds. The default wait would hold
-/// the call for the whole run.
-fn agent_prompt_args(name: &str, text: &str) -> Vec<String> {
+/// herdr's own activity window sees neither working nor blocked. `--timeout`
+/// is the caller's: the call fails once it runs out. The default wait would
+/// hold the call for the whole run.
+fn agent_prompt_args(
+    name: &str,
+    text: &str,
+    until: &[AgentState],
+    timeout: Duration,
+) -> Vec<String> {
     let mut args = words(&["agent", "prompt", name]);
     args.push(text.to_string());
-    args.extend(words(&[
-        "--wait",
-        "--until",
-        "working",
-        "--until",
-        "blocked",
-        "--timeout",
-        &PROMPT_TIMEOUT_MS.to_string(),
-    ]));
+    args.push("--wait".to_string());
+    for state in until {
+        args.extend(words(&["--until", state.as_str()]));
+    }
+    args.extend(words(&["--timeout", &timeout.as_millis().to_string()]));
     args
+}
+
+/// How long a prompt call may take: the timeout it waits with, plus room to
+/// report. The bound grows with the caller's timeout, so a wait longer than
+/// herdr's own is not killed before it can answer.
+fn prompt_bound(timeout: Duration) -> Duration {
+    timeout + PROMPT_ROOM
 }
 
 /// Run herdr with `args`, bounded, and return what it answered. A call that
@@ -580,8 +591,14 @@ mod tests {
     }
 
     #[test]
-    fn the_prompt_waits_until_the_agent_is_seen_working_or_blocked() {
-        let args = agent_prompt_args("orchestrator", "run the skill");
+    fn the_prompt_waits_for_the_callers_states_within_the_callers_timeout() {
+        // The launch waits for both states within its own fifteen seconds.
+        let args = agent_prompt_args(
+            "orchestrator",
+            "run the skill",
+            &[AgentState::Working, AgentState::Blocked],
+            Duration::from_millis(15_000),
+        );
         assert_eq!(args[..3], ["agent", "prompt", "orchestrator"]);
         assert_eq!(args[3], "run the skill");
         assert_eq!(
@@ -596,11 +613,27 @@ mod tests {
                 "15000"
             ]
         );
-        // The call's bound is the timeout the prompt names, plus room to report.
-        assert!(
-            PROMPT_BOUND > Duration::from_millis(PROMPT_TIMEOUT_MS),
-            "{PROMPT_BOUND:?}"
+        // A verb that names one state and a shorter budget waits for exactly
+        // those words: herdr's own wait and bound no longer stand in for them.
+        let args = agent_prompt_args(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_millis(1000),
         );
+        assert_eq!(
+            args[4..],
+            ["--wait", "--until", "working", "--timeout", "1000"]
+        );
+    }
+
+    #[test]
+    fn the_prompt_calls_bound_grows_with_the_timeout_it_waits_with() {
+        // The call's bound is the timeout it names, plus room to report: a
+        // wait longer than the old fixed bound is not killed before it can
+        // answer.
+        let wait = Duration::from_secs(60);
+        assert!(prompt_bound(wait) > wait, "{:?}", prompt_bound(wait));
     }
 
     #[test]

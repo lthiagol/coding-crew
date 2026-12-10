@@ -44,18 +44,50 @@ tab, so a setting changed mid-run does not move the run (decision 3). With
 | `hugo mux agent start <name>` | `<name>`: the name the mux starts the agent under; `--harness claude\|opencode`; `--pane <p>`: the pane `tab open` answered; `-- <args>`: the arguments that start the agent in its harness | `{ "name": "builder", "pane": "w1:p9", "harness": "opencode" }` |
 | `hugo mux agent list` | none | `{ "agents": [ … ] }` — every agent the mux names, in the mux's own order; an agent it cannot name is not listed, because hugo addresses agents by name |
 | `hugo mux agent get <name>` | `<name>`: the agent's name in the mux | `{ "agent": { … } }` — the agent the mux names |
+| `hugo mux agent prompt <name> <text>` | `<name>`: the agent's name in the mux; `<text>`: the prompt, as one word; `--until working\|blocked` for each state that answers, which it must have; `--timeout <ms>`: how long it waits for one | `{ "name": "builder", "state": "working" }` — the agent prompted, and the state it was seen in |
 | `hugo mux tab close <tab>` | `<tab>`: the tab's id, as `tab open` answered it | `{ "tab": "w1:t3", "closed": true }` |
 
 A flag is `--flag <value>`, in any order, and a flag given twice takes its last
 value. In `agent start` the name comes first, and everything after `--` is the
 harness's own arguments, which the mux passes on as they stand; without `--`
 there are none. `--harness` names a harness, and the mux starts it as its own
-kind for that harness.
+kind for that harness. In `agent prompt` the name and then the text come first,
+and each `--until` names one more state that answers the call.
 
 `hugo mux agent start` checks the name before it starts anything: a name the
 mux already holds is refused with `agent.name_taken`. A mux that cannot say
 whether the name is taken is not asked to start a second agent by that name —
 that is `internal`, like any mux call that fails.
+
+`hugo mux agent prompt` sends the prompt and answers once the agent is seen in
+a state `--until` names; it follows the rules hugo's own orchestrator prompt
+follows:
+
+- A prompt the mux rejected before it sent any input never reached the agent:
+  it is refused with `agent.blocked` and is not sent again, whatever state the
+  agent is in.
+- A prompt the mux did not take leaves the agent idle: it is sent once more,
+  while the verb's budget lasts. A first wait that spent all of `--timeout`
+  leaves no time to watch a resend in: the verb answers `prompt.timeout`, not
+  a prompt that goes twice and is never watched. Sending again while the
+  agent is not idle would queue the prompt twice.
+- A prompt the mux took was seen in a state `--until` names while the mux
+  watched. The verb answers it with the state a later read shows, or — the
+  agent having already left it, its turn short — with the first state
+  `--until` names: the mux says it saw one of them, not which. Either way it
+  is not `prompt.timeout`: the prompt was delivered and ran, and the caller
+  would only send the work twice.
+- No state `--until` names within `--timeout` milliseconds is `prompt.timeout`.
+  An agent that is gone reaches no named state, so the verb does not wait for
+  it. `--timeout 0` is one look at the agent.
+
+An agent the mux does not know is `agent.not_found`, as it is for `agent get`.
+A mux that cannot say what the agent is doing is `internal`.
+
+The mux's own prompt call waits with the verb's `--until` and no longer than
+the verb's `--timeout`, so a prompt the caller bounds to a second takes no
+longer than that; what the verb adds is its own reading of the agent until one
+of the named states answers.
 
 A tab the mux opened and then failed to answer for is left open. The
 `internal` refusal names it — `tab w1:t3 is open: …` — and its remedy is
@@ -63,10 +95,11 @@ A tab the mux opened and then failed to answer for is left open. The
 
 A verb's words are read before a mux is chosen, so a call that names no call is
 refused as one wherever it runs. A flag the verb does not take, a flag with no
-value, a missing `--label`, `--cwd`, `--harness` or `--pane`, and a word where
-none belongs are `usage.invalid`. An empty label, folder, name or pane, an
-`--env` word that is not `K=V` and a harness hugo does not know are
-`input.invalid`.
+value, a missing `--label`, `--cwd`, `--harness`, `--pane`, `--until` or
+`--timeout`, and a word where none belongs are `usage.invalid`. An empty label,
+folder, name, text or pane, an `--env` word that is not `K=V`, a `--until` that
+is not `working` or `blocked`, a `--timeout` that is not milliseconds and a
+harness hugo does not know are `input.invalid`.
 
 An agent is `{ "name", "pane", "state", "native" }`:
 
@@ -87,18 +120,19 @@ know is not `gone` — `hugo mux agent get <name>` refuses it with
 |---:|---|---|---|
 | 0 | — | the verb answered | — |
 | 1 | `internal` | the mux call failed; the message is the mux's own words. A tab opened before the failure is named, and `hugo mux tab close <tab>` closes it | `hugo mux check` |
-| 2 | `usage.invalid` | the words name no verb | `hugo mux check`, `hugo mux tab open`, `hugo mux agent start`, `hugo mux agent list`, `hugo mux agent get <name>` or `hugo mux tab close <tab>` |
+| 2 | `usage.invalid` | the words name no verb | `hugo mux check`, `hugo mux tab open`, `hugo mux agent start`, `hugo mux agent list`, `hugo mux agent get <name>`, `hugo mux agent prompt <name> <text>` or `hugo mux tab close <tab>` |
 | 2 | `usage.invalid` | a verb's words are not its arguments | `hugo --help` |
 | 2 | `input.invalid` | `HUGO_MUX` names something that is not a mux, or both muxes host the caller and `HUGO_MUX` names neither | set `HUGO_MUX` to the mux the run uses |
-| 2 | `input.invalid` | `--harness` names no harness, `--env` is not `K=V`, or a label, folder, name or pane is empty | `hugo --help` |
+| 2 | `input.invalid` | `--harness` names no harness, `--env` is not `K=V`, `--until` is not `working` or `blocked`, `--timeout` is not milliseconds, or a label, folder, name, text or pane is empty | `hugo --help` |
 | 3 | `mux.absent` | no mux hosts the caller and `HUGO_MUX` names none | run the verbs from a tab hugo opened, or set `HUGO_MUX=herdr` |
 | 3 | `agent.not_found` | the mux names no such agent | `hugo mux agent list` |
 | 4 | `mux.unsupported` | the mux named is rex, which has no backend yet | run the orchestrator from a herdr tab, so `HUGO_MUX=herdr` |
 | 4 | `agent.name_taken` | the mux already names an agent by that name | `hugo mux agent get <name>` |
+| 4 | `agent.blocked` | the mux rejected the prompt before it sent any input: the agent is blocked on a dialog | `hugo mux agent get <name>` |
+| 4 | `prompt.timeout` | no state `--until` names was reached within `--timeout` | `hugo mux agent get <name>` |
 
 A remedy never names the call that was just refused.
 
 ## What is not here yet
 
-`hugo mux agent prompt` is the next verb (ADR 0027, decision 2); the rex backend
-follows it.
+The rex backend follows (ADR 0027, decision 2).
