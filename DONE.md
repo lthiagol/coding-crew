@@ -2356,6 +2356,28 @@ clean), `22dfa41` TSK103 (the rest; no skill names herdr; clean).
   next `make install`, and BAT11 is its first live use.
 - No push: the branch has no upstream.
 
+### 2026-12-10 · BAT11, rex (ADR 0027)
+
+The first run on the rewritten skill: after `make install`, every tab, agent
+start, prompt, state read and native-id check went through `hugo mux` on herdr.
+Orchestrator Claude Code (claude-opus-5-5), reviewer claude-sonnet-5-5 (high),
+builder glm-5.3 then m4-builder (the human switched back once the MiniMax limit
+renewed), and glm-5.3 again after TSK108's build hit the limit (taken over).
+Seven tasks, no escalation: `e8702d6` TSK92 (the rex probe; three rounds),
+`c5226de` TSK104 (rex tabs, start, labels; argv quoting fixed), `0ceceb7` TSK105
+(state and native id; rex's `done` reads idle), `51a8950` TSK106 (prompt; four
+findings on resend and the deadline), `02b85f6` TSK107 (`[mux] kind` and the
+choice; clean), `8303029` TSK108 (sidebar row and `s`; taken over, two lows),
+`d4f38db` TSK95 (flow and orchestrator docs; two findings).
+- The probe settled ADR 0027's open points: both harnesses report working and
+  blocked under rex, a 4 KB prompt arrives whole, and opencode reports no resume
+  record. QST-01 and QST-02 on TSK92 are open for the human.
+- ITM38: `hugo mux` reads herdr's `done` as `gone`, so a finished agent looks
+  dead under the new skill; the orchestrator asked herdr directly whenever the
+  mux said `gone`.
+- ITM39: `hugo mux agent prompt` has no clean way to send `/clear`.
+- No push: the branch has no upstream.
+
 ---
 
 ## Lessons
