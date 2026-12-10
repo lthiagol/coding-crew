@@ -287,11 +287,11 @@ fn after_tab(tab: &str, req: &LaunchRequest, named: bool, error: anyhow::Error) 
     }
 }
 
-/// The prompt the orchestrator is started with: the skill to run, the project
-/// it runs in, and the tasks in order.
+/// The prompt the orchestrator is started with: its role, the skill that holds
+/// it, the project it runs in, and the work in order.
 pub fn prompt(req: &LaunchRequest) -> String {
     format!(
-        "Run `talita --skill orchestrator` and follow it. Project: {}. Tasks, in order: {}.",
+        "You are the orchestrator for this session. Run `talita --skill orchestrator`: it prints your crew and the orchestrator's skill. That skill is your role and your instructions until the run ends. Project: {}. Work, in order: {}.",
         req.project.display(),
         req.tasks.join(", ")
     )
@@ -798,19 +798,23 @@ mod tests {
     }
 
     #[test]
-    fn the_prompt_names_the_skill_the_project_and_the_tasks_in_order() {
+    fn the_prompt_names_the_role_the_skill_the_project_and_the_work_in_order() {
         assert_eq!(
             agent_prompt_args(&request())[..3],
             ["agent", "prompt", "orchestrator"]
         );
         let text = prompt(&request());
+        assert!(
+            text.contains("You are the orchestrator for this session."),
+            "{text}"
+        );
         assert!(text.contains("`talita --skill orchestrator`"), "{text}");
         assert!(text.contains("Project: /work/project."), "{text}");
-        assert!(text.contains("Tasks, in order: TSK10, TSK29."), "{text}");
+        assert!(text.contains("Work, in order: TSK10, TSK29."), "{text}");
     }
 
     #[test]
-    fn the_prompt_hands_a_batch_by_its_id_in_its_place_among_the_tasks() {
+    fn the_prompt_hands_a_batch_by_its_id_in_its_place_among_the_work() {
         let mut req = request();
         req.tasks = vec![
             "TSK10".to_string(),
@@ -819,7 +823,7 @@ mod tests {
         ];
         let text = prompt(&req);
         assert!(
-            text.contains("Tasks, in order: TSK10, BAT01, TSK29."),
+            text.contains("Work, in order: TSK10, BAT01, TSK29."),
             "{text}"
         );
     }

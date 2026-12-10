@@ -15,7 +15,9 @@ and 11.2, [talita commands](../talita/commands.md), ADRs
 
 - `s` opens a herdr tab, puts the session's crew in `HUGO_CREW` (agents with
   harness, model and effort; `round_limit`; `order`; `raul`), and prompts:
-  `Run talita --skill orchestrator and follow it. Project: <path>. Tasks, in order: <TSK>…`
+  "You are the orchestrator for this session. Run `talita --skill orchestrator`:
+  it prints your crew and the orchestrator's skill. That skill is your role and
+  your instructions until the run ends. Project: <path>. Work, in order: <ids>."
 - `talita --skill orchestrator` prints the crew: each agent's start kind, args and
   env, and `none` for a role the crew leaves out. Each agent's env also carries
   `TALITA_MODEL=<model>`, `TALITA_HARNESS=<harness>` and

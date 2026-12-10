@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T13:57:00Z",
-  "updated": "2026-12-09T16:32:22Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-09T16:32:22Z",
+  "updated": "2026-12-09T23:59:00Z",
+  "revision": 38,
+  "status": "done",
+  "status_since": "2026-12-09T23:59:00Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk86-0",
+    "session": "ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu",
+    "at": "2026-12-09T23:45:23Z",
+    "lease_expires_at": "2026-12-10T01:45:23Z"
+  },
   "planned_by": "agent",
   "meta": {
     "priority": "normal",
@@ -40,32 +46,72 @@
       "id": "ACCEPT-01",
       "description": "The prompt names the role, the skill, the project and the work in order",
       "verification": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_prompt_names_the_role_the_skill_the_project_and_the_work_in_order -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the prompt names the role, skill, project and work'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_prompt_names_the_role_the_skill_the_project_and_the_work_in_order -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the prompt names the role, skill, project and work'",
+          "exit_code": 0,
+          "summary": "the prompt names the role, skill, project and work",
+          "at": "2026-12-09T23:50:13Z",
+          "by": "cbe7ws-b-tsk86-0",
+          "session": "ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A batch id keeps its place in the work, labelled Work, in order",
       "verification": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_prompt_hands_a_batch_by_its_id_in_its_place_among_the_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a batch keeps its place in the work'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_prompt_hands_a_batch_by_its_id_in_its_place_among_the_work -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a batch keeps its place in the work'",
+          "exit_code": 0,
+          "summary": "a batch keeps its place in the work",
+          "at": "2026-12-09T23:50:13Z",
+          "by": "cbe7ws-b-tsk86-0",
+          "session": "ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The docs quote the new prompt and none still says 'Tasks, in order'",
       "verification": "grep -q 'You are the orchestrator for this session' docs/hugo/orchestrator.md && grep -q 'Work, in order' docs/talita/flow.md && ! grep -rq 'Tasks, in order' docs crates && echo 'docs quote the new prompt'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'You are the orchestrator for this session' docs/hugo/orchestrator.md && grep -q 'Work, in order' docs/talita/flow.md && ! grep -rq 'Tasks, in order' docs crates && echo 'docs quote the new prompt'",
+          "exit_code": 0,
+          "summary": "docs quote the new prompt",
+          "at": "2026-12-09T23:50:13Z",
+          "by": "cbe7ws-b-tsk86-0",
+          "session": "ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-09T23:53:54Z",
+          "by": "cbe7ws-b-tsk86-0",
+          "session": "ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -78,7 +124,7 @@
       "files": [
         "crates/hugo/src/launch.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -95,7 +141,7 @@
         "docs/hugo/orchestrator.md",
         "docs/talita/flow.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -110,7 +156,7 @@
       "action": "Run make check in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "make check exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -122,20 +168,79 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk86-0",
+        "session": "ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu",
+        "verdict": "ok",
+        "at": "2026-12-09T23:54:02Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-rivassiqkrkn",
+        "verdict": "ok",
+        "at": "2026-12-09T23:59:00Z",
+        "notes": "Prompt text matches scope exactly; tests renamed and pin it; docs updated; no stale Tasks, in order; make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p4R (ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu)",
+      "at": "2026-12-09T23:45:27Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk86-0",
+      "body": "prompt() now names the role and labels the queue 'Work, in order'; both launch tests renamed and passing; docs/hugo/orchestrator.md quotes the new prompt and docs/talita/flow.md W5 says 'Work, in order: TSK04'. make check exits 0 (TMPDIR=/tmp/gate-tsk86, no coding-crew/ above it).",
+      "at": "2026-12-09T23:54:01Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk86-0-g6nkieuquwqu": {
+      "actor": "cbe7ws-b-tsk86-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_1c7e8390-8f37-493e-b3af-2456c123e1a9"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-tw3iqwcz76yz": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-rivassiqkrkn": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "074bc4cb-da20-4a3d-b878-8c9ac3c74462"
     }
   }
 }

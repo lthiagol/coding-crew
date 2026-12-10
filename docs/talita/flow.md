@@ -116,7 +116,7 @@ Conventions in the step blocks:
 ### W5 Open the run — orchestrator
 
 - **Who**: orchestrator, `S_o` (hugo started it with
-  `Tasks, in order: TSK04`).
+  `Work, in order: TSK04`).
 - **Calls**: `talita project show`; `talita run show` (`run.absent` (exit 3, a
   fresh project) or `runs: false`: go on, the record is not stopped; stale or
   live: orchestrator.md § S0 — a live run whose orchestrator is an agent named
