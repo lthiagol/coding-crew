@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T16:00:08Z",
-  "updated": "2026-12-10T16:00:59Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-10T16:00:59Z",
+  "updated": "2026-12-10T16:21:19Z",
+  "revision": 31,
+  "status": "done",
+  "status_since": "2026-12-10T16:16:35Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk109-0",
+    "session": "ses-builder-cbe7ws-b-tsk109-0-4lrhjit3cnbb",
+    "at": "2026-12-10T16:01:10Z",
+    "lease_expires_at": "2026-12-10T18:01:10Z"
+  },
   "planned_by": "ses-planner-planner-vp6msdmtwepw",
   "meta": {
     "priority": "normal",
@@ -39,16 +45,36 @@
       "id": "ACCEPT-01",
       "description": "ADR 0027 states the minted id rule",
       "verification": "grep -q 'minted' docs/decisions/0027-the-multiplexer.md && grep -q 'Amended' docs/decisions/0027-the-multiplexer.md && echo 'ADR 0027 states the minted-id rule'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'minted' docs/decisions/0027-the-multiplexer.md && grep -q 'Amended' docs/decisions/0027-the-multiplexer.md && echo 'ADR 0027 states the minted-id rule'",
+          "exit_code": 0,
+          "summary": "ADR 0027 states the minted-id rule",
+          "at": "2026-12-10T16:02:26Z",
+          "by": "cbe7ws-b-tsk109-0",
+          "session": "ses-builder-cbe7ws-b-tsk109-0-4lrhjit3cnbb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T16:11:07Z",
+          "by": "cbe7ws-b-tsk109-0",
+          "session": "ses-builder-cbe7ws-b-tsk109-0-4lrhjit3cnbb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +87,7 @@
       "files": [
         "docs/decisions/0027-the-multiplexer.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -74,7 +100,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -86,20 +112,85 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk109-0",
+        "session": "ses-builder-cbe7ws-b-tsk109-0-4lrhjit3cnbb",
+        "verdict": "ok",
+        "at": "2026-12-10T16:11:26Z",
+        "notes": "decision 5 and the three open points amended in place with the Amended line; nothing else touched; gate exit 0",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-mwvwbbkmwscj",
+        "verdict": "ok",
+        "at": "2026-12-10T16:16:35Z",
+        "notes": "ADR 0027 decision 5 and the three open points match QST-01's ruling and TSK92's probe notes; Amended line present; no other file touched; both criteria passed; make check exit 0 (TMPDIR=/tmp/gate-review). Stale pointers (rex-probe.sh:3, docs/hugo/mux.md:158, rex.rs:553) are out of scope per the task.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk109-0 (ses-builder-cbe7ws-b-tsk109-0-4lrhjit3cnbb)",
+      "at": "2026-12-10T16:01:11Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk109-0",
+      "body": "ADR 0027 amended in place: an Amended line under the header (2026-12-10, QST-01 on TSK92), decision 5 now says state is the mux's and a minted native id is authoritative for a harness started with a session flag (the mux's id is compared only when it reports one; an absent id never stops a run), and the three open points are marked settled by TSK92's probe. No test: the change is a decision record and criterion 1 greps it; the gate's doc-link test passes. Left alone as out of scope and now stale against the amended decision 5: scripts/rex-probe.sh:3 (names the old heading 'Open, to verify'), docs/hugo/mux.md:158 and crates/hugo/src/mux/rex.rs:553 ('the run keeps today's rule (decision 5)').",
+      "at": "2026-12-10T16:11:24Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T16:21:19Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk109-0-4lrhjit3cnbb": {
+      "actor": "cbe7ws-b-tsk109-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b2ccc12-7593-4132-9e79-0b928fecdf5e"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-vp6msdmtwepw": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-mwvwbbkmwscj": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "408cd030-ec38-4f18-a2d6-8a8e20fd35d3"
     }
   }
 }

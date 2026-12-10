@@ -1,63 +1,55 @@
 {
-  "started_at": "2026-12-10T06:57:52Z",
-  "updated_at": "2026-12-10T16:00:59Z",
+  "started_at": "2026-12-10T16:01:05Z",
+  "updated_at": "2026-12-10T16:21:19Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "claude-opus-5-5",
       "actor": "orchestrator",
       "state": "idle"
+    },
+    {
+      "role": "reviewer",
+      "model": "claude-sonnet-5-5",
+      "actor": "cbe7ws-r",
+      "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK92",
+      "id": "TSK109",
       "status": "done",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT11"
+      "batch": "BAT12"
     },
     {
-      "id": "TSK104",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK110",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT11"
+      "batch": "BAT12"
     },
     {
-      "id": "TSK105",
-      "status": "done",
+      "id": "TSK111",
+      "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT11"
+      "batch": "BAT12"
     },
     {
-      "id": "TSK106",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK112",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT11"
+      "batch": "BAT12"
     },
     {
-      "id": "TSK107",
-      "status": "done",
+      "id": "TSK113",
+      "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT11"
-    },
-    {
-      "id": "TSK108",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT11"
-    },
-    {
-      "id": "TSK95",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT11"
+      "batch": "BAT12"
     }
   ],
   "budget": {
@@ -66,7 +58,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

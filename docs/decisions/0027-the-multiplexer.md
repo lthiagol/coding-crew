@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-12-09
 - **Deciders:** coding-crew (the human, 2026-12-09)
+- **Amended:** 2026-12-10 (TSK109, the human's ruling on QST-01 on TSK92) — decision 5: a minted native id is authoritative for a harness started with a session flag
 
 ## Context
 
@@ -50,10 +51,12 @@ rex is a second multiplexer with what the crew needs:
 4. **One name rule.** An agent name is `[a-z][a-z0-9_-]{0,31}`, which both take.
    core's constant becomes `AGENT_NAME_MAX`. On rex the name is the block's
    label, and `agent start` refuses a label the session already holds.
-5. **State and native id are the mux's.** herdr reads its own; rex reads
-   `program_status` and the chosen `program_resume_records` entry. A harness
-   whose mux reports no id keeps today's rule: start, read it after, and note
-   its absence.
+5. **State is the mux's; a minted native id is authoritative.** herdr reads its
+   own state; rex reads `program_status`. For a harness started with a session
+   flag (`claude --session-id`, `opencode --session`), the native id is the one
+   hugo minted before the start. The mux's id — herdr's `agent_session.value`,
+   rex's chosen `program_resume_records` entry — is compared with the minted id
+   only when the mux reports one; an absent mux id never stops a run.
 6. **The seams hold.** hugo still writes nothing under `coding-crew/`; talita
    never runs a mux.
 
@@ -72,11 +75,15 @@ rex is a second multiplexer with what the crew needs:
   state, so a prompt into a busy agent is the verb's to refuse.
 - `HERDR_NAME_MAX` and the harness kinds are renamed in core.
 
-### Open, to verify before the rex backend
+### Open points, settled by the rex probe (TSK92, 2026-12-10)
 
-- rex reports `working` and `blocked` while an agent runs, not only `idle`.
-- opencode reports a resume record once its first prompt opens a session.
-- A long prompt arrives whole through `rex send`.
+- rex reports `working` and `blocked` while an agent runs, not only `idle`:
+  both harnesses were seen in both states.
+- opencode reports no resume record: `program_resume_records` stayed empty
+  through all three prompts, before and after, while claude reported one before
+  its first prompt. An opencode agent's native id is the minted one (decision 5).
+- A long prompt arrives whole through `rex send`: a 4096-character prompt
+  carrying head, middle and tail markers showed all three in both agent panes.
 
 ### Follow-up
 
