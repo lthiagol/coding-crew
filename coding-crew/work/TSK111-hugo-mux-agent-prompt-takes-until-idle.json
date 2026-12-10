@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T16:00:09Z",
-  "updated": "2026-12-10T16:00:59Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-10T16:00:59Z",
+  "updated": "2026-12-10T17:33:42Z",
+  "revision": 38,
+  "status": "done",
+  "status_since": "2026-12-10T17:28:57Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk111-0",
+    "session": "ses-builder-cbe7ws-b-tsk111-0-sssqrxbuyooo",
+    "at": "2026-12-10T17:05:58Z",
+    "lease_expires_at": "2026-12-10T19:05:58Z"
+  },
   "planned_by": "ses-planner-planner-vp6msdmtwepw",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,54 @@
       "id": "ACCEPT-01",
       "description": "agent prompt --until idle answers once idle",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_prompt_until_idle_answers_once_idle -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_until_idle_answers_once_idle passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_prompt_until_idle_answers_once_idle -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_until_idle_answers_once_idle passed'",
+          "exit_code": 0,
+          "summary": "mux_prompt_until_idle_answers_once_idle passed",
+          "at": "2026-12-10T17:14:11Z",
+          "by": "cbe7ws-b-tsk111-0",
+          "session": "ses-builder-cbe7ws-b-tsk111-0-sssqrxbuyooo",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "docs/hugo/mux.md names --until idle",
       "verification": "grep -q -- \"--until idle\" docs/hugo/mux.md && echo \"mux.md names --until idle\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q -- \"--until idle\" docs/hugo/mux.md && echo \"mux.md names --until idle\"",
+          "exit_code": 0,
+          "summary": "mux.md names --until idle",
+          "at": "2026-12-10T17:14:37Z",
+          "by": "cbe7ws-b-tsk111-0",
+          "session": "ses-builder-cbe7ws-b-tsk111-0-sssqrxbuyooo",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T17:23:26Z",
+          "by": "cbe7ws-b-tsk111-0",
+          "session": "ses-builder-cbe7ws-b-tsk111-0-sssqrxbuyooo",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -73,7 +109,7 @@
         "crates/hugo/src/mux/rex.rs",
         "crates/hugo/tests/mux.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -88,7 +124,7 @@
       "files": [
         "docs/hugo/mux.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -103,7 +139,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -115,22 +151,87 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk111-0",
+        "session": "ses-builder-cbe7ws-b-tsk111-0-sssqrxbuyooo",
+        "verdict": "ok",
+        "at": "2026-12-10T17:23:45Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-mwvwbbkmwscj",
+        "verdict": "ok",
+        "at": "2026-12-10T17:28:57Z",
+        "notes": "--until idle on herdr (submit without --wait, hugo polls agent get) and rex (idle counts after the text and enter went); tests, docs and gate checked; criteria ACCEPT-01..03 passed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk111-0 (ses-builder-cbe7ws-b-tsk111-0-sssqrxbuyooo)",
+      "at": "2026-12-10T17:05:59Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk111-0",
+      "body": "herdr's own agent prompt --wait answers only once it has seen the agent working or blocked (its --help: a submission from another non-working state needs an observed working or blocked state within 5000 ms, else agent_prompt_stalled), so --until idle cannot be given herdr's wait: hugo submits without --wait and reads agent get itself, every 100 ms, until a named state. rex needed no change: its post-typing loop already counts idle only after the text and enter went.",
+      "at": "2026-12-10T17:23:30Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T17:33:42Z"
+    }
+  ],
   "depends_on": [
     "TSK110"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk111-0-sssqrxbuyooo": {
+      "actor": "cbe7ws-b-tsk111-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_23d8032d-0999-4c88-8e05-d8200fb76005"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-vp6msdmtwepw": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-mwvwbbkmwscj": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "085e1261-319c-454a-920c-4b60102424e3"
     }
   }
 }

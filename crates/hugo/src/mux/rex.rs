@@ -379,15 +379,18 @@ impl Mux for Rex {
             };
         }
         // Typed and entered: the prompt is in the agent's hands, and the state
-        // says whether it took it. The wait ends at the deadline taken when
-        // the call began; each rex call is bounded on its own, as everywhere
-        // else in this backend. A read that fails says nothing about the
-        // agent — rex failing to say for a moment — so the agent is read again
-        // until the deadline, and the timeout is answered there. Answering a
-        // failed read at once would say the prompt was not taken while it may
-        // already have been delivered, and the verb would send it again.
-        // `unread` holds the last read's failure, when a failed read is the
-        // last thing known about the agent.
+        // says whether it took it. Every state the caller named counts from
+        // here — idle among them, for a prompt that never makes the agent work
+        // (`/clear`): the read above, before anything was typed, answers
+        // nothing. The wait ends at the deadline taken when the call began;
+        // each rex call is bounded on its own, as everywhere else in this
+        // backend. A read that fails says nothing about the agent — rex failing
+        // to say for a moment — so the agent is read again until the deadline,
+        // and the timeout is answered there. Answering a failed read at once
+        // would say the prompt was not taken while it may already have been
+        // delivered, and the verb would send it again. `unread` holds the last
+        // read's failure, when a failed read is the last thing known about the
+        // agent.
         let mut unread: Option<anyhow::Error>;
         loop {
             match self.agent_get(name) {
@@ -1793,6 +1796,44 @@ mod tests {
         assert_eq!(
             prompt_args("block:9", "-run the skill"),
             ["send", "-b", "block:9", "--", "-run the skill"]
+        );
+    }
+
+    #[test]
+    fn a_prompt_that_names_idle_answers_once_the_text_and_enter_went() {
+        // The agent is idle before anything is typed and idle after: the read
+        // before the typing answers nothing, so idle counts only once the text
+        // and enter went in — which is what confirms a prompt that never makes
+        // the agent work (`/clear`).
+        let scripted = Scripted::new(
+            "prompt-idle",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+                answered(""),
+                answered(""),
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "/clear",
+            &[AgentState::Idle],
+            Duration::from_secs(5),
+        );
+        assert!(matches!(answer, PromptAnswer::Taken), "{answer:?}");
+        let calls = scripted.calls();
+        assert_eq!(calls[4], "send -b block:9 -- /clear", "{calls:?}");
+        assert_eq!(calls[5], "send-key -b block:9 enter", "{calls:?}");
+        assert_eq!(
+            calls.len(),
+            10,
+            "the agent was read before the typing, and once after it: {calls:?}"
         );
     }
 

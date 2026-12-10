@@ -722,6 +722,108 @@ fn mux_prompt_refuses_a_prompt_blocked_before_input() {
 }
 
 #[test]
+fn mux_prompt_until_idle_answers_once_idle() {
+    // A prompt that never makes the agent work — `/clear` — is confirmed by
+    // `--until idle`: herdr submits it without its own wait, which would stall
+    // on a prompt that reaches neither working nor blocked, and hugo reads the
+    // agent itself; rex types the text, presses enter and reads the block
+    // again. Either way idle counts once the prompt went in, the verb answers
+    // idle, and the prompt is sent once.
+    let (_scratch, home) = scratch("prompt-idle");
+    let (_fake, fake) = fake_herdr::folder("prompt-idle");
+    fake_herdr::answers(&fake, "agent prompt", "");
+    fake_herdr::answers(&fake, "agent get", IDLE);
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "/clear",
+            "--until",
+            "idle",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let answer = envelope(&output);
+    assert_eq!(answer["ok"], true, "{answer}");
+    assert_eq!(answer["command"], "mux agent prompt");
+    assert_eq!(answer["data"]["name"], "builder");
+    assert_eq!(answer["data"]["state"], "idle");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_herdr::calls(&fake);
+    assert_eq!(
+        calls.first().map(String::as_str),
+        Some("agent prompt builder /clear"),
+        "herdr is not asked to wait: {calls:?}"
+    );
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.starts_with("agent prompt"))
+            .count(),
+        1,
+        "the prompt is sent once: {calls:?}"
+    );
+
+    let (_rex_scratch, rex_home) = scratch("rex-prompt-idle");
+    let (_rex_fake, rex) = fake_rex::folder("rex-prompt-idle");
+    fake_rex::answers(&rex, "api call target.resolve", PINNED);
+    fake_rex::answers(&rex, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&rex, "block call program_resume_records", CLAUDE_RESUMED);
+    fake_rex::answers(&rex, "block call program_status", REPORTED_IDLE);
+    fake_rex::answers(&rex, "send", "");
+    fake_rex::answers(&rex, "send-key", "");
+    let rex_output = run_rex(
+        &rex_home,
+        &rex,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "/clear",
+            "--until",
+            "idle",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(rex_output.status.code(), Some(0), "{rex_output:?}");
+    let rex_answer = envelope(&rex_output);
+    assert_eq!(rex_answer["ok"], true, "{rex_answer}");
+    assert_eq!(rex_answer["command"], "mux agent prompt");
+    assert_eq!(rex_answer["data"]["name"], "builder");
+    assert_eq!(rex_answer["data"]["state"], "idle");
+    assert!(rex_output.stderr.is_empty(), "{rex_output:?}");
+    let rex_calls = fake_rex::calls(&rex);
+    assert_eq!(
+        rex_calls
+            .iter()
+            .filter(|call| call.starts_with("send -b") || call.starts_with("send-key"))
+            .count(),
+        2,
+        "the prompt is typed and entered once: {rex_calls:?}"
+    );
+    assert!(
+        rex_calls
+            .iter()
+            .filter(|call| call.as_str() == "block call -b block:9 program_status")
+            .count()
+            >= 2,
+        "the agent is read before the typing and again after it: {rex_calls:?}"
+    );
+}
+
+#[test]
 fn rex_check_answers_rex_under_rex_block() {
     // `REX_BLOCK` names the caller's block, and the session that holds it:
     // hosted, with no HUGO_MUX, the verbs talk to rex, and the check answers

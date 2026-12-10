@@ -44,7 +44,7 @@ tab, so a setting changed mid-run does not move the run (decision 3). With
 | `hugo mux agent start <name>` | `<name>`: the name the mux starts the agent under; `--harness claude\|opencode`; `--pane <p>`: the pane `tab open` answered; `-- <args>`: the arguments that start the agent in its harness | `{ "name": "builder", "pane": "w1:p9", "harness": "opencode" }` |
 | `hugo mux agent list` | none | `{ "agents": [ … ] }` — every agent the mux names, in the mux's own order; an agent it cannot name is not listed, because hugo addresses agents by name |
 | `hugo mux agent get <name>` | `<name>`: the agent's name in the mux | `{ "agent": { … } }` — the agent the mux names |
-| `hugo mux agent prompt <name> <text>` | `<name>`: the agent's name in the mux; `<text>`: the prompt, as one word; `--until working\|blocked` for each state that answers, which it must have; `--timeout <ms>`: how long it waits for one | `{ "name": "builder", "state": "working" }` — the agent prompted, and the state it was seen in |
+| `hugo mux agent prompt <name> <text>` | `<name>`: the agent's name in the mux; `<text>`: the prompt, as one word; `--until working\|blocked\|idle` for each state that answers, which it must have; `--timeout <ms>`: how long it waits for one | `{ "name": "builder", "state": "working" }` — the agent prompted, and the state it was seen in |
 | `hugo mux tab close <tab>` | `<tab>`: the tab's id, as `tab open` answered it | `{ "tab": "w1:t3", "closed": true }` |
 
 A flag is `--flag <value>`, in any order, and a flag given twice takes its last
@@ -76,7 +76,8 @@ follows:
   while the verb's budget lasts. A first wait that spent all of `--timeout`
   leaves no time to watch a resend in: the verb answers `prompt.timeout`, not
   a prompt that goes twice and is never watched. Sending again while the
-  agent is not idle would queue the prompt twice.
+  agent is not idle would queue the prompt twice, and a call that names
+  `idle` is never sent again — idle is what it waits for.
 - A prompt the mux took was seen in a state `--until` names while the mux
   watched. The verb answers it with the state a later read shows, or — the
   agent having already left it, its turn short — with the first state
@@ -86,6 +87,16 @@ follows:
 - No state `--until` names within `--timeout` milliseconds is `prompt.timeout`.
   An agent that is gone reaches no named state, so the verb does not wait for
   it. `--timeout 0` is one look at the agent.
+- `--until idle` answers once the agent is seen idle *after* the send, so a
+  prompt that never makes the agent work is confirmed instead of timing out:
+  `hugo mux agent prompt <reviewer> /clear --until idle --timeout 5000`. Idle
+  counts only once the prompt went in — the mux's own reading of the agent
+  before it sends anything answers nothing — so an agent left idle by a prompt
+  the mux did not take is not an answer: that is `prompt.timeout`, and such a
+  prompt is never sent again. On herdr the prompt is submitted without herdr's
+  own wait, which answers only once it has seen the agent working or blocked
+  and would stall on a prompt that reaches neither; hugo reads the agent
+  itself, every 100 ms, until a state `--until` names is seen.
 
 An agent the mux does not know is `agent.not_found`, as it is for `agent get`.
 A mux that cannot say what the agent is doing is `internal`.
@@ -106,8 +117,8 @@ refused as one wherever it runs. A flag the verb does not take, a flag with no
 value, a missing `--label`, `--cwd`, `--harness`, `--pane`, `--until` or
 `--timeout`, and a word where none belongs are `usage.invalid`. An empty label,
 folder, name, text or pane, an `--env` word that is not `K=V`, a `--until` that
-is not `working` or `blocked`, a `--timeout` that is not milliseconds and a
-harness hugo does not know are `input.invalid`.
+is not `working`, `blocked` or `idle`, a `--timeout` that is not milliseconds
+and a harness hugo does not know are `input.invalid`.
 
 An agent is `{ "name", "pane", "state", "native" }`:
 
@@ -206,7 +217,10 @@ look at the agent. A read of the block that fails once the prompt went in says
 nothing about the agent — rex failing to say for a moment — so the block is
 read again until the deadline, and the timeout is answered there, naming the
 read that failed: a prompt that is typed and entered is never answered as not
-taken on a read that failed, which the verb would send again.
+taken on a read that failed, which the verb would send again. Every state
+`--until` names counts from the read after the typing, and only from there:
+`idle` among them confirms a prompt that never makes the agent work, and the
+read before anything was typed answers nothing.
 
 `HUGO_MUX=rex` outside rex: `check` answers hosted false and no pane;
 `tab open`, `agent start`, `agent list`, `agent get` and `agent prompt` refuse
@@ -222,7 +236,7 @@ in — and `tab close` hands the tab's own id to rex.
 | 2 | `usage.invalid` | the words name no verb | `hugo mux check`, `hugo mux tab open`, `hugo mux agent start`, `hugo mux agent list`, `hugo mux agent get <name>`, `hugo mux agent prompt <name> <text>` or `hugo mux tab close <tab>` |
 | 2 | `usage.invalid` | a verb's words are not its arguments | `hugo --help` |
 | 2 | `input.invalid` | `HUGO_MUX` names something that is not a mux, or both muxes host the caller and `HUGO_MUX` names neither | set `HUGO_MUX` to the mux the run uses |
-| 2 | `input.invalid` | `--harness` names no harness, `--env` is not `K=V`, `--until` is not `working` or `blocked`, `--timeout` is not milliseconds, or a label, folder, name, text or pane is empty | `hugo --help` |
+| 2 | `input.invalid` | `--harness` names no harness, `--env` is not `K=V`, `--until` is not `working`, `blocked` or `idle`, `--timeout` is not milliseconds, or a label, folder, name, text or pane is empty | `hugo --help` |
 | 3 | `mux.absent` | no mux hosts the caller and `HUGO_MUX` names none | run the verbs from a tab hugo opened, or set `HUGO_MUX=herdr` |
 | 3 | `agent.not_found` | the mux names no such agent | `hugo mux agent list` |
 | 4 | `agent.name_taken` | the mux already names an agent by that name | `hugo mux agent get <name>` |

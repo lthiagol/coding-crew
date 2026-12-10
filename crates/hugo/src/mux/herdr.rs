@@ -6,7 +6,7 @@
 //! an error that names the command.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow};
 use serde_json::Value;
@@ -39,6 +39,10 @@ const AGENT_START_BOUND: Duration = Duration::from_secs(35);
 /// the prompt and report what was seen.
 const PROMPT_ROOM: Duration = Duration::from_secs(5);
 
+/// How often a prompt hugo watches itself looks at the agent, while it waits
+/// for a state the caller named.
+const PROMPT_POLL: Duration = Duration::from_millis(100);
+
 /// herdr, the session hugo runs in.
 pub struct Herdr {
     /// The workspace the tab opens in: `HERDR_WORKSPACE_ID`.
@@ -64,6 +68,84 @@ impl Herdr {
         Self {
             workspace: workspace.to_string(),
             program: program.to_string(),
+        }
+    }
+
+    /// Submit a prompt that names idle, and watch the agent for the states the
+    /// caller named. herdr's own `--wait` answers only once it has seen the
+    /// agent working or blocked, so it cannot answer a prompt that never makes
+    /// the agent work — `/clear` stalls there though it ran. Such a prompt is
+    /// submitted without herdr's wait, and hugo reads the agent itself: idle
+    /// counts once the prompt went in, which is what the caller asked to see.
+    fn prompt_and_watch(
+        &self,
+        name: &str,
+        text: &str,
+        until: &[AgentState],
+        timeout: Duration,
+    ) -> PromptAnswer {
+        let args = agent_submit_args(name, text);
+        // The caller's timeout is the deadline for the whole call, taken
+        // before the prompt is submitted: what the watch waits afterwards is
+        // what is left of it.
+        let deadline = Instant::now() + timeout;
+        match herdr_answer_within(&self.program, &args, HERDR_BOUND) {
+            Ok(answer) if answer.status.success() => {}
+            Ok(answer) => {
+                return PromptAnswer::Refused {
+                    // herdr rejects a prompt to an agent already blocked before
+                    // it sends any input: the agent never saw it.
+                    rejected: error_code(&answer.stdout, &answer.stderr)
+                        .is_some_and(|code| code == AGENT_BLOCKED),
+                    error: refused(&args, &answer),
+                };
+            }
+            Err(error) => {
+                return PromptAnswer::Refused {
+                    rejected: false,
+                    error,
+                };
+            }
+        }
+        // The prompt went in: the agent is read until a state the caller named
+        // is seen. A read that fails says nothing about the agent — herdr
+        // failing to say for a moment — so it is read again until the deadline,
+        // and `unread` holds the last read's failure, when a failed read is the
+        // last thing known about it. An agent that is gone reaches no named
+        // state: it is not waited for.
+        let mut unread: Option<anyhow::Error>;
+        loop {
+            match self.agent_get(name) {
+                Ok(agent) => {
+                    unread = None;
+                    match agent.state {
+                        Some(state) if until.contains(&state) => return PromptAnswer::Taken,
+                        Some(AgentState::Gone) => break,
+                        _ => {}
+                    }
+                }
+                Err(error) => unread = Some(error),
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            std::thread::sleep(PROMPT_POLL.min(left));
+        }
+        let named: Vec<&str> = until.iter().map(|state| state.as_str()).collect();
+        let error = anyhow!(
+            "{name} reached none of {} within {} ms",
+            named.join(", "),
+            timeout.as_millis()
+        );
+        PromptAnswer::Refused {
+            rejected: false,
+            // The last read of the agent failed: the words say so, so the
+            // answer is not read as an agent seen idle.
+            error: match unread {
+                Some(why) => error.context(format!("the last read of {name} failed: {why:#}")),
+                None => error,
+            },
         }
     }
 }
@@ -185,6 +267,13 @@ impl Mux for Herdr {
         until: &[AgentState],
         timeout: Duration,
     ) -> PromptAnswer {
+        // A prompt that names idle is not given herdr's wait: herdr's own wait
+        // answers only once it has seen the agent working or blocked, so a
+        // prompt that never makes the agent work would stall there. hugo
+        // submits it and watches the agent itself.
+        if until.contains(&AgentState::Idle) {
+            return self.prompt_and_watch(name, text, until, timeout);
+        }
         let args = agent_prompt_args(name, text, until, timeout);
         match herdr_answer_within(&self.program, &args, prompt_bound(timeout)) {
             Ok(answer) if answer.status.success() => PromptAnswer::Taken,
@@ -306,6 +395,16 @@ fn agent_prompt_args(
         args.extend(words(&["--until", state.as_str()]));
     }
     args.extend(words(&["--timeout", &timeout.as_millis().to_string()]));
+    args
+}
+
+/// The command that submits the prompt and asks for no wait: herdr sends the
+/// text and enter, and answers once it has. It carries no `--until` and no
+/// `--timeout`, because nothing is waited for here — hugo reads the agent
+/// itself when the caller names idle.
+fn agent_submit_args(name: &str, text: &str) -> Vec<String> {
+    let mut args = words(&["agent", "prompt", name]);
+    args.push(text.to_string());
     args
 }
 
@@ -504,6 +603,9 @@ pub(crate) const BLOCKED: &str =
 #[cfg(test)]
 pub(crate) const NAMED_IDLE: &str =
     r#"{"result":{"agent":{"name":"orchestrator","agent_status":"idle"}}}"#;
+/// An idle agent in its pane, as `agent get` answers it.
+#[cfg(test)]
+const NAMED_IDLE_IN_PANE: &str = r#"{"result":{"agent":{"name":"builder","agent_status":"idle","pane_id":"w1:p9"}},"type":"agent_info"}"#;
 #[cfg(test)]
 pub(crate) const NAMED_BLOCKED: &str =
     r#"{"result":{"agent":{"name":"orchestrator","agent_status":"blocked"}}}"#;
@@ -635,6 +737,71 @@ mod tests {
         assert_eq!(
             args[4..],
             ["--wait", "--until", "working", "--timeout", "1000"]
+        );
+    }
+
+    #[test]
+    fn a_prompt_that_names_idle_is_submitted_without_herdrs_wait_and_idle_answers_after_it() {
+        // herdr's own wait answers only once it has seen the agent working or
+        // blocked, so a prompt that never makes the agent work — `/clear` —
+        // would stall there. hugo submits it without a wait and reads the
+        // agent itself: idle counts once the prompt went in.
+        let scripted = Scripted::new("prompt-idle", &[answered(""), answered(NAMED_IDLE_IN_PANE)]);
+        let answer = scripted.herdr().agent_prompt(
+            "builder",
+            "/clear",
+            &[AgentState::Idle],
+            Duration::from_secs(5),
+        );
+        assert!(matches!(answer, PromptAnswer::Taken), "{answer:?}");
+        assert_eq!(
+            scripted.calls(),
+            vec![
+                "agent prompt builder /clear".to_string(),
+                "agent get builder".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_prompt_that_names_idle_herdr_rejected_is_refused_and_the_agent_is_not_read() {
+        // herdr rejects a prompt to an agent already blocked before it sends
+        // any input: the agent never saw it, and nothing is watched.
+        let scripted = Scripted::new("prompt-idle-blocked", &[refusing("", BLOCKED)]);
+        let answer = scripted.herdr().agent_prompt(
+            "builder",
+            "/clear",
+            &[AgentState::Idle],
+            Duration::from_secs(5),
+        );
+        assert!(
+            matches!(answer, PromptAnswer::Refused { rejected: true, .. }),
+            "{answer:?}"
+        );
+        assert_eq!(scripted.calls(), vec!["agent prompt builder /clear"]);
+    }
+
+    #[test]
+    fn a_prompt_that_names_idle_and_reaches_no_named_state_answers_the_timeout() {
+        // The prompt went in and the agent was seen working, which the caller
+        // did not name: the watch ends at the caller's timeout, and says what
+        // it waited for.
+        let scripted = Scripted::new(
+            "prompt-idle-unseen",
+            &[answered(""), answered(NAMED_WORKING)],
+        );
+        let answer =
+            scripted
+                .herdr()
+                .agent_prompt("builder", "/clear", &[AgentState::Idle], Duration::ZERO);
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("no named state answers: {answer:?}");
+        };
+        assert!(!rejected, "{error:#}");
+        let error = format!("{error:#}");
+        assert!(
+            error.contains("reached none of idle") && error.contains("0 ms"),
+            "{error}"
         );
     }
 
