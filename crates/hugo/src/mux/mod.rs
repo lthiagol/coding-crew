@@ -263,7 +263,6 @@ fn chosen(
 
 /// Why the configured `[mux] kind` leaves hugo no mux to start the
 /// orchestrator through (ADR 0027 decision 1).
-#[allow(dead_code)] // `s` reads the choice in the next task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unchosen {
     /// `auto`, and both muxes host hugo: it cannot pick.
@@ -274,7 +273,6 @@ pub enum Unchosen {
     NotHosting(MuxKind),
 }
 
-#[allow(dead_code)] // `s` reads the choice in the next task.
 impl Unchosen {
     /// The refusal in words, naming the setting it is about.
     pub fn says(&self) -> String {
@@ -300,7 +298,6 @@ impl Unchosen {
 /// that does not host hugo is refused. The choice is the verbs' own rule — the
 /// kind `HUGO_MUX` names, or the hosting one when none is named — with the
 /// setting's own check that the mux it names hosts hugo.
-#[allow(dead_code)] // `s` reads the choice in the next task.
 pub fn configured(
     kind: MuxKind,
     rex_hosts: bool,

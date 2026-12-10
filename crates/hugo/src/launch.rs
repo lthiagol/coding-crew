@@ -16,8 +16,9 @@ use std::time::Duration;
 use anyhow::Result;
 
 use coding_crew_core::actor::{Role, mint_session};
+use coding_crew_core::config::MuxKind;
 
-use crate::mux::{AgentState, ENV_MUX, Herdr, Mux, PromptAnswer};
+use crate::mux::{AgentState, ENV_MUX, Herdr, Mux, PromptAnswer, Rex, Unchosen, configured};
 
 /// The label of the orchestrator's tab, and the name of its agent in the mux.
 pub const ORCHESTRATOR: &str = "orchestrator";
@@ -120,11 +121,70 @@ pub fn orchestrator_identity(native: Option<&str>) -> Vec<(String, String)> {
     env
 }
 
-/// The mux hugo uses when one hosts it. `None` outside a mux: the `s` key says
-/// why and starts nothing.
-pub fn from_env() -> Option<Arc<dyn Mux>> {
-    let herdr = Herdr::from_env();
-    herdr.hosted().then(|| Arc::new(herdr) as Arc<dyn Mux>)
+/// The rule that resolves a kind to the backend it chooses against what hosts
+/// hugo.
+type Choose = Box<dyn Fn(MuxKind, bool, bool) -> Result<Arc<dyn Mux>, Unchosen> + Send + Sync>;
+
+/// How `s` finds the mux it starts the orchestrator through: which muxes host
+/// hugo, and the backend the session's `[mux] kind` chooses against them
+/// (ADR 0027 decision 1). The environment's own by default; a test stands its
+/// own in, so a start can be watched without a multiplexer.
+pub struct Muxes {
+    /// Which muxes host hugo: rex, then herdr.
+    hosts: fn() -> (bool, bool),
+    /// The backend a kind resolves to against what hosts hugo.
+    choose: Choose,
+}
+
+impl Muxes {
+    /// A test's stand-in: what hosts hugo, and the backend a kind resolves to
+    /// against it.
+    #[cfg(test)]
+    pub(crate) fn standing_in(
+        hosts: fn() -> (bool, bool),
+        choose: impl Fn(MuxKind, bool, bool) -> Result<Arc<dyn Mux>, Unchosen> + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            hosts,
+            choose: Box::new(choose),
+        }
+    }
+
+    /// Which muxes host hugo: rex, then herdr.
+    pub fn hosts(&self) -> (bool, bool) {
+        (self.hosts)()
+    }
+
+    /// The mux `kind` chooses, or why it leaves hugo none to start through.
+    pub fn chosen(&self, kind: MuxKind) -> Result<Arc<dyn Mux>, Unchosen> {
+        let (rex, herdr) = self.hosts();
+        (self.choose)(kind, rex, herdr)
+    }
+}
+
+/// The muxes hugo finds in its own environment: rex hosts hugo when
+/// `REX_BLOCK` is set, herdr when herdr says so, and the backend is the one
+/// the mux module's rule chooses.
+pub fn from_env() -> Muxes {
+    Muxes {
+        hosts: || (Rex::from_env().hosted(), Herdr::from_env().hosted()),
+        choose: Box::new(choose),
+    }
+}
+
+/// No mux at all: a window that is not in one. `s` says why and starts
+/// nothing, and a plain render draws the same screen in every pane.
+pub fn none() -> Muxes {
+    Muxes {
+        hosts: || (false, false),
+        choose: Box::new(choose),
+    }
+}
+
+/// The backend the mux module's rule chooses for a kind, against what hosts
+/// hugo.
+fn choose(kind: MuxKind, rex: bool, herdr: bool) -> Result<Arc<dyn Mux>, Unchosen> {
+    configured(kind, rex, herdr).map(Arc::from)
 }
 
 /// Start the orchestrator unless the mux already names one. This is what the

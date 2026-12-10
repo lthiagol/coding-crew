@@ -30,25 +30,25 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │   harness claude             │││2 of 5 done · 1 running                                         ││
 │   model   claude-opus-5-5    │││   TSK22  The terminal column table is generated from its…  done││
 │   effort  medium             │││   TSK25  The settings announcement names its hidden grou…  done││
-│ ROUNDS ──────────────────────│││   TSK14  The Needs you row cu…  running · review · round 2 of 5││
-│ 5 build-and-fix rounds       │││ [ ] TSK29  The fixtures keep their gates  queued               ││
-│ ORDER ───────────────────────│││   TSK07  The review nests under its rou…  queued  not claimable││
-│ 1 groom · planner            ││╰────────────────────────────────────────────────────────────────╯│
-│   groomed → approved         ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
-│ 2 build · builder            │││where the task in flight is in its build/review loop            ││
-│   approved → executing       │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
-│ 3 self-review · builder      │││› round 2 󰄬 build · ⠋ review                                    ││
-│   executing → code-review    ││╰────────────────────────────────────────────────────────────────╯│
-│ 4 review · reviewer          ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
-│   code-review → done         │││build/review rounds used of the limit                           ││
-│   code-review → remediating  │││rounds ████░░░░░░ 2 of 5                                        ││
-│   code-review → needs-human  ││╰────────────────────────────────────────────────────────────────╯│
-│ 5 remediate · builder        ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
-│   remediating → code-review  │││the task in flight's open findings, by severity                 ││
-│ 6 re-review · reviewer       │││1 open finding · 1 high · 0 medium · 0 low                      ││
+│ MUX ─────────────────────────│││   TSK14  The Needs you row cu…  running · review · round 2 of 5││
+│   mux     auto               │││ [ ] TSK29  The fixtures keep their gates  queued               ││
+│ ROUNDS ──────────────────────│││   TSK07  The review nests under its rou…  queued  not claimable││
+│ 5 build-and-fix rounds       ││╰────────────────────────────────────────────────────────────────╯│
+│ ORDER ───────────────────────││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
+│ 1 groom · planner            │││where the task in flight is in its build/review loop            ││
+│   groomed → approved         │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
+│ 2 build · builder            │││› round 2 󰄬 build · ⠋ review                                    ││
+│   approved → executing       ││╰────────────────────────────────────────────────────────────────╯│
+│ 3 self-review · builder      ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
+│   executing → code-review    │││build/review rounds used of the limit                           ││
+│ 4 review · reviewer          │││rounds ████░░░░░░ 2 of 5                                        ││
 │   code-review → done         ││╰────────────────────────────────────────────────────────────────╯│
-│                              ││                                                                  │
-│                              ││                                                                  │
+│   code-review → remediating  ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
+│   code-review → needs-human  │││the task in flight's open findings, by severity                 ││
+│ 5 remediate · builder        │││1 open finding · 1 high · 0 medium · 0 low                      ││
+│   remediating → code-review  ││╰────────────────────────────────────────────────────────────────╯│
+│ 6 re-review · reviewer       ││                                                                  │
+│   code-review → done         ││                                                                  │
 │                              ││                                                                  │
 │                              ││                                                                  │
 │                              ││󰑮 running since 2026-11-05T14:30Z                                 │
@@ -60,10 +60,10 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 | part | behaviour |
 |---|---|
 | title line | the tool's icon and name, `hugo`, then a dim `·` and the project's folder when one is found; a window too narrow for the name shows no title rather than a cut of the name |
-| sidebar | the configuration, on the left: each agent with its harness, model and effort, the review-round limit and the order, in that order. The agents group has a cursor on each agent's harness, model and effort: `↑ k` and `↓ j` move it, and `enter` on one of those rows opens its choice. An agent is named by its role, its table's name: a name or role is read-only, and nothing in the sidebar edits it. The sidebar shows the session's crew, and marks what the session changed from the file — see [the configuration](#the-configuration). `r` reads the file again and starts the session over from it |
+| sidebar | the configuration, on the left: each agent with its harness, model and effort, the mux the orchestrator is started through, the review-round limit and the order, in that order. The agents group has a cursor on each agent's harness, model and effort, and the mux group on its kind: `↑ k` and `↓ j` move it, and `enter` on one of those rows opens its choice. An agent is named by its role, its table's name: a name or role is read-only, and nothing in the sidebar edits it. The sidebar shows the session's crew, and marks what the session changed from the file — see [the configuration](#the-configuration). `r` reads the file again and starts the session over from it |
 | main pane | what is running: the crew, the queue, the round, the budget and the findings, with the stamp at its foot |
-| footer | the keys that work, centred under a thin rule — never a key that does nothing. The window's keys are `enter choose` (on an agent's row), `r reload`, `c crew size`, `tab queue` (when a claimable task waits) and `s start` (when it can act: [starting the orchestrator](#starting-the-orchestrator)), then `? help · q quit`; `ctrl-c quit` works too, unnamed. While the queue has the keys its keys are `space mark`, `a mark all`, `+ - order` (before a run, with two or more queued tasks), `s start` (when it can act) and `tab configuration`, then `? help · q quit`. [Picking the queue](#picking-the-queue) says what they do. While a choice is open its keys are `esc close`, `enter pick` (when the cursor's row can be picked), then `? help · q quit`; while the id input is open its keys are `esc back`, `enter pick` and `ctrl-c quit`, and every other key types; while the crew-size selector is open its keys are `esc close`, `enter pick`, then `? help · q quit`. The movement keys are in the help, not the footer. A narrow footer drops whole keys and ends in `+N keys`, as raul's does |
-| choice | the choice of the row under the cursor, titled with the agent and the field (`builder model`): a small list with a cursor of its own. A harness lists the table's three; a model lists the harness's models, with `type an id…` last; an effort lists the levels of the agent's model. `enter` picks it for the session, `esc` closes without picking |
+| footer | the keys that work, centred under a thin rule — never a key that does nothing. The window's keys are `enter choose` (on a row that opens a choice), `r reload`, `c crew size`, `tab queue` (when a claimable task waits) and `s start` (when it can act: [starting the orchestrator](#starting-the-orchestrator)), then `? help · q quit`; `ctrl-c quit` works too, unnamed. While the queue has the keys its keys are `space mark`, `a mark all`, `+ - order` (before a run, with two or more queued tasks), `s start` (when it can act) and `tab configuration`, then `? help · q quit`. [Picking the queue](#picking-the-queue) says what they do. While a choice is open its keys are `esc close`, `enter pick` (when the cursor's row can be picked), then `? help · q quit`; while the id input is open its keys are `esc back`, `enter pick` and `ctrl-c quit`, and every other key types; while the crew-size selector is open its keys are `esc close`, `enter pick`, then `? help · q quit`. The movement keys are in the help, not the footer. A narrow footer drops whole keys and ends in `+N keys`, as raul's does |
+| choice | the choice of the row under the cursor, titled with what it picks (`builder model`, `mux`): a small list with a cursor of its own. A harness lists the table's three; a model lists the harness's models, with `type an id…` last; an effort lists the levels of the agent's model; the mux lists the three kinds a configuration may name. `enter` picks it for the session, `esc` closes without picking |
 | crew-size selector | `c` opens the three crew sizes, over the window. See [the crew size](#the-configuration) |
 | help | `?` opens the keys, in the sidebar, over the choice and over the selector; any key closes it and gives the choice back |
 | tab bar | none: the flow has one screen, not a set of tabs |
@@ -196,14 +196,15 @@ the stamp is the last fact to give way.
 
 ## The configuration
 
-The sidebar is the configuration: what the human governs. It shows three
+The sidebar is the configuration: what the human governs. It shows four
 groups, in this order:
 
 | order | group | shows |
 |---|---|---|
 | 1 | `AGENTS` | one entry per agent: its role's icon and role, then the harness it runs in, the model it runs and its effort, on the rows under it |
-| 2 | `ROUNDS` | the build-and-fix cycles a task gets, and the set the count counts |
-| 3 | `ORDER` | the numbered steps, each with the gates it passes |
+| 2 | `MUX` | the multiplexer `s` starts the orchestrator through: one row, `mux` and the kind in force |
+| 3 | `ROUNDS` | the build-and-fix cycles a task gets, and the set the count counts |
+| 4 | `ORDER` | the numbered steps, each with the gates it passes |
 
 The configuration is **provisional**: the flow has not written one yet, and the
 format may change when it does. Its shape is
@@ -221,7 +222,9 @@ absent, hugo writes the defaults — the project's own flow: the builder on
 `claude-opus-5-5` at `medium`, every agent in the `claude` harness; five
 build-and-fix cycles; and the order [roles/roles.md](../roles/roles.md#the-order)
 records. Each agent names its own harness, model and effort; the harnesses
-are the table's two, `claude` and `opencode`, and nothing else is one.
+are the table's two, `claude` and `opencode`, and nothing else is one. The
+`[mux]` table names the multiplexer `s` starts the orchestrator through:
+`kind = "auto" | "herdr" | "rex"`, `auto` by default.
 
 The old `config.json` is **not read** any more, and it is never converted: the
 format is provisional and a conversion would guess. When one sits beside the
@@ -319,8 +322,18 @@ does not list has no levels of its own, so its list is the harness's levels, the
 level…`, an inline input that takes one word, unchecked; any of them completes the
 effort.
 
+**The mux choice.** The mux row is the last row the cursor moves over, after
+every agent's effort. `enter` opens its choice, titled `mux`: the three kinds a
+configuration may name — `auto`, `herdr` and `rex` — with the kind in force
+under the cursor. `auto` takes the one mux that hosts hugo; `herdr` and `rex`
+name one. A pick applies at once, **for the session**, as an agent's pick does:
+nothing is written to the file, and a reload with `r` takes the file's kind
+back. The group's title carries `session` and the row's key is strong while
+the kind in force is not the file's.
+
 Nothing else on the sidebar is changed from the screen. `s` starts the
-orchestrator over the session's crew; the loop it runs is the orchestrator's.
+orchestrator over the session's crew, through the mux the session's kind
+chooses; the loop it runs is the orchestrator's.
 
 **Nothing is dropped without a word.** A row too wide for the pane is cut with
 the theme's marker — the provider and the model's own name are on rows of their
@@ -499,14 +512,17 @@ list` is made, for the batches' titles and statuses.
 
 ## Starting the orchestrator
 
-`s` starts the orchestrator. hugo opens a herdr tab in the current workspace,
-starts the agent the orchestrator row names, on that row's harness and model,
-and prompts it to run `talita --skill orchestrator` over the queue's tasks, in
-order. The tab's environment carries the session's crew, in `HUGO_CREW`, so
-the skill prints the crew the session runs, and the orchestrator's talita
-identity: `TALITA_ACTOR`, `TALITA_ROLE` and a `TALITA_SESSION` hugo mints at
-each `s` (ADR 0015). The loop is the orchestrator's: hugo starts it and does
-not run it.
+`s` starts the orchestrator. hugo opens a tab in the mux the session's kind
+chooses — herdr or rex ([ADR 0027](../decisions/0027-the-multiplexer.md)) — in
+the current workspace, starts the agent the orchestrator row names, on that
+row's harness and model, and prompts it to run `talita --skill orchestrator`
+over the queue's tasks, in order. The tab's environment carries the session's
+crew, in `HUGO_CREW`, so the skill prints the crew the session runs, the
+orchestrator's talita identity: `TALITA_ACTOR`, `TALITA_ROLE` and a
+`TALITA_SESSION` hugo mints at each `s` (ADR 0015) — and `HUGO_MUX`, the name
+of the mux hugo chose. One mux per run: the verbs read `HUGO_MUX`, so a
+setting changed mid-run does not move the run. The loop is the orchestrator's:
+hugo starts it and does not run it.
 
 `HUGO_CREW` is one line of JSON: an object with `agents` (the crew's agents,
 in order), `round_limit`, `order` (the steps, in order) and `raul`, each as the
@@ -524,29 +540,32 @@ prompt names the tasks in that order.
 When some of it is marked, `s` hands over the marked tasks alone, in the same
 order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`
-only when it can act: herdr hosts hugo, the queue has work, the configuration
-can be read, every agent has its harness, model and effort, no start is in
-flight, `hugo` on PATH is this hugo, and `talita` is on PATH.
+only when it can act: the session's kind chooses a mux that hosts hugo, the
+queue has work, the configuration can be read, every agent has its harness,
+model and effort, no start is in flight, `hugo` on PATH is this hugo, and
+`talita` is on PATH.
 
 | state | what `s` does |
 |---|---|
-| outside herdr (`HERDR_ENV` is not `1`) | starts nothing: `start needs herdr` |
+| outside both muxes (neither `HERDR_ENV=1` nor `REX_BLOCK` is set) | starts nothing: `start needs herdr or rex` |
+| both muxes host hugo and the kind is `auto` | starts nothing, and the notice is the choice's own refusal: `herdr and rex both host hugo, and [mux] kind is auto: set [mux] kind to herdr or rex` |
+| the kind names a mux that does not host hugo | starts nothing, and the notice names the setting: `[mux] kind is rex, and rex does not host hugo` |
 | the queue is empty | starts nothing: `the queue is empty` |
 | tasks wait, none claimable | starts nothing: `no waiting task is claimable` |
 | an agent has no harness, model or effort | starts nothing: `the orchestrator did not start:` and the gaps, named — `builder has no model` — on the failure slot |
-| herdr already names an orchestrator | starts nothing: `an orchestrator is already running in herdr` |
+| the mux already names an orchestrator | starts nothing: `an orchestrator is already running in <mux>` |
 | `hugo` is not on PATH | starts nothing: `the orchestrator did not start:` and `hugo is not on PATH: add <folder> to PATH`, on the failure slot. `<folder>` is the one holding the running hugo |
 | another `hugo` comes first on PATH | starts nothing: `the orchestrator did not start:` and `another hugo comes first on PATH (<path>): put <folder> ahead of it`, on the failure slot |
 | `talita` is not on PATH | starts nothing: `the orchestrator did not start:` and `talita is not on PATH: add the folder holding talita to PATH`, on the failure slot |
-| starting | `starting the orchestrator…`, dim. The herdr calls run beside the window, which keeps drawing and taking keys |
+| starting | `starting the orchestrator…`, dim. The mux's calls run beside the window, which keeps drawing and taking keys |
 | started | `orchestrator started in tab <id>`, on `semantic.ok` |
 | failed | `the orchestrator did not start:` and the error, on the failure slot. When the tab was already open, the error names it |
 
-A start confirms the prompt: herdr returns once the orchestrator is seen working
-or blocked. A prompt that fails for any reason other than `agent_blocked` (a
+A start confirms the prompt: the mux returns once the orchestrator is seen
+working or blocked. A prompt that fails for any reason other than `agent_blocked` (a
 timeout, a stall) counts as taken when the orchestrator is then working, blocked
 or done; a blocked orchestrator counts as started, so it is not sent the prompt
-again. A prompt herdr rejects as `agent_blocked` was never delivered, even when the
+again. A prompt the mux rejects as `agent_blocked` was never delivered, even when the
 orchestrator is blocked: the start fails. A prompt the orchestrator left idle is
 sent once more; a prompt still not taken fails the start, and the error names the
 tab and carries the prompt to send by hand.

@@ -8,7 +8,6 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::thread::JoinHandle;
 
 use crossterm::event::{
@@ -20,7 +19,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Clear, Paragraph};
 
-use coding_crew_core::config::{Agent, Config};
+use coding_crew_core::config::{Agent, Config, MuxKind};
 use coding_crew_core::harness::{self, HARNESSES, Harness};
 use coding_crew_core::runtime::{AgentState, CrewMember, QueueItem, Runtime};
 use coding_crew_core::{Role, Status, age_text, parse_rfc3339};
@@ -32,12 +31,17 @@ use coding_crew_theme::{
 
 use crate::catalog::Catalog;
 use crate::config::{self, ConfigRead, ConfigState};
-use crate::launch::{self, LaunchRequest, Start};
-use crate::mux::Mux;
+use crate::launch::{self, LaunchRequest, Muxes, Start};
 use crate::on_path;
 use crate::pick;
-use crate::sidebar::{self, Field, role_icon};
+use crate::sidebar::{self, Field, Pick, role_icon};
 use crate::tasks::BatchRow;
+
+/// The scripted rex the tests start through, shared with the mux verbs' own
+/// tests.
+#[cfg(test)]
+#[path = "../tests/support/fake_rex.rs"]
+mod fake_rex;
 
 /// The rows one notch of the wheel moves.
 const WHEEL_ROWS: isize = 3;
@@ -77,16 +81,17 @@ const CREW_HINTS: [&str; 3] = [
     "orchestrator also reviews",
     "one agent per role",
 ];
-/// The notice when `s` is pressed outside herdr.
-pub const START_NEEDS_HERDR: &str = "start needs herdr";
+/// The notice when `s` is pressed outside both muxes.
+pub const START_NEEDS_MUX: &str = "start needs herdr or rex";
 /// The notice when `s` is pressed with no task in the queue.
 pub const QUEUE_EMPTY: &str = "the queue is empty";
 /// The notice when `s` is pressed with tasks waiting, none of them claimable.
 pub const NONE_CLAIMABLE: &str = "no waiting task is claimable";
 /// The note while the orchestrator's start runs.
 pub const STARTING: &str = "starting the orchestrator…";
-/// The notice when herdr already names an orchestrator.
-pub const ALREADY_RUNNING: &str = "an orchestrator is already running in herdr";
+/// The notice when the mux already names an orchestrator: the mux's name
+/// follows it.
+pub const ALREADY_RUNNING: &str = "an orchestrator is already running in";
 /// The note's prefix when the start fails: the error follows it.
 pub const START_FAILED: &str = "the orchestrator did not start";
 /// The mark a harness the machine does not have carries in its choice.
@@ -191,16 +196,19 @@ pub enum Action {
     Idle,
 }
 
-/// A choice: the list of one agent's field, and the cursor on it.
+/// A choice: the list of one agent's field — or of the mux — and the cursor
+/// on it.
 struct Choice {
-    /// The agent the choice is for, by its place in the configuration.
+    /// The agent the choice is for, by its place in the configuration. The
+    /// mux belongs to no agent: its choice reads no agent's row.
     agent: usize,
-    /// The choice's title: the agent's name and the field's name.
+    /// The choice's title: the agent's name and the field's name, or `mux`.
     title: String,
-    /// The role the agent fills, for its icon.
-    role: Role,
-    /// The field the choice picks: the harness, the model or the effort.
-    field: Field,
+    /// The icon the choice's popup is titled with.
+    icon: Icon,
+    /// What the choice picks: an agent's harness, model or effort, or the
+    /// mux.
+    field: Pick,
     /// The entries of the list, in order.
     entries: Vec<Entry>,
     /// The catalogue a model pick is checked against.
@@ -257,8 +265,12 @@ impl Choice {
         match &self.state {
             ChoiceState::Listed | ChoiceState::Empty => self.entry_pickable(),
             // A model that cannot be listed can still be typed.
-            ChoiceState::Failed(_) if self.field == Field::Model => self.entry_pickable(),
-            ChoiceState::Typing(text) if self.field == Field::Effort => pick::is_typed_level(text),
+            ChoiceState::Failed(_) if self.field == Pick::Field(Field::Model) => {
+                self.entry_pickable()
+            }
+            ChoiceState::Typing(text) if self.field == Pick::Field(Field::Effort) => {
+                pick::is_typed_level(text)
+            }
             ChoiceState::Typing(text) => pick::is_typed_id(text),
             ChoiceState::Reading | ChoiceState::Failed(_) => false,
         }
@@ -285,7 +297,9 @@ impl Choice {
     fn rows(&self) -> usize {
         match &self.state {
             ChoiceState::Reading | ChoiceState::Typing(_) => 2,
-            ChoiceState::Failed(_) if self.field == Field::Model => 2 + self.entries.len(),
+            ChoiceState::Failed(_) if self.field == Pick::Field(Field::Model) => {
+                2 + self.entries.len()
+            }
             ChoiceState::Failed(_) => 2,
             ChoiceState::Listed => self.entries.len(),
             ChoiceState::Empty => 1 + self.entries.len(),
@@ -390,6 +404,8 @@ pub struct App {
     cursor: usize,
     /// The agents group is drawn, so the cursor has rows on screen.
     agents_drawn: bool,
+    /// The mux group is drawn, so the cursor can be on its row.
+    mux_drawn: bool,
     /// The open model choice, when one is open.
     choice: Option<Choice>,
     /// The catalogue read in flight, when the choice waits on one. It runs
@@ -404,9 +420,12 @@ pub struct App {
     /// The crew in force is no size the selector names, so the cursor starts
     /// on no pick: enter does nothing until a key or a click moves it.
     crew_unsized: bool,
-    /// The mux `s` starts the orchestrator through. `None` outside a mux:
-    /// the key says why, and starts nothing.
-    mux: Option<Arc<dyn Mux>>,
+    /// The muxes `s` starts the orchestrator through: which ones host hugo,
+    /// and the backend the session's `[mux] kind` chooses against them.
+    mux: Muxes,
+    /// The mux the start in flight was made through, for the note that names
+    /// it when the start answers that one is already running.
+    starting_in: &'static str,
     /// Whether `hugo` on PATH is the running hugo, which `s` checks before it
     /// starts: agents run `hugo --native-id`. A refusal names the folder to
     /// add to PATH.
@@ -494,13 +513,15 @@ impl App {
             home,
             cursor,
             agents_drawn: true,
+            mux_drawn: true,
             choice: None,
             reading: None,
             levels: pick::Levels::new(),
             help: false,
             crew_cursor: None,
             crew_unsized: false,
-            mux: None,
+            mux: launch::none(),
+            starting_in: "",
             hugo_on_path: on_path::check_current,
             talita_on_path: on_path::check_talita_current,
             starting: None,
@@ -528,9 +549,9 @@ impl App {
         }
     }
 
-    /// The window with the mux `s` starts the orchestrator through, or `None`
-    /// outside a mux.
-    pub fn with_mux(mut self, mux: Option<Arc<dyn Mux>>) -> Self {
+    /// The window with the muxes `s` finds the orchestrator's mux among: the
+    /// environment's own, or a test's stand-in.
+    pub fn with_mux(mut self, mux: Muxes) -> Self {
         self.mux = mux;
         self
     }
@@ -840,7 +861,7 @@ impl App {
             return;
         }
         let agent = choice.agent;
-        let field = choice.field;
+        let field = choice.field.field();
         let ChoiceState::Typing(text) = &mut choice.state else {
             return;
         };
@@ -851,12 +872,12 @@ impl App {
             KeyCode::Backspace => {
                 text.pop();
             }
-            KeyCode::Enter if field == Field::Effort && pick::is_typed_level(text) => {
+            KeyCode::Enter if field == Some(Field::Effort) && pick::is_typed_level(text) => {
                 let level = text.trim().to_string();
                 self.store_effort(agent, &level, false);
                 self.close_choice();
             }
-            KeyCode::Enter if field == Field::Model && pick::is_typed_id(text) => {
+            KeyCode::Enter if field == Some(Field::Model) && pick::is_typed_id(text) => {
                 let model = text.trim().to_string();
                 let levels = self.levels_of(agent, &model);
                 self.set_model(agent, model, &levels);
@@ -1019,6 +1040,7 @@ impl App {
         let area = frame.area();
         if area.width < SIDEBAR_MIN_WIDTH {
             self.agents_drawn = false;
+            self.mux_drawn = false;
         }
         let footer_rows = self.footer_lines(area.width, 2).len();
         let screen = screen(
@@ -1030,9 +1052,17 @@ impl App {
         if let Some(area) = screen.announcement {
             frame.render_widget(self.hidden_line(area.width), area);
         }
-        self.agents_drawn = screen
-            .sidebar
-            .is_some_and(|area| self.config_pane(frame, area));
+        match screen.sidebar {
+            Some(area) => {
+                let (agents, mux) = self.config_pane(frame, area);
+                self.agents_drawn = agents;
+                self.mux_drawn = mux;
+            }
+            None => {
+                self.agents_drawn = false;
+                self.mux_drawn = false;
+            }
+        }
         match runtime {
             RuntimeRead::Record(runtime) => self.flow(frame, screen.flow, runtime, now, tick),
             RuntimeRead::Absent => self.empty_pane(frame, screen.flow, FLOW_TITLE, FLOW_EMPTY),
@@ -1061,14 +1091,15 @@ impl App {
         }
     }
 
-    /// The configuration: the sidebar's content, with the cursor on an agent.
+    /// The configuration: the sidebar's content, with the cursor on an agent
+    /// or on the mux.
     ///
     /// A pane too short for a box gives the box up and keeps the words, as the
-    /// main pane does. Returns whether the agents group — the cursor's rows —
-    /// is on screen.
-    fn config_pane(&mut self, frame: &mut Frame, area: Rect) -> bool {
+    /// main pane does. Returns whether the agents group and the mux group —
+    /// the cursor's rows — are on screen.
+    fn config_pane(&mut self, frame: &mut Frame, area: Rect) -> (bool, bool) {
         if area.height == 0 || area.width == 0 {
-            return false;
+            return (false, false);
         }
         self.hits.sidebar = area;
         let (inner, width, height) = if area.height >= 3 && area.width >= 4 {
@@ -1095,7 +1126,7 @@ impl App {
             usize::from(height),
             cursor,
         );
-        // Each line of an agent's field is a row a click picks.
+        // Each line of a cursor's row is a row a click picks.
         self.hits.picks = drawn
             .picks
             .iter()
@@ -1116,7 +1147,7 @@ impl App {
             Paragraph::new(drawn.lines).style(self.theme.chrome.surface),
             inner,
         );
-        drawn.agents
+        (drawn.agents, drawn.mux)
     }
 
     /// The configuration as loaded, when the file parsed.
@@ -1124,27 +1155,38 @@ impl App {
         self.session.as_ref()
     }
 
-    /// The agent and the field the cursor is on, when the configuration has
-    /// them.
-    fn cursor_row(&self) -> Option<(usize, Field)> {
-        let config = self.session()?;
-        let (agent, field) = sidebar::field_at(self.cursor);
-        (agent < config.agents.len()).then_some((agent, field))
+    /// The row the cursor is on, when the configuration has it: an agent's
+    /// field, or the mux.
+    fn cursor_row(&self) -> Option<sidebar::CursorRow> {
+        sidebar::row_at(self.session()?, self.cursor)
     }
 
-    /// Whether `enter` has a choice to open: the cursor is on an agent's row,
-    /// the configuration parsed, and its group is drawn.
-    fn can_choose(&self) -> bool {
-        self.agents_drawn && self.cursor_row().is_some()
-    }
-
-    /// Move the cursor over the agents' rows, and no further.
-    fn move_cursor(&mut self, delta: isize) {
-        if !self.agents_drawn {
-            return;
+    /// Whether the cursor's row is on screen: the cursor must not act on a
+    /// row the pane does not draw.
+    fn cursor_drawn(&self) -> bool {
+        match self.cursor_row() {
+            Some(sidebar::CursorRow::Agent(..)) => self.agents_drawn,
+            Some(sidebar::CursorRow::Mux) => self.mux_drawn,
+            None => false,
         }
-        let Some(rows) = self.session().map(sidebar::pick_rows) else {
+    }
+
+    /// Whether `enter` has a choice to open: the cursor is on a row that is
+    /// drawn.
+    fn can_choose(&self) -> bool {
+        self.cursor_drawn()
+    }
+
+    /// Move the cursor over the rows drawn, and no further: each agent's
+    /// fields, then the mux when its group is on screen.
+    fn move_cursor(&mut self, delta: isize) {
+        let Some(config) = self.session() else {
             return;
+        };
+        let rows = match (self.agents_drawn, self.mux_drawn) {
+            (false, _) => 0,
+            (true, false) => sidebar::mux_cursor(config),
+            (true, true) => sidebar::pick_rows(config),
         };
         if rows == 0 {
             return;
@@ -1185,14 +1227,50 @@ impl App {
         if !self.can_choose() {
             return;
         }
-        let Some((agent, field)) = self.cursor_row() else {
+        let Some(row) = self.cursor_row() else {
             return;
         };
-        match field {
-            Field::Harness => self.open_harness_choice(agent),
-            Field::Model => self.open_model_choice(agent),
-            Field::Effort => self.open_effort_choice(agent),
+        match row {
+            sidebar::CursorRow::Agent(agent, Field::Harness) => self.open_harness_choice(agent),
+            sidebar::CursorRow::Agent(agent, Field::Model) => self.open_model_choice(agent),
+            sidebar::CursorRow::Agent(agent, Field::Effort) => self.open_effort_choice(agent),
+            sidebar::CursorRow::Mux => self.open_mux_choice(),
         }
+    }
+
+    /// Open the mux choice: the three kinds a configuration may name, with the
+    /// kind in force under the cursor.
+    fn open_mux_choice(&mut self) {
+        let entries: Vec<Entry> = MuxKind::names()
+            .iter()
+            .map(|kind| Entry::new(kind, true))
+            .collect();
+        let cursor = entries
+            .iter()
+            .position(|entry| entry.text == self.mux_kind().as_str())
+            .unwrap_or(0);
+        self.help = false;
+        self.choice = Some(Choice {
+            // The mux is no agent's: nothing reads an agent's row for it.
+            agent: usize::MAX,
+            title: Pick::Mux.label().to_string(),
+            icon: Icon::Config,
+            field: Pick::Mux,
+            entries,
+            catalog: Catalog::default(),
+            cursor,
+            state: ChoiceState::Listed,
+            before_typing: None,
+        });
+    }
+
+    /// The `[mux] kind` in force: the file's, or the one picked this session.
+    /// A window with no configuration to read starts from `auto`, and `s`
+    /// refuses it for the gaps it names.
+    fn mux_kind(&self) -> MuxKind {
+        self.session()
+            .map(|config| config.mux.kind)
+            .unwrap_or(MuxKind::Auto)
     }
 
     /// Open the crew-size selector, with its cursor on the crew in force. A
@@ -1229,6 +1307,9 @@ impl App {
     fn set_crew(&mut self, size: usize) {
         let wanted = crew_roles(size);
         let file = session_of(&self.config.state).unwrap_or_default();
+        // The mux row moves with the crew's size: the cursor that was on it
+        // stays on it, not on the agent's row that takes its index.
+        let on_mux = matches!(self.cursor_row(), Some(sidebar::CursorRow::Mux));
         let Some(session) = self.session.as_mut() else {
             return;
         };
@@ -1249,8 +1330,12 @@ impl App {
             );
         }
         session.agents = agents;
-        let rows = sidebar::pick_rows(session);
-        self.cursor = self.cursor.min(rows.saturating_sub(1));
+        if on_mux {
+            self.cursor = sidebar::mux_cursor(session);
+        } else {
+            let rows = sidebar::pick_rows(session);
+            self.cursor = self.cursor.min(rows.saturating_sub(1));
+        }
     }
 
     /// Open the harness choice: every harness the table holds, and one the
@@ -1336,8 +1421,8 @@ impl App {
         self.choice = Some(Choice {
             agent,
             title,
-            role,
-            field,
+            icon: role_icon(role),
+            field: Pick::Field(field),
             entries,
             catalog: Catalog::default(),
             cursor,
@@ -1385,10 +1470,11 @@ impl App {
         let loaded = reading
             .join()
             .unwrap_or_else(|_| Err("the model catalog reader stopped".to_string()));
-        match self.choice.as_ref().map(|choice| choice.field) {
+        match self.choice.as_ref().and_then(|choice| choice.field.field()) {
             Some(Field::Harness) => self.finish_switch(loaded),
             Some(Field::Effort) => self.fill_effort(loaded),
             Some(Field::Model) => self.fill_choice(loaded),
+            // The mux reads no catalogue.
             None => {}
         }
         true
@@ -1558,10 +1644,24 @@ impl App {
             return;
         }
         match choice.field {
-            Field::Harness => self.pick_harness(),
-            Field::Model => self.pick_model(),
-            Field::Effort => self.pick_effort(),
+            Pick::Field(Field::Harness) => self.pick_harness(),
+            Pick::Field(Field::Model) => self.pick_model(),
+            Pick::Field(Field::Effort) => self.pick_effort(),
+            Pick::Mux => self.pick_mux(),
         }
+    }
+
+    /// Pick the mux kind under the cursor. The pick is the session's, as an
+    /// agent's pick is: the file is not written.
+    fn pick_mux(&mut self) {
+        let Some(kind) = self
+            .entry_under_cursor()
+            .and_then(|(_, text)| MuxKind::named(&text))
+        else {
+            return;
+        };
+        self.change(move |config| config.mux.kind = kind);
+        self.close_choice();
     }
 
     /// Pick the harness under the cursor. A harness that is not the one in
@@ -1715,11 +1815,11 @@ impl App {
             .unwrap_or_default()
     }
 
-    /// Whether `s` can act: herdr hosts hugo, the queue has work, the
-    /// configuration can be read, every agent has its harness, model and
-    /// effort, and no start is in flight.
+    /// Whether `s` can act: the session's `[mux] kind` chooses a mux that
+    /// hosts hugo, the queue has work, the configuration can be read, every
+    /// agent has its harness, model and effort, and no start is in flight.
     fn can_start(&self) -> bool {
-        self.mux.is_some()
+        self.mux.chosen(self.mux_kind()).is_ok()
             && !self.queued.is_empty()
             && self.starting.is_none()
             && self.session().is_some()
@@ -1730,17 +1830,29 @@ impl App {
 
     /// Start the orchestrator over the queue, from `s`.
     ///
-    /// Outside herdr, or with nothing queued, the key says why and starts
-    /// nothing. The start runs beside the window, and [`App::poll_start`]
+    /// Outside both muxes, or with nothing queued, the key says why and starts
+    /// nothing; so does a `[mux] kind` that leaves hugo no mux to start
+    /// through. The start runs beside the window, and [`App::poll_start`]
     /// takes its answer.
     fn start_orchestrator(&mut self) {
         if self.starting.is_some() {
             self.note = Some(Note::Notice(STARTING.to_string()));
             return;
         }
-        let Some(mux) = self.mux.clone() else {
-            self.note = Some(Note::Notice(START_NEEDS_HERDR.to_string()));
+        // Outside both muxes the key cannot act at all, whatever the setting
+        // names: the notice says what a start needs.
+        let (rex, herdr) = self.mux.hosts();
+        if !rex && !herdr {
+            self.note = Some(Note::Notice(START_NEEDS_MUX.to_string()));
             return;
+        }
+        // The choice's own refusal is the notice: it names the setting.
+        let mux = match self.mux.chosen(self.mux_kind()) {
+            Ok(mux) => mux,
+            Err(unchosen) => {
+                self.note = Some(Note::Notice(unchosen.says()));
+                return;
+            }
         };
         if self.queued.is_empty() {
             let notice = if self.waiting > 0 {
@@ -1776,6 +1888,7 @@ impl App {
             }
         };
         self.note = Some(Note::Notice(STARTING.to_string()));
+        self.starting_in = mux.name();
         self.starting = Some(std::thread::spawn(move || {
             launch::start(mux.as_ref(), &request).map_err(|error| format!("{error:#}"))
         }));
@@ -1857,7 +1970,9 @@ impl App {
                 self.order.clear();
                 Note::Done(format!("orchestrator started in tab {}", launched.tab))
             }
-            Ok(Start::AlreadyRunning) => Note::Notice(ALREADY_RUNNING.to_string()),
+            Ok(Start::AlreadyRunning) => {
+                Note::Notice(format!("{ALREADY_RUNNING} {}", self.starting_in))
+            }
             Err(error) => Note::Failed(format!("{START_FAILED}: {error}")),
         });
         true
@@ -3012,7 +3127,7 @@ impl App {
                     row(CATALOG_UNREADABLE, self.theme.text.normal),
                     row(&Self::reason_first(error), self.theme.semantic.error),
                 ];
-                let entries = if choice.field == Field::Model {
+                let entries = if choice.field == Pick::Field(Field::Model) {
                     self.entry_rows(choice)
                 } else {
                     Vec::new()
@@ -3020,7 +3135,7 @@ impl App {
                 (lead, entries)
             }
             ChoiceState::Typing(text) => {
-                let level = choice.field == Field::Effort;
+                let level = choice.field == Pick::Field(Field::Effort);
                 let shaped = if level {
                     pick::is_typed_level(text)
                 } else {
@@ -3048,7 +3163,7 @@ impl App {
             frame,
             picker::popup(area, choice.rows()),
             &choice.title,
-            role_icon(choice.role),
+            choice.icon,
             self.icons,
             &self.theme,
             &lead,
@@ -3107,7 +3222,7 @@ impl App {
     /// says why it has no levels: no model yet, or one that takes none. A model
     /// the catalogue does not list is offered levels, so it is never empty.
     fn empty_lead(&self, choice: &Choice) -> &'static str {
-        if choice.field == Field::Model {
+        if choice.field == Pick::Field(Field::Model) {
             return NO_MODELS;
         }
         match self
@@ -3718,6 +3833,7 @@ mod tests {
     use ratatui::style::Color;
 
     use std::fs;
+    use std::sync::Arc;
 
     use coding_crew_core::config::CONFIG_FILE;
 
@@ -3732,7 +3848,7 @@ mod tests {
     use coding_crew_theme::Preset;
     use std::path::Path;
 
-    use crate::mux::FakeMux;
+    use crate::mux::{FakeMux, Mux, Rex, Unchosen};
 
     fn theme() -> Theme {
         Theme::preset(Preset::Dark)
@@ -5131,18 +5247,25 @@ mod tests {
         app.on_key(press(KeyCode::Enter));
         let choice = app.choice.as_ref().expect("enter opened no choice");
         assert_eq!(choice.title, "builder harness");
-        assert_eq!(choice.field, Field::Harness);
+        assert_eq!(choice.field, Pick::Field(Field::Harness));
         app.choice = None;
-        // The rows run harness, model, effort for each agent, and the cursor
-        // stops at the last row and comes back to the first.
-        for _ in 0..8 {
+        // The rows run harness, model, effort for each agent, then the mux;
+        // the cursor stops at the last row and comes back to the first.
+        let mux = sidebar::mux_cursor(app.session().expect("a configuration"));
+        for _ in 0..5 {
             app.on_key(press(KeyCode::Down));
         }
         assert_eq!(app.cursor, sidebar::cursor_of(2, Field::Effort));
-        assert!(app.can_choose(), "the last row is the reviewer's effort");
+        assert!(
+            app.can_choose(),
+            "the last agent's row is the reviewer's effort"
+        );
         app.on_key(press(KeyCode::Down));
-        assert_eq!(app.cursor, sidebar::cursor_of(2, Field::Effort));
-        for _ in 0..8 {
+        assert_eq!(app.cursor, mux);
+        assert!(app.can_choose(), "the last row is the mux's");
+        app.on_key(press(KeyCode::Down));
+        assert_eq!(app.cursor, mux);
+        for _ in 0..9 {
             app.on_key(press(KeyCode::Char('k')));
         }
         assert_eq!(app.cursor, 0);
@@ -5339,6 +5462,7 @@ mod tests {
             "100 by 40".to_string(),
             NAME.trim().to_string(),
             sidebar::AGENTS_TITLE.to_string(),
+            sidebar::MUX_TITLE.to_string(),
             "harness".to_string(),
             "effort".to_string(),
             sidebar::LIMIT_TITLE.to_string(),
@@ -5349,7 +5473,7 @@ mod tests {
             CHOOSE_KEY.to_string(),
             CLOSE_KEY.to_string(),
             format!("{START_KEY} start"),
-            START_NEEDS_HERDR.to_string(),
+            START_NEEDS_MUX.to_string(),
             QUEUE_EMPTY.to_string(),
             STARTING.to_string(),
             ALREADY_RUNNING.to_string(),
@@ -6254,6 +6378,51 @@ mod tests {
     }
 
     #[test]
+    fn a_crew_that_grows_from_the_mux_row_keeps_the_cursor_on_it() {
+        // The mux row sits after every agent's rows, so a crew that grows
+        // moves it down. The cursor that was on it stays on it: left at its
+        // index, it would land on the builder's harness row, and enter would
+        // open the builder's choice, not the mux's.
+        let mut config = Config::default();
+        config
+            .agents
+            .retain(|agent| agent.role == Role::Orchestrator);
+        let mut app = App::new(
+            theme(),
+            IconSet::Nerd,
+            ConfigRead::of(ConfigState::Config(config)),
+            None,
+        );
+        app.agents_drawn = true;
+        app.mux_drawn = true;
+        app.cursor = sidebar::mux_cursor(app.session().expect("a configuration"));
+        app.on_key(press(KeyCode::Char('c')));
+        app.on_key(press(KeyCode::Down));
+        app.on_key(press(KeyCode::Down));
+        app.on_key(press(KeyCode::Enter));
+        let roles: Vec<Role> = app
+            .session()
+            .expect("the session")
+            .agents
+            .iter()
+            .map(|agent| agent.role)
+            .collect();
+        assert_eq!(
+            roles,
+            [Role::Orchestrator, Role::Builder, Role::Reviewer],
+            "enter did not pick the three-agent crew"
+        );
+        assert_eq!(
+            app.cursor,
+            sidebar::mux_cursor(app.session().expect("the session")),
+            "the crew change left the cursor off the mux row"
+        );
+        app.on_key(press(KeyCode::Enter));
+        let choice = app.choice.as_ref().expect("enter opened no choice");
+        assert_eq!(choice.title, "mux");
+    }
+
+    #[test]
     fn the_crew_size_selector_is_drawn_at_40_and_at_100_columns() {
         // The selector is a popup over the window: each size shows its roles
         // as icons, empty circles for the roles it leaves out, and its hint.
@@ -6414,7 +6583,8 @@ mod tests {
         for (size, roles) in cases {
             let (_scratch, home) = scratch(&format!("crew-table-{size}"));
             let fake = Arc::new(FakeMux::default());
-            let mut window = on_orchestrator(Some(home.clone())).with_mux(Some(fake.clone()));
+            let mut window = on_orchestrator(Some(home.clone()))
+                .with_mux(muxes(|| (false, true), fake_herdr(&fake)));
             window.root = Some(PathBuf::from("/work/project"));
             window.hugo_on_path = || Ok(());
             window.talita_on_path = || Ok(());
@@ -6606,7 +6776,7 @@ mod tests {
                 app.cursor = sidebar::cursor_of(agent, field);
                 app.on_key(press(KeyCode::Enter));
                 let choice = app.choice.take().expect("enter opened no choice");
-                assert_eq!(choice.field, field, "agent {agent}");
+                assert_eq!(choice.field, Pick::Field(field), "agent {agent}");
                 assert_eq!(choice.agent, agent, "agent {agent}");
             }
         }
@@ -6626,14 +6796,178 @@ mod tests {
         }
     }
 
-    /// A window inside herdr: the mux is the fake, and the project is
-    /// at a root of its own.
+    /// The muxes a test window finds: which ones host hugo, and the backend
+    /// the mux module's own rule chooses stood in, so a start can be watched.
+    fn muxes(
+        hosts: fn() -> (bool, bool),
+        stand_in: impl Fn(&'static str) -> Arc<dyn Mux> + Send + Sync + 'static,
+    ) -> Muxes {
+        Muxes::standing_in(hosts, move |kind, rex, herdr| {
+            let name = crate::mux::configured(kind, rex, herdr)?.name();
+            Ok(stand_in(name))
+        })
+    }
+
+    /// The fake as the backend the rule chooses, whatever mux it names.
+    fn fake_herdr(
+        fake: &Arc<FakeMux>,
+    ) -> impl Fn(&'static str) -> Arc<dyn Mux> + Send + Sync + 'static {
+        let fake = fake.clone();
+        move |_| fake.clone() as Arc<dyn Mux>
+    }
+
+    /// A window inside herdr: herdr hosts hugo, the backend is the fake, and
+    /// the project is at a root of its own.
     fn in_herdr(fake: &Arc<FakeMux>) -> App {
-        let mut window = app().with_mux(Some(fake.clone()));
+        let mut window = app().with_mux(muxes(|| (false, true), fake_herdr(fake)));
         window.root = Some(PathBuf::from("/work/project"));
         window.hugo_on_path = || Ok(());
         window.talita_on_path = || Ok(());
         window
+    }
+
+    /// rex's answer to `target.resolve`: the session holds no block by that
+    /// name, so the name is free.
+    const REX_FREE: &str =
+        r#"{"results":[{"query":"orchestrator","status":"not_found","reason":"no block"}]}"#;
+    /// rex's answer to `target.resolve`: the name is pinned to the tab's block.
+    const REX_PINNED: &str = r#"{"results":[{"query":"orchestrator","status":"resolved","target":{"kind":"block","session_id":"session:1","window_id":"window:3","block_id":"block:9","label":"orchestrator","where":"window 1"}}]}"#;
+    /// rex's answer to `program_status`: the pane's program waits at its
+    /// prompt, and then reports itself working.
+    const REX_IDLE: &str = r#"{"records":[{"state":"idle","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+    const REX_WORKING: &str =
+        r#"{"records":[{"state":"working","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+
+    #[test]
+    fn s_under_rex_starts_through_the_rex_backend() {
+        // rex hosts hugo, herdr does not, and the session's kind is auto: the
+        // rule picks rex, and the start runs rex's own verbs against the fake.
+        // The window rex opens carries HUGO_MUX=rex, so the run's verbs answer
+        // from rex for the whole run (ADR 0027 decision 3).
+        let (_fake, fake) = fake_rex::folder("app-rex-start");
+        fake_rex::answers(
+            &fake,
+            "window new",
+            r#"{"window_id":"window:3","block_ids":["block:9"]}"#,
+        );
+        // The name is free when the start looks it up, and pinned once the
+        // agent is labelled in the tab's block.
+        fake_rex::answers_in_turn(&fake, "api call target.resolve", &[REX_FREE, REX_PINNED]);
+        fake_rex::answers(&fake, "api call target.resolve", REX_PINNED);
+        fake_rex::answers(
+            &fake,
+            "api call session.set_block_label",
+            r#"{"revision":7}"#,
+        );
+        fake_rex::answers(&fake, "send", "");
+        fake_rex::answers(&fake, "send-key", "");
+        fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+        fake_rex::answers(
+            &fake,
+            "block call program_resume_records",
+            r#"{"records":[]}"#,
+        );
+        // The orchestrator is idle when the prompt is sent, and working once
+        // it has taken it.
+        fake_rex::answers_in_turn(&fake, "block call program_status", &[REX_IDLE, REX_WORKING]);
+        fake_rex::answers(&fake, "block call program_status", REX_WORKING);
+
+        let program = fake.join("rex").display().to_string();
+        let mut window = app().with_mux(muxes(
+            || (true, false),
+            move |name| match name {
+                "rex" => Arc::new(Rex::scripted("block:1", &program)) as Arc<dyn Mux>,
+                other => panic!("the rule chose {other}, not rex"),
+            },
+        ));
+        window.root = Some(PathBuf::from("/work/project"));
+        window.hugo_on_path = || Ok(());
+        window.talita_on_path = || Ok(());
+
+        render_app(&mut window, 100, 40, &RuntimeRead::Record(runtime()));
+        window.on_key(press(KeyCode::Char('s')));
+        wait_for_start(&mut window);
+        assert_eq!(
+            window.note,
+            Some(Note::Done(
+                "orchestrator started in tab window:3".to_string()
+            )),
+            "{:?}",
+            window.note
+        );
+        let calls = fake_rex::calls(&fake);
+        let opened = calls
+            .iter()
+            .find(|call| call.starts_with("window new orchestrator"))
+            .unwrap_or_else(|| panic!("rex opened no window: {calls:?}"));
+        assert!(opened.contains("--env HUGO_MUX=rex"), "{opened}");
+    }
+
+    #[test]
+    fn s_with_both_muxes_under_auto_names_the_setting() {
+        // Both muxes host hugo and the session's kind is auto: the rule cannot
+        // pick, so `s` starts nothing, and the notice is the choice's own
+        // refusal, naming the setting to set.
+        let mut window = app().with_mux(muxes(
+            || (true, true),
+            |name| panic!("no mux is chosen under auto: {name}"),
+        ));
+        window.root = Some(PathBuf::from("/work/project"));
+        window.hugo_on_path = || Ok(());
+        window.talita_on_path = || Ok(());
+        render_app(&mut window, 100, 40, &RuntimeRead::Record(runtime()));
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(!window.start_pending());
+        assert_eq!(
+            window.note,
+            Some(Note::Notice(Unchosen::Both.says())),
+            "{:?}",
+            window.note
+        );
+        let Some(Note::Notice(text)) = &window.note else {
+            panic!("a notice: {:?}", window.note);
+        };
+        assert!(text.contains("[mux] kind"), "{text}");
+    }
+
+    #[test]
+    fn enter_on_the_mux_row_opens_the_three_kinds_and_a_pick_is_the_sessions() {
+        // The mux row is the last row the cursor moves over. Its choice lists
+        // the kinds a configuration may name, the kind in force under the
+        // cursor, and a pick is the session's: the file is not written.
+        let mut app = app();
+        app.agents_drawn = true;
+        app.mux_drawn = true;
+        let row = sidebar::mux_cursor(app.session().expect("a configuration"));
+        app.cursor = row;
+        app.on_key(press(KeyCode::Enter));
+        let choice = app.choice.as_ref().expect("enter opened no choice");
+        assert_eq!(choice.title, "mux");
+        assert_eq!(
+            choice
+                .entries
+                .iter()
+                .map(|entry| entry.text.as_str())
+                .collect::<Vec<_>>(),
+            ["auto", "herdr", "rex"]
+        );
+        assert_eq!(choice.cursor, 0, "the kind in force is under the cursor");
+        app.on_key(press(KeyCode::Down));
+        app.on_key(press(KeyCode::Down));
+        app.on_key(press(KeyCode::Enter));
+        assert!(app.choice.is_none(), "the pick left its choice open");
+        assert_eq!(app.session().expect("the session").mux.kind, MuxKind::Rex);
+        // The row the cursor is on is drawn with the kind picked, and the
+        // group says the session changed it.
+        let (rows, _) = render_app(&mut app, 100, 40, &RuntimeRead::Absent);
+        let text = text_of(&rows);
+        assert!(text.contains("MUX"), "{text}");
+        assert!(text.contains("mux     rex"), "{text}");
+        assert!(
+            text.lines()
+                .any(|line| line.contains("MUX") && line.contains("session")),
+            "the group is not tagged: {text}"
+        );
     }
 
     fn hugo_not_on_path() -> Result<(), String> {
@@ -6706,9 +7040,9 @@ mod tests {
     }
 
     #[test]
-    fn s_outside_herdr_says_why_and_starts_nothing() {
-        // Outside herdr there is no mux: the key is a notice, and the
-        // footer does not name a key that cannot act.
+    fn s_outside_both_muxes_says_why_and_starts_nothing() {
+        // Outside both muxes no mux hosts hugo: the key is a notice that names
+        // both, and the footer does not name a key that cannot act.
         let mut window = app();
         window.root = Some(PathBuf::from("/work/project"));
         let runtime = RuntimeRead::Record(runtime());
@@ -6716,13 +7050,10 @@ mod tests {
         assert!(!rows.last().expect("a footer row").contains("start"));
         window.on_key(press(KeyCode::Char('s')));
         assert!(!window.start_pending());
-        assert_eq!(
-            window.note,
-            Some(Note::Notice(START_NEEDS_HERDR.to_string()))
-        );
+        assert_eq!(window.note, Some(Note::Notice(START_NEEDS_MUX.to_string())));
         let (rows, _) = render_app(&mut window, 100, 40, &runtime);
         assert!(
-            text_of(&rows).contains(START_NEEDS_HERDR),
+            text_of(&rows).contains(START_NEEDS_MUX),
             "{}",
             text_of(&rows)
         );
@@ -6904,7 +7235,7 @@ mod tests {
             ConfigRead::of(ConfigState::Unreadable(error)),
             None,
         )
-        .with_mux(Some(fake.clone()));
+        .with_mux(muxes(|| (false, true), fake_herdr(&fake)));
         unreadable.root = Some(PathBuf::from("/work/project"));
         unreadable.hugo_on_path = || Ok(());
         unreadable.talita_on_path = || Ok(());
@@ -6948,7 +7279,10 @@ mod tests {
         render_app(&mut window, 100, 40, &RuntimeRead::Record(runtime()));
         window.on_key(press(KeyCode::Char('s')));
         wait_for_start(&mut window);
-        assert_eq!(window.note, Some(Note::Notice(ALREADY_RUNNING.to_string())));
+        assert_eq!(
+            window.note,
+            Some(Note::Notice(format!("{ALREADY_RUNNING} fake")))
+        );
         assert!(fake.tabs().is_empty(), "a tab was opened");
     }
 

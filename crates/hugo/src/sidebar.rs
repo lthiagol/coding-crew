@@ -1,12 +1,13 @@
 //! The sidebar's content: the configuration, and the cursor that picks each
-//! agent's harness, model and effort.
+//! agent's harness, model and effort, and the mux.
 //!
 //! The groups, in the order the screen reads them: the **agents**, each with
-//! its harness, model and effort, the **review-round limit**, and the
-//! **order** — the numbered steps with their gates. The configuration is
-//! provisional and lives in the tool's home. The agents group has a cursor on
-//! each agent's harness, model and effort: every one of those rows is picked
-//! from a choice, and the agent's name and role are read-only.
+//! its harness, model and effort, the **mux** the orchestrator is started
+//! through, the **review-round limit**, and the **order** — the numbered steps
+//! with their gates. The configuration is provisional and lives in the tool's
+//! home. The cursor is on each agent's harness, model and effort, and on the
+//! mux's kind: every one of those rows is picked from a choice, and the
+//! agent's name and role are read-only.
 //!
 //! Nothing is dropped without a word: a row too wide for the pane is cut with
 //! the theme's marker, and a group that does not fit the height is left out
@@ -47,9 +48,52 @@ impl Field {
     }
 }
 
-/// The number of rows the cursor moves over: each agent's three fields.
-pub fn pick_rows(config: &Config) -> usize {
+/// What a cursor's row picks: an agent's field, or the mux.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    /// One of an agent's fields.
+    Field(Field),
+    /// The mux the orchestrator is started through: no agent's field, and the
+    /// last row the cursor moves over.
+    Mux,
+}
+
+impl Pick {
+    /// The name the row and its choice say it by.
+    pub fn label(self) -> &'static str {
+        match self {
+            Pick::Field(field) => field.label(),
+            Pick::Mux => "mux",
+        }
+    }
+
+    /// The agent's field this picks, when it picks one.
+    pub fn field(self) -> Option<Field> {
+        match self {
+            Pick::Field(field) => Some(field),
+            Pick::Mux => None,
+        }
+    }
+}
+
+/// The row the cursor is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CursorRow {
+    /// An agent's field, by the agent's place in the configuration.
+    Agent(usize, Field),
+    /// The mux the orchestrator is started through.
+    Mux,
+}
+
+/// The cursor's row for the mux: the row after every agent's fields.
+pub fn mux_cursor(config: &Config) -> usize {
     config.agents.len() * FIELDS.len()
+}
+
+/// The number of rows the cursor moves over: each agent's three fields, then
+/// the mux.
+pub fn pick_rows(config: &Config) -> usize {
+    mux_cursor(config) + 1
 }
 
 /// The cursor's row for an agent's field.
@@ -61,14 +105,19 @@ pub fn cursor_of(agent: usize, field: Field) -> usize {
     agent * FIELDS.len() + position
 }
 
-/// The agent and the field a cursor's row is.
-pub fn field_at(cursor: usize) -> (usize, Field) {
-    (cursor / FIELDS.len(), FIELDS[cursor % FIELDS.len()])
+/// The row a cursor is on, when the configuration has it.
+pub fn row_at(config: &Config, cursor: usize) -> Option<CursorRow> {
+    if cursor == mux_cursor(config) {
+        return Some(CursorRow::Mux);
+    }
+    let agent = cursor / FIELDS.len();
+    (agent < config.agents.len()).then(|| CursorRow::Agent(agent, FIELDS[cursor % FIELDS.len()]))
 }
 
 /// The sidebar's groups, in the order they are read. Each label is the dim
 /// upper-case word the screen draws.
 pub const AGENTS_TITLE: &str = "AGENTS";
+pub const MUX_TITLE: &str = "MUX";
 pub const LIMIT_TITLE: &str = "ROUNDS";
 pub const ORDER_TITLE: &str = "ORDER";
 
@@ -118,13 +167,15 @@ struct Group {
     rows: Vec<Row>,
 }
 
-/// What the sidebar drew, and whether the cursor's group is on screen.
+/// What the sidebar drew, and whether the cursor's groups are on screen.
 pub struct Drawn {
     /// The lines, cut to the pane.
     pub lines: Vec<Line<'static>>,
-    /// The agents group is drawn: the cursor has rows to be on.
+    /// The agents group is drawn: its rows are on screen.
     pub agents: bool,
-    /// The lines an agent's field takes, each with the cursor position it is, as
+    /// The mux group is drawn: its row is on screen.
+    pub mux: bool,
+    /// The lines a cursor's row takes, each with the cursor position it is, as
     /// [`cursor_of`] numbers it: the lines a click picks.
     pub picks: Vec<(usize, usize)>,
 }
@@ -155,6 +206,7 @@ pub fn lines(
         return Drawn {
             lines: Vec::new(),
             agents: false,
+            mux: false,
             picks: Vec::new(),
         };
     }
@@ -231,6 +283,7 @@ pub fn lines(
                 .take(height)
                 .collect(),
             agents: false,
+            mux: false,
             picks: Vec::new(),
         },
     }
@@ -243,7 +296,8 @@ fn legacy_notice(file: &str) -> String {
 
 /// The configuration's groups, in the order they are read. `config` is the
 /// crew in force and `file` is the configuration it differs from: the agents
-/// group carries the session tag when the crew's roles are not the file's.
+/// group carries the session tag when the crew's roles are not the file's, and
+/// the mux group when the kind in force is not the file's.
 fn groups(
     config: &Config,
     file: &Config,
@@ -253,11 +307,17 @@ fn groups(
     cursor: usize,
 ) -> Vec<Group> {
     let crew_differs = !same_crew(config, file);
+    let mux_differs = config.mux.kind != file.mux.kind;
     vec![
         Group {
             title: AGENTS_TITLE,
             tag: crew_differs.then_some(SESSION_TAG),
             rows: agent_rows(config, file, levels, theme, icons, cursor),
+        },
+        Group {
+            title: MUX_TITLE,
+            tag: mux_differs.then_some(SESSION_TAG),
+            rows: mux_rows(config, mux_differs, theme, cursor),
         },
         Group {
             title: LIMIT_TITLE,
@@ -274,6 +334,29 @@ fn groups(
             rows: order_rows(config, theme),
         },
     ]
+}
+
+/// The mux's one row: the `[mux] kind` in force, on the key column every
+/// picked row shares. The cursor is on it, and a click picks it, as an agent's
+/// field is picked. A kind that differs from the file's has a strong key.
+fn mux_rows(config: &Config, differs: bool, theme: &Theme, cursor: usize) -> Vec<Row> {
+    let key = if differs {
+        theme.text.strong
+    } else {
+        theme.text.dim
+    };
+    let pick = mux_cursor(config);
+    vec![Row {
+        spans: vec![
+            (
+                format!("  {:<width$}", Pick::Mux.label(), width = KEY_COLUMN),
+                key,
+            ),
+            (config.mux.kind.as_str().to_string(), theme.text.normal),
+        ],
+        selected: cursor == pick,
+        pick: Some(pick),
+    }]
 }
 
 /// Whether two configurations have the same roles in their crew.
@@ -426,6 +509,7 @@ fn fits(
         return Drawn {
             lines,
             agents: !groups.is_empty(),
+            mux: groups.len() >= 2,
             picks: shifted(picks, at),
         };
     }
@@ -447,6 +531,7 @@ fn fits(
             return Drawn {
                 lines,
                 agents: false,
+                mux: false,
                 picks: Vec::new(),
             };
         }
@@ -486,6 +571,7 @@ fn fits(
     Drawn {
         lines,
         agents: shown >= 1,
+        mux: shown >= 2,
         picks: shifted(picks, at),
     }
 }
@@ -930,10 +1016,10 @@ mod tests {
 
     #[test]
     fn a_group_that_does_not_fit_is_left_out_whole_and_named_with_what_it_held() {
-        // Sixteen rows hold the agents, the harness and the limit; the
-        // order's fifteen do not fit, so it is left out whole and named.
-        let rows = rendered(&configured(), 30, 17);
-        assert!(rows.len() <= 17, "{rows:#?}");
+        // Seventeen rows hold the agents, the mux and the limit; the order's
+        // fifteen do not fit, so it is left out whole and named.
+        let rows = rendered(&configured(), 30, 18);
+        assert!(rows.len() <= 18, "{rows:#?}");
         let last = rows.last().expect("the announcement");
         assert_eq!(last, "not shown: ORDER (14 hidden)", "{rows:#?}");
         // No part of the order is drawn, and its title is not a group on its

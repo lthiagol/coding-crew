@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:35:36Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 21,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T14:24:42Z",
+  "revision": 64,
+  "status": "done",
+  "status_since": "2026-12-10T14:19:54Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk108-1",
+    "session": "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe",
+    "at": "2026-12-10T13:23:19Z",
+    "lease_expires_at": "2026-12-10T15:23:19Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -39,40 +45,162 @@
       "id": "ACCEPT-01",
       "description": "s under rex starts through the rex backend",
       "verification": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_under_rex_starts_through_the_rex_backend -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_under_rex_starts_through_the_rex_backend passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_under_rex_starts_through_the_rex_backend -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_under_rex_starts_through_the_rex_backend passed'",
+          "exit_code": 0,
+          "summary": "s_under_rex_starts_through_the_rex_backend passed",
+          "at": "2026-12-10T13:34:04Z",
+          "by": "cbe7ws-b-tsk108-1",
+          "session": "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_under_rex_starts_through_the_rex_backend -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_under_rex_starts_through_the_rex_backend passed'",
+          "exit_code": 0,
+          "summary": "s_under_rex_starts_through_the_rex_backend passed",
+          "at": "2026-12-10T13:50:42Z",
+          "by": "cbe7ws-b-tsk108-2",
+          "session": "ses-builder-cbe7ws-b-tsk108-2-gqk7vvds5vmh",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_under_rex_starts_through_the_rex_backend -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_under_rex_starts_through_the_rex_backend passed'",
+          "exit_code": 0,
+          "summary": "s_under_rex_starts_through_the_rex_backend passed",
+          "at": "2026-12-10T14:06:11Z",
+          "by": "cbe7ws-b-tsk108-3",
+          "session": "ses-builder-cbe7ws-b-tsk108-3-n4t6iavho5ym",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "s with both muxes under auto refuses and names the setting",
       "verification": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_with_both_muxes_under_auto_names_the_setting -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_with_both_muxes_under_auto_names_the_setting passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_with_both_muxes_under_auto_names_the_setting -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_with_both_muxes_under_auto_names_the_setting passed'",
+          "exit_code": 0,
+          "summary": "s_with_both_muxes_under_auto_names_the_setting passed",
+          "at": "2026-12-10T13:34:04Z",
+          "by": "cbe7ws-b-tsk108-1",
+          "session": "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_with_both_muxes_under_auto_names_the_setting -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_with_both_muxes_under_auto_names_the_setting passed'",
+          "exit_code": 0,
+          "summary": "s_with_both_muxes_under_auto_names_the_setting passed",
+          "at": "2026-12-10T13:50:44Z",
+          "by": "cbe7ws-b-tsk108-2",
+          "session": "ses-builder-cbe7ws-b-tsk108-2-gqk7vvds5vmh",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo app::tests::s_with_both_muxes_under_auto_names_the_setting -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 's_with_both_muxes_under_auto_names_the_setting passed'",
+          "exit_code": 0,
+          "summary": "s_with_both_muxes_under_auto_names_the_setting passed",
+          "at": "2026-12-10T14:06:11Z",
+          "by": "cbe7ws-b-tsk108-3",
+          "session": "ses-builder-cbe7ws-b-tsk108-3-n4t6iavho5ym",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The notice outside both muxes names both",
       "verification": "grep -rq 'start needs herdr or rex' crates/hugo/src/app.rs && echo 'the notice names herdr and rex'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -rq 'start needs herdr or rex' crates/hugo/src/app.rs && echo 'the notice names herdr and rex'",
+          "exit_code": 0,
+          "summary": "the notice names herdr and rex",
+          "at": "2026-12-10T13:34:04Z",
+          "by": "cbe7ws-b-tsk108-1",
+          "session": "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe",
+          "manual": false
+        },
+        {
+          "command": "grep -rq 'start needs herdr or rex' crates/hugo/src/app.rs && echo 'the notice names herdr and rex'",
+          "exit_code": 0,
+          "summary": "the notice names herdr and rex",
+          "at": "2026-12-10T13:50:45Z",
+          "by": "cbe7ws-b-tsk108-2",
+          "session": "ses-builder-cbe7ws-b-tsk108-2-gqk7vvds5vmh",
+          "manual": false
+        },
+        {
+          "command": "grep -rq 'start needs herdr or rex' crates/hugo/src/app.rs && echo 'the notice names herdr and rex'",
+          "exit_code": 0,
+          "summary": "the notice names herdr and rex",
+          "at": "2026-12-10T14:06:11Z",
+          "by": "cbe7ws-b-tsk108-3",
+          "session": "ses-builder-cbe7ws-b-tsk108-3-n4t6iavho5ym",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "The sidebar doc names the mux row",
       "verification": "grep -qE '\\bmux\\b' docs/hugo/screens.md && echo 'screens.md names the mux row'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -qE '\\bmux\\b' docs/hugo/screens.md && echo 'screens.md names the mux row'",
+          "exit_code": 0,
+          "summary": "screens.md names the mux row",
+          "at": "2026-12-10T13:34:04Z",
+          "by": "cbe7ws-b-tsk108-1",
+          "session": "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-05",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T13:38:05Z",
+          "by": "cbe7ws-b-tsk108-1",
+          "session": "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T13:54:49Z",
+          "by": "cbe7ws-b-tsk108-2",
+          "session": "ses-builder-cbe7ws-b-tsk108-2-gqk7vvds5vmh",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T14:14:41Z",
+          "by": "cbe7ws-b-tsk108-3",
+          "session": "ses-builder-cbe7ws-b-tsk108-3-n4t6iavho5ym",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -87,7 +215,7 @@
         "crates/hugo/src/app.rs",
         "crates/hugo/src/launch.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -104,7 +232,7 @@
       "files": [
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -119,7 +247,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-05"
       ],
@@ -131,22 +259,198 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk108-1",
+        "session": "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T13:38:17Z",
+        "notes": "Found and fixed: unformatted code, two clippy errors in launch.rs, two stale gloss rows in docs/hugo/screens.md.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T13:43:45Z",
+        "notes": "Spec met: mux row, session pick, s through the chosen mux with HUGO_MUX, the choice's own refusal as notice, 'start needs herdr or rex' outside both, docs and snapshots. Gate exit 0 (TMPDIR=/tmp/gate-review). All five criteria passed. One low finding.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T14:00:33Z",
+        "notes": "FIND-01 fixed (three stale allows dropped, clippy clean). Gate exit 0 (TMPDIR=/tmp/gate-review). Probed: hosts read from env only (no process per draw), kind picked vs hosts, both/neither under auto, reload clears pick, pick while a start runs (mux captured at press), config unreadable (no mux row choice), undrawn mux row. One low finding.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "ok",
+        "at": "2026-12-10T14:19:54Z",
+        "notes": "FIND-02 fixed: set_crew keeps the cursor on the mux row, with a test that fails on the old clamp. Gate exit 0 (TMPDIR=/tmp/gate-review). Security: HUGO_MUX is a static backend name pushed after the request env, no user text; [mux] kind is parsed to the closed MuxKind set; the pick is session-only (nothing written, talita seam kept); hosting is read from env; no shell, args only. Nothing found.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/mux/mod.rs:266,277,303; defect: the three `#[allow(dead_code)] // `s` reads the choice in the next task.` on Unchosen, its impl and `configured` are now false: this task makes `s` read them (app.rs via Muxes::chosen, launch.rs via configured), so the comments are stale and the allows suppress nothing; scenario: a reader of mux/mod.rs is told `s` does not yet use the choice, and a later real dead-code regression on these items would be silenced; fix: drop the three allows and their comments (the file was outside the builder job's files, so the orchestrator or this round's fix job does it).",
+        "created": "2026-12-10T13:43:45Z",
+        "resolved": "2026-12-10T13:50:38Z",
+        "resolution": "Dropped the three stale #[allow(dead_code)] lines and their comments on Unchosen, its impl and configured in crates/hugo/src/mux/mod.rs; s reads all three since this task (app.rs start_orchestrator via mux.chosen into launch.rs configured, and unchosen.says()), so the allows suppressed nothing. Clippy -D warnings and the gate pass without them.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:1330 (set_crew); defect: the cursor is a bare index clamped with `min(rows-1)`, but the mux row's index is `agents*3`, so a crew that grows moves the cursor off the mux row onto an agent's row; scenario: 3 agents, cursor on the mux row (index 9), `c` then pick the 5-agent crew -> cursor stays 9, which is now agent 3's harness, so enter opens that agent's harness choice, not the mux's (shrinking is fine: it clamps to the new mux row); fix: when the cursor is on the mux row before the crew changes, put it on the new mux row (`sidebar::mux_cursor`), and add a test that grows the crew from the mux row.",
+        "created": "2026-12-10T14:00:33Z",
+        "resolved": "2026-12-10T14:06:09Z",
+        "resolution": "set_crew now keeps the cursor on the mux row across a crew change: when the cursor is on the mux row before the change (sidebar::row_at), it is put on the new mux row (sidebar::mux_cursor) instead of clamped by index, so a crew that grows no longer leaves it on the builder's harness row; shrinking still lands on the new mux row, now by the same rule. Added app test a_crew_that_grows_from_the_mux_row_keeps_the_cursor_on_it, which fails on the old clamp (cursor 3 where 9 is the new mux row) and passes with the fix; the full hugo suite, cargo fmt --check and clippy -D warnings pass.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T13:54:58Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk108-2",
+        "session": "ses-builder-cbe7ws-b-tsk108-2-gqk7vvds5vmh"
+      },
+      {
+        "at": "2026-12-10T14:14:52Z",
+        "after_round": 2,
+        "by": "cbe7ws-b-tsk108-3",
+        "session": "ses-builder-cbe7ws-b-tsk108-3-n4t6iavho5ym"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk108-0 (ses-builder-cbe7ws-b-tsk108-0-kk77tuspjmtm)",
+      "at": "2026-12-10T13:08:42Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "cbe7ws-b-tsk108-0 stopped on the MiniMax Token Plan usage limit mid-build (sidebar, app.rs and screens.md edits in the tree), no REPORT; taken over on opencode-go/glm-5.3 on the human's standing instruction",
+      "at": "2026-12-10T13:23:01Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk108-1 (ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe)",
+      "at": "2026-12-10T13:23:23Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "cbe7ws-b-tsk108-1",
+      "body": "Takeover of job 0's mid-build work: kept its sidebar row, start rules, Muxes/HUGO_MUX and tests whole; what it lacked was the finish — cargo fmt (many hunks), two clippy errors in launch.rs (type_complexity on the choose closure, fixed with a Choose alias; redundant closure -> Arc::from), and two stale gloss rows in docs/hugo/screens.md (footer 'enter choose (on an agent's row)' -> 'on a row that opens a choice'; the choice row now names the mux choice and its three kinds). mux/mod.rs still carries three stale #[allow(dead_code)] comments saying 's reads the choice in the next task' — this task is that one; the file is outside this job's files, so they were left for the orchestrator.",
+      "at": "2026-12-10T13:38:16Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk108-2 (ses-builder-cbe7ws-b-tsk108-2-gqk7vvds5vmh)",
+      "at": "2026-12-10T13:44:34Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "cbe7ws-b-tsk108-2",
+      "body": "Fix job 2 resolved FIND-01: dropped the three stale #[allow(dead_code)] lines and their 's reads the choice in the next task' comments from crates/hugo/src/mux/mod.rs (Unchosen, its impl, configured); s has read all three since this task's start rules. Clippy -D warnings and the gate pass without the allows; ACCEPT-01, ACCEPT-02, ACCEPT-03 and ACCEPT-05 re-proven.",
+      "at": "2026-12-10T13:54:57Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk108-3 (ses-builder-cbe7ws-b-tsk108-3-n4t6iavho5ym)",
+      "at": "2026-12-10T14:01:10Z"
+    },
+    {
+      "id": "NOTE-08",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T14:24:42Z"
+    }
+  ],
   "depends_on": [
     "TSK107"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk108-0-kk77tuspjmtm": {
+      "actor": "cbe7ws-b-tsk108-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_15e64cea-ec60-46f8-8ea0-ff63fb22963d"
+    },
+    "ses-builder-cbe7ws-b-tsk108-1-brb6ken36lfe": {
+      "actor": "cbe7ws-b-tsk108-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_30179dce-719f-45a7-8f9a-e40a6cc1b6ae"
+    },
+    "ses-builder-cbe7ws-b-tsk108-2-gqk7vvds5vmh": {
+      "actor": "cbe7ws-b-tsk108-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_82409ec9-7a06-4a0d-b63f-b6c1a1f8f657"
+    },
+    "ses-builder-cbe7ws-b-tsk108-3-n4t6iavho5ym": {
+      "actor": "cbe7ws-b-tsk108-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_b6f94581-7c83-4583-bbb6-050d4dfa0726"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-6xyef2sk5cig": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "a95ef6b2-92ce-47aa-8418-5ccf26bbe982"
     }
   }
 }
