@@ -6,10 +6,10 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T20:59:00Z",
-  "updated": "2026-12-10T21:22:18Z",
-  "revision": 21,
+  "updated": "2026-12-10T22:58:38Z",
+  "revision": 24,
   "status": "approved",
-  "status_since": "2026-12-10T21:22:18Z",
+  "status_since": "2026-12-10T22:58:38Z",
   "overlays": {},
   "planned_by": "ses-planner-planner-m245jcbxdnvc",
   "meta": {
@@ -57,7 +57,7 @@
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
-      "verification": "TMPDIR=/tmp/gate-TSK115 make check",
+      "verification": "mkdir -p /tmp/gate-TSK115 && TMPDIR=/tmp/gate-TSK115 make check",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
