@@ -4,7 +4,7 @@
   "title": "hugo mux agent prompt cannot send /clear cleanly",
   "slug": "hugo-mux-agent-prompt-cannot-send-clear-cleanly",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "The orchestrator skill sends the reviewer /clear before each later task, through hugo mux agent prompt, but the verb takes only --until working|blocked and a /clear reaches neither, so it answers prompt.timeout and, by the skill's rule, would be resent. In BAT11 the orchestrator sent /clear with a 5 s timeout and ignored the answer. Fix: let agent prompt take --until idle (or a --no-wait), and have the skill use it for /clear.",
   "scope": [
     "crates/hugo/src/main.rs",
@@ -12,6 +12,6 @@
   ],
   "tags": [],
   "created": "2026-12-10T15:42:46Z",
-  "updated": "2026-12-10T15:42:46Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-10T16:00:18Z",
+  "dismissed_reason": "groomed as TSK111 and TSK113 in BAT12, 2026-12-10"
 }

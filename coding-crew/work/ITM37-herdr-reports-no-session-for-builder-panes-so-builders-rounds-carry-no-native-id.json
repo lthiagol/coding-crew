@@ -4,7 +4,7 @@
   "title": "herdr reports no session for builder panes, so builders' rounds carry no native id",
   "slug": "herdr-reports-no-session-for-builder-panes-so-builders-rounds-carry-no-native-id",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "BAT08 (2026-12-09, builders on opencode, model minimax-coding-plan/m4-builder): every builder pane drew 'herdr reports no session for w2:pNN (ses-builder-…)' (TSK83 twice, TSK84, TSK85), and once 'the record holds no native id for ses-builder-ijgpz6-b-tsk83-1-…'. The check from TSK48 runs, but the native id never reaches the record for this harness, so resume cannot open the builder's transcript. Find whether herdr lacks the session for opencode panes or the id is read too early.",
   "scope": [
     "crates/talita/skills/orchestrator.md",
@@ -12,6 +12,6 @@
   ],
   "tags": [],
   "created": "2026-12-09T16:30:36Z",
-  "updated": "2026-12-09T16:30:36Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-10T16:00:18Z",
+  "dismissed_reason": "groomed as TSK109 and TSK112 (the minted id is authoritative; QST-01 ruling) in BAT12, 2026-12-10"
 }

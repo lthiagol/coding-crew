@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "id": "TSK110",
+  "title": "hugo mux reads herdr's done as idle and lists only the agents hugo named",
+  "slug": "hugo-mux-reads-herdr-s-done-as-idle-and-lists-only-the-agents-hugo-named",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-10T16:00:08Z",
+  "updated": "2026-12-10T16:00:09Z",
+  "revision": 18,
+  "status": "groomed",
+  "status_since": "2026-12-10T16:00:09Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "Under herdr, an agent whose status is done reads idle (gone only when herdr answers agent_not_found or the pane is closed); under rex, agent list leaves out blocks rex labels by default (every plain block is labelled shell) and lists only the blocks hugo labelled as agents.",
+    "problem": "crates/hugo/src/mux/herdr.rs:222 maps done to Gone, so an agent that finished its turn looks dead (ITM38); and rex's agent list (crates/hugo/src/mux/rex.rs agent_list) lists every block, shells and the caller's own pane, all named shell, while herdr's lists named agents only."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/mux/herdr.rs: done maps to Idle; the test that pins Gone follows",
+      "crates/hugo/src/mux/rex.rs: agent_list keeps only blocks hugo labelled as agents (a marker hugo sets at agent start, or another rule the builder documents in docs/hugo/mux.md)",
+      "tests on both fakes"
+    ],
+    "out_of_scope": [
+      "agent prompt and /clear (their own tasks)",
+      "the skill"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "herdr's done reads idle",
+      "verification": "cargo test -p coding-crew-hugo --bin hugo mux::herdr::tests::herdrs_done_reads_idle -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'herdrs_done_reads_idle passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "rex's agent list leaves out plain shell blocks",
+      "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_list_leaves_out_plain_shell_blocks -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_list_leaves_out_plain_shell_blocks passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Map herdr's done to Idle in crates/hugo/src/mux/herdr.rs with herdrs_done_reads_idle, and fix the test that pinned Gone",
+      "done_when": "criterion 1 prints its line",
+      "files": [
+        "crates/hugo/src/mux/herdr.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Make rex's agent_list list only the blocks hugo labelled as agents, with rex_agent_list_leaves_out_plain_shell_blocks and a line in docs/hugo/mux.md",
+      "done_when": "criterion 2 prints its line",
+      "files": [
+        "crates/hugo/src/mux/rex.rs",
+        "crates/hugo/tests/mux.rs",
+        "crates/hugo/tests/support/fake_rex.rs",
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-vp6msdmtwepw": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

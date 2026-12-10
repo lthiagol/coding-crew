@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "TSK112",
+  "title": "The orchestrator skill treats a minted native id as authoritative",
+  "slug": "the-orchestrator-skill-treats-a-minted-native-id-as-authoritative",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-10T16:00:10Z",
+  "updated": "2026-12-10T16:00:11Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-10T16:00:11Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "talita",
+      "skills",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/talita/skills/orchestrator.md's mux checks (Native ids, Build, Review) take the id hugo minted as the native id for a harness started with a session flag: they compare it with the mux's id only when the mux reports one, note a mismatch, and never stop the run because the mux reports none (ADR 0027 decision 5 as amended).",
+    "problem": "§ Review stops the run when the mux reports no native id for the reviewer, so an opencode reviewer under rex or herdr halts every run; § Build notes an absent id on every opencode builder (ITM37)."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator.md: Native ids, Build's mux check, Review's mux check and its stop cases",
+      "crates/talita/tests/skill.rs passages that pin them"
+    ],
+    "out_of_scope": [
+      "/clear (its own task)",
+      "the mux verbs"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The skill no longer stops a run for an absent mux id",
+      "verification": "! grep -q 'no native id for the reviewer pane' crates/talita/skills/orchestrator.md && echo 'no stop for an absent mux id'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The skill names the minted id as authoritative",
+      "verification": "grep -qi 'minted' crates/talita/skills/orchestrator.md && echo 'the skill names the minted id'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The skill tests pass",
+      "verification": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite Native ids and the Build and Review mux checks in orchestrator.md to the amended rule",
+      "done_when": "criteria 1 and 2 print their lines",
+      "files": [
+        "crates/talita/skills/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Move the pinned passages in crates/talita/tests/skill.rs",
+      "done_when": "criterion 3 prints its line",
+      "files": [
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK109"
+  ],
+  "sessions": {
+    "ses-planner-planner-vp6msdmtwepw": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

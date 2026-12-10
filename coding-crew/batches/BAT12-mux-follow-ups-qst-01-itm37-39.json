@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "BAT12",
+  "title": "mux follow-ups (QST-01, ITM37-39)",
+  "slug": "mux-follow-ups-qst-01-itm37-39",
+  "tasks": [
+    "TSK109",
+    "TSK110",
+    "TSK111",
+    "TSK112",
+    "TSK113"
+  ],
+  "created": "2026-12-10T16:00:08Z",
+  "updated": "2026-12-10T16:00:12Z",
+  "overlays": {}
+}

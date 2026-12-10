@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "TSK109",
+  "title": "ADR 0027: a minted native id is authoritative for a harness started with a session flag",
+  "slug": "adr-0027-a-minted-native-id-is-authoritative-for-a-harness-started-with-a-session-flag",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-10T16:00:08Z",
+  "updated": "2026-12-10T16:00:08Z",
+  "revision": 15,
+  "status": "groomed",
+  "status_since": "2026-12-10T16:00:08Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "docs",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "ADR 0027 decision 5 says that for a harness started with a session flag (claude --session-id, opencode --session) the id hugo minted before the start is the native id; the mux's id is compared only when the mux reports one, and an absent mux id never stops a run.",
+    "problem": "Decision 5 makes state and native id the mux's, so the skill stops a run when the mux reports no reviewer id; opencode reports none under rex (TSK92's probe) or herdr (ITM37), though hugo minted and passed its id. The human ruled on QST-01 (TSK92), 2026-12-10."
+  },
+  "scope": {
+    "in_scope": [
+      "docs/decisions/0027-the-multiplexer.md: decision 5 amended in place, with an Amended line naming QST-01 on TSK92 and 2026-12-10",
+      "the Open points section: the three points marked settled by TSK92's probe"
+    ],
+    "out_of_scope": [
+      "the orchestrator skill (its own task)",
+      "other ADRs"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "ADR 0027 states the minted id rule",
+      "verification": "grep -q 'minted' docs/decisions/0027-the-multiplexer.md && grep -q 'Amended' docs/decisions/0027-the-multiplexer.md && echo 'ADR 0027 states the minted-id rule'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Amend decision 5 and the open points of docs/decisions/0027-the-multiplexer.md, with an Amended line under the header",
+      "done_when": "criterion 1 prints its line",
+      "files": [
+        "docs/decisions/0027-the-multiplexer.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-vp6msdmtwepw": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

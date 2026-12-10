@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "id": "TSK111",
+  "title": "hugo mux agent prompt takes --until idle",
+  "slug": "hugo-mux-agent-prompt-takes-until-idle",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-10T16:00:09Z",
+  "updated": "2026-12-10T16:00:10Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-12-10T16:00:10Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "`hugo mux agent prompt <name> <text> --until idle` answers once the agent is seen idle after the send, on herdr and rex, so a prompt that never makes an agent work (/clear) is confirmed instead of answering prompt.timeout.",
+    "problem": "agent prompt takes only --until working|blocked; /clear reaches neither, so it answers prompt.timeout though it ran, and the skill's rule resends it (ITM39, tested live 2026-12-10 on claude and opencode under rex)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/main.rs: --until idle in the parser and usage lines",
+      "both backends: idle counts once the text and enter went",
+      "tests in crates/hugo/tests/mux.rs on a fake herdr and a fake rex",
+      "docs/hugo/mux.md"
+    ],
+    "out_of_scope": [
+      "the skill's /clear (its own task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "agent prompt --until idle answers once idle",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_prompt_until_idle_answers_once_idle -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_prompt_until_idle_answers_once_idle passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs/hugo/mux.md names --until idle",
+      "verification": "grep -q -- \"--until idle\" docs/hugo/mux.md && echo \"mux.md names --until idle\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Accept --until idle in the verb and both backends, with mux_prompt_until_idle_answers_once_idle",
+      "done_when": "criterion 1 prints its line",
+      "files": [
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/mux/herdr.rs",
+        "crates/hugo/src/mux/rex.rs",
+        "crates/hugo/tests/mux.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Document --until idle in docs/hugo/mux.md, with the literal words `--until idle` in an example",
+      "done_when": "criterion 2 prints its line",
+      "files": [
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
+      "done_when": "the gate exits 0",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK110"
+  ],
+  "sessions": {
+    "ses-planner-planner-vp6msdmtwepw": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

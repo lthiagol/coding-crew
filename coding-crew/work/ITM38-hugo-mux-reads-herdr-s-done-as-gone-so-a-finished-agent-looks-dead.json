@@ -4,13 +4,13 @@
   "title": "hugo mux reads herdr's done as gone, so a finished agent looks dead",
   "slug": "hugo-mux-reads-herdr-s-done-as-gone-so-a-finished-agent-looks-dead",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "crates/hugo/src/mux/herdr.rs:222 maps herdr's agent_status done to AgentState::Gone (pinned by the test at :677). herdr's done means the agent finished its turn and waits for input, as idle does; the old skill treated idle and done alike. Under the rewritten skill (TSK101-103) gone means dead, so a reviewer between rounds (seen 2026-12-10, BAT11, cbe7ws-r after TSK92 round 1) or a builder that just reported would be replaced. Fix: done maps to Idle; gone only when herdr answers agent_not_found or the pane is closed. The orchestrator worked around it in BAT11 by asking herdr directly when the mux said gone.",
   "scope": [
     "crates/hugo/src/mux/herdr.rs"
   ],
   "tags": [],
   "created": "2026-12-10T07:55:18Z",
-  "updated": "2026-12-10T07:55:18Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-10T16:00:18Z",
+  "dismissed_reason": "groomed as TSK110 in BAT12, 2026-12-10"
 }
