@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T13:57:00Z",
-  "updated": "2026-12-09T23:59:00Z",
-  "revision": 38,
+  "updated": "2026-12-10T00:03:23Z",
+  "revision": 39,
   "status": "done",
   "status_since": "2026-12-09T23:59:00Z",
   "overlays": {},
@@ -210,6 +210,12 @@
       "author": "cbe7ws-b-tsk86-0",
       "body": "prompt() now names the role and labels the queue 'Work, in order'; both launch tests renamed and passing; docs/hugo/orchestrator.md quotes the new prompt and docs/talita/flow.md W5 says 'Work, in order: TSK04'. make check exits 0 (TMPDIR=/tmp/gate-tsk86, no coding-crew/ above it).",
       "at": "2026-12-09T23:54:01Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T00:03:23Z"
     }
   ],
   "depends_on": [],
