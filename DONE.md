@@ -2335,6 +2335,27 @@ clean at round 2).
   id moved with each `/clear` and the briefs carried herdr's id.
 - No push: the branch has no upstream.
 
+### 2026-12-10 · BAT10, mux layer on herdr (ADR 0027)
+
+Orchestrator Claude Code (claude-opus-5-5), reviewer claude-sonnet-5-5 (high);
+builder m4-builder until TSK100's first fix job hit the MiniMax Token Plan usage
+limit, then opencode-go/glm-5.3 (the human's standing instruction). Nine tasks,
+no escalation: `ec1a64d` TSK88 (core's name rule and herdr_kind; clean),
+`5281946` TSK96 (the Mux trait, herdr its backend; one low, clean at round 2),
+`409fc81` TSK97 (agent list/get with native id, tab close; clean),
+`583375a` TSK98 (hugo mux check, agent list, agent get, HUGO_MUX, mux.md; clean),
+`bd30bf2` TSK99 (tab open, agent start, tab close; clean), `6b4fd2b` TSK100
+(agent prompt; four findings over three rounds — the timeout bound, a taken
+prompt kept, a polling test, no resend without budget), `8a62e56` TSK101
+(Preflight to Open the run; three rounds), `e0856ec` TSK102 (Brief to Fix;
+clean), `22dfa41` TSK103 (the rest; no skill names herdr; clean).
+- Decision (orchestrator, TSK101 FIND-02): the orchestrator tells another
+  orchestrator apart by pane, not native id; `hugo mux check` reports the
+  caller's pane. Recorded on TSK101.
+- The installed skill still named herdr all run: the rewrite takes effect at the
+  next `make install`, and BAT11 is its first live use.
+- No push: the branch has no upstream.
+
 ---
 
 ## Lessons
