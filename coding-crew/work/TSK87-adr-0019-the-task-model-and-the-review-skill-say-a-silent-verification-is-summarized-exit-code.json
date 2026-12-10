@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:06:23Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T00:43:19Z",
+  "revision": 58,
+  "status": "done",
+  "status_since": "2026-12-10T00:39:01Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk87-0",
+    "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+    "at": "2026-12-10T00:03:37Z",
+    "lease_expires_at": "2026-12-10T02:03:37Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -42,40 +48,153 @@
       "id": "ACCEPT-01",
       "description": "ADR 0019 states the new rule and no longer says silence is a failure",
       "verification": "grep -q 'exit <code>' docs/decisions/0019-evidence.md && ! grep -q 'nothing said is a failure' docs/decisions/0019-evidence.md && echo 'ADR 0019 states the exit <code> rule'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'exit <code>' docs/decisions/0019-evidence.md && ! grep -q 'nothing said is a failure' docs/decisions/0019-evidence.md && echo 'ADR 0019 states the exit <code> rule'",
+          "exit_code": 0,
+          "summary": "ADR 0019 states the exit <code> rule",
+          "at": "2026-12-10T00:04:21Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'exit <code>' docs/decisions/0019-evidence.md && ! grep -q 'nothing said is a failure' docs/decisions/0019-evidence.md && echo 'ADR 0019 states the exit <code> rule'",
+          "exit_code": 0,
+          "summary": "ADR 0019 states the exit <code> rule",
+          "at": "2026-12-10T00:12:57Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "Task model section 5 states the new rule",
       "verification": "grep -q 'exit <code>' docs/tasks/task-model.md && ! grep -q 'said nothing has proved nothing' docs/tasks/task-model.md && echo 'task model states the exit <code> rule'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'exit <code>' docs/tasks/task-model.md && ! grep -q 'said nothing has proved nothing' docs/tasks/task-model.md && echo 'task model states the exit <code> rule'",
+          "exit_code": 0,
+          "summary": "task model states the exit <code> rule",
+          "at": "2026-12-10T00:04:39Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'exit <code>' docs/tasks/task-model.md && ! grep -q 'said nothing has proved nothing' docs/tasks/task-model.md && echo 'task model states the exit <code> rule'",
+          "exit_code": 0,
+          "summary": "task model states the exit <code> rule",
+          "at": "2026-12-10T00:12:57Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The review skill no longer says an empty summary proves nothing",
       "verification": "! grep -q 'with an empty summary' docs/skills/task-review.md && echo 'task-review.md drops the empty-summary rule'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -q 'with an empty summary' docs/skills/task-review.md && echo 'task-review.md drops the empty-summary rule'",
+          "exit_code": 0,
+          "summary": "task-review.md drops the empty-summary rule",
+          "at": "2026-12-10T00:04:39Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        },
+        {
+          "command": "! grep -q 'with an empty summary' docs/skills/task-review.md && echo 'task-review.md drops the empty-summary rule'",
+          "exit_code": 0,
+          "summary": "task-review.md drops the empty-summary rule",
+          "at": "2026-12-10T00:12:57Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "A test keeps the old rule out of docs/",
       "verification": "cargo test -p coding-crew-talita --test docs no_doc_says_a_silent_verification_fails -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'no_doc_says_a_silent_verification_fails passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test docs no_doc_says_a_silent_verification_fails -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'no_doc_says_a_silent_verification_fails passed'",
+          "exit_code": 0,
+          "summary": "no_doc_says_a_silent_verification_fails passed",
+          "at": "2026-12-10T00:05:07Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test docs no_doc_says_a_silent_verification_fails -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'no_doc_says_a_silent_verification_fails passed'",
+          "exit_code": 0,
+          "summary": "no_doc_says_a_silent_verification_fails passed",
+          "at": "2026-12-10T00:12:57Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test docs no_doc_says_a_silent_verification_fails -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'no_doc_says_a_silent_verification_fails passed'",
+          "exit_code": 0,
+          "summary": "no_doc_says_a_silent_verification_fails passed",
+          "at": "2026-12-10T00:30:27Z",
+          "by": "cbe7ws-b-tsk87-1",
+          "session": "ses-builder-cbe7ws-b-tsk87-1-rtk2nttpipoi",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-05",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T00:12:30Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T00:20:19Z",
+          "by": "cbe7ws-b-tsk87-0",
+          "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T00:34:06Z",
+          "by": "cbe7ws-b-tsk87-1",
+          "session": "ses-builder-cbe7ws-b-tsk87-1-rtk2nttpipoi",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -88,7 +207,7 @@
       "files": [
         "docs/decisions/0019-evidence.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -104,7 +223,7 @@
         "docs/tasks/task-model.md",
         "docs/skills/task-review.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -122,7 +241,7 @@
       "files": [
         "crates/talita/tests/docs.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -137,7 +256,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-05"
       ],
@@ -149,20 +268,129 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk87-0",
+        "session": "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T00:20:25Z",
+        "notes": "Tightened the ADR 0019 summary bullet and reflowed the task-review.md paragraph; moved OLD_SILENCE_RULES beside the file's other consts. Re-ran all criteria and the gate after the edits.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-rivassiqkrkn",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T00:25:25Z",
+        "notes": "ADR 0019, task-model.md § 5 and task-review.md state TSK56's rule and match evidence.rs and commands.md; the test is sound; gate exits 0. One mirror of the old row remains in task-authoring.md.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-rivassiqkrkn",
+        "verdict": "ok",
+        "at": "2026-12-10T00:39:01Z",
+        "notes": "FIND-01 fixed: task-authoring.md row and the paragraph beside it match TM § 5; OLD_SILENCE_RULES gains 'with a non-empty summary'. No other mirror of the old rule in docs/ or skills (swept for empty/non-empty/proved nothing, incl. line-split forms); gate exits 0; all five criteria passed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/skills/task-authoring.md:199; defect: the evidence table row copies task-model.md § 5's old row and still says exit 0 with a non-empty summary is a pass; scenario: a planner reads a pass conditioned on a non-empty summary while ADR 0019, TM § 5 and task-review.md say exit 0 is a pass, and the new test misses it because it bans three phrases only; fix: make the row match task-model.md and add 'with a non-empty summary' to OLD_SILENCE_RULES.",
+        "created": "2026-12-10T00:25:25Z",
+        "resolved": "2026-12-10T00:30:25Z",
+        "resolution": "docs/skills/task-authoring.md:199 now reads '`exit 0` is a pass; any other exit code is a failure; no exit code at all is `unproven`', matching task-model.md section 5, and the paragraph under the table states the same rule as TM section 5 instead of 'an empty summary is a failure'. OLD_SILENCE_RULES in crates/talita/tests/docs.rs gains 'with a non-empty summary': with the row unchanged the test failed naming task-authoring.md:199, and it passes on the fixed tree.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T00:34:08Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk87-1",
+        "session": "ses-builder-cbe7ws-b-tsk87-1-rtk2nttpipoi"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p4T (ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd)",
+      "at": "2026-12-10T00:03:41Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk87-0",
+      "body": "ADR 0019, task-model.md section 5 and task-review.md now state TSK56's rule: a run that printed nothing is summarized 'exit <code>', so exit 0 reads passed. docs/skills/task-authoring.md:199 still carries the old 'exit 0 with a non-empty summary is a pass' row; it is outside this task's scope and its words are not one of the three the new test bans. The test no_doc_says_a_silent_verification_fails skips ADRs other than 0019, so ADR 0006's table stays as the record.",
+      "at": "2026-12-10T00:20:25Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p4V (ses-builder-cbe7ws-b-tsk87-1-rtk2nttpipoi)",
+      "at": "2026-12-10T00:26:06Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T00:43:19Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk87-0-du27voyzk2bd": {
+      "actor": "cbe7ws-b-tsk87-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_d96c6c6f-3cfa-4174-b80e-f5f3d5f12af3"
+    },
+    "ses-builder-cbe7ws-b-tsk87-1-rtk2nttpipoi": {
+      "actor": "cbe7ws-b-tsk87-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_69eacb04-61fb-46e4-8cb2-099e6515d6c3"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-rivassiqkrkn": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "b0ca3ea4-b1eb-416e-b307-af6b3a20f8bd"
     }
   }
 }

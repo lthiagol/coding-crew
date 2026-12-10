@@ -34,6 +34,16 @@ const FLAT_VERBS: [&str; 22] = [
 /// the drift table.
 const KEEPERS: [&str; 2] = ["docs/talita/commands.md", "docs/talita/decisions.md"];
 
+/// The old rule TSK56 replaced: a verification that printed nothing proved
+/// nothing. `evidence run` now summarizes such a run `exit <code>`, so exit 0
+/// reads passed.
+const OLD_SILENCE_RULES: [&str; 4] = [
+    "nothing said is a failure",
+    "said nothing has proved nothing",
+    "with an empty summary",
+    "with a non-empty summary",
+];
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -171,6 +181,51 @@ fn every_talita_call_in_a_skill_is_in_the_grammar() {
     assert!(
         hits.is_empty(),
         "{} skill lines name a talita call the grammar does not document:\n{}",
+        hits.len(),
+        hits.join("\n")
+    );
+}
+
+/// No doc under `docs/` states the rule ADR 0019 dropped. The other ADRs are
+/// the record of what was decided when: they keep the words they were written
+/// with.
+#[test]
+fn no_doc_says_a_silent_verification_fails() {
+    let root = repo_root();
+    let mut files = Vec::new();
+    markdown_files(&root.join("docs"), &mut files);
+    assert!(
+        files.len() > 20,
+        "the docs were not found: {} files",
+        files.len()
+    );
+
+    let adrs = root.join("docs/decisions");
+    let mut hits = Vec::new();
+    for file in &files {
+        if file.starts_with(&adrs) && !file.ends_with("0019-evidence.md") {
+            continue;
+        }
+        let text =
+            fs::read_to_string(file).unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        for (number, line) in text.lines().enumerate() {
+            for rule in OLD_SILENCE_RULES {
+                if line.contains(rule) {
+                    let relative = file.strip_prefix(&root).unwrap_or(file);
+                    hits.push(format!(
+                        "{}:{}: {rule} — {}",
+                        relative.display(),
+                        number + 1,
+                        line.trim()
+                    ));
+                }
+            }
+        }
+    }
+
+    assert!(
+        hits.is_empty(),
+        "{} doc lines state the old silence rule:\n{}",
         hits.len(),
         hits.join("\n")
     );

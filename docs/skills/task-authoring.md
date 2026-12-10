@@ -196,14 +196,14 @@ proves a criterion.
 |---|---|
 | Attached, never prose | `{command, exit_code, summary, at, by, session, manual}` |
 | Append-only | re-running appends. It never overwrites |
-| Exit code is the truth | `exit 0` with a non-empty summary is a pass; any other exit code is a failure; no exit code at all is `unproven` |
+| Exit code is the truth | `exit 0` is a pass; any other exit code is a failure; no exit code at all is `unproven` |
 | Status is derived | a criterion's status is the outcome of its **latest** evidence. No evidence ⇒ `pending` |
 | A failure needs a reason | `failure_reason` is required when a criterion is `failed` |
 | A manual override is evidence | an agent may override a derived status with `talita evidence override`, and the override is recorded as an evidence entry with `manual: true`. A bypass is explicit debt, never a silent one |
 | Evidence is per criterion | the command proves one thing; it does not prove the next criterion |
 
-`exit 0` with an **empty** summary is a failure: a command that ran and said
-nothing has proved nothing.
+A command that printed nothing is summarized by what it did, `exit <code>`, so
+`exit 0` with no output reads `passed`.
 
 **Write criteria so the builder can prove them.** A criterion whose
 `verification` is a sentence is a criterion nobody can evidence, and the task

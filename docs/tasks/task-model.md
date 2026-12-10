@@ -491,14 +491,14 @@ Evidence is attached to a criterion and is the only thing that proves it.
 |---|---|
 | **Attached, never prose** | `{command, exit_code, summary, at, by, session, manual}` |
 | **Append-only** | Re-running appends. It never overwrites |
-| **Exit code is the truth** | `exit 0` with a non-empty summary is a pass; any other exit code is a failure; no exit code at all is `unproven` |
+| **Exit code is the truth** | `exit 0` is a pass; any other exit code is a failure; no exit code at all is `unproven` |
 | **Status is derived** | A criterion's status is the outcome of its **latest** evidence: `passed` \| `failed` \| `unproven`. No evidence ⇒ the stored `status` stands (`pending`) |
 | **A failure needs a reason** | `failure_reason` is required when a criterion is `failed`; `criteria.proven` refuses a failure without one |
 | **A manual override is evidence** | An agent may override a derived status, and the override is recorded as an evidence entry with `manual: true`. A bypass is **explicit debt**, never a silent one. Refused on a criterion a command has passed: the command's proof stands |
 | **Evidence is per criterion** | The command proves one thing; it does not prove the next criterion |
 
-`exit 0` with an **empty** summary is a failure, not a pass: a command that ran
-and said nothing has proved nothing.
+A command that printed nothing is summarized by what it did, `exit <code>`, so
+`exit 0` with no output reads `passed`.
 
 ## 6. Steps and criteria
 

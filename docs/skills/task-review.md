@@ -205,10 +205,10 @@ refused; a verdict of `changes-needed` with no finding is refused.
 ## Reading the change
 
 Read the task record before the diff: the criteria, the scope, the evidence for
-each criterion, and any `deviation` on a step. `exit 0` with an empty summary
-proves nothing. Then follow the `code-review` skill at
-`~/.config/opencode/skills/code-review/SKILL.md` for the diff surface, the two
-axes, the targeted probes, and the delta review.
+each criterion, and any `deviation` on a step. A command that printed nothing
+is summarized `exit <code>`, so `exit 0` reads passed. Then follow the
+`code-review` skill at `~/.config/opencode/skills/code-review/SKILL.md` for the
+diff surface, the two axes, the targeted probes, and the delta review.
 
 Record what this document owns: the round, its focus, the findings, and the
 verdict.

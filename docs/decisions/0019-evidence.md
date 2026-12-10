@@ -4,6 +4,7 @@
 - **Date:** 2026-11-22
 - **Deciders:** coding-crew (the human, 2026-11-22)
 - **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
+- **Amended:** 2026-12-09 (TSK56, aa184df) — a run that printed nothing is summarized `exit <code>`, so exit 0 reads passed
 
 ## Context
 
@@ -41,8 +42,8 @@ records `{command, exit_code, summary, at, by, session}`:
 - `exit_code` is what the process returned. On timeout, the entry is still
   written with no exit code: the criterion reads `unproven`.
 - `summary` is `--summary` if given, else the last non-empty output line,
-  cut to 200 characters. Empty output gives an empty summary: exit 0 with
-  nothing said is a failure (TM § 5).
+  else `exit <code>` when the command printed nothing, cut to 200 characters.
+  So exit 0 with no output reads `passed` (TM § 5).
 
 The output returns the exit code, the derived status and the last 40 lines,
 so the agent can act on a failure without re-running.
