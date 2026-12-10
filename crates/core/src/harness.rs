@@ -21,8 +21,9 @@ pub struct Harness {
     pub name: &'static str,
     /// The program: found on `PATH`, and run to list its models.
     pub binary: &'static str,
-    /// The agent kind herdr starts the tool as.
-    pub kind: &'static str,
+    /// The agent kind the herdr backend starts the tool as. It is herdr's
+    /// alone: the rule both muxes take is the agent's name (ADR 0027).
+    pub herdr_kind: &'static str,
     /// Where the tool's models are listed, and the levels each one takes.
     pub models: Models,
     /// How the harness takes its own session id, when it takes one. `None` is
@@ -94,7 +95,7 @@ const THREE: &[&str] = &["low", "medium", "high"];
 const CLAUDE: Harness = Harness {
     name: "claude",
     binary: "claude",
-    kind: "claude",
+    herdr_kind: "claude",
     models: Models::Curated(&[
         CuratedModel {
             id: "opus",
@@ -139,7 +140,7 @@ const CLAUDE: Harness = Harness {
 const OPENCODE: Harness = Harness {
     name: "opencode",
     binary: "opencode",
-    kind: "opencode",
+    herdr_kind: "opencode",
     models: Models::Command {
         // The server's model list: `opencode models` names the same models,
         // but not their variants, which are the levels.
@@ -286,7 +287,7 @@ mod tests {
     fn every_harness_has_a_program_a_kind_and_models() {
         for harness in HARNESSES {
             assert!(!harness.binary.is_empty(), "{}", harness.name);
-            assert!(!harness.kind.is_empty(), "{}", harness.name);
+            assert!(!harness.herdr_kind.is_empty(), "{}", harness.name);
             match harness.models {
                 Models::Curated(models) => assert!(!models.is_empty(), "{}", harness.name),
                 Models::Command { args, .. } => assert!(!args.is_empty(), "{}", harness.name),
@@ -296,7 +297,7 @@ mod tests {
 
     #[test]
     fn every_harness_is_started_as_its_own_herdr_kind() {
-        let kinds: Vec<&str> = HARNESSES.iter().map(|harness| harness.kind).collect();
+        let kinds: Vec<&str> = HARNESSES.iter().map(|harness| harness.herdr_kind).collect();
         assert_eq!(kinds, ["claude", "opencode"]);
     }
 
@@ -487,7 +488,7 @@ mod tests {
         Harness {
             name: "flagless",
             binary: "flagless",
-            kind: "flagless",
+            herdr_kind: "flagless",
             models: Models::Curated(&[]),
             native: None,
             start: claude_start,
@@ -534,7 +535,7 @@ mod tests {
         let missing = Harness {
             name: "missing",
             binary: "coding-crew-no-such-harness-binary",
-            kind: "missing",
+            herdr_kind: "missing",
             models: Models::Command {
                 args: &[],
                 listing: Listing::Lines,

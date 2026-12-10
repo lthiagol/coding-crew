@@ -128,7 +128,7 @@ pub fn header(config: &Config, note: Option<&str>) -> String {
                     agent.effort.as_deref(),
                     native,
                 );
-                out.push_str(&format!("  start kind: {}\n", known.kind));
+                out.push_str(&format!("  start kind: {}\n", known.herdr_kind));
                 let args: Vec<String> = start.args.iter().map(|arg| shell_word(arg)).collect();
                 out.push_str(&format!("  start args: {}\n", args.join(" ")));
                 let mut identity = vec![

@@ -474,7 +474,7 @@ impl Launcher for FakeLauncher {
 mod tests {
     use super::*;
     use coding_crew_core::actor::{
-        HERDR_NAME_MAX, builder_name, is_agent_name, reviewer_name, run_tag,
+        AGENT_NAME_MAX, builder_name, is_agent_name, reviewer_name, run_tag,
     };
 
     fn request() -> LaunchRequest {
@@ -621,7 +621,7 @@ mod tests {
         for refused in ["2abcde", "k3f9ds-b-tsk03.1-0", "K3f9ds", ""] {
             assert!(!is_agent_name(refused), "{refused}");
         }
-        assert!(!is_agent_name(&"a".repeat(HERDR_NAME_MAX + 1)));
+        assert!(!is_agent_name(&"a".repeat(AGENT_NAME_MAX + 1)));
     }
 
     #[test]

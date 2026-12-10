@@ -121,7 +121,7 @@ pub fn mint_session(role: &str, actor: &str) -> String {
 
 /// Twelve base32 characters (RFC 4648 alphabet, lower case): 60 random bits.
 /// The seventh is kept a letter: it opens the run tag, the last six characters
-/// of the session, and herdr refuses a name that starts with a digit.
+/// of the session, and the name rule refuses a name that starts with a digit.
 fn random_base32() -> String {
     const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
     static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -148,15 +148,17 @@ fn random_base32() -> String {
     String::from_utf8(tail).expect("the base32 alphabet is ASCII")
 }
 
-/// herdr's limit on an agent name, in characters.
-pub const HERDR_NAME_MAX: usize = 32;
+/// The limit on an agent name, in characters: the one rule, which both herdr
+/// and rex take (ADR 0027).
+pub const AGENT_NAME_MAX: usize = 32;
 
-/// Whether `name` is an agent name herdr takes: `[a-z][a-z0-9_-]{0,31}` — a
-/// letter first, then letters, digits, `_` and `-`, at most 32 characters.
+/// Whether `name` is an agent name the rule takes — the one rule both herdr
+/// and rex take: `[a-z][a-z0-9_-]{0,31}`, a letter first, then letters,
+/// digits, `_` and `-`, at most 32 characters.
 pub fn is_agent_name(name: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some('a'..='z'))
-        && name.len() <= HERDR_NAME_MAX
+        && name.len() <= AGENT_NAME_MAX
         && chars.all(|c| matches!(c, 'a'..='z' | '0'..='9' | '_' | '-'))
 }
 
@@ -170,10 +172,10 @@ pub fn run_tag(session: &str) -> String {
 }
 
 /// A builder's agent name: `<tag>-b-<tsk>-<k>`, the task id lowercased with
-/// every character herdr refuses mapped to `-` (a child's `.` included), and
+/// every character the rule refuses mapped to `-` (a child's `.` included), and
 /// `-<attempt>` after the first try at a name that is taken
 /// (`k3f9ds-b-tsk04-0-2`). The task id is shortened when the name would pass
-/// herdr's limit, so every name the rule forms is one herdr takes.
+/// the limit, so every name the rule forms is one both muxes take.
 pub fn builder_name(tag: &str, task: &str, k: u32, attempt: u32) -> String {
     let tag = tag_part(tag);
     let task = name_part(task);
@@ -181,10 +183,10 @@ pub fn builder_name(tag: &str, task: &str, k: u32, attempt: u32) -> String {
     let k = k.to_string();
     // What the name spends besides the task: `-b-`, `-<k>` and the suffix.
     let spare = 3 + 1 + k.len() + suffix.len();
-    let room = HERDR_NAME_MAX.saturating_sub(tag.len() + spare);
+    let room = AGENT_NAME_MAX.saturating_sub(tag.len() + spare);
     cut(
         &format!("{tag}-b-{}-{k}{suffix}", cut(&task, room)),
-        HERDR_NAME_MAX,
+        AGENT_NAME_MAX,
     )
 }
 
@@ -192,10 +194,10 @@ pub fn builder_name(tag: &str, task: &str, k: u32, attempt: u32) -> String {
 /// at a name that is taken (`k3f9ds-r-2`).
 pub fn reviewer_name(tag: &str, attempt: u32) -> String {
     let suffix = suffix(attempt);
-    let room = HERDR_NAME_MAX.saturating_sub(2 + suffix.len());
+    let room = AGENT_NAME_MAX.saturating_sub(2 + suffix.len());
     cut(
         &format!("{}-r{suffix}", cut(&tag_part(tag), room)),
-        HERDR_NAME_MAX,
+        AGENT_NAME_MAX,
     )
 }
 
@@ -208,7 +210,7 @@ fn suffix(attempt: u32) -> String {
     }
 }
 
-/// `raw` as one part of a name: lower case, every character herdr refuses
+/// `raw` as one part of a name: lower case, every character the rule refuses
 /// mapped to `-`. The `.` of a child task id is such a character.
 fn name_part(raw: &str) -> String {
     raw.chars()
@@ -220,8 +222,8 @@ fn name_part(raw: &str) -> String {
         .collect()
 }
 
-/// A run tag, made able to open a name: no character herdr refuses survives,
-/// and a leading digit becomes the letter it stands for.
+/// A run tag, made able to open a name: no character the rule refuses
+/// survives, and a leading digit becomes the letter it stands for.
 fn tag_part(tag: &str) -> String {
     let mut tag = name_part(tag);
     if tag.is_empty() {
@@ -269,5 +271,19 @@ mod tests {
         }
         let error = serde_json::from_str::<Role>("\"human\"").unwrap_err();
         assert!(!error.to_string().contains(MIGRATE_REMEDY), "{error}");
+    }
+
+    #[test]
+    fn the_agent_name_rule_is_the_one_both_muxes_take() {
+        // The rule of ADR 0027: `[a-z][a-z0-9_-]{0,31}`, which herdr and rex
+        // both take. The limit is the crew's, and neither mux names it.
+        assert_eq!(AGENT_NAME_MAX, 32);
+        assert!(is_agent_name(&"a".repeat(AGENT_NAME_MAX)));
+        assert!(!is_agent_name(&"a".repeat(AGENT_NAME_MAX + 1)));
+        // A letter leads: a digit-led name of the same length is refused.
+        assert!(!is_agent_name(&format!(
+            "1{}",
+            "a".repeat(AGENT_NAME_MAX - 1)
+        )));
     }
 }

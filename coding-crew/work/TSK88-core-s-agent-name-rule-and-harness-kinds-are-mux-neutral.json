@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:11Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T01:11:33Z",
+  "revision": 39,
+  "status": "done",
+  "status_since": "2026-12-10T01:06:58Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk88-0",
+    "session": "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73",
+    "at": "2026-12-10T00:44:19Z",
+    "lease_expires_at": "2026-12-10T02:44:19Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,72 @@
       "id": "ACCEPT-01",
       "description": "No crate names HERDR_NAME_MAX",
       "verification": "! grep -rq HERDR_NAME_MAX crates && echo 'HERDR_NAME_MAX is gone'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -rq HERDR_NAME_MAX crates && echo 'HERDR_NAME_MAX is gone'",
+          "exit_code": 0,
+          "summary": "HERDR_NAME_MAX is gone",
+          "at": "2026-12-10T00:45:36Z",
+          "by": "cbe7ws-b-tsk88-0",
+          "session": "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A test pins the shared rule at 32 characters",
       "verification": "cargo test -p coding-crew-core --lib actor::tests::the_agent_name_rule_is_the_one_both_muxes_take -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_agent_name_rule_is_the_one_both_muxes_take passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-core --lib actor::tests::the_agent_name_rule_is_the_one_both_muxes_take -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_agent_name_rule_is_the_one_both_muxes_take passed'",
+          "exit_code": 0,
+          "summary": "the_agent_name_rule_is_the_one_both_muxes_take passed",
+          "at": "2026-12-10T00:45:53Z",
+          "by": "cbe7ws-b-tsk88-0",
+          "session": "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-core --lib actor::tests::the_agent_name_rule_is_the_one_both_muxes_take -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_agent_name_rule_is_the_one_both_muxes_take passed'",
+          "exit_code": 0,
+          "summary": "the_agent_name_rule_is_the_one_both_muxes_take passed",
+          "at": "2026-12-10T00:58:08Z",
+          "by": "cbe7ws-b-tsk88-0",
+          "session": "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T00:53:53Z",
+          "by": "cbe7ws-b-tsk88-0",
+          "session": "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T01:01:46Z",
+          "by": "cbe7ws-b-tsk88-0",
+          "session": "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -72,7 +126,7 @@
         "crates/core/src/harness.rs",
         "crates/hugo/src/launch.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -87,7 +141,7 @@
       "files": [
         "crates/core/src/actor.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -102,7 +156,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -114,20 +168,85 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk88-0",
+        "session": "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T01:01:54Z",
+        "notes": "the gate's fmt-check failed on the new test's long assert; reformatted it, and tightened is_agent_name's doc wording; the gate is green after",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "ok",
+        "at": "2026-12-10T01:06:58Z",
+        "notes": "Rename complete in scope; criteria all passed; test pins 32/33/digit-led; gate exit 0. ADR 0027 still names HERDR_NAME_MAX as decision record (not a defect).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p4W (ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73)",
+      "at": "2026-12-10T00:44:23Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk88-0",
+      "body": "The two renames reach two files the steps do not name: crates/core/src/crew.rs reads known.kind for the crew header's `start kind:` line, and crates/hugo/src/app.rs fills LaunchRequest.kind from harness.kind. Both now read herdr_kind; the header's label and LaunchRequest.kind are left as they are, since the mux verbs are a later task. The only other user of the constant was hugo's launch test.",
+      "at": "2026-12-10T01:01:54Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T01:11:33Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk88-0-gxjm5zoseh73": {
+      "actor": "cbe7ws-b-tsk88-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_5bf49ed2-4a1e-4700-a908-091ef317c615"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-opbvf7patw2j": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "51b17920-bca3-4635-aefa-cb4be368a89a"
     }
   }
 }

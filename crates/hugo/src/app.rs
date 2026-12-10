@@ -1823,7 +1823,7 @@ impl App {
         // start (ADR 0015, Q7), and the native id minted above (ADR 0021).
         env.extend(launch::orchestrator_identity(native.as_deref()));
         Ok(LaunchRequest {
-            kind: harness.kind.to_string(),
+            kind: harness.herdr_kind.to_string(),
             args: start.args,
             env,
             project,
