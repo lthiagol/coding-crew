@@ -35,6 +35,23 @@ pub enum AgentState {
     Gone,
 }
 
+/// An agent a mux knows: the name it answers to, the pane it runs in, what it
+/// is doing when the mux says, and the harness's own session id when the mux
+/// reports one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
+pub struct Agent {
+    /// The name the mux knows the agent by.
+    pub name: String,
+    /// The pane the agent runs in. An agent the mux does not know has none.
+    pub pane: String,
+    /// What the agent is doing, when the mux says. A status hugo does not know
+    /// is no state at all.
+    pub state: Option<AgentState>,
+    /// The harness's own session id, when the mux reports one.
+    pub native: Option<String>,
+}
+
 /// A tab a mux opened: its id, and the pane an agent starts in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tab {
@@ -118,6 +135,22 @@ pub trait Mux: Send + Sync {
     /// The agent's state, when the mux says it.
     fn agent_state(&self, name: &str) -> Option<AgentState>;
 
+    /// The named agents the mux lists, in its own order. An agent the mux
+    /// cannot name is not listed: hugo addresses agents by name.
+    #[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
+    fn agent_list(&self) -> Result<Vec<Agent>>;
+
+    /// The agent `name`, as the mux knows it. An agent the mux does not know
+    /// reads gone: it keeps the name asked for, has no pane and no native id,
+    /// and its state is `Gone`. An error is the mux failing to say, not an
+    /// agent gone.
+    #[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
+    fn agent_get(&self, name: &str) -> Result<Agent>;
+
+    /// Close the tab `tab`.
+    #[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
+    fn tab_close(&self, tab: &str) -> Result<()>;
+
     /// Prompt the agent, and wait until it is seen working or blocked.
     fn agent_prompt(&self, name: &str, text: &str) -> PromptAnswer;
 
@@ -170,6 +203,10 @@ pub(crate) struct FakeMux {
     pub(crate) starts: Mutex<Vec<AgentRequest>>,
     /// The prompts the mux was asked to send, in order.
     pub(crate) prompts: Mutex<Vec<PromptRequest>>,
+    /// The tabs the mux was asked to close, in order.
+    pub(crate) closed: Mutex<Vec<String>>,
+    /// The agents the mux lists, in order.
+    pub(crate) agents: Vec<Agent>,
 }
 
 #[cfg(test)]
@@ -187,6 +224,11 @@ impl FakeMux {
     /// The prompts the mux was asked to send, in order.
     pub(crate) fn prompts(&self) -> Vec<PromptRequest> {
         self.prompts.lock().expect("the prompts").clone()
+    }
+
+    /// The tabs the mux was asked to close, in order.
+    pub(crate) fn closed(&self) -> Vec<String> {
+        self.closed.lock().expect("the closed tabs").clone()
     }
 }
 
@@ -241,6 +283,32 @@ impl Mux for FakeMux {
         None
     }
 
+    fn agent_list(&self) -> Result<Vec<Agent>> {
+        Ok(self.agents.clone())
+    }
+
+    fn agent_get(&self, name: &str) -> Result<Agent> {
+        Ok(self
+            .agents
+            .iter()
+            .find(|agent| agent.name == name)
+            .cloned()
+            .unwrap_or_else(|| Agent {
+                name: name.to_string(),
+                pane: String::new(),
+                state: Some(AgentState::Gone),
+                native: None,
+            }))
+    }
+
+    fn tab_close(&self, tab: &str) -> Result<()> {
+        self.closed
+            .lock()
+            .expect("the closed tabs")
+            .push(tab.to_string());
+        Ok(())
+    }
+
     fn agent_prompt(&self, name: &str, text: &str) -> PromptAnswer {
         self.prompts
             .lock()
@@ -257,5 +325,36 @@ impl Mux for FakeMux {
             "fake agent prompt {name} {}",
             coding_crew_core::crew::shell_word(text)
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_fake_mux_answers_the_agent_verbs_and_records_the_tab_closed() {
+        let builder = Agent {
+            name: "builder".to_string(),
+            pane: "w1:p9".to_string(),
+            state: Some(AgentState::Idle),
+            native: Some("ses_1".to_string()),
+        };
+        let fake = FakeMux {
+            agents: vec![builder.clone()],
+            ..Default::default()
+        };
+        assert_eq!(
+            fake.agent_list().expect("the agents"),
+            vec![builder.clone()]
+        );
+        assert_eq!(fake.agent_get("builder").expect("the agent"), builder);
+        // An agent the mux was not told about reads gone.
+        assert_eq!(
+            fake.agent_get("reviewer").expect("the agent").state,
+            Some(AgentState::Gone)
+        );
+        fake.tab_close("w1:t3").expect("the tab closes");
+        assert_eq!(fake.closed(), vec!["w1:t3".to_string()]);
     }
 }

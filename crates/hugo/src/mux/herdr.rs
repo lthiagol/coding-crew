@@ -14,7 +14,7 @@ use serde_json::Value;
 use coding_crew_core::bounded::{self, Answer};
 use coding_crew_core::crew::shell_word;
 
-use super::{AgentState, Mux, PromptAnswer, Tab, TabOpenError};
+use super::{Agent, AgentState, Mux, PromptAnswer, Tab, TabOpenError};
 
 /// The code herdr answers with when no agent has the name asked for.
 const AGENT_NOT_FOUND: &str = "agent_not_found";
@@ -131,6 +131,51 @@ impl Mux for Herdr {
         state_of(&answer)
     }
 
+    fn agent_list(&self) -> Result<Vec<Agent>> {
+        let answer = herdr_json(&self.program, &words(&["agent", "list"]))?;
+        let rows = answer
+            .get("result")
+            .and_then(|result| result.get("agents"))
+            .and_then(Value::as_array)
+            .with_context(|| "herdr answered without result.agents")?;
+        rows.iter()
+            // A row without a name is an agent launched by hand, which hugo
+            // cannot address: it is not listed.
+            .filter(|row| row.get("name").and_then(Value::as_str).is_some())
+            .map(agent_of)
+            .collect()
+    }
+
+    fn agent_get(&self, name: &str) -> Result<Agent> {
+        let args = words(&["agent", "get", name]);
+        let answer = herdr_answer(&self.program, &args)?;
+        if !answer.status.success() {
+            // Only herdr's own "no such agent" reads gone: any other failure
+            // is herdr failing to say, not an agent that finished.
+            if not_found(&answer.stdout, &answer.stderr) {
+                return Ok(Agent {
+                    name: name.to_string(),
+                    pane: String::new(),
+                    state: Some(AgentState::Gone),
+                    native: None,
+                });
+            }
+            return Err(refused(&args, &answer));
+        }
+        let answer: Value = serde_json::from_slice(&answer.stdout)
+            .with_context(|| format!("herdr {}: the answer is not JSON", command(&args)))?;
+        answer
+            .get("result")
+            .and_then(|result| result.get("agent"))
+            .with_context(|| "herdr answered without result.agent")
+            .and_then(agent_of)
+    }
+
+    fn tab_close(&self, tab: &str) -> Result<()> {
+        herdr(&self.program, &words(&["tab", "close", tab]))?;
+        Ok(())
+    }
+
     fn agent_prompt(&self, name: &str, text: &str) -> PromptAnswer {
         let args = agent_prompt_args(name, text);
         match herdr_answer_within(&self.program, &args, PROMPT_BOUND) {
@@ -157,16 +202,42 @@ impl Mux for Herdr {
 /// The state herdr's answer to `agent get` gives the agent. herdr's `done` is
 /// the agent gone; a status hugo does not know is no state at all.
 fn state_of(answer: &Value) -> Option<AgentState> {
-    match text_at(answer, &["result", "agent", "agent_status"])
-        .ok()?
-        .as_str()
-    {
+    status_of(answer.get("result")?.get("agent")?)
+}
+
+/// The state herdr's own row for an agent gives, read as herdr writes it.
+fn status_of(agent: &Value) -> Option<AgentState> {
+    match agent.get("agent_status")?.as_str()? {
         "working" => Some(AgentState::Working),
         "blocked" => Some(AgentState::Blocked),
         "idle" => Some(AgentState::Idle),
         "done" => Some(AgentState::Gone),
         _ => None,
     }
+}
+
+/// The agent herdr's own row gives: its name, pane, state and native id.
+#[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
+fn agent_of(agent: &Value) -> Result<Agent> {
+    Ok(Agent {
+        name: text_at(agent, &["name"])?,
+        pane: text_at(agent, &["pane_id"])?,
+        state: status_of(agent),
+        native: native_of(agent),
+    })
+}
+
+/// The harness's own session id, when herdr reports one. herdr leaves
+/// `agent_session` out when no integration reported an id, and an empty value
+/// is no id either: `jq -er` exits 0 on an empty string (TSK64's FIND-05).
+#[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
+fn native_of(agent: &Value) -> Option<String> {
+    agent
+        .get("agent_session")?
+        .get("value")?
+        .as_str()
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
 }
 
 /// The command that opens the tab in the workspace, with the environment the
@@ -417,6 +488,19 @@ pub(crate) const NAMED_IDLE: &str =
 #[cfg(test)]
 pub(crate) const NAMED_BLOCKED: &str =
     r#"{"result":{"agent":{"name":"orchestrator","agent_status":"blocked"}}}"#;
+/// A working agent whose harness reported its own session id.
+#[cfg(test)]
+const NAMED_WORKING: &str = r#"{"result":{"agent":{"name":"builder","agent_status":"working","pane_id":"w1:p9","agent_session":{"agent":"opencode","kind":"id","source":"herdr:opencode","value":"ses_1"}}},"type":"agent_info"}"#;
+/// The same agent, with an empty id in `agent_session`.
+#[cfg(test)]
+const NAMED_EMPTY_SESSION: &str = r#"{"result":{"agent":{"name":"builder","agent_status":"working","pane_id":"w1:p9","agent_session":{"agent":"opencode","kind":"id","source":"herdr:opencode","value":""}}},"type":"agent_info"}"#;
+/// The same agent, with no `agent_session` at all.
+#[cfg(test)]
+const NAMED_WITHOUT_SESSION: &str = r#"{"result":{"agent":{"name":"builder","agent_status":"working","pane_id":"w1:p9"}},"type":"agent_info"}"#;
+/// A list of a working agent with an id, a finished one without, an agent
+/// launched by hand (no name) and one whose status hugo does not know.
+#[cfg(test)]
+const AGENTS: &str = r#"{"result":{"agents":[{"name":"builder","agent_status":"working","pane_id":"w1:p9","agent_session":{"value":"ses_1"}},{"name":"reviewer","agent_status":"done","pane_id":"w1:p4"},{"agent":"claude","agent_status":"idle","pane_id":"w1:p1"},{"name":"orchestrator","agent_status":"unknown","pane_id":"w1:p2","agent_session":{"value":""}}],"type":"agent_list"}}"#;
 
 #[cfg(test)]
 mod tests {
@@ -649,5 +733,120 @@ mod tests {
             "{:#}",
             failure.error
         );
+    }
+
+    #[test]
+    fn an_agent_is_read_with_its_native_id_and_an_empty_one_is_none() {
+        let scripted = Scripted::new(
+            "agent-native",
+            &[
+                answered(NAMED_WORKING),
+                answered(NAMED_EMPTY_SESSION),
+                answered(NAMED_WITHOUT_SESSION),
+            ],
+        );
+        let herdr = scripted.herdr();
+        assert_eq!(
+            herdr.agent_get("builder").expect("the agent"),
+            Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(AgentState::Working),
+                native: Some("ses_1".to_string()),
+            }
+        );
+        // An empty value is no id: `jq -er` reads an empty string as one.
+        assert_eq!(herdr.agent_get("builder").expect("the agent").native, None);
+        // herdr leaves `agent_session` out when no integration reported an id.
+        assert_eq!(herdr.agent_get("builder").expect("the agent").native, None);
+        assert_eq!(scripted.calls(), vec!["agent get builder".to_string(); 3]);
+    }
+
+    #[test]
+    fn an_agent_herdr_does_not_know_is_gone() {
+        // This machine's herdr writes its errors as JSON on stderr, exit 1:
+        // the agent is gone, and nothing of it is left to read.
+        let scripted = Scripted::new("agent-gone", &[refusing("", NOT_FOUND)]);
+        assert_eq!(
+            scripted.herdr().agent_get("builder").expect("the agent"),
+            Agent {
+                name: "builder".to_string(),
+                pane: String::new(),
+                state: Some(AgentState::Gone),
+                native: None,
+            }
+        );
+    }
+
+    #[test]
+    fn a_herdr_failure_is_not_an_agent_gone() {
+        let scripted = Scripted::new(
+            "agent-refused",
+            &[refusing(
+                "",
+                r#"{"error":{"code":"socket_refused","message":"no socket"}}"#,
+            )],
+        );
+        let error = scripted
+            .herdr()
+            .agent_get("builder")
+            .expect_err("herdr could not say");
+        assert!(error.to_string().contains("socket_refused"), "{error:#}");
+    }
+
+    #[test]
+    fn the_list_reads_every_named_agent_and_leaves_the_unnamed_out() {
+        let scripted = Scripted::new("agent-list", &[answered(AGENTS)]);
+        // The row herdr lists without a name is not here: hugo addresses agents
+        // by name.
+        assert_eq!(
+            scripted.herdr().agent_list().expect("the agents"),
+            vec![
+                Agent {
+                    name: "builder".to_string(),
+                    pane: "w1:p9".to_string(),
+                    state: Some(AgentState::Working),
+                    native: Some("ses_1".to_string()),
+                },
+                // herdr's `done` is the agent gone; no session is no id.
+                Agent {
+                    name: "reviewer".to_string(),
+                    pane: "w1:p4".to_string(),
+                    state: Some(AgentState::Gone),
+                    native: None,
+                },
+                Agent {
+                    name: "orchestrator".to_string(),
+                    pane: "w1:p2".to_string(),
+                    // A status hugo does not know is no state at all, and an
+                    // empty value is no id.
+                    state: None,
+                    native: None,
+                },
+            ]
+        );
+        assert_eq!(scripted.calls(), vec!["agent list".to_string()]);
+    }
+
+    #[test]
+    fn the_tab_close_runs_herdrs_own_command() {
+        let scripted = Scripted::new(
+            "tab-close",
+            &[
+                answered(r#"{"result":{"closed":true}}"#),
+                refusing(
+                    "",
+                    r#"{"error":{"code":"confirmation_required","message":"confirm"}}"#,
+                ),
+            ],
+        );
+        let herdr = scripted.herdr();
+        herdr.tab_close("w1:t3").expect("the tab closes");
+        let error = herdr.tab_close("w1:t3").expect_err("herdr refuses");
+        assert!(
+            error.to_string().contains("confirmation_required"),
+            "{error:#}"
+        );
+        assert_eq!(scripted.calls(), vec!["tab close w1:t3".to_string(); 2]);
     }
 }
