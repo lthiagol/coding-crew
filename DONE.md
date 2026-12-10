@@ -2378,6 +2378,24 @@ choice; clean), `8303029` TSK108 (sidebar row and `s`; taken over, two lows),
 - ITM39: `hugo mux agent prompt` has no clean way to send `/clear`.
 - No push: the branch has no upstream.
 
+### 2026-12-10 · BAT12, mux follow-ups (QST-01, ITM37-39)
+
+The first crew run under rex: the orchestrator (Claude Code, claude-opus-5-5) ran
+in a rex pane, and every builder and reviewer tab, start, prompt, state read and
+native-id check went through `hugo mux` on rex. Builder m4-builder (medium),
+reviewer claude-sonnet-5-5 (high); no usage limit hit. Five tasks, no
+escalation: `87327f9` TSK109 (ADR 0027 decision 5: a minted id is authoritative;
+clean), `db7e7f4` TSK110 (herdr's done reads idle; rex lists only hugo's agents;
+one low), `afffdf7` TSK111 (`agent prompt --until idle`; clean), `7572352`
+TSK112 (the skill takes the minted id; two mediums on § Brief and the design
+doc), `3adfb4b` TSK113 (`/clear` until idle, then wait for the moved id).
+- Decision (orchestrator, TSK113 FIND-01): the minted id holds for the session
+  the harness started with; after a `/clear` moves it, the moved id is the
+  reviewer's for the next task. Recorded on TSK113.
+- Before the run the human answered QST-01 (minted id authoritative) and QST-02
+  (rex reports blocked) on TSK92; ITM37-39 were dismissed into these tasks.
+- No push: the branch has no upstream.
+
 ---
 
 ## Lessons
