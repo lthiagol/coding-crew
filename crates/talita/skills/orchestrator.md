@@ -269,8 +269,8 @@ An external review round `r` writes `<round>/<TSK>/review-brief<r>.md`. It names
 `REPORT` of the last builder job — `REPORT=<round>/<TSK>/report<k>.md` of the highest
 `k` this task ran — plus `OUTFILE=<round>/<TSK>/review<r>.md`,
 `INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`. In a 3-agent crew it also names the
-native id the herdr check read for the reviewer pane and tells the reviewer to pass
-it as `--native-session <id>` on every review call of that task (§ Review's herdr
+native id the mux check read for the reviewer and tells the reviewer to pass
+it as `--native-session <id>` on every review call of that task (§ Review's mux
 check); a brief that names no id leaves the reviewer writing with its tab env's
 `TALITA_NATIVE_SESSION`, which a `/clear` may have left behind. A task resumed
 straight into Review, with no builder job in this run, names no REPORT and says so
@@ -304,32 +304,33 @@ Resume); delete it when the task settles (§ Pass and commit, § Every other
 exit).
 
 ```sh
-herdr agent list                                            # the name must not be listed
+hugo mux agent list                                         # the name must not be listed
 NATIVE=$(hugo --native-id --harness <harness>)              # the builder's own id
 S=$(talita session new --as k3f9ds-b-tsk04-0 --role builder --model <m> --harness <harness> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }   # writes nothing
 talita crew join k3f9ds-b-tsk04-0 --role builder --model <m> --harness <harness> --native-session "$NATIVE"
 talita claim take <TSK> --lease 2h --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model <m> --harness <harness> --native-session "$NATIVE"
 talita task start <TSK> --as k3f9ds-b-tsk04-0 --role builder --session "$S" --model <m> --harness <harness> --native-session "$NATIVE"
 talita task show <TSK>                                      # must read executing
-R=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label k3f9ds-b-tsk04-0 --no-focus \
-  --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=builder --env TALITA_SESSION="$S" --env <each start env word>)
-PANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no builder pane"; exit 1; }   # the tab's root pane; .result.tab.tab_id is the tab
-herdr agent start k3f9ds-b-tsk04-0 --kind <start kind> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
-HERDR=$(herdr agent list | jq -er --arg p "$PANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value') || { HERDR=""; talita note add <TSK> --body "herdr reports no session for $PANE ($S)"; }
+R=$(hugo mux tab open --label k3f9ds-b-tsk04-0 --cwd "$PWD" --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=builder --env TALITA_SESSION="$S" --env <each start env word>)
+PANE=$(jq -er .data.pane <<< "$R") || { echo "no builder pane"; exit 1; }   # the tab's root pane; .data.tab is the tab
+hugo mux agent start k3f9ds-b-tsk04-0 --harness <harness> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
+MUX=$(hugo mux agent get k3f9ds-b-tsk04-0 | jq -er '.data.agent.native | select(. != "")') || { MUX=""; talita note add <TSK> --body "the mux reports no native id for k3f9ds-b-tsk04-0 ($S)"; }
 RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { RECORD=""; talita note add <TSK> --body "the record holds no native id for $S"; }
-herdr agent prompt k3f9ds-b-tsk04-0 "Run talita --skill builder and follow it. Brief: <path>." --wait --until working --until blocked --timeout 15000
+hugo mux agent prompt k3f9ds-b-tsk04-0 "Run talita --skill builder and follow it. Brief: <path>." --until working --until blocked --timeout 15000
 ```
 
 A refusal from the claim or the start stops the dispatch: act on its remedy, or
 say why in the report. The builder's own first step is the same check, and it
 stops when the claim does not name it.
 
-**The herdr check.** `$HERDR` is the session herdr reports for the builder's pane;
-`$RECORD` is the native id the task's sessions map holds for `$S`, which the claim
-wrote. They must be equal and non-empty. A capture that finds nothing notes it in
-its own branch and the block goes on. If both are found and differ, write neither id: journal it,
-`talita note add <TSK> --body "herdr session $HERDR is not the record's $RECORD for $S"`,
-name the mismatch to the human in the report (a noted empty capture too), and go on with the prompt.
+**The mux check.** `$MUX` is the native id `hugo mux agent get` reports for the
+builder; `$RECORD` is the native id the task's sessions map holds for `$S`, which
+the claim wrote. They must be equal and non-empty. A capture that finds nothing
+notes it in its own branch and the block goes on. If both are found and differ,
+write neither id: journal it,
+`talita note add <TSK> --body "mux native id $MUX is not the record's $RECORD for $S"`,
+name the mismatch to the human in the report (a noted empty capture too), and go
+on with the prompt.
 
 Start env and start args are shell words, already quoted: paste them, with
 `@native-id@` replaced by the builder's `$NATIVE`. One `--env` per start env
@@ -338,14 +339,15 @@ line. The env names the agent's model, harness and native id (`TALITA_MODEL`,
 Close its tab as soon as its job is done, by the wait rule below: the id keeps
 the transcript, not the pane.
 
-**A prompt is taken, not assumed.** `--wait --until working --until blocked`
-returns once the agent is seen `working` or `blocked`; left `idle`, the prompt
-did not reach it, and you send the same prompt once more. Left `idle` again, or
-rejected as `agent_blocked` (herdr rejects a prompt to an agent already blocked
+**A prompt is taken, not assumed.** `hugo mux agent prompt` answers once the agent
+is seen `working` or `blocked`. A `prompt.timeout` answer means the prompt did not
+reach it — the verb sends a prompt the agent left `idle` once more itself, while
+its budget lasts — so send the same prompt once more. Left `idle` again, or
+refused `agent.blocked` (the mux rejects a prompt to an agent already blocked
 before any input is sent), the agent has not taken the job: it is dead
 (§ When it goes wrong).
 
-Wait for the job's report file. Poll `herdr agent get <name>` until
+Wait for the job's report file. Poll `hugo mux agent get <name>` until
 `<round>/<TSK>/report<k>.md` exists, and act on the state it gives. The wait has
 no cap: a poll window that expires while the agent is `working` and the task is
 unchanged re-arms the wait. Never end the turn while the agent is `working`.
@@ -353,12 +355,13 @@ unchanged re-arms the wait. Never end the turn while the agent is `working`.
 - `blocked`: `talita crew stall <agent>`, `talita run stop --why "<agent> blocked"`,
   and ask the human. Never answer the prompt. This is the one rule for a blocked
   agent, here and in § When it goes wrong.
-- `idle` or `done` with no REPORT: send the prompt once more. Still `idle` or
-  `done` with no REPORT after that, the agent is dead: close its tab, escalate
+- `idle` or `gone` with no REPORT: send the prompt once more. Still `idle` or
+  `gone` with no REPORT after that, the agent is dead: close its tab, escalate
   (below), and take the dead path in § When it goes wrong.
 - `working`: re-arm the wait, as above.
-- Gone from `herdr agent list` (`herdr agent get` answers `agent_not_found`):
-  the agent is dead, with no REPORT: escalate (below), then § When it goes wrong.
+- Gone from `hugo mux agent list` (`hugo mux agent get <name>` answers
+  `agent.not_found`): the agent is dead, with no REPORT: escalate (below), then
+  § When it goes wrong.
 
 Escalate a dead agent: `talita note add <TSK> --body "<agent> dead, no REPORT"`,
 and put the question to the human in the report, naming the agent and the task.
@@ -369,7 +372,7 @@ the cancel row of § When it goes wrong, with or without a REPORT.
 Once REPORT exists, `talita task show <TSK>`: `code-review` means
 the build is done. Any other status means the builder refused, stopped short, or
 a gate refused its finish: read REPORT and go to § When it goes wrong. Then close
-its tab by id: `herdr tab close <tab-id>`.
+its tab by id: `hugo mux tab close <tab>`.
 
 A `changes-needed` self round the builder filed before a finish that reached
 `code-review` is normal: it found and fixed something. It is not a skipped gate
@@ -395,15 +398,15 @@ The builder skill's first check then passes: the claim names that identity.
 Two kinds of reviewer. Each keeps one session for the run; each round's writes
 come from that one session.
 
-- **Reviewer in the crew** (3-agent): once per run, after `herdr agent list` shows the name free (§ Names),
+- **Reviewer in the crew** (3-agent): once per run, after `hugo mux agent list` shows the name free (§ Names),
   mint its native id (§ Native ids), then, in one shell block with the tab (as Build does, so `$S` reaches it),
   `S=$(talita session new --as k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE" | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab as Build opens one
-  (`R=$(herdr tab create …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
-  start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .result.root_pane.pane_id <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
-  `printf '%s\n' "$RPANE" > <round>/reviewer-pane`, `printf '%s\n' "$S" > <round>/reviewer-session`, `herdr agent start`. Its first round's prompt is the per-round prompt below, not one sent here.
+  (`R=$(hugo mux tab open …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
+  start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .data.pane <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
+  `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" -- <start args, @native-id@ replaced by its $NATIVE>`. Its first round's prompt is the per-round prompt below, not one sent here.
   Before each later task's first review, send it `/clear`; its session stays, and
-  herdr's id for its pane may not (§ The herdr check).
+  the mux's native id for its pane may not (§ The mux check).
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run, keep
   the session it mints in the round folder:
   `S=$(talita session new --as orchestrator --role reviewer | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
@@ -414,19 +417,20 @@ come from that one session.
   your orchestrator role. Your row is the review row. Review only the diff and the
   task; ignore what you remember of the build. Do not clear your own context.
 
-**The herdr check (3-agent).** It runs before each review, not once per reviewer
-session: the `/clear` before a later task keeps `$S` but gives herdr a new session
-id for the pane, so each task's record must name the id herdr reports at that
-moment. Read it after that `/clear` and before the round's `crew assign` and
-prompt, matched by the reviewer pane's `pane_id` as the Build check does:
+**The mux check (3-agent).** It runs before each review, not once per reviewer
+session: the `/clear` before a later task keeps `$S` but gives the reviewer's
+pane a new native id, so each task's record must name the id the mux reports at
+that moment. Read it after that `/clear` and before the round's `crew assign`
+and prompt, with `hugo mux agent get` on the reviewer's name, as the Build
+check does on the builder's:
 
 ```sh
-RPANE=$(cat <round>/reviewer-pane)
+RNAME=$(cat <round>/reviewer-name)
 S=$(cat <round>/reviewer-session)
 TASK=$(talita task show <TSK>) || { echo "task show refused for <TSK>: tell the human"; exit 1; }
 ENTRY=$(jq -er --arg s "$S" '.data.task.sessions[$s] != null' <<< "$TASK") || { ENTRY=false; }
 RECORD=$(jq -er --arg s "$S" '.data.task.sessions[$s].native' <<< "$TASK") || { RECORD=""; }
-HERDR=$(herdr agent list | jq -er --arg p "$RPANE" '.result.agents[] | select(.pane_id == $p) | .agent_session.value | select(. != "")') || HERDR=$(herdr agent get "$RPANE" | jq -er '.result.agent.agent_session.value | select(. != "")') || { HERDR=""; talita note add <TSK> --body "herdr reports no session for $RPANE ($S)"; }
+MUX=$(hugo mux agent get "$RNAME" | jq -er '.data.agent.native | select(. != "")') || { MUX=""; talita note add <TSK> --body "the mux reports no native id for $RNAME ($S)"; }
 ```
 
 A refused record read is not an absent entry: `talita task show` failing stops the
@@ -436,45 +440,44 @@ empty and the check goes on. `$ENTRY` reads that presence on its own, since
 entry whose `native` is empty and 1 only for an absent entry, so both leave
 `$RECORD` empty. The cases below read `$ENTRY` for that presence.
 
-`$HERDR` is the session herdr reports for the reviewer pane now — the list's, or
-`herdr agent get`'s for that pane when the list reports none, which is § Native
-ids' case for a harness whose pane carries no `agent_session` in the list. An
-empty `agent_session.value` counts as none: `jq -er` exits 0 on an empty string,
-so both reads end with `select(. != "")`, and the fallback and the note run
-exactly when `$HERDR` ends empty — the note the stop below names is then always
-written.
+`$MUX` is the native id the mux reports for the reviewer's pane now — `hugo
+mux agent get`'s, which is § Native ids' case for a harness whose pane the
+mux's list shows no native id for. An empty `native` counts as none: `jq -er`
+exits 0 on an empty string, so the read ends with `select(. != "")`, and the
+note runs exactly when `$MUX` ends empty — the note the stop below names is
+then always written.
 `$RECORD` is the native id the task's sessions map holds for `$S`, empty while
 that session has not written on this task, and empty too for an entry that exists
 with an empty `native`. A session keeps the native id of its first write on a task
 (ADR 0021), so the id that task's review calls carry is one of two, and two cases
 send no review at all:
 
-- No entry and `$HERDR` found: they carry `$HERDR`, so the reviewer's first write
-  on the task records the id herdr reports at that moment and a resume opens the
+- No entry and `$MUX` found: they carry `$MUX`, so the reviewer's first write
+  on the task records the id the mux reports at that moment and a resume opens the
   right transcript.
-- No entry and `$HERDR` empty — herdr's read found nothing, already noted: stop the
+- No entry and `$MUX` empty — the mux's read found nothing, already noted: stop the
   dispatch. Send neither the round's `crew assign` nor its prompt: carrying nothing
   would name the tab env's `TALITA_NATIVE_SESSION`, that first write would pin it
   for every later round of the task (ADR 0021), and the mismatch branch could only
   carry `$RECORD`, which is empty. Stop the run for the human —
   `talita run stop --why "no native id for the reviewer pane on <TSK>"` — and name it
-  in the report. A reviewer gone from `herdr agent list`, which
-  `herdr agent get "$RPANE"` answers `agent_not_found`, is not this stop: it is
+  in the report. A reviewer the mux knows no more, which `hugo mux agent get
+  "$RNAME"` refuses `agent.not_found`, is not this stop: it is
   § When it goes wrong's dead-reviewer row, which replaces it.
 - An entry whose `native` is empty: stop the dispatch the same way, and journal it —
   `talita note add <TSK> --body "the record holds an empty native id for $S"`. A
   write naming an id the map does not hold is refused `identity.conflict`, so
-  `$HERDR` cannot be carried, and carrying nothing names the tab env's id, which
+  `$MUX` cannot be carried, and carrying nothing names the tab env's id, which
   the record does not hold either. Stop the run for the human and name it in the
   report.
-- An entry whose `native` equals `$HERDR`: they carry `$HERDR`.
-- An entry whose `native` differs from `$HERDR` — a mismatch, a herdr read that
+- An entry whose `native` equals `$MUX`: they carry `$MUX`.
+- An entry whose `native` differs from `$MUX` — a mismatch, a mux read that
   found nothing included: they carry `$RECORD`, the id the map holds. A write
   naming it is never refused; carrying nothing would not avoid the refusal, since a
   call with no `--native-session` flag still names the tab env's
   `TALITA_NATIVE_SESSION`, which is not the record's, and is refused
   `identity.conflict`. Note the mismatch —
-  `talita note add <TSK> --body "herdr session $HERDR is not the record's $RECORD for $S"` —
+  `talita note add <TSK> --body "mux native id $MUX is not the record's $RECORD for $S"` —
   name it to the human in the report, and go on with the review.
 
 The round's review brief names that id and tells the reviewer to pass it as
@@ -483,7 +486,7 @@ The round's review brief names that id and tells the reviewer to pass it as
 Its skill takes `TALITA_NATIVE_SESSION` from its env, which the `/clear` may have
 left behind, so a brief that names no id leaves the review recording the wrong
 transcript. A replacement reviewer (§ When it goes wrong) is a new session: its
-tab's pane and session are written to `<round>/reviewer-pane` and
+name and session are written to `<round>/reviewer-name` and
 `<round>/reviewer-session` as the first one's were, and it is read the same way
 before each of its reviews.
 
@@ -493,13 +496,13 @@ Each round — the first, every later round, and each one after a `/clear`:
 talita crew assign <reviewer> <TSK>                  # 3-agent: <tag>-r, e.g. k3f9ds-r
 talita crew assign orchestrator <TSK> --review       # 2- and 1-agent: your row reviews
 talita crew leave <builder>                          # the build row is done; the review row holds the task
-herdr agent prompt <reviewer> "Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <round>/<TSK>/review-brief<r>.md." --wait --until working --until blocked --timeout 15000   # 3-agent only
+hugo mux agent prompt <reviewer> "Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <round>/<TSK>/review-brief<r>.md." --until working --until blocked --timeout 15000   # 3-agent only
 ```
 
 The full prompt is sent every round, not only the first: the reviewer's context
 carries no later round's brief, and a `/clear` empties it. It is sent as Build sends
-one (`--wait --until working --until blocked`, once more if left `idle`), and `r` is
-the external round of § Names. With no reviewer in the crew you review in your own
+one (`hugo mux agent prompt`, once more on a `prompt.timeout`), and `r` is the
+external round of § Names. With no reviewer in the crew you review in your own
 pane, so there is no prompt to send.
 
 Skip the `crew leave` line when the builder's row is already gone. A dead reviewer is
@@ -529,10 +532,10 @@ Wait for OUTFILE and for the status to move to `done`, `remediating` or
 § Build. In the 2- and 1-agent crews your review is synchronous.
 
 The wait is over and the status has not moved to `done`, `remediating` or
-`needs-human`: read `talita round show <TSK>` and `herdr agent list`. A reviewer
+`needs-human`: read `talita round show <TSK>` and `hugo mux agent list`. A reviewer
 still `working` re-arms the wait, even when the last round is filed. Settle on
 the record only once it has reported back or is gone (`crew leave`d, or out of
-`herdr agent list`): when the budget's last external round is filed in this
+`hugo mux agent list`): when the budget's last external round is filed in this
 `code-review` and the task's open findings are low or medium, at least one, that
 is the last round, settled as above with or without an OUTFILE. An OUTFILE with
 no `VERDICT` line after that last round file is settled only when it names the

@@ -231,25 +231,27 @@ fn the_orchestrator_names_its_agents_by_a_rule_not_fixed_ids() {
 
 #[test]
 fn the_orchestrator_prompts_with_a_wait_and_sends_a_lost_prompt_once_more() {
-    // A prompt is confirmed taken: herdr waits for the agent to be seen working
-    // or blocked, and a prompt left idle is sent once more. An agent that then
-    // sits idle or done with no REPORT is dead, not polled forever.
+    // A prompt is confirmed taken: the mux verb waits for the agent to be seen
+    // working or blocked, and a prompt that times out is sent once more. An
+    // agent that then sits idle or gone with no REPORT is dead, not polled
+    // forever.
     let (_scratch, home) = fresh_home("prompt-wait");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = section(&text, "### Build", "### Review");
     let prompt = build
         .lines()
-        .find(|line| line.contains("herdr agent prompt"))
+        .find(|line| line.contains("hugo mux agent prompt"))
         .unwrap_or_else(|| panic!("no prompt:\n{build}"));
-    for flag in ["--wait", "--until working", "--until blocked"] {
+    for flag in ["--until working", "--until blocked", "--timeout"] {
         assert!(prompt.contains(flag), "{flag} is missing:\n{prompt}");
     }
     let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
         "send the same prompt once more",
-        "`idle` or `done` with no REPORT",
+        "A `prompt.timeout` answer means the prompt did not reach it",
+        "`idle` or `gone` with no REPORT",
         "after that, the agent is dead",
-        "Gone from `herdr agent list`",
+        "Gone from `hugo mux agent list`",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{build}");
     }
@@ -308,9 +310,9 @@ fn the_orchestrator_has_one_rule_for_a_blocked_agent() {
 }
 
 #[test]
-fn the_orchestrator_checks_herdr_before_it_creates_a_session() {
+fn the_orchestrator_checks_the_mux_before_it_creates_a_session() {
     // The name is chosen and checked before `talita session new --as` runs:
-    // the herdr check is the first line of the Build and Review blocks.
+    // the mux check is the first line of the Build and Review blocks.
     let (_scratch, home) = fresh_home("check-first");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     for section in ["### Build", "### Review"] {
@@ -318,7 +320,7 @@ fn the_orchestrator_checks_herdr_before_it_creates_a_session() {
             .split(section)
             .nth(1)
             .unwrap_or_else(|| panic!("no {section}:\n{text}"));
-        let check = block.find("herdr agent list").expect("the herdr check");
+        let check = block.find("hugo mux agent list").expect("the mux check");
         let session = block.find("talita session new").expect("a session new");
         assert!(
             check < session,
@@ -328,17 +330,18 @@ fn the_orchestrator_checks_herdr_before_it_creates_a_session() {
 }
 
 #[test]
-fn the_orchestrator_checks_herdr_s_session_against_the_record_after_the_start() {
-    // TSK48: after the start, herdr's agent_session for the builder's pane is
-    // compared with the native id the claim recorded for the session. A
-    // mismatch is noted and told to the human; neither id is written.
-    let (_scratch, home) = fresh_home("herdr-record");
+fn the_orchestrator_checks_the_mux_s_native_id_against_the_record_after_the_start() {
+    // TSK48: after the start, the native id `hugo mux agent get` answers for
+    // the builder is compared with the native id the claim recorded for the
+    // session. A mismatch is noted and told to the human; neither id is
+    // written.
+    let (_scratch, home) = fresh_home("mux-record");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = section(&text, "### Build", "### Review");
-    let start = build.find("herdr agent start").expect("the start");
-    let check = build.find("agent_session").expect("the herdr check");
+    let start = build.find("hugo mux agent start").expect("the start");
+    let check = build.find(".data.agent.native").expect("the mux check");
     let record = build.find("sessions[$s].native").expect("the record");
-    let prompt = build.find("herdr agent prompt").expect("the prompt");
+    let prompt = build.find("hugo mux agent prompt").expect("the prompt");
     assert!(
         start < check && check < prompt && record < prompt,
         "the check is not between the start and the prompt:\n{build}"
@@ -346,48 +349,48 @@ fn the_orchestrator_checks_herdr_s_session_against_the_record_after_the_start() 
     let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
         "--pane \"$PANE\"",
-        "PANE=$(jq -er .result.root_pane.pane_id <<< \"$R\") || { echo \"no builder pane\"; exit 1; }",
-        "|| { HERDR=\"\"; talita note add <TSK>",
+        "PANE=$(jq -er .data.pane <<< \"$R\") || { echo \"no builder pane\"; exit 1; }",
+        "|| { MUX=\"\"; talita note add <TSK>",
         "|| { RECORD=\"\"; talita note add <TSK>",
         "A capture that finds nothing notes it in its own branch and the block goes on.",
-        "`$HERDR` is the session herdr reports for the builder's pane",
+        "`$MUX` is the native id `hugo mux agent get` reports for the builder",
         "`$RECORD` is the native id the task's sessions map holds for `$S`",
         "They must be equal and non-empty.",
         "write neither id",
-        "talita note add <TSK> --body \"herdr session $HERDR is not the record's $RECORD for $S\"",
+        "talita note add <TSK> --body \"mux native id $MUX is not the record's $RECORD for $S\"",
         "name the mismatch to the human in the report",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{build}");
     }
     // The captures fail closed: `jq -r` would print "null" and two nulls compare equal.
-    for call in ["root_pane.pane_id", "agent_session", "sessions[$s].native"] {
+    for call in [".data.pane", ".data.agent.native", "sessions[$s].native"] {
         let line = build
             .lines()
             .find(|line| line.contains(call) && line.contains("jq"))
             .unwrap_or_else(|| panic!("no {call} capture:\n{build}"));
         assert!(line.contains("jq -er") && line.contains("|| {"), "{line}");
-        // A failed herdr or record capture does not end the block: the prompt still goes.
-        if call != "root_pane.pane_id" {
+        // A failed mux or record capture does not end the block: the prompt still goes.
+        if call != ".data.pane" {
             assert!(!line.contains("exit"), "{line}");
         }
     }
 }
 
 #[test]
-fn the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review() {
-    // TSK64: a `/clear` before a later task keeps the reviewer session but gives
-    // herdr a new session id for its pane, so the check runs before each review
-    // and the id herdr reports then goes on that task's calls as
+fn the_orchestrator_rereads_the_reviewers_mux_native_id_before_each_review() {
+    // TSK64: a `/clear` before a later task keeps the reviewer session but
+    // gives its pane a new native id, so the check runs before each review and
+    // the id the mux reports then goes on that task's calls as
     // `--native-session`. A record that already holds another id is a mismatch:
     // the calls carry the record's id, which a write is never refused for, and
-    // the mismatch is noted and told to the human. Its pane is kept in the round
+    // the mismatch is noted and told to the human. Its name is kept in the round
     // folder when its tab opens.
-    let (_scratch, home) = fresh_home("herdr-reviewer-record");
+    let (_scratch, home) = fresh_home("mux-reviewer-record");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
-    let check = review.find("agent_session").expect("the herdr check");
+    let check = review.find(".data.agent.native").expect("the mux check");
     let prompt = review
-        .find("herdr agent prompt <reviewer>")
+        .find("hugo mux agent prompt <reviewer>")
         .expect("the round's prompt");
     assert!(
         check < prompt,
@@ -395,43 +398,40 @@ fn the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review() {
     );
     let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
-        "`RPANE=$(jq -er .result.root_pane.pane_id <<< \"$R\")",
-        "`printf '%s\\n' \"$RPANE\" > <round>/reviewer-pane`",
+        "`RPANE=$(jq -er .data.pane <<< \"$R\")",
+        "`printf '%s\\n' k3f9ds-r > <round>/reviewer-name`",
         "`printf '%s\\n' \"$S\" > <round>/reviewer-session`",
         "S=$(cat <round>/reviewer-session)",
         "It runs before each review, not once per reviewer session",
-        "A replacement reviewer (§ When it goes wrong) is a new session: its tab's pane and session are written to `<round>/reviewer-pane` and `<round>/reviewer-session`",
-        "herdr agent list | jq -er --arg p \"$RPANE\"",
+        "A replacement reviewer (§ When it goes wrong) is a new session: its name and session are written to `<round>/reviewer-name` and `<round>/reviewer-session`",
+        "MUX=$(hugo mux agent get \"$RNAME\" | jq -er '.data.agent.native | select(. != \"\")')",
         "jq -er --arg s \"$S\" '.data.task.sessions[$s].native' <<< \"$TASK\"",
         "A refused record read is not an absent entry: `talita task show` failing stops the check and the dispatch",
         // D2: carrying nothing on a mismatch still names the tab env's id, which
         // is not the record's once a post-`/clear` id has been written by flag.
-        "No entry and `$HERDR` found: they carry `$HERDR`",
-        "An entry whose `native` equals `$HERDR`: they carry `$HERDR`",
-        "An entry whose `native` differs from `$HERDR` — a mismatch, a herdr read that found nothing included: they carry `$RECORD`, the id the map holds",
+        "No entry and `$MUX` found: they carry `$MUX`",
+        "An entry whose `native` equals `$MUX`: they carry `$MUX`",
+        "An entry whose `native` differs from `$MUX` — a mismatch, a mux read that found nothing included: they carry `$RECORD`, the id the map holds",
         "A write naming it is never refused; carrying nothing would not avoid the refusal",
         "a call with no `--native-session` flag still names the tab env's `TALITA_NATIVE_SESSION`",
         "and is refused `identity.conflict`",
-        "talita note add <TSK> --body \"herdr session $HERDR is not the record's $RECORD for $S\"",
+        "talita note add <TSK> --body \"mux native id $MUX is not the record's $RECORD for $S\"",
         "name it to the human in the report, and go on with the review",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
     }
-    // The captures of the check fail closed: a null or refused read of herdr's
-    // session is noted and leaves `$HERDR` empty, and a task the reviewer session
-    // has not written on yet leaves the record empty. A refused `task show` is
-    // told apart from that absent entry and stops the check.
-    let herdr = review
+    // The captures of the check fail closed: a null or refused read of the
+    // mux's native id is noted and leaves `$MUX` empty, and a task the reviewer
+    // session has not written on yet leaves the record empty. A refused
+    // `task show` is told apart from that absent entry and stops the check.
+    let mux = review
         .lines()
-        .find(|line| line.contains("agent_session") && line.contains("| jq"))
-        .unwrap_or_else(|| panic!("no agent_session capture:\n{review}"));
-    assert!(
-        herdr.contains("jq -er") && herdr.contains("|| {"),
-        "{herdr}"
-    );
-    assert!(herdr.contains("talita note add <TSK>"), "{herdr}");
-    assert!(herdr.contains("HERDR=\"\""), "{herdr}");
-    assert!(!herdr.contains("exit"), "{herdr}");
+        .find(|line| line.contains("MUX=$(hugo mux agent get") && line.contains("| jq"))
+        .unwrap_or_else(|| panic!("no native id capture:\n{review}"));
+    assert!(mux.contains("jq -er") && mux.contains("|| {"), "{mux}");
+    assert!(mux.contains("talita note add <TSK>"), "{mux}");
+    assert!(mux.contains("MUX=\"\""), "{mux}");
+    assert!(!mux.contains("exit"), "{mux}");
     let record = review
         .lines()
         .find(|line| line.contains("sessions[$s].native") && line.contains("jq"))
@@ -447,8 +447,8 @@ fn the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review() {
         .find(|line| line.contains("TASK=$(talita task show <TSK>)"))
         .unwrap_or_else(|| panic!("no task read:\n{review}"));
     assert!(task.contains("|| {") && task.contains("exit 1"), "{task}");
-    // The check's block stands alone: it reads $S and the pane back from the round folder.
-    let block = review.find("RPANE=$(cat").expect("the check block");
+    // The check's block stands alone: it reads $S and the name back from the round folder.
+    let block = review.find("RNAME=$(cat").expect("the check block");
     let read_s = review
         .find("S=$(cat <round>/reviewer-session)")
         .expect("S read back");
@@ -459,7 +459,7 @@ fn the_orchestrator_rereads_the_reviewers_herdr_session_before_each_review() {
 fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
     // TSK64 D1: in the 3-agent crew the reviewer makes the review calls, and its
     // skill takes `TALITA_NATIVE_SESSION` from its env, so the orchestrator's
-    // review brief must name the id the herdr check read and tell the reviewer to
+    // review brief must name the id the mux check read and tell the reviewer to
     // pass it, § Brief must list that line, and the reviewer skill must pass it.
     let (_scratch, home) = fresh_home("review-brief-native-id");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
@@ -482,7 +482,7 @@ fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
         .collect::<Vec<_>>()
         .join(" ");
     for expected in [
-        "In a 3-agent crew it also names the native id the herdr check read for the reviewer pane and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
+        "In a 3-agent crew it also names the native id the mux check read for the reviewer and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
         "a brief that names no id leaves the reviewer writing with its tab env's `TALITA_NATIVE_SESSION`",
     ] {
         assert!(brief.contains(expected), "{expected} is missing:\n{brief}");
@@ -504,15 +504,15 @@ fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
 
 #[test]
 fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
-    // TSK64 FIND-03 and FIND-04: a herdr read that finds nothing while the map
+    // TSK64 FIND-03 and FIND-04: a mux read that finds nothing while the map
     // holds no entry would let the reviewer's first write pin the tab env's
-    // `TALITA_NATIVE_SESSION` for every later round of the task, and an entry that
-    // exists with an empty `native` reads as "not written yet" to `jq -er` on
-    // `.native`, so `$HERDR` would be sent and the write refused
+    // `TALITA_NATIVE_SESSION` for every later round of the task, and an entry
+    // that exists with an empty `native` reads as "not written yet" to `jq -er`
+    // on `.native`, so `$MUX` would be sent and the write refused
     // `identity.conflict`. The check reads the entry's presence apart from its
-    // native, falls back to `herdr agent get` for the pane's id, and stops the
-    // dispatch in both cases instead of sending a review whose first write pins a
-    // known-wrong id. The case that still goes on is the map holding an id.
+    // native, and stops the dispatch in both cases instead of sending a review
+    // whose first write pins a known-wrong id. The case that still goes on is
+    // the map holding an id.
     let (_scratch, home) = fresh_home("review-no-native-id");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
@@ -521,22 +521,21 @@ fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
         // The entry's presence is read apart from its native.
         "ENTRY=$(jq -er --arg s \"$S\" '.data.task.sessions[$s] != null' <<< \"$TASK\") || { ENTRY=false; }",
         "`$ENTRY` reads that presence on its own, since `jq -er` on `.data.task.sessions[$s].native` exits 0 with an empty string for an entry whose `native` is empty and 1 only for an absent entry",
-        // § Native ids' case: the pane's id from `herdr agent get` when the list
-        // reports none, so that id still reaches the round's brief.
-        "|| HERDR=$(herdr agent get \"$RPANE\" | jq -er '.result.agent.agent_session.value | select(. != \"\")')",
-        "the list's, or `herdr agent get`'s for that pane when the list reports none, which is § Native ids' case",
+        // § Native ids' case: the pane's id from `hugo mux agent get` when the
+        // mux's list reports none, so that id still reaches the round's brief.
+        "`hugo mux agent get`'s, which is § Native ids' case for a harness whose pane the mux's list shows no native id for",
         // FIND-03: nothing read and nothing in the map stops the dispatch.
-        "No entry and `$HERDR` empty — herdr's read found nothing, already noted: stop the dispatch.",
+        "No entry and `$MUX` empty — the mux's read found nothing, already noted: stop the dispatch.",
         "Send neither the round's `crew assign` nor its prompt",
         "that first write would pin it for every later round of the task (ADR 0021)",
         "`talita run stop --why \"no native id for the reviewer pane on <TSK>\"`",
-        "A reviewer gone from `herdr agent list`, which `herdr agent get \"$RPANE\"` answers `agent_not_found`, is not this stop",
+        "A reviewer the mux knows no more, which `hugo mux agent get \"$RNAME\"` refuses `agent.not_found`, is not this stop",
         // FIND-04: an entry that exists with an empty native is a mismatch to stop on.
         "An entry whose `native` is empty: stop the dispatch the same way",
         "talita note add <TSK> --body \"the record holds an empty native id for $S\"",
-        "A write naming an id the map does not hold is refused `identity.conflict`, so `$HERDR` cannot be carried",
+        "A write naming an id the map does not hold is refused `identity.conflict`, so `$MUX` cannot be carried",
         // The map holding an id is what still goes on with the review.
-        "An entry whose `native` differs from `$HERDR` — a mismatch, a herdr read that found nothing included: they carry `$RECORD`, the id the map holds",
+        "An entry whose `native` differs from `$MUX` — a mismatch, a mux read that found nothing included: they carry `$RECORD`, the id the map holds",
         "name it to the human in the report, and go on with the review",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
@@ -555,37 +554,31 @@ fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
 }
 
 #[test]
-fn an_empty_herdr_agent_session_reads_as_none_not_as_an_id() {
-    // TSK64 FIND-05: `jq -er` exits 0 on an empty string, so a pane whose
-    // `agent_session.value` is `""` left `$HERDR` empty with the `||` chain
-    // short-circuited — `herdr agent get` was never read and no note was
-    // written, while the text says the fallback runs when the list reports no
-    // `agent_session` for the pane and that an empty `$HERDR` is already noted.
-    // Both reads treat an empty value as a miss, so the fallback and the note
-    // run exactly when `$HERDR` ends empty.
-    let (_scratch, home) = fresh_home("empty-agent-session");
+fn an_empty_native_id_reads_as_none_not_as_an_id() {
+    // TSK64 FIND-05: `jq -er` exits 0 on an empty string, so an agent whose
+    // `native` is `""` — or `null`, the mux's word for reporting none — left
+    // `$MUX` holding a value that is no id, while the text says the note runs
+    // when the read finds none. The read ends with `select(. != \"\")`, so both
+    // an empty and a null native leave `$MUX` empty and run the note.
+    let (_scratch, home) = fresh_home("empty-native-id");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
-    let herdr = review
+    let mux = review
         .lines()
-        .find(|line| line.contains("HERDR=$(herdr agent list") && line.contains("| jq"))
-        .unwrap_or_else(|| panic!("no herdr capture:\n{review}"));
+        .find(|line| line.contains("MUX=$(hugo mux agent get") && line.contains("| jq"))
+        .unwrap_or_else(|| panic!("no native id capture:\n{review}"));
     assert!(
-        herdr.contains(".agent_session.value | select(. != \"\")'"),
-        "the list read takes an empty value as an id:\n{herdr}"
+        mux.contains(".data.agent.native | select(. != \"\")'"),
+        "the read takes an empty value as an id:\n{mux}"
     );
     assert!(
-        herdr.contains("|| HERDR=$(herdr agent get \"$RPANE\" | jq -er '.result.agent.agent_session.value | select(. != \"\")')"),
-        "the fallback read takes an empty value as an id:\n{herdr}"
-    );
-    assert!(
-        herdr.contains("|| { HERDR=\"\"; talita note add <TSK>"),
-        "the note does not run when `$HERDR` ends empty:\n{herdr}"
+        mux.contains("|| { MUX=\"\"; talita note add <TSK>"),
+        "the note does not run when `$MUX` ends empty:\n{mux}"
     );
     let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
-        "An empty `agent_session.value` counts as none: `jq -er` exits 0 on an empty string, so both reads end with `select(. != \"\")`, and the fallback and the note run exactly when `$HERDR` ends empty — the note the stop below names is then always written.",
-        "No entry and `$HERDR` empty — herdr's read found nothing, already noted: stop the dispatch.",
+        "An empty `native` counts as none: `jq -er` exits 0 on an empty string, so the read ends with `select(. != \"\")`, and the note runs exactly when `$MUX` ends empty — the note the stop below names is then always written.",
+        "No entry and `$MUX` empty — the mux's read found nothing, already noted: stop the dispatch.",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
     }
@@ -670,7 +663,7 @@ fn the_orchestrator_claims_and_starts_before_the_builders_tab_opens() {
     let claim = index("talita claim take");
     let start = index("talita task start");
     let show = index("must read executing");
-    let tab = index("herdr tab create");
+    let tab = index("hugo mux tab open");
     assert!(
         session < join && join < claim && claim < start && start < show && show < tab,
         "the claim, the start and the status check do not sit between the crew \
@@ -1072,7 +1065,7 @@ fn the_baseline_is_persisted_beside_the_tree_and_a_takeover_reads_it() {
     let baseline = build
         .find("git status --porcelain >")
         .expect("the baseline file");
-    let tab = build.find("herdr tab create").expect("the tab");
+    let tab = build.find("hugo mux tab open").expect("the tab");
     assert!(baseline < tab, "the baseline follows the tab:\n{build}");
 
     // Resume's `executing` path reads that file; a fresh list is the defect.
@@ -2224,7 +2217,7 @@ fn orchestrator_settles_the_last_review_round() {
         "that is the last round, settled as above with or without an OUTFILE",
         // D1: the reviewer's liveness is checked ahead of the settle, so a
         // reviewer still making calls is never settled under.
-        "A reviewer still `working` re-arms the wait, even when the last round is filed. Settle on the record only once it has reported back or is gone (`crew leave`d, or out of `herdr agent list`)",
+        "A reviewer still `working` re-arms the wait, even when the last round is filed. Settle on the record only once it has reported back or is gone (`crew leave`d, or out of `hugo mux agent list`)",
         // D1: only a verdict call refused at the spent budget is settled; any
         // other named refusal keeps the refusal row's stop.
         "An OUTFILE with no `VERDICT` line after that last round file is settled only when it names the verdict call itself — `request-changes` or `pass-review` — refused at the spent budget, with no high finding open",
@@ -2630,8 +2623,8 @@ fn orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round() {
     let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
         "Each round — the first, every later round, and each one after a `/clear`",
-        "herdr agent prompt <reviewer> \"Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <round>/<TSK>/review-brief<r>.md.\"",
-        "--wait --until working --until blocked",
+        "hugo mux agent prompt <reviewer> \"Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <round>/<TSK>/review-brief<r>.md.\"",
+        "--until working --until blocked",
         "The full prompt is sent every round, not only the first",
         "the reviewer's context carries no later round's brief, and a `/clear` empties it",
     ] {
@@ -2644,7 +2637,7 @@ fn orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round() {
         .find("talita crew assign <reviewer> <TSK>")
         .unwrap_or_else(|| panic!("§ Review does not assign the reviewer:\n{review}"));
     let prompt = flat
-        .find("herdr agent prompt <reviewer>")
+        .find("hugo mux agent prompt <reviewer>")
         .unwrap_or_else(|| panic!("§ Review sends no prompt:\n{review}"));
     assert!(
         assign < prompt,
