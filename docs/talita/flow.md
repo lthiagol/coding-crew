@@ -2,7 +2,8 @@
 
 One task, `TSK04`, from creation to `done`, then its branches. Each step has an
 id (`W1`, `W2`, …) that scenario tests cite. Every call is in
-[commands.md](commands.md); the loop is [orchestrator.md](../hugo/orchestrator.md)
+[commands.md](commands.md); the calls into the mux are [hugo's](../hugo/mux.md);
+the loop is [orchestrator.md](../hugo/orchestrator.md)
 and the skills in `crates/talita/skills/`.
 
 A handoff is a journaled task transition between agents. It is traced by the
@@ -47,7 +48,7 @@ Conventions in the step blocks:
   `--model` and `--harness`. The first write of a session records the three
   (ADR 0021), so the builder's claim must name the builder's, not the
   orchestrator's. A harness with no session flag has its id read from
-  `herdr agent get` after the start, and the agent's brief names it.
+  `hugo mux agent get` after the start, and the agent's brief names it.
 - The gates need `S_r` ≠ `S_c` (`planned_by`) and ≠ the claim's session, and a
   fix session ≠ the claim's session. A fresh session per job makes them hold by
   construction.
@@ -120,8 +121,9 @@ Conventions in the step blocks:
 - **Calls**: `talita project show`; `talita run show` (`run.absent` (exit 3, a
   fresh project) or `runs: false`: go on, the record is not stopped; stale or
   live: orchestrator.md § S0 — a live run whose orchestrator is an agent named
-  `orchestrator` in a pane other than `HERDR_PANE_ID` is not this caller's to
-  touch, since hugo names every orchestrator `orchestrator` and herdr lists the
+  `orchestrator` in a pane other than the caller's own — the one `hugo mux
+  check` answered — is not this caller's to touch, since hugo names every
+  orchestrator `orchestrator` and the mux lists the
   caller too; it reports to the human and ends the turn, W17);
   `talita run start --task TSK04` (a batch:
   `--batch BAT01`, its members not done, in order);
@@ -148,7 +150,7 @@ Conventions in the step blocks:
   `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt` — in the git dir, beside
   the tree and outside `git status`, because the round folder is scratch and a
   later run does not reuse it; a takeover reads it (W21), and it is deleted when
-  the task settles; `herdr agent list` (the name is free);
+  the task settles; `hugo mux agent list` (the name is free);
   `talita session new --as k3f9ds-b-tsk04-0 --role builder` (prints `S_b0`), with
   `--model <m> --harness <h> --native-session <N_b0>`, where
   `N_b0=$(hugo --native-id --harness <h>)`;
@@ -156,11 +158,13 @@ Conventions in the step blocks:
   the claim and the start under the builder's identity:
   `talita claim take TSK04 --lease 2h --as k3f9ds-b-tsk04-0 --role builder --session S_b0 --model <m> --harness <h> --native-session <N_b0>`,
   then `talita task start TSK04` with the same flags;
-  `talita task show TSK04` reads `executing`; then the tab with `TALITA_ACTOR`,
+  `talita task show TSK04` reads `executing`; then the tab (`hugo mux tab open`)
+  with `TALITA_ACTOR`,
   `TALITA_ROLE=builder`, `TALITA_SESSION=S_b0`, `TALITA_MODEL`, `TALITA_HARNESS`
   and `TALITA_NATIVE_SESSION=N_b0` (the crew's `@native-id@` substituted),
-  `herdr agent start`, and the prompt
+  `hugo mux agent start`, and the prompt
   `Run talita --skill builder and follow it. Brief: <round>/brief0.md.`
+  sent by `hugo mux agent prompt` (`--until working --until blocked --timeout <ms>`).
 - **Status**: `approved` → `approved` (claim) → `executing`.
 - **Journal**: `claimed`, then `started`.
 - **Runtime**: the builder's row holds `TSK04`, `executing`; `claimable` false.
@@ -206,13 +210,13 @@ Conventions in the step blocks:
 ### W11 Dispatch the review — orchestrator
 
 - **Calls**: waits for `report0.md`; `talita task show TSK04` reads
-  `code-review` (any other status: § 3); `herdr tab close <tab>`. Once per run:
-  `herdr agent list`, `talita session new --as k3f9ds-r --role reviewer` with
+  `code-review` (any other status: § 3); `hugo mux tab close <tab>`. Once per run:
+  `hugo mux agent list`, `talita session new --as k3f9ds-r --role reviewer` with
   `--model <m> --harness <h> --native-session <N_r>`
   (`S_r`; `N_r=$(hugo --native-id --harness <h>)`),
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session <N_r>`, the tab
-  with `TALITA_SESSION=S_r` and `TALITA_NATIVE_SESSION=N_r` (`@native-id@`
-  substituted), `herdr agent start`. Later tasks: `/clear` it.
+  (`hugo mux tab open`) with `TALITA_SESSION=S_r` and `TALITA_NATIVE_SESSION=N_r` (`@native-id@`
+  substituted), `hugo mux agent start`. Later tasks: `/clear` it.
   Each round: `talita crew assign k3f9ds-r TSK04`;
   `talita crew leave k3f9ds-b-tsk04-0`; then the full prompt
   `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <round>/review-brief1.md.`
@@ -276,10 +280,10 @@ not. Never over a reviewer still `working`: it re-arms the wait.
 **Hands to**: orchestrator, which waits for `review1.md` and the status.
 
 - The wait is over and the status has not moved to `done`, `remediating` or
-  `needs-human`: read `talita round show TSK04` and `herdr agent list`. A
+  `needs-human`: read `talita round show TSK04` and `hugo mux agent list`. A
   reviewer still `working` re-arms the wait, even when the last round is filed.
   Settle on the record only once it has reported back or is gone (`crew leave`d,
-  or out of `herdr agent list`): when the budget's last external round is filed
+  or out of `hugo mux agent list`): when the budget's last external round is filed
   in this `code-review` and the task's open findings — every open finding, an
   earlier round's included — are low or medium, at least one, that is the last
   round and the orchestrator settles it (W18a), OUTFILE or not. An OUTFILE with
@@ -319,7 +323,7 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   the patched paths HEAD holds, `rm -r --` the paths the patch created that HEAD
   lacks, `git reset -q --` the patched paths — keeping the patch and naming it
   in the report;
-  `herdr agent list`;
+  `hugo mux agent list`;
   `talita session new --as k3f9ds-b-tsk04-1 --role builder` with
   `--model <m> --harness <h> --native-session <N_b1>` (`N_b1=$(hugo --native-id --harness <h>)`);
   `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session <N_b1>`;
@@ -408,7 +412,7 @@ not. Never over a reviewer still `working`: it re-arms the wait.
 - **Calls**: `talita run stop --why "queue done"`; then
   `git add -- coding-crew/activity.json coding-crew/runtime.json` and
   `git commit -m "chore: record the run's stop" -- coding-crew/activity.json coding-crew/runtime.json`
-  (skipped when nothing changed). Then `herdr tab close` for every tab the run
+  (skipped when nothing changed). Then `hugo mux tab close` for every tab the run
   opened that is still up — the reviewer's, a builder's or fix builder's whose
   job died — and its own pane last (TSK33).
 - **Runtime**: `stamp {runs: false, why}`; every row `idle`, keeping its hold.
@@ -416,7 +420,7 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   native session ids keep the transcripts reachable after the tabs are gone.
 - **Two early cases stop the turn only.** When `run start` refuses an active run,
   or when another orchestrator is running it — an agent named `orchestrator` in a
-  pane other than `HERDR_PANE_ID` (W5) — the run belongs to that orchestrator:
+  pane other than the caller's own (W5) — the run belongs to that orchestrator:
   report to the human and end the turn, with no `talita run stop`, no commit of
   the records, and no tab closed.
 
@@ -489,29 +493,29 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   lease (W25), and no `blocked` overlay.
 - **Orchestrator**: puts the task in a run (`run start --task TSK04` or
   `queue add TSK04`); `queue show` lists it first; `claim show TSK04` shows no
-  live claim. Before the takeover, herdr is asked about the claim's builder: no
+  live claim. Before the takeover, the mux is asked about the claim's builder: no
   claim at all names no builder, so there is nothing to ask; an expired lease
-  names one, and it may be alive — `herdr agent get "<claim.by>"`, then one
+  names one, and it may be alive — `hugo mux agent get "<claim.by>"`, then one
   action per answer, each the builder row of W25:
-  - `agent_not_found`: gone; the takeover below, with the next builder name
+  - `agent.not_found`: gone; the takeover below, with the next builder name
     (`<tag>-b-tsk04-<k>`, the next job number `k`).
-  - listed `working`: it holds the job; poll `herdr agent get "<claim.by>"` and
+  - listed `working`: it holds the job; poll `hugo mux agent get "<claim.by>"` and
     `talita task show TSK04`: the task leaving `executing` ends the job —
     `code-review`: go on at W11. No REPORT is waited on: this run never briefed it.
-  - listed `idle` or `done` while the task is still `executing`: dead. Prompt it
+  - listed `idle` or `gone` while the task is still `executing`: dead. Prompt it
     once, as W7 prompts, with a fresh `brief<k>.md` — the next job number `k` —
     naming its own `REPORT=<round>/TSK04/report<k>.md`. Taken, `working`: wait as
-    above. Still `idle` or `done` with the task still `executing`:
+    above. Still `idle` or `gone` with the task still `executing`:
     `talita crew leave "<claim.by>"`, then the takeover below. A `crew.unknown`
     refusal of that leave is not a stop: a builder of an earlier run has no row
-    in the record `run start` wrote — the herdr check itself decides.
+    in the record `run start` wrote — the mux check itself decides.
   - listed `blocked`: `talita run stop --why "<b> blocked"`; the human decides;
     never answer the prompt. An earlier run's builder has no row in the record
-    `run start` wrote, so stalling it is refused `crew.unknown`. Any other herdr
-    error: `talita run stop --why "herdr agent get failed for <claim.by>"` and
+    `run start` wrote, so stalling it is refused `crew.unknown`. The mux answering
+    any other error: `talita run stop --why "hugo mux agent get failed for <claim.by>"` and
     ask the human.
   - A crew with no builder (the orchestrator built in its own pane, W7): no
-    herdr check; Resume goes on as the builder.
+    mux check; Resume goes on as the builder.
 
   Take over only while `talita task show TSK04` still reads `executing`: any
   other status is its own branch above. Then W7 with the next builder name and a

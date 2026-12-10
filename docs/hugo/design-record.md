@@ -84,10 +84,11 @@ main pane for what is running, no tabs. It fixes what the main pane reads
 ## Ruling, 2026-11-22: hugo starts the orchestrator
 
 hugo starts the orchestrator; the loop itself stays the orchestrator's. The
-`s` key opens a herdr tab, starts the orchestrator on its configured harness and
+`s` key opens a tab through the mux ([mux.md](mux.md); herdr and rex are its
+backends), starts the orchestrator on its configured harness and
 model, and prompts it to run `talita --skill orchestrator` over the queue. hugo
 does not claim a task, run a round or write the journal: a start is the first
-step towards hugo driving the loop, not the loop. Outside herdr the key says why.
+step towards hugo driving the loop, not the loop. Outside a mux the key says why.
 This settles whether hugo drives the loop or only shows it, which the pick above
 left open. The states are in [screens.md](screens.md#starting-the-orchestrator).
 The loop's design, unit O1, is in [orchestrator.md](orchestrator.md), accepted 2026-11-24 with every recommended ruling (Q1–Q14).

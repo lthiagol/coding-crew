@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:17Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 23,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T15:42:38Z",
+  "revision": 54,
+  "status": "done",
+  "status_since": "2026-12-10T15:37:49Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk95-0",
+    "session": "ses-builder-cbe7ws-b-tsk95-0-4yyxsdifotpr",
+    "at": "2026-12-10T14:24:43Z",
+    "lease_expires_at": "2026-12-10T16:24:43Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -40,16 +46,81 @@
       "id": "ACCEPT-01",
       "description": "No flow doc quotes a herdr agent call",
       "verification": "! grep -nE 'herdr (agent|tab) ' docs/hugo/orchestrator.md docs/talita/flow.md docs/hugo/design-record.md && echo 'the flow docs quote hugo mux'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -nE 'herdr (agent|tab) ' docs/hugo/orchestrator.md docs/talita/flow.md docs/hugo/design-record.md && echo 'the flow docs quote hugo mux'",
+          "exit_code": 0,
+          "summary": "the flow docs quote hugo mux",
+          "at": "2026-12-10T14:39:20Z",
+          "by": "cbe7ws-b-tsk95-0",
+          "session": "ses-builder-cbe7ws-b-tsk95-0-4yyxsdifotpr",
+          "manual": false
+        },
+        {
+          "command": "! grep -nE 'herdr (agent|tab) ' docs/hugo/orchestrator.md docs/talita/flow.md docs/hugo/design-record.md && echo 'the flow docs quote hugo mux'",
+          "exit_code": 0,
+          "summary": "the flow docs quote hugo mux",
+          "at": "2026-12-10T15:04:55Z",
+          "by": "cbe7ws-b-tsk95-1",
+          "session": "ses-builder-cbe7ws-b-tsk95-1-jjdxindbinqc",
+          "manual": false
+        },
+        {
+          "command": "! grep -nE 'herdr (agent|tab) ' docs/hugo/orchestrator.md docs/talita/flow.md docs/hugo/design-record.md && echo 'the flow docs quote hugo mux'",
+          "exit_code": 0,
+          "summary": "the flow docs quote hugo mux",
+          "at": "2026-12-10T15:28:24Z",
+          "by": "cbe7ws-b-tsk95-2",
+          "session": "ses-builder-cbe7ws-b-tsk95-2-qyx66gaxu4sr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T14:48:15Z",
+          "by": "cbe7ws-b-tsk95-0",
+          "session": "ses-builder-cbe7ws-b-tsk95-0-4yyxsdifotpr",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 2,
+          "summary": "test result: FAILED. 602 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.47s",
+          "at": "2026-12-10T15:06:38Z",
+          "by": "cbe7ws-b-tsk95-1",
+          "session": "ses-builder-cbe7ws-b-tsk95-1-jjdxindbinqc",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T15:14:07Z",
+          "by": "cbe7ws-b-tsk95-1",
+          "session": "ses-builder-cbe7ws-b-tsk95-1-jjdxindbinqc",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T15:32:24Z",
+          "by": "cbe7ws-b-tsk95-2",
+          "session": "ses-builder-cbe7ws-b-tsk95-2-qyx66gaxu4sr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -64,7 +135,7 @@
         "docs/talita/flow.md",
         "docs/hugo/design-record.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -77,7 +148,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -89,23 +160,180 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk95-0",
+        "session": "ses-builder-cbe7ws-b-tsk95-0-4yyxsdifotpr",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T14:48:39Z",
+        "notes": "self-review fixed line wraps and two prompt-rule phrasings in the rewritten docs, and two rustfmt nits in the new test",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T14:54:43Z",
+        "notes": "ACCEPT-01 and ACCEPT-02 pass; gate exits 0. One doc/skill divergence in the S4 prompt rule.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T15:20:07Z",
+        "notes": "FIND-01 fix verified against the skill; the new test fails without it; gate exits 0. One low gap in flow.md.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "ok",
+        "at": "2026-12-10T15:37:49Z",
+        "notes": "Docs and doc-pin tests only: no secrets, no new commands run, no gate weakened (a blocked agent is still never answered). FIND-01 and FIND-02 fixes verified; gate exits 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/hugo/orchestrator.md:327-331 (S4 prompt paragraph); defect: the doc says a `prompt.timeout` after the verb's own resend means the agent is dead, while the shipped skill (skills/orchestrator.md:342-348, 504) has the orchestrator send the same prompt once more on `prompt.timeout` and only a second `idle` or `agent.blocked` means dead; scenario: an orchestrator following the doc declares a slow-starting builder dead on the first `prompt.timeout`, where the skill would retry once; fix: restate S4 (and S5's matching clause) as the skill has it: `prompt.timeout` -> resend once; left `idle` again or `agent.blocked` -> dead.",
+        "created": "2026-12-10T14:54:43Z",
+        "resolved": "2026-12-10T15:04:51Z",
+        "resolution": "S4's prompt paragraph and S5's matching clause now restate the shipped skill: the verb itself sends once more a prompt the agent left idle, while its budget lasts, and a prompt.timeout answer means the orchestrator sends the same prompt once more; only an agent left idle again, or a refusal agent.blocked, never took the job and is dead. Test: the_orchestrator_doc_resends_once_before_it_declares_an_agent_dead in crates/talita/tests/skill.rs, proven to fail on the pre-fix paragraphs (the resend phrase missing, 'A prompt.timeout after that' still read as death, S5's clause naming only the verb's resend) and to pass on the fix; the gate exits 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/talita/flow.md:167; defect: W7 quotes `hugo mux agent prompt` with `--until working --until blocked` and no `--timeout`, which mux.md makes required; scenario: a call written from W7's flags is refused `usage.invalid`; fix: add `--timeout <ms>` to W7's flags, as orchestrator.md S4 does.",
+        "created": "2026-12-10T15:20:07Z",
+        "resolved": "2026-12-10T15:28:21Z",
+        "resolution": "W7's prompt call now quotes the flags the verb requires — `--until working --until blocked --timeout <ms>` — as orchestrator.md S4 does, so a call written from its flags is no longer refused `usage.invalid`. Test: the_flow_docs_prompt_call_names_the_flags_the_verb_requires in crates/talita/tests/docs.rs, proven to fail on the pre-fix line (the missing `--timeout <ms>`) and to pass on the fix; the gate exits 0.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T15:14:29Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk95-1",
+        "session": "ses-builder-cbe7ws-b-tsk95-1-jjdxindbinqc"
+      },
+      {
+        "at": "2026-12-10T15:32:31Z",
+        "after_round": 2,
+        "by": "cbe7ws-b-tsk95-2",
+        "session": "ses-builder-cbe7ws-b-tsk95-2-qyx66gaxu4sr"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk95-0 (ses-builder-cbe7ws-b-tsk95-0-4yyxsdifotpr)",
+      "at": "2026-12-10T14:24:47Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk95-0",
+      "body": "the S5 mux check now follows the shipped skill (before each review, reviewer-name/-session in the round folder, the brief naming the id to carry); orchestrator.md's Open questions keep their weighed words, HERDR_PANE_ID included, as the section's own header sanctions",
+      "at": "2026-12-10T14:48:32Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk95-1 (ses-builder-cbe7ws-b-tsk95-1-jjdxindbinqc)",
+      "at": "2026-12-10T14:55:30Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "cbe7ws-b-tsk95-1",
+      "body": "the first ACCEPT-02 evidence run of this job flaked on raul's acts::tests::a_refusal_is_talitas_message_and_remedy (its stand-in answered no JSON once, under this machine's load of ~4.6 with sibling gates running; the suite and the gate pass unchanged on re-run, and the fix touches nothing in raul)",
+      "at": "2026-12-10T15:14:27Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk95-2 (ses-builder-cbe7ws-b-tsk95-2-qyx66gaxu4sr)",
+      "at": "2026-12-10T15:21:06Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T15:42:38Z"
+    }
+  ],
   "depends_on": [
     "TSK103",
     "TSK108"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk95-0-4yyxsdifotpr": {
+      "actor": "cbe7ws-b-tsk95-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_0d8b228d-b269-4b0c-9fc8-594ed616f5f3"
+    },
+    "ses-builder-cbe7ws-b-tsk95-1-jjdxindbinqc": {
+      "actor": "cbe7ws-b-tsk95-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_01a94f0b-47a1-439e-b9bc-458503c8320c"
+    },
+    "ses-builder-cbe7ws-b-tsk95-2-qyx66gaxu4sr": {
+      "actor": "cbe7ws-b-tsk95-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_5ba78bad-d41d-467f-8611-2d11543d4d18"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-6xyef2sk5cig": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "14176d41-f1d4-4b6b-872d-6b19fb699a81"
     }
   }
 }

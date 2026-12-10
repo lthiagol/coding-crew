@@ -258,6 +258,57 @@ fn the_orchestrator_prompts_with_a_wait_and_sends_a_lost_prompt_once_more() {
 }
 
 #[test]
+fn the_orchestrator_doc_resends_once_before_it_declares_an_agent_dead() {
+    // FIND-01 (TSK95): S4 read a `prompt.timeout` after the verb's own resend
+    // as death, where the skill pinned above sends the same prompt once more.
+    // S4 and S5's matching clause restate the skill's rule.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let path = docs.join("hugo/orchestrator.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let build = section(&body, "### S4 Build", "### S5 Review");
+    let rule = build
+        .lines()
+        .skip_while(|line| !line.contains("hugo mux agent prompt"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let flat = rule.split_whitespace().collect::<Vec<_>>().join(" ");
+    for flag in ["--until working", "--until blocked", "--timeout"] {
+        assert!(flat.contains(flag), "{flag} is missing from S4:\n{rule}");
+    }
+    for expected in [
+        "a prompt the agent left `idle` is sent once more by the verb itself, while its budget lasts.",
+        "A `prompt.timeout` answer means the prompt did not reach it: send the same prompt once more.",
+        "Left `idle` again, or a refusal `agent.blocked`, means the agent never took the job and is dead",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from S4:\n{rule}"
+        );
+    }
+    assert!(
+        !flat.contains("A `prompt.timeout` after that"),
+        "S4 reads one `prompt.timeout` as death:\n{rule}"
+    );
+
+    // S5's clause sends the reviewer's prompt the same way.
+    let review = section(&body, "### S5 Review", "### S6 Fix");
+    let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "sent as S4's prompt is",
+        "the same prompt once more on a `prompt.timeout`",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from S5:\n{review}"
+        );
+    }
+}
+
+#[test]
 fn the_orchestrator_skill_waits_re_arm_while_the_agent_is_alive() {
     // TSK44: a wait with no cap re-arms on expiry while the agent is working;
     // only a dead agent escalates: a journal note and a question to the human.
@@ -2530,15 +2581,15 @@ fn orchestrator_resume_checks_the_builder_before_a_takeover() {
         let part = section(&body, from, to);
         let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            flat.contains(r#"herdr agent get "<claim.by>""#),
-            "{file} does not ask herdr about the claim's builder:\n{part}"
+            flat.contains(r#"hugo mux agent get "<claim.by>""#),
+            "{file} does not ask the mux about the claim's builder:\n{part}"
         );
         for expected in [
-            "`agent_not_found`",
+            "`agent.not_found`",
             "listed `working`",
-            "listed `idle` or `done` while the task is still `executing`",
+            "listed `idle` or `gone` while the task is still `executing`",
             "listed `blocked`",
-            "no herdr check",
+            "no mux check",
             "`crew.unknown`",
         ] {
             assert!(
@@ -2804,11 +2855,11 @@ fn orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status() {
             "### Resume — orchestrator",
             "### S3 Brief",
             vec![
-                r#"listed `working`: it holds the job; poll `herdr agent get "<claim.by>"` and `talita task show TSK07`"#,
+                r#"listed `working`: it holds the job; poll `hugo mux agent get "<claim.by>"` and `talita task show TSK07`"#,
                 "the task leaving `executing` ends the job",
                 "`code-review`: go on at S5",
                 "No REPORT is waited on: this run never briefed it.",
-                "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as S4 prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/TSK07/report<k>.md`",
+                "listed `idle` or `gone` while the task is still `executing`: dead. Prompt it once, as S4 prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/TSK07/report<k>.md`",
                 "Take over only while `talita task show TSK07` still reads `executing`",
             ],
         ),
@@ -2817,11 +2868,11 @@ fn orchestrator_resume_ends_an_earlier_builders_job_on_the_task_status() {
             "### W21 Takeover",
             "### W22",
             vec![
-                r#"listed `working`: it holds the job; poll `herdr agent get "<claim.by>"` and `talita task show TSK04`"#,
+                r#"listed `working`: it holds the job; poll `hugo mux agent get "<claim.by>"` and `talita task show TSK04`"#,
                 "the task leaving `executing` ends the job",
                 "`code-review`: go on at W11",
                 "No REPORT is waited on: this run never briefed it.",
-                "listed `idle` or `done` while the task is still `executing`: dead. Prompt it once, as W7 prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/TSK04/report<k>.md`",
+                "listed `idle` or `gone` while the task is still `executing`: dead. Prompt it once, as W7 prompts, with a fresh `brief<k>.md` — the next job number `k` — naming its own `REPORT=<round>/TSK04/report<k>.md`",
                 "Take over only while `talita task show TSK04` still reads `executing`",
             ],
         ),

@@ -1,5 +1,7 @@
 //! The docs' command surface: no doc outside the two that name the old verbs
-//! on purpose names a flat verb. The grammar is noun, then verb (ADR 0012).
+//! on purpose names a flat verb. The grammar is noun, then verb (ADR 0012);
+//! the flow docs describe the crew through `hugo mux`, never through a
+//! backend's own calls (ADR 0027).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -42,6 +44,25 @@ const OLD_SILENCE_RULES: [&str; 4] = [
     "said nothing has proved nothing",
     "with an empty summary",
     "with a non-empty summary",
+];
+
+/// The docs that describe the crew, and where each links the mux verbs' one
+/// definition place: `docs/hugo/mux.md` (ADR 0027).
+const FLOW_DOCS: [(&str, &str); 3] = [
+    ("docs/hugo/orchestrator.md", "mux.md"),
+    ("docs/talita/flow.md", "../hugo/mux.md"),
+    ("docs/hugo/design-record.md", "mux.md"),
+];
+
+/// A backend's own call words: a flow doc that quotes one describes the crew
+/// through a backend, not through the verbs (ADR 0027, decision 2).
+const BACKEND_CALLS: [&str; 6] = [
+    "herdr agent",
+    "herdr tab",
+    "rex window",
+    "rex send",
+    "rex api",
+    "rex block",
 ];
 
 fn repo_root() -> PathBuf {
@@ -229,6 +250,99 @@ fn no_doc_says_a_silent_verification_fails() {
         hits.len(),
         hits.join("\n")
     );
+}
+
+/// The flow docs describe the crew through `hugo mux` (ADR 0027): agents are
+/// started, watched and prompted by the verbs, the backends are named as
+/// backends, and the verbs' one definition place is linked. The loop docs
+/// quote the verbs; the design record rules on the start and links it.
+#[test]
+fn the_flow_docs_describe_the_crew_through_hugo_mux() {
+    let root = repo_root();
+    let mut hits = Vec::new();
+    for (path, verbs_at) in FLOW_DOCS {
+        let file = root.join(path);
+        let text =
+            fs::read_to_string(&file).unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        for (number, line) in text.lines().enumerate() {
+            for call in BACKEND_CALLS {
+                if line.contains(call) {
+                    hits.push(format!("{}:{}: {call} — {}", path, number + 1, line.trim()));
+                }
+            }
+        }
+        assert!(
+            text.contains(&format!("]({verbs_at})")),
+            "{path} does not link the verbs' definition place"
+        );
+    }
+    assert!(
+        hits.is_empty(),
+        "{} flow doc lines quote a backend's own call:\n{}",
+        hits.len(),
+        hits.join("\n")
+    );
+
+    for (path, verbs) in [
+        (
+            "docs/hugo/orchestrator.md",
+            [
+                "hugo mux tab open",
+                "hugo mux agent start",
+                "hugo mux agent list",
+                "hugo mux agent get",
+                "hugo mux agent prompt",
+                "hugo mux tab close",
+            ],
+        ),
+        (
+            "docs/talita/flow.md",
+            [
+                "hugo mux tab open",
+                "hugo mux agent start",
+                "hugo mux agent list",
+                "hugo mux agent get",
+                "hugo mux agent prompt",
+                "hugo mux tab close",
+            ],
+        ),
+    ] {
+        let text =
+            fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{}: {error}", path));
+        for verb in verbs {
+            assert!(
+                text.contains(verb),
+                "{path} does not quote `{verb}`: the crew is not described through the mux"
+            );
+        }
+    }
+}
+
+/// A prompt call a flow doc quotes is one the verb takes: mux.md makes
+/// `--timeout` as required as `--until`, so a call written from W7's flags is
+/// not refused `usage.invalid`. W7 names the flags as orchestrator.md S4
+/// does.
+#[test]
+fn the_flow_docs_prompt_call_names_the_flags_the_verb_requires() {
+    // FIND-02 (TSK95): W7 quoted the call without `--timeout`.
+    let root = repo_root();
+    let text = fs::read_to_string(root.join("docs/talita/flow.md"))
+        .unwrap_or_else(|error| panic!("docs/talita/flow.md: {error}"));
+    let w7 = text
+        .split("### W7 ")
+        .nth(1)
+        .and_then(|rest| rest.split("### W8 ").next())
+        .expect("no W7 section in docs/talita/flow.md");
+    let prompt = w7
+        .lines()
+        .find(|line| line.contains("hugo mux agent prompt"))
+        .expect("W7 quotes no `hugo mux agent prompt`");
+    for flag in ["--until working", "--until blocked", "--timeout <ms>"] {
+        assert!(
+            prompt.contains(flag),
+            "{flag} is missing from the prompt call:\n{prompt}"
+        );
+    }
 }
 
 /// The `talita <noun> <verb>` pairs a line names. A flag after `talita`, or a
