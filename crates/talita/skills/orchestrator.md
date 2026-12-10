@@ -113,7 +113,8 @@ sends the review with no id named when it reports none.
 
 The reviewer's minted id is kept in the round folder beside its name and its
 session (`<round>/reviewer-native`), so § Review's mux check reads it back before
-each review.
+each review; a `/clear` that moves the pane's id replaces it there with the id
+the mux then reports.
 
 ## Open the run
 
@@ -279,8 +280,9 @@ An external review round `r` writes `<round>/<TSK>/review-brief<r>.md`. It names
 `REPORT` of the last builder job — `REPORT=<round>/<TSK>/report<k>.md` of the highest
 `k` this task ran — plus `OUTFILE=<round>/<TSK>/review<r>.md`,
 `INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`. In a 3-agent crew it also names the
-native id § Review's mux check settled on for the reviewer — the minted id, or the
-one the task's record holds — and tells the reviewer to pass
+native id § Review's mux check settled on for the reviewer — the minted id, the
+one a `/clear` moved the pane to, or the one the task's record holds — and tells
+the reviewer to pass
 it as `--native-session <id>` on every review call of that task; a brief that names
 no id leaves the reviewer writing with its tab env's
 `TALITA_NATIVE_SESSION`, which a `/clear` may have left behind. A task resumed
@@ -421,8 +423,9 @@ come from that one session.
   (`R=$(hugo mux tab open …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
   start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .data.pane <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
   `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `printf '%s\n' "$NATIVE" > <round>/reviewer-native` (an empty id for a harness with no session flag), `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" -- <start args, @native-id@ replaced by its $NATIVE>`. Its first round's prompt is the per-round prompt below, not one sent here.
-  Before each later task's first review, send it `/clear`; its session stays, and
-  the mux's native id for its pane may not (§ The mux check).
+  Before each later task's first review, send it `/clear` and wait for its pane's
+  new id (§ The `/clear`); its session stays, and the mux's native id for its
+  pane moves.
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run, keep
   the session it mints in the round folder:
   `S=$(talita session new --as orchestrator --role reviewer | jq -er .data.session) || { echo "session new refused"; exit 1; }`,
@@ -433,21 +436,58 @@ come from that one session.
   your orchestrator role. Your row is the review row. Review only the diff and the
   task; ignore what you remember of the build. Do not clear your own context.
 
+**The `/clear` (3-agent).** It goes out before each later task's first review —
+not before the run's first task — and it waits for the pane's id to move before
+the mux check below reads it: under rex the id moves a few seconds after the
+`/clear`, so a check read at once records the old one.
+
+```sh
+RNAME=$(cat <round>/reviewer-name)
+BEFORE=$(hugo mux agent get "$RNAME" | jq -er '.data.agent.native | select(. != "")') || { BEFORE=""; }
+hugo mux agent prompt <reviewer> /clear --until idle --timeout 5000 || talita note add <TSK> --body "/clear was not confirmed for $RNAME"
+MOVED=false
+if [ -n "$BEFORE" ]; then
+  DEADLINE=$(( $(date +%s) + 30 ))
+  while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+    NOW=$(hugo mux agent get "$RNAME" | jq -er '.data.agent.native | select(. != "")') || { NOW=""; }
+    if [ -n "$NOW" ] && [ "$NOW" != "$BEFORE" ]; then MOVED=true; break; fi
+    sleep 1
+  done
+  [ "$MOVED" = true ] || talita note add <TSK> --body "the native id of $RNAME did not move within 30 s of /clear"
+fi
+printf '%s\n' "$MOVED" > <round>/reviewer-moved
+```
+
+`--until idle` confirms a prompt that never makes the agent work, so a `/clear`
+is answered instead of timing out, and it is never sent again: the verb does not
+resend a call that names `idle`, and a `/clear` that ran must not run twice — §
+Build's "send the same prompt once more" is not for it. A `prompt.timeout` there
+is journalled by the line itself and the wait goes on. The wait is bounded at
+about 30 s, and it runs only when the mux reported an id before the `/clear`: a
+pane it reports none for — every opencode pane — has nothing to move, and an
+absent id is not a fault. A wait that ends with the id unmoved journals that and
+goes on to the mux check; nothing is stopped and nothing is resent. The wait's
+answer is written to `<round>/reviewer-moved` for the mux check below: `true`
+once the wait saw the id move, `false` when it did not — or when there was no id
+to wait on — and absent before any `/clear` went out.
+
 **The mux check (3-agent).** It runs before each review, not once per reviewer
 session: the `/clear` before a later task keeps `$S` while the mux's id for the
 reviewer's pane may change, so each task's record must name the id its review
-calls carry. Read it after that `/clear` and before the round's `crew assign`
-and prompt, with `hugo mux agent get` on the reviewer's name, as the Build
-check does on the builder's:
+calls carry. Read it after that `/clear` — once the wait above has ended — and
+before the round's `crew assign` and prompt, with `hugo mux agent get` on the
+reviewer's name, as the Build check does on the builder's:
 
 ```sh
 RNAME=$(cat <round>/reviewer-name)
 S=$(cat <round>/reviewer-session)
 NATIVE=$(cat <round>/reviewer-native) || { NATIVE=""; }
+MOVED=$(cat <round>/reviewer-moved) || { MOVED=false; }
 TASK=$(talita task show <TSK>) || { echo "task show refused for <TSK>: tell the human"; exit 1; }
 ENTRY=$(jq -er --arg s "$S" '.data.task.sessions[$s] != null' <<< "$TASK") || { ENTRY=false; }
 RECORD=$(jq -er --arg s "$S" '.data.task.sessions[$s].native' <<< "$TASK") || { RECORD=""; }
 MUX=$(hugo mux agent get "$RNAME" | jq -er '.data.agent.native | select(. != "")') || { MUX=""; }
+if [ "$MOVED" = true ] && [ -n "$MUX" ]; then NATIVE="$MUX"; printf '%s\n' "$MUX" > <round>/reviewer-native; fi
 ```
 
 A refused record read is not an absent entry: `talita task show` failing stops the
@@ -459,14 +499,27 @@ entry whose `native` is empty and 1 only for an absent entry, so both leave
 
 `$NATIVE` is the id hugo minted for the reviewer, read back from the round
 folder: its native id, for a harness started with a session flag, and
-authoritative (ADR 0027 decision 5). `$MUX` is the native id the mux reports for
-the reviewer's pane now. An empty `native` counts as none — `jq -er` exits 0 on
-an empty string, so the read ends with `select(. != "")` — and none is not a
+authoritative (ADR 0027 decision 5) for the session the harness was started
+with. `$MUX` is the native id the mux reports for the reviewer's pane now. An
+empty `native` counts as none — `jq -er` exits 0 on an empty string, so the read
+ends with `select(. != "")` — and none is not a
 fault: nothing is noted and nothing stops the dispatch. An opencode pane reports
-none under either mux. When the mux does report one, it is compared with
-`$NATIVE`: a `$MUX` that differs is a mismatch. Journal it,
+none under either mux.
+
+After a `/clear` whose wait saw the id move, `$MUX` is the reviewer's current
+native id, not a mismatch: the check carries it as `$NATIVE` and rewrites
+`<round>/reviewer-native` with it, so a task the session has not written on
+carries the id the pane has now and not the pre-`/clear` one. `$MOVED` is that
+wait's answer, read back fail-closed from `<round>/reviewer-moved`: it is
+`false` before any `/clear` went out, and after one whose wait timed out with
+the id unmoved.
+
+When the mux does report one and no `/clear` has moved the id, it is compared
+with `$NATIVE`: a `$MUX` that differs is a mismatch. Journal it,
 `talita note add <TSK> --body "mux native id $MUX is not the minted $NATIVE for $S"`,
-name it to the human in the report, and go on with the review. With no minted id
+name it to the human in the report, and go on with the review. A wait that timed
+out with the id unmoved is such a case: its own note stands, this branch applies,
+and that task's calls carry the record's id. With no minted id
 (a harness with no session flag) there is nothing to compare: `$MUX` is then the
 reviewer's native id.
 `$RECORD` is the native id the task's sessions map holds for `$S`, empty while
@@ -477,10 +530,12 @@ sends no review at all:
 
 - No entry: they carry `$NATIVE`, the minted id — the one the reviewer's tab env
   already names, so its first write on the task records it and a resume opens the
-  right transcript. With no minted id they carry `$MUX` when the mux reports one,
-  and nothing when it reports none: neither is a stop. A reviewer the mux knows no
-  more, which `hugo mux agent get "$RNAME"` refuses `agent.not_found`, leaves
-  `$MUX` empty like any absent id: it is § When it goes wrong's dead-reviewer row.
+  right transcript — or, once a `/clear` has moved the pane's id, the id the mux
+  reports now, which `$NATIVE` then holds. With no minted id they carry `$MUX`
+  when the mux reports one, and nothing when it reports none: neither is a stop.
+  A reviewer the mux knows no more, which `hugo mux agent get "$RNAME"` refuses
+  `agent.not_found`, leaves `$MUX` empty like any absent id: it is § When it goes
+  wrong's dead-reviewer row.
 - An entry whose `native` is empty: stop the dispatch, and journal it —
   `talita note add <TSK> --body "the record holds an empty native id for $S"`. A
   write naming an id the map does not hold is refused `identity.conflict`, so
@@ -502,7 +557,9 @@ left behind, so a brief that names no id leaves the review recording the wrong
 transcript. A replacement reviewer (§ When it goes wrong) is a new session: its
 name, session and minted native id are written to `<round>/reviewer-name`,
 `<round>/reviewer-session` and `<round>/reviewer-native` as the first one's were,
-and they are read the same way before each of its reviews.
+and they are read the same way before each of its reviews. A `/clear` of the
+reviewer that is gone is not the new one's: `rm -f <round>/reviewer-moved` with
+them, so the check reads no move and compares the new reviewer's id.
 
 Each round — the first, every later round, and each one after a `/clear`:
 

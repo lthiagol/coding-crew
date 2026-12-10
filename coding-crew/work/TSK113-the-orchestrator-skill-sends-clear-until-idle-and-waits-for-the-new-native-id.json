@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T16:00:11Z",
-  "updated": "2026-12-10T16:00:59Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-10T16:00:59Z",
+  "updated": "2026-12-10T19:15:43Z",
+  "revision": 48,
+  "status": "done",
+  "status_since": "2026-12-10T19:10:48Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk113-0",
+    "session": "ses-builder-cbe7ws-b-tsk113-0-ta5iswzelmja",
+    "at": "2026-12-10T18:14:49Z",
+    "lease_expires_at": "2026-12-10T20:14:49Z"
+  },
   "planned_by": "ses-planner-planner-vp6msdmtwepw",
   "meta": {
     "priority": "normal",
@@ -39,24 +45,81 @@
       "id": "ACCEPT-01",
       "description": "The skill sends /clear until idle",
       "verification": "grep -q '/clear.*--until idle' crates/talita/skills/orchestrator.md && echo 'the skill sends /clear until idle'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q '/clear.*--until idle' crates/talita/skills/orchestrator.md && echo 'the skill sends /clear until idle'",
+          "exit_code": 0,
+          "summary": "the skill sends /clear until idle",
+          "at": "2026-12-10T18:16:40Z",
+          "by": "cbe7ws-b-tsk113-0",
+          "session": "ses-builder-cbe7ws-b-tsk113-0-ta5iswzelmja",
+          "manual": false
+        },
+        {
+          "command": "grep -q '/clear.*--until idle' crates/talita/skills/orchestrator.md && echo 'the skill sends /clear until idle'",
+          "exit_code": 0,
+          "summary": "the skill sends /clear until idle",
+          "at": "2026-12-10T19:01:24Z",
+          "by": "cbe7ws-b-tsk113-1",
+          "session": "ses-builder-cbe7ws-b-tsk113-1-4zu4ykjggyqt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The skill tests pass",
       "verification": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+          "exit_code": 0,
+          "summary": "skill tests pass",
+          "at": "2026-12-10T18:18:07Z",
+          "by": "cbe7ws-b-tsk113-0",
+          "session": "ses-builder-cbe7ws-b-tsk113-0-ta5iswzelmja",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+          "exit_code": 0,
+          "summary": "skill tests pass",
+          "at": "2026-12-10T19:01:24Z",
+          "by": "cbe7ws-b-tsk113-1",
+          "session": "ses-builder-cbe7ws-b-tsk113-1-4zu4ykjggyqt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T18:26:34Z",
+          "by": "cbe7ws-b-tsk113-0",
+          "session": "ses-builder-cbe7ws-b-tsk113-0-ta5iswzelmja",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T19:05:25Z",
+          "by": "cbe7ws-b-tsk113-1",
+          "session": "ses-builder-cbe7ws-b-tsk113-1-4zu4ykjggyqt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -69,7 +132,7 @@
       "files": [
         "crates/talita/skills/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -84,7 +147,7 @@
       "files": [
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -99,7 +162,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -111,23 +174,144 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk113-0",
+        "session": "ses-builder-cbe7ws-b-tsk113-0-ta5iswzelmja",
+        "verdict": "ok",
+        "at": "2026-12-10T18:27:02Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-mwvwbbkmwscj",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T18:32:19Z",
+        "notes": "Gate green (make check exit 0). Criteria all passed. Tests fail on HEAD per the builder and the new test pins the stated order.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-mwvwbbkmwscj",
+        "verdict": "ok",
+        "at": "2026-12-10T19:10:48Z",
+        "notes": "Gate green. FIND-01 fix holds: stale/absent reviewer-moved reads false, replacement reviewer removes it, a timed-out wait keeps the mismatch branch.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "crates/talita/skills/orchestrator.md:468-520 (§ Review, the mux check after the new wait); The wait makes the check read the post-/clear id, but the check still treats the minted $NATIVE as the reviewer's id, so a moved id is journalled as a mismatch and the stale minted id is carried.; Claude reviewer under rex, a later task: /clear moves the pane id from N0 to N1, the wait ends, then $MUX=N1 != $NATIVE=N0 (reviewer-native is never updated), so the check notes 'mux native id N1 is not the minted N0' on every later task, and with no entry the brief and review calls carry N0, the pre-/clear id the task was meant to stop recording.; Say in the mux check that after a /clear whose wait saw the id move, $MUX is the reviewer's current id: carry it, rewrite <round>/reviewer-native with it, and compare only before any /clear; pin it in skill.rs.",
+        "created": "2026-12-10T18:32:19Z",
+        "resolved": "2026-12-10T19:01:21Z",
+        "resolution": "The mux check now reads the wait's answer from <round>/reviewer-moved (fail-closed, false before any /clear) and, when a /clear's wait saw the id move and the mux reports one, carries $MUX as $NATIVE and rewrites <round>/reviewer-native with it; the comparison with the minted id stands only when no /clear moved the id, so a wait that timed out keeps the mismatch branch and that task's calls carry the record's id. Pinned by the new test the_mux_check_carries_the_id_a_clear_moved_the_pane_to, which fails on the pre-fix skill text.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T19:05:28Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk113-1",
+        "session": "ses-builder-cbe7ws-b-tsk113-1-4zu4ykjggyqt"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk113-0 (ses-builder-cbe7ws-b-tsk113-0-ta5iswzelmja)",
+      "at": "2026-12-10T18:14:49Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk113-0",
+      "body": "The /clear now goes out with --until idle --timeout 5000 and is never resent; after it a bounded ~30 s poll waits for the pane's native id to differ from the one read before, and the mux check reads it only then. The wait runs only when the mux reported an id before the /clear (an opencode pane reports none, so nothing is waited on); an unconfirmed /clear and an unmoved id are journalled, nothing is stopped. TSK113's own tests were verified to fail on HEAD's skill text in a detached worktree.",
+      "at": "2026-12-10T18:27:01Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "decision (orchestrator, FIND-01): the minted id is authoritative for the session the harness was started with; after a /clear moves the reviewer's id, the id the mux reports once it moved is the reviewer's native id for the next task's review calls. ADR 0027 decision 5 as amended speaks of the start; this reading keeps it.",
+      "at": "2026-12-10T18:33:00Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk113-1 (ses-builder-cbe7ws-b-tsk113-1-4zu4ykjggyqt)",
+      "at": "2026-12-10T18:33:02Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "cbe7ws-b-tsk113-1",
+      "body": "The check needs to know whether the wait saw the id move, so the /clear block writes its answer to <round>/reviewer-moved (false when nothing was waited on, absent before any /clear) and the mux check reads it fail-closed; a replacement reviewer's files are written with rm -f <round>/reviewer-moved, so a dead reviewer's /clear is not carried into the new one.",
+      "at": "2026-12-10T19:05:28Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T19:15:43Z"
+    }
+  ],
   "depends_on": [
     "TSK111",
     "TSK112"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk113-0-ta5iswzelmja": {
+      "actor": "cbe7ws-b-tsk113-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_5e903499-673e-45b4-a016-6e6b1be4db69"
+    },
+    "ses-builder-cbe7ws-b-tsk113-1-4zu4ykjggyqt": {
+      "actor": "cbe7ws-b-tsk113-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_dff88421-6c4c-4426-95ca-2c1aeac1a5e0"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-vp6msdmtwepw": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-mwvwbbkmwscj": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "17238c23-161d-4e39-a2f9-761a226b006e"
     }
   }
 }

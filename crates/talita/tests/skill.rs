@@ -453,9 +453,23 @@ fn the_orchestrator_rereads_the_reviewers_native_id_before_each_review() {
     let (_scratch, home) = fresh_home("mux-reviewer-record");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
-    let check = review.find(".data.agent.native").expect("the mux check");
+    // TSK113: the `/clear` and its wait for the new id come first, so the
+    // check's own read is the one after them, and the round's prompt is the
+    // reviewer prompt, not the `/clear`.
+    let clear = review
+        .find("hugo mux agent prompt <reviewer> /clear")
+        .expect("the /clear");
+    let check_at = review
+        .find("**The mux check (3-agent).**")
+        .expect("the mux check");
+    assert!(
+        clear < check_at,
+        "the /clear follows the mux check:\n{review}"
+    );
+    let after = &review[check_at..];
+    let check = check_at + after.find(".data.agent.native").expect("the mux check");
     let prompt = review
-        .find("hugo mux agent prompt <reviewer>")
+        .find("hugo mux agent prompt <reviewer> \"Run talita --skill reviewer")
         .expect("the round's prompt");
     assert!(
         check < prompt,
@@ -524,16 +538,227 @@ fn the_orchestrator_rereads_the_reviewers_native_id_before_each_review() {
     assert!(task.contains("|| {") && task.contains("exit 1"), "{task}");
     // The check's block stands alone: it reads $S, the name and the minted id
     // back from the round folder.
-    let block = review.find("RNAME=$(cat").expect("the check block");
-    let read_s = review
-        .find("S=$(cat <round>/reviewer-session)")
-        .expect("S read back");
-    let read_native = review
-        .find("NATIVE=$(cat <round>/reviewer-native)")
-        .expect("the minted id read back");
+    let block = check_at + after.find("RNAME=$(cat").expect("the check block");
+    let read_s = check_at
+        + after
+            .find("S=$(cat <round>/reviewer-session)")
+            .expect("S read back");
+    let read_native = check_at
+        + after
+            .find("NATIVE=$(cat <round>/reviewer-native)")
+            .expect("the minted id read back");
     assert!(
         block < read_s && read_s < read_native && read_native < check,
         "{review}"
+    );
+}
+
+#[test]
+fn the_orchestrator_clears_the_reviewer_until_idle_and_waits_for_the_new_id() {
+    // TSK113, ITM39: `hugo mux agent prompt` takes `--until idle`, so a
+    // `/clear` — a prompt that never makes the agent work — is confirmed
+    // instead of answering `prompt.timeout`, which § Build's rule would have
+    // sent once more. Under rex the pane's native id moves a few seconds after
+    // the `/clear`, so the block polls `hugo mux agent get` until the id differs
+    // from the one read before the `/clear`, bounded at about 30 s, and the mux
+    // check reads it only then. A timeout is journalled, never resent, and never
+    // a stop.
+    let (_scratch, home) = fresh_home("clear-until-idle");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let review = section(&text, "### Review", "### Fix");
+
+    // The `/clear` goes out on one line, until idle, with a timeout of its own.
+    let clear = review
+        .lines()
+        .find(|line| line.contains("hugo mux agent prompt") && line.contains("/clear"))
+        .unwrap_or_else(|| panic!("no /clear prompt:\n{review}"));
+    for flag in ["--until idle", "--timeout"] {
+        assert!(clear.contains(flag), "{flag} is missing:\n{clear}");
+    }
+    // It is never sent again, whatever it answers.
+    let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "it is never sent again",
+        "the verb does not resend a call that names `idle`",
+        "a `/clear` that ran must not run twice",
+        "A `prompt.timeout` there is journalled by the line itself and the wait goes on.",
+        "nothing is stopped and nothing is resent.",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{review}");
+    }
+
+    // The id before the `/clear` is read first, the poll follows it, and the
+    // mux check's own read comes after the wait.
+    let before = review
+        .find("BEFORE=$(hugo mux agent get")
+        .expect("the id read before the /clear");
+    let clear_at = review.find(clear).expect("the /clear");
+    let poll = review
+        .find("NOW=$(hugo mux agent get")
+        .expect("the poll for the new id");
+    let check = review
+        .find("MUX=$(hugo mux agent get")
+        .expect("the mux check");
+    assert!(
+        before < clear_at && clear_at < poll && poll < check,
+        "the order is not read, /clear, wait, check:\n{review}"
+    );
+    // Both reads fail closed: an empty or null native is no id, not "null".
+    for line in [
+        review
+            .lines()
+            .find(|line| line.contains("BEFORE=$(hugo mux agent get"))
+            .expect("the before read"),
+        review
+            .lines()
+            .find(|line| line.contains("NOW=$(hugo mux agent get"))
+            .expect("the poll read"),
+    ] {
+        assert!(
+            line.contains("jq -er") && line.contains(".data.agent.native | select(. != \"\")"),
+            "{line}"
+        );
+        assert!(line.contains("|| {"), "{line}");
+    }
+    // The wait is bounded, and it runs only for a pane the mux reported an id
+    // for: an absent id — every opencode pane — has nothing to move.
+    let wait = section(
+        review,
+        "BEFORE=$(hugo mux agent get",
+        "**The mux check (3-agent).**",
+    );
+    for expected in [
+        "if [ -n \"$BEFORE\" ]",
+        "+ 30",
+        "while",
+        "sleep 1",
+        "[ \"$NOW\" != \"$BEFORE\" ]",
+    ] {
+        assert!(wait.contains(expected), "{expected} is missing:\n{wait}");
+    }
+    // An unmoved id is journalled, and the check goes on.
+    assert!(
+        wait.contains(
+            "talita note add <TSK> --body \"the native id of $RNAME did not move within 30 s of /clear\""
+        ),
+        "the wait's timeout is not journalled:\n{wait}"
+    );
+    for expected in [
+        "The wait is bounded at about 30 s",
+        "a pane it reports none for — every opencode pane — has nothing to move, and an absent id is not a fault.",
+        "A wait that ends with the id unmoved journals that and goes on to the mux check",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{review}");
+    }
+    // The check reads the id only once the wait has ended.
+    assert!(
+        flat.contains("Read it after that `/clear` — once the wait above has ended — and before the round's `crew assign` and prompt"),
+        "§ Review does not read the id after the wait:\n{review}"
+    );
+}
+
+#[test]
+fn the_mux_check_carries_the_id_a_clear_moved_the_pane_to() {
+    // TSK113 FIND-01: the wait makes the check read the post-`/clear` id, but the
+    // check still took the minted `$NATIVE` for the reviewer's id, so a moved id
+    // was journalled as a mismatch on every later task and, with no entry, the
+    // brief and the review calls carried the pre-`/clear` id. The wait's answer
+    // goes to `<round>/reviewer-moved`; the check reads it fail-closed, carries
+    // `$MUX` as `$NATIVE` and rewrites `<round>/reviewer-native` with it, and
+    // compares `$MUX` with `$NATIVE` only before any `/clear` moved the id. A
+    // wait that timed out with the id unmoved keeps the mismatch branch, and
+    // that task's calls carry the record's id.
+    let (_scratch, home) = fresh_home("moved-native-id");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let review = section(&text, "### Review", "### Fix");
+    let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    // The wait writes its answer, and only a differing id makes it true.
+    let wait = section(
+        review,
+        "BEFORE=$(hugo mux agent get",
+        "**The mux check (3-agent).**",
+    );
+    let guard = wait
+        .find("if [ -n \"$BEFORE\" ]")
+        .expect("the wait's guard");
+    let note = wait
+        .find("talita note add <TSK> --body \"the native id of $RNAME did not move within 30 s of /clear\"")
+        .expect("the unmoved-id note");
+    let flag = wait
+        .find("printf '%s\\n' \"$MOVED\" > <round>/reviewer-moved")
+        .expect("the wait's answer written to the round folder");
+    assert!(
+        guard < note && note < flag,
+        "the note is not inside the wait's guard, before the answer:\n{wait}"
+    );
+    assert!(
+        wait.contains("MOVED=false"),
+        "the answer defaults to a move:\n{wait}"
+    );
+    let moved = wait
+        .lines()
+        .find(|line| line.contains("MOVED=true"))
+        .unwrap_or_else(|| panic!("nothing sets the answer true:\n{wait}"));
+    assert!(
+        moved.contains("[ \"$NOW\" != \"$BEFORE\" ]"),
+        "the answer is true without a differing id:\n{moved}"
+    );
+
+    // The check reads that answer fail-closed: no `/clear` yet is no move.
+    let check_at = review
+        .find("**The mux check (3-agent).**")
+        .expect("the mux check");
+    let after = &review[check_at..];
+    let read_moved = check_at
+        + after
+            .find("MOVED=$(cat <round>/reviewer-moved) || { MOVED=false; }")
+            .expect("the check does not read the wait's answer");
+    let read_mux = check_at
+        + after
+            .find("MUX=$(hugo mux agent get")
+            .expect("the mux read");
+    // The moved id is carried, and the round folder rewritten with it.
+    let carry = check_at
+        + after
+            .find("if [ \"$MOVED\" = true ] && [ -n \"$MUX\" ]; then NATIVE=\"$MUX\"; printf '%s\\n' \"$MUX\" > <round>/reviewer-native; fi")
+            .expect("the check does not carry the id a /clear moved to");
+    assert!(
+        read_moved < read_mux && read_mux < carry,
+        "the answer is not read before the mux id, which is not read before the carry:\n{review}"
+    );
+    let carried = &review[carry..];
+    let carried = carried.lines().next().expect("the carry line");
+    assert!(!carried.contains("talita note add"), "{carried}");
+    assert!(!carried.contains("exit"), "{carried}");
+
+    for expected in [
+        // The moved id is the reviewer's current id, not a mismatch.
+        "After a `/clear` whose wait saw the id move, `$MUX` is the reviewer's current native id, not a mismatch: the check carries it as `$NATIVE` and rewrites `<round>/reviewer-native` with it",
+        "so a task the session has not written on carries the id the pane has now and not the pre-`/clear` one.",
+        "`$MOVED` is that wait's answer, read back fail-closed from `<round>/reviewer-moved`: it is `false` before any `/clear` went out, and after one whose wait timed out with the id unmoved.",
+        // The comparison stands only before a `/clear` moved the id.
+        "When the mux does report one and no `/clear` has moved the id, it is compared with `$NATIVE`: a `$MUX` that differs is a mismatch.",
+        "A wait that timed out with the id unmoved is such a case: its own note stands, this branch applies, and that task's calls carry the record's id.",
+        // The no-entry case carries the current id, not the minted one.
+        "or, once a `/clear` has moved the pane's id, the id the mux reports now, which `$NATIVE` then holds.",
+        "The wait's answer is written to `<round>/reviewer-moved` for the mux check below: `true` once the wait saw the id move, `false` when it did not — or when there was no id to wait on — and absent before any `/clear` went out.",
+        // A replacement reviewer starts with no move of the one that is gone.
+        "A `/clear` of the reviewer that is gone is not the new one's: `rm -f <round>/reviewer-moved` with them, so the check reads no move and compares the new reviewer's id.",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{review}");
+    }
+
+    // § Native ids keeps the folder's id the reviewer's current one.
+    let native = section(&text, "## Native ids", "## Open the run")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        native.contains(
+            "a `/clear` that moves the pane's id replaces it there with the id the mux then reports."
+        ),
+        "§ Native ids does not say what replaces the minted id:\n{native}"
     );
 }
 
@@ -568,7 +793,7 @@ fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
         .collect::<Vec<_>>()
         .join(" ");
     for expected in [
-        "In a 3-agent crew it also names the native id § Review's mux check settled on for the reviewer — the minted id, or the one the task's record holds — and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
+        "In a 3-agent crew it also names the native id § Review's mux check settled on for the reviewer — the minted id, the one a `/clear` moved the pane to, or the one the task's record holds — and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
         "a brief that names no id leaves the reviewer writing with its tab env's `TALITA_NATIVE_SESSION`",
     ] {
         assert!(brief.contains(expected), "{expected} is missing:\n{brief}");
@@ -2742,8 +2967,10 @@ fn orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round() {
     let assign = flat
         .find("talita crew assign <reviewer> <TSK>")
         .unwrap_or_else(|| panic!("§ Review does not assign the reviewer:\n{review}"));
+    // TSK113: the reviewer's `/clear` is prompted before the assign, so the
+    // round's prompt is named in full, not by its first words.
     let prompt = flat
-        .find("hugo mux agent prompt <reviewer>")
+        .find("hugo mux agent prompt <reviewer> \"Run talita --skill reviewer and follow it. Task: <TSK>. Brief: <round>/<TSK>/review-brief<r>.md.\"")
         .unwrap_or_else(|| panic!("§ Review sends no prompt:\n{review}"));
     assert!(
         assign < prompt,
