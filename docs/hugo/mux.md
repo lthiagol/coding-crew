@@ -168,7 +168,7 @@ next, for a gone agent too: they outlive the program they resume, so the
 native id is still the agent's, and it is the chosen record's — the id
 after `--resume` in its command, as claude reports it. A harness that
 reports no record — opencode, as the probe on TSK92 found — has no native
-id from rex, and the run keeps today's rule (decision 5). For a pane whose
+id from rex, and the id hugo minted for it is its native id (decision 5). For a pane whose
 process runs, the state is the root `program_status` record's: `working`,
 `blocked` or `idle`, and `done` — claude's turn ended, waiting for input —
 reads as `idle`, as the orchestrator's dead-agent rule treats the two alike. Any

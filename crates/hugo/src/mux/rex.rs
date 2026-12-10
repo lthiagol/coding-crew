@@ -573,7 +573,7 @@ fn state_of(status: &Value) -> Option<AgentState> {
 /// The harness's own session id, from the resume record a restart of the pane
 /// would use: the id after `--resume` in its command, as claude reports it.
 /// A pane with no chosen record — opencode, as the probe found — has none
-/// from rex, and the run keeps today's rule (ADR 0027 decision 5). An empty id
+/// from rex, and the id hugo minted is its native id (ADR 0027 decision 5). An empty id
 /// is none, as herdr's rule reads it.
 fn native_of(records: &Value) -> Option<String> {
     let chosen = records.get("records")?.as_array()?.iter().find(|record| {

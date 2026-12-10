@@ -216,7 +216,8 @@ Conventions in the step blocks:
   (`S_r`; `N_r=$(hugo --native-id --harness <h>)`),
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session <N_r>`, the tab
   (`hugo mux tab open`) with `TALITA_SESSION=S_r` and `TALITA_NATIVE_SESSION=N_r` (`@native-id@`
-  substituted), `hugo mux agent start`. Later tasks: `/clear` it.
+  substituted), `hugo mux agent start`. Later tasks: `/clear` it, wait for idle,
+  then for the pane's native id to move; the moved id is the reviewer's from then on.
   Each round: `talita crew assign k3f9ds-r TSK04`;
   `talita crew leave k3f9ds-b-tsk04-0`; then the full prompt
   `Run talita --skill reviewer and follow it. Task: TSK04. Brief: <round>/review-brief1.md.`

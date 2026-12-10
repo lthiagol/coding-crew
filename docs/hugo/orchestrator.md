@@ -379,6 +379,10 @@ Orchestrator:
   and its minted native id in `<round>/reviewer-native` (an empty id for a harness
   with no session flag).
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
+  The `/clear` is sent with `--until idle`, then the orchestrator waits (about 30 s)
+  for the pane's native id to move: under rex it moves a few seconds later. The
+  moved id replaces the minted one in `<round>/reviewer-native` and is the
+  reviewer's from then on; an id that does not move is journaled and the run goes on.
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
   under the reviewer role by flag, with its own review session (see Identity),
   and every review call carries its own `--model`, `--harness` and

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # What rex reports for a running agent: one run settles ADR 0027's three open
-# points (docs/decisions/0027-the-multiplexer.md, "Open, to verify").
+# points (docs/decisions/0027-the-multiplexer.md, "Open points, settled by the
+# rex probe").
 #
 #   rex-probe.sh            starts Claude Code and opencode in a throwaway rex
 #                           session — as the crew starts them, the start args
