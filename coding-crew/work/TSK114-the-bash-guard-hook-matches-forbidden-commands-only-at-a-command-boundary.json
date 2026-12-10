@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T20:58:59Z",
-  "updated": "2026-12-10T21:51:20Z",
-  "revision": 33,
+  "updated": "2026-12-10T21:57:20Z",
+  "revision": 34,
   "status": "done",
   "status_since": "2026-12-10T21:51:20Z",
   "overlays": {},
@@ -173,6 +173,12 @@
       "author": "y5sxkh-b-tsk114-0",
       "body": "Anchored route chosen (not quoted-span stripping): each pattern is prefixed with a command-boundary group (start, ; & | ( or newline), so the words must start a command. Consequence to know: a forbidden command that follows a wrapper word (sudo git add -A, bash -c 'git add -A') or sits in quoted text that itself holds a boundary character (git commit -m \"x; git add -A here\") is no longer refused. ACCEPT-03's verification needs TMPDIR=/tmp/gate-TSK114 to exist: make falls back to /tmp and the test target's mktemp fails otherwise.",
       "at": "2026-12-10T21:42:42Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T21:57:20Z"
     }
   ],
   "depends_on": [],
@@ -183,6 +189,13 @@
       "harness": "opencode",
       "model": "minimax-coding-plan/m4-builder",
       "native": "ses_7a9b63a2-1944-4755-b990-cbbe59d044e2"
+    },
+    "ses-orchestrator-orchestrator-g7x7g5y5sxkh": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
+      "native": "ses_81be785b-ee7c-4ac1-9efa-2be6b8ab89e0"
     },
     "ses-planner-planner-m245jcbxdnvc": {
       "actor": "planner",
