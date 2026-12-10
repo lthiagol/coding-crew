@@ -2322,6 +2322,19 @@ round 1), `1f13c89` TSK62 (clean at round 1).
   § Build's herdr check has the same empty-string exposure § Review's was fixed
   for.
 
+### 2026-12-10 · BAT09, hugo: orchestrator prompt
+
+Orchestrator Claude Code (claude-opus-5-5) in the human's own herdr pane, builder
+m4-builder (medium), reviewer claude-sonnet-5-5 (high): the first run with a
+Claude reviewer. Two tasks, no escalation: `13a0af5` TSK86 (the prompt names the
+role and says "Work, in order"; clean at round 1), `86164c5` TSK87 (ADR 0019,
+the task model, task-review.md and task-authoring.md follow TSK56's `exit <code>`
+summary; round 1 found the task-authoring.md row out of the task's scope, fixed,
+clean at round 2).
+- herdr reported no session for either builder pane (ITM37); the reviewer pane's
+  id moved with each `/clear` and the briefs carried herdr's id.
+- No push: the branch has no upstream.
+
 ---
 
 ## Lessons
