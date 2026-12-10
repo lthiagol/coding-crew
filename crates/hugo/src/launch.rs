@@ -168,8 +168,20 @@ fn start_orchestrator(mux: &dyn Mux, req: &LaunchRequest) -> Result<Launched> {
         })?;
     mux.agent_start(ORCHESTRATOR, &req.kind, &tab.pane, &req.args)
         .map_err(|error| after(&tab.tab, error))?;
-    prompt_orchestrator(mux, &text).map_err(|error| after(&tab.tab, error))?;
-    Ok(Launched { tab: tab.tab })
+    match prompt_orchestrator(mux, &text) {
+        Ok(()) => Ok(Launched { tab: tab.tab }),
+        Err(PromptFailure::ByHand(error)) => Err(after(&tab.tab, error)),
+        Err(PromptFailure::Typed(error)) => Err(typed_after_tab(&tab.tab, error)),
+    }
+}
+
+/// The error for a prompt that stands typed in the orchestrator's pane,
+/// unsubmitted. The prompt by hand would type it a second time, so the error
+/// names the tab and says what is left to do: send enter.
+fn typed_after_tab(tab: &str, error: anyhow::Error) -> anyhow::Error {
+    error.context(format!(
+        "tab {tab} is open; the prompt is typed in {ORCHESTRATOR}'s pane, so send it only enter: typing it again would leave it there twice"
+    ))
 }
 
 /// Prompt the orchestrator to run the skill, and confirm it took the prompt.
@@ -178,7 +190,7 @@ fn start_orchestrator(mux: &dyn Mux, req: &LaunchRequest) -> Result<Launched> {
 /// budget, and a prompt it did not take leaves the agent idle, and is sent
 /// once more. The error of a prompt still not taken stands, and `after_tab`
 /// names the prompt to send by hand.
-fn prompt_orchestrator(mux: &dyn Mux, text: &str) -> Result<()> {
+fn prompt_orchestrator(mux: &dyn Mux, text: &str) -> Result<(), PromptFailure> {
     let mut resent = false;
     loop {
         let answer = mux.agent_prompt(
@@ -187,16 +199,34 @@ fn prompt_orchestrator(mux: &dyn Mux, text: &str) -> Result<()> {
             &[AgentState::Working, AgentState::Blocked],
             PROMPT_TIMEOUT,
         );
-        let PromptAnswer::Refused { rejected, error } = answer else {
-            return Ok(());
+        // An agent the mux would not prompt because it is already working was
+        // sent nothing: the error stands, as a rejected prompt's does.
+        let (rejected, error) = match answer {
+            PromptAnswer::Taken => return Ok(()),
+            PromptAnswer::Busy { error } => (true, error),
+            // The text stands in the orchestrator's pane, unsubmitted: sending
+            // it again would leave it there twice, so nothing goes again.
+            PromptAnswer::Typed { error } => return Err(PromptFailure::Typed(error)),
+            PromptAnswer::Refused { rejected, error } => (rejected, error),
         };
         let state = mux.agent_state(ORCHESTRATOR);
         match prompted(rejected, state, resent) {
             Prompted::Taken => return Ok(()),
             Prompted::Again => resent = true,
-            Prompted::Refused => return Err(error),
+            Prompted::Refused => return Err(PromptFailure::ByHand(error)),
         }
     }
+}
+
+/// Why the orchestrator was not prompted as asked.
+#[derive(Debug)]
+enum PromptFailure {
+    /// No text stands in the pane: the error carries the prompt to send by
+    /// hand, as a failed start's does.
+    ByHand(anyhow::Error),
+    /// The text stands in the pane, unsubmitted: it must not be typed again,
+    /// so the error says to send enter instead.
+    Typed(anyhow::Error),
 }
 
 /// The error for a start that failed once its tab was open. When the mux may
@@ -389,6 +419,60 @@ mod tests {
         let fake = FakeMux::default();
         assert!(prompt_orchestrator(&fake, "run the skill").is_ok());
         assert_eq!(fake.prompts().len(), 1);
+    }
+
+    #[test]
+    fn a_prompt_the_mux_would_not_send_to_a_working_orchestrator_is_refused_and_not_sent_again() {
+        // The mux would not prompt an orchestrator that is already working, and
+        // sent nothing: the start is refused, the prompt does not go again —
+        // the orchestrator reads idle, which a prompt the mux did not take
+        // would send once more — and the error carries the prompt to send by
+        // hand.
+        let fake = FakeMux {
+            prompt_error: Some(
+                "orchestrator is working, and rex cannot queue a prompt behind the one it runs"
+                    .to_string(),
+            ),
+            busy: true,
+            state: Some(AgentState::Idle),
+            named_after_start: true,
+            ..Default::default()
+        };
+        let req = request();
+        let error = start(&fake, &req).expect_err("the prompt is refused");
+        let text = format!("{error:#}");
+        assert!(text.contains("is working"), "{text}");
+        assert!(text.starts_with("tab w1:t3 is open; "), "{text}");
+        assert!(text.contains(&shell_word(&prompt(&req))), "{text}");
+        let prompts = fake.prompts();
+        assert_eq!(prompts.len(), 1, "{prompts:?}");
+    }
+
+    #[test]
+    fn a_prompt_that_stands_typed_in_the_pane_is_not_sent_again_and_says_to_send_enter() {
+        // The text stands in the orchestrator's pane, unsubmitted: the prompt
+        // does not go again, and the error says what is left to do — send
+        // enter — rather than naming a prompt that would type it twice.
+        let fake = FakeMux {
+            prompt_error: Some(
+                "the prompt to orchestrator is typed in its pane, but enter was not sent after 3 tries"
+                    .to_string(),
+            ),
+            typed: true,
+            state: Some(AgentState::Idle),
+            named_after_start: true,
+            ..Default::default()
+        };
+        let req = request();
+        let error = start(&fake, &req).expect_err("the prompt is not submitted");
+        let text = format!("{error:#}");
+        assert!(text.contains("send it only enter"), "{text}");
+        assert!(
+            !text.contains(&shell_word(&prompt(&req))),
+            "the prompt by hand would type it twice: {text}"
+        );
+        let prompts = fake.prompts();
+        assert_eq!(prompts.len(), 1, "{prompts:?}");
     }
 
     #[test]

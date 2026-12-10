@@ -66,6 +66,12 @@ follows:
 - A prompt the mux rejected before it sent any input never reached the agent:
   it is refused with `agent.blocked` and is not sent again, whatever state the
   agent is in.
+- A prompt the mux would not send because the agent is already working is
+  refused with `agent.busy`, and nothing is sent: the caller waits for the
+  agent to finish, and prompts it then.
+- A prompt the mux typed into the pane and could not submit stands there: it is
+  refused with `internal`, and is not sent again — that would leave the text in
+  the pane twice. The message is the mux's own, and names the text typed.
 - A prompt the mux did not take leaves the agent idle: it is sent once more,
   while the verb's budget lasts. A first wait that spent all of `--timeout`
   leaves no time to watch a resend in: the verb answers `prompt.timeout`, not
@@ -84,10 +90,12 @@ follows:
 An agent the mux does not know is `agent.not_found`, as it is for `agent get`.
 A mux that cannot say what the agent is doing is `internal`.
 
-The mux's own prompt call waits with the verb's `--until` and no longer than
-the verb's `--timeout`, so a prompt the caller bounds to a second takes no
-longer than that; what the verb adds is its own reading of the agent until one
-of the named states answers.
+The mux's own prompt call takes the verb's `--timeout` as the deadline for the
+whole call, before it reads the agent or types anything: what it waits for a
+named state afterwards is what is left of that deadline, and at least one look
+at the agent. Each mux call it makes is bounded on its own, so a mux that
+answers slowly can still carry the call past `--timeout`; what the verb adds is
+its own reading of the agent until one of the named states answers.
 
 A tab the mux opened and then failed to answer for is left open. The
 `internal` refusal names it — `tab w1:t3 is open: …` — and its remedy is
@@ -127,6 +135,7 @@ How each verb maps:
 | `agent start` | the name check below, then `rex api call -s <REX_BLOCK> session.set_block_label` to label the tab's block with the agent's name, `rex send -b <pane> '<program> <args…>'` to type the harness's line into the pane's shell, and `rex send-key -b <pane> enter` to run it |
 | `agent list` | `rex block ls --json`, then on each labelled block `rex block call -b <block> process`, `rex block call -b <block> program_resume_records` and — for a pane whose process runs — `rex block call -b <block> program_status` |
 | `agent get` | the name check's `target.resolve`, then the pinned block's calls, as the list reads them |
+| `agent prompt` | the pinned block's state, then — for an agent free to take it — `rex send -b <block> -- '<text>'` to type the text whole, `rex send-key -b <block> enter` to run it, and the block's state again until one `--until` names is seen |
 | `tab close` | `rex window close <tab>` |
 
 The name check asks rex whether the session already holds the name:
@@ -162,9 +171,32 @@ leaves an empty pane, not a running agent hugo cannot address; the
 harness, and rex starts the harness's own program with the caller's args,
 typed as one line, each arg a word the shell reads back as itself.
 
+rex has no atomic prompt, so `agent prompt` reads the agent before it types
+anything: an agent that is `working` is refused with `agent.busy` — a prompt
+typed now would queue behind the one it runs, and rex cannot put it behind —
+and an agent `blocked` on a dialog is refused with `agent.blocked`, as herdr
+refuses it: the prompt would be typed into the dialog. A name rex pins to no
+block, and a pane whose program has exited, are not typed into either. For an
+agent free to take it, the text goes in whole, as one argument after `--` — so
+a prompt that opens with a dash is text — and enter runs it; the probe on
+TSK92 found a 4 KB prompt arrives whole through `rex send`. Enter is tried
+three times, a rex call that fails for a moment giving way: an enter that never
+went leaves the text standing in the pane, so the backend answers that the
+prompt is typed — naming the text — and the verb refuses it with `internal`
+rather than send it again. A send that failed typed nothing, and is a prompt
+the mux did not take. The prompt is otherwise confirmed by state: the backend
+reads the block again, every 100 ms, until it is seen in a state `--until`
+names, or the verb's `--timeout` runs out — the deadline is taken when the call
+begins, so the wait after the typing is what is left of it, and at least one
+look at the agent. A read of the block that fails once the prompt went in says
+nothing about the agent — rex failing to say for a moment — so the block is
+read again until the deadline, and the timeout is answered there, naming the
+read that failed: a prompt that is typed and entered is never answered as not
+taken on a read that failed, which the verb would send again.
+
 `HUGO_MUX=rex` outside rex: `check` answers hosted false and no pane;
-`tab open`, `agent start`, `agent list` and `agent get` refuse with
-`internal` — without `REX_BLOCK` hugo cannot say which rex session to act
+`tab open`, `agent start`, `agent list`, `agent get` and `agent prompt` refuse
+with `internal` — without `REX_BLOCK` hugo cannot say which rex session to act
 in — and `tab close` hands the tab's own id to rex.
 
 ## Codes and exit codes
@@ -172,7 +204,7 @@ in — and `tab close` hands the tab's own id to rex.
 | exit | code | when | remedy |
 |---:|---|---|---|
 | 0 | — | the verb answered | — |
-| 1 | `internal` | the mux call failed; the message is the mux's own words. A tab opened before the failure is named, and `hugo mux tab close <tab>` closes it | `hugo mux check` |
+| 1 | `internal` | the mux call failed; the message is the mux's own words. A prompt typed into the pane that could not be submitted is this too, and is not sent again. A tab opened before the failure is named, and `hugo mux tab close <tab>` closes it | `hugo mux check` |
 | 2 | `usage.invalid` | the words name no verb | `hugo mux check`, `hugo mux tab open`, `hugo mux agent start`, `hugo mux agent list`, `hugo mux agent get <name>`, `hugo mux agent prompt <name> <text>` or `hugo mux tab close <tab>` |
 | 2 | `usage.invalid` | a verb's words are not its arguments | `hugo --help` |
 | 2 | `input.invalid` | `HUGO_MUX` names something that is not a mux, or both muxes host the caller and `HUGO_MUX` names neither | set `HUGO_MUX` to the mux the run uses |
@@ -181,6 +213,7 @@ in — and `tab close` hands the tab's own id to rex.
 | 3 | `agent.not_found` | the mux names no such agent | `hugo mux agent list` |
 | 4 | `agent.name_taken` | the mux already names an agent by that name | `hugo mux agent get <name>` |
 | 4 | `agent.blocked` | the mux rejected the prompt before it sent any input: the agent is blocked on a dialog | `hugo mux agent get <name>` |
+| 4 | `agent.busy` | the mux would not prompt an agent that is already working, and sent nothing | `hugo mux agent get <name>` |
 | 4 | `prompt.timeout` | no state `--until` names was reached within `--timeout` | `hugo mux agent get <name>` |
 
 A remedy never names the call that was just refused.
@@ -188,8 +221,6 @@ A remedy never names the call that was just refused.
 ## What is not here yet
 
 The rex backend hosts the caller, opens tabs, starts, lists and reads named
-agents, and closes tabs; under rex, `agent prompt` answers `internal` — hugo
-prompts no agent through rex yet — until the backend's later task lands. The
-`[mux]` kind in the configuration, and `s` starting the orchestrator through
-the chosen mux, follow
+agents, prompts them and closes tabs. The `[mux]` kind in the configuration,
+and `s` starting the orchestrator through the chosen mux, follow
 ([ADR 0027](../decisions/0027-the-multiplexer.md), decisions 1 and 2).

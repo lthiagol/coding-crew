@@ -125,6 +125,14 @@ pub enum PromptAnswer {
     /// The mux took the prompt: it was sent, and the agent was seen in a
     /// state the call asked to wait for.
     Taken,
+    /// The mux would not prompt an agent that is already working, and sent
+    /// nothing: a mux without an atomic prompt cannot put a prompt behind the
+    /// one the agent runs. `error` is what stands.
+    Busy { error: anyhow::Error },
+    /// The mux typed the prompt into the agent's pane and could not submit it:
+    /// the text stands there, so sending the prompt again would leave it in
+    /// the pane twice. `error` is what stands, and names the text typed.
+    Typed { error: anyhow::Error },
     /// The mux did not take the prompt. `rejected` is true when the mux
     /// refused it before it sent anything, so the agent never saw it;
     /// otherwise the prompt may have reached the agent, and the agent's state
@@ -184,7 +192,12 @@ pub trait Mux: Send + Sync {
     fn tab_close(&self, tab: &str) -> Result<()>;
 
     /// Prompt the agent, and wait until it is seen in a state `until` names,
-    /// or `timeout` runs out. The call takes no longer than `timeout`.
+    /// or `timeout` runs out. `timeout` is the deadline for the whole call,
+    /// taken before the agent is read and the prompt typed: what the call
+    /// waits for a named state is what is left of it, and at least one look at
+    /// the agent. A mux with no atomic prompt will not prompt an agent that is
+    /// already working ([`PromptAnswer::Busy`]), and answers
+    /// [`PromptAnswer::Typed`] when the text stands in the pane unsubmitted.
     fn agent_prompt(
         &self,
         name: &str,
@@ -294,6 +307,17 @@ pub(crate) struct FakeMux {
     /// Whether a prompt the mux did not take was rejected before it sent any
     /// input, so the agent never saw it.
     pub(crate) rejected: bool,
+    /// Whether a prompt the mux did not take is answered as an agent already
+    /// working: nothing was sent.
+    pub(crate) busy: bool,
+    /// Whether a prompt the mux did not take stands typed in the pane,
+    /// unsubmitted.
+    pub(crate) typed: bool,
+    /// Whether the mux names an agent once it has started one: what the check
+    /// a failure after the start asks.
+    pub(crate) named_after_start: bool,
+    /// The state `agent_state` answers, when the mux says one.
+    pub(crate) state: Option<AgentState>,
     /// The tabs the mux was asked to open, in order.
     pub(crate) tabs: Mutex<Vec<TabRequest>>,
     /// The agents the mux was asked to start, in order.
@@ -351,7 +375,8 @@ impl Mux for FakeMux {
     fn agent_named(&self, _name: &str) -> Result<bool> {
         match &self.check_error {
             Some(error) => Err(anyhow::anyhow!("{error}")),
-            None => Ok(self.named),
+            None => Ok(self.named
+                || (self.named_after_start && !self.starts.lock().expect("the starts").is_empty())),
         }
     }
 
@@ -386,7 +411,7 @@ impl Mux for FakeMux {
     }
 
     fn agent_state(&self, _name: &str) -> Option<AgentState> {
-        None
+        self.state
     }
 
     fn agent_list(&self) -> Result<Vec<Agent>> {
@@ -437,6 +462,12 @@ impl Mux for FakeMux {
                 timeout,
             });
         match &self.prompt_error {
+            Some(error) if self.busy => PromptAnswer::Busy {
+                error: anyhow::anyhow!("{error}"),
+            },
+            Some(error) if self.typed => PromptAnswer::Typed {
+                error: anyhow::anyhow!("{error}"),
+            },
             Some(error) => PromptAnswer::Refused {
                 rejected: self.rejected,
                 error: anyhow::anyhow!("{error}"),

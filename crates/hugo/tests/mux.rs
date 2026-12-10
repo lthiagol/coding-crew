@@ -47,6 +47,8 @@ const PINNED: &str = r#"{"results":[{"query":"builder","status":"resolved","targ
 /// A rex `program_status` answer: the pane's program reported itself working.
 const REPORTED_WORKING: &str =
     r#"{"records":[{"state":"working","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+/// A rex `program_status` answer: the pane's program waits at its prompt.
+const REPORTED_IDLE: &str = r#"{"records":[{"state":"idle","updated_at":"2026-12-10T10:00:00Z"}]}"#;
 /// A rex `program_resume_records` answer: claude's chosen record, its native
 /// id after `--resume`.
 const CLAUDE_RESUMED: &str = r#"{"records":[{"owner":{"pid":9,"name":"claude"},"program":"claude","reported_at":"2026-12-10T10:00:00Z","command":["claude","--resume","575a886c-72d5-4f52-9a29-393f3089886e","--model","claude-sonnet-5-5"],"chosen":true}]}"#;
@@ -1034,6 +1036,270 @@ fn rex_agent_list_reads_each_labelled_block() {
         fake_rex::calls(&fake),
         vec![
             "block ls --json".to_string(),
+            "block call -b block:9 process".to_string(),
+            "block call -b block:9 program_resume_records".to_string(),
+            "block call -b block:9 program_status".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn rex_prompt_waits_until_working() {
+    // rex has no atomic prompt: the verb reads the agent, types the text whole
+    // into the block the label pins, presses enter, and reads the agent again
+    // until it is seen in a state `--until` names. The 4 KB prompt is one
+    // argument, as the probe on TSK92 found arrives whole through `rex send`.
+    let (_scratch, home) = scratch("rex-prompt-working");
+    let (_fake, fake) = fake_rex::folder("rex-prompt-working");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    // The agent is idle when it is read, and stays idle for one look before it
+    // works; every read past those answers working.
+    fake_rex::answers_in_turn(
+        &fake,
+        "block call program_status",
+        &[REPORTED_IDLE, REPORTED_IDLE],
+    );
+    fake_rex::answers(&fake, "block call program_status", REPORTED_WORKING);
+    let text = "run the skill ".repeat(4096 / 14);
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            &text,
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["data"]["name"], "builder");
+    assert_eq!(envelope["data"]["state"], "working");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_rex::calls(&fake);
+    // The agent was read before anything was typed, the text went in as one
+    // argument, enter ran it, and the agent was read again until it worked.
+    assert_eq!(
+        calls[..4],
+        [
+            "api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}",
+            "block call -b block:9 process",
+            "block call -b block:9 program_resume_records",
+            "block call -b block:9 program_status",
+        ],
+        "{calls:?}"
+    );
+    assert_eq!(calls[4], format!("send -b block:9 -- {text}"), "{calls:?}");
+    assert_eq!(calls[5], "send-key -b block:9 enter", "{calls:?}");
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.starts_with("send -b") || call.starts_with("send-key"))
+            .count(),
+        2,
+        "the prompt is typed and entered once: {calls:?}"
+    );
+    let reads = calls
+        .iter()
+        .filter(|call| call.as_str() == "block call -b block:9 program_status")
+        .count();
+    assert!(reads >= 4, "the agent was read until it worked: {calls:?}");
+}
+
+#[test]
+fn rex_prompt_whose_enter_never_went_is_not_sent_again() {
+    // The text stands in the block and rex would not send enter, however many
+    // times hugo tries: the verb refuses with the mux's own words — which name
+    // the text typed — and the prompt is not sent again, which would leave it
+    // in the pane twice.
+    let (_scratch, home) = scratch("rex-prompt-typed");
+    let (_fake, fake) = fake_rex::folder("rex-prompt-typed");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    fake_rex::answers(&fake, "block call program_status", REPORTED_IDLE);
+    fake_rex::answers(&fake, "send", "");
+    fake_rex::refuses(&fake, "send-key", "Error: no server");
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["error"]["code"], "internal", "{envelope}");
+    assert!(
+        envelope["error"]["message"]
+            .as_str()
+            .is_some_and(|message| {
+                message.contains("run the skill") && message.contains("must not be sent again")
+            }),
+        "{envelope}"
+    );
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_rex::calls(&fake);
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.starts_with("send -b"))
+            .count(),
+        1,
+        "the text is typed once: {calls:?}"
+    );
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.as_str() == "send-key -b block:9 enter")
+            .count(),
+        3,
+        "enter is tried a bounded number of times: {calls:?}"
+    );
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.as_str() == "block call -b block:9 program_status")
+            .count(),
+        1,
+        "the agent is read before the typing, and not waited for after it: {calls:?}"
+    );
+}
+
+#[test]
+fn rex_prompt_whose_read_fails_once_after_enter_is_not_sent_again() {
+    // The text is typed and enter went, and rex then fails one read of the
+    // agent. A read that failed says nothing about the agent, so hugo reads it
+    // again until the deadline rather than answer at once that the prompt was
+    // not taken — an answer the verb would act on by typing the prompt a
+    // second time. The verb answers the timeout, with nothing typed again.
+    let (_scratch, home) = scratch("rex-prompt-read-failed");
+    let (_fake, fake) = fake_rex::folder("rex-prompt-read-failed");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    fake_rex::answers(&fake, "block call program_status", REPORTED_IDLE);
+    // The second read of the agent — the first one after the typing — fails.
+    fake_rex::refuses_at(&fake, "block call program_status", 2, "Error: no server");
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "1000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(4), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["error"]["code"], "prompt.timeout", "{envelope}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let calls = fake_rex::calls(&fake);
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.starts_with("send -b"))
+            .count(),
+        1,
+        "the text is typed once: {calls:?}"
+    );
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| call.as_str() == "send-key -b block:9 enter")
+            .count(),
+        1,
+        "enter went once: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .filter(|call| call.as_str() == "block call -b block:9 program_status")
+            .count()
+            >= 3,
+        "the agent is read again after the read that failed: {calls:?}"
+    );
+}
+
+#[test]
+fn rex_prompt_refuses_a_busy_agent() {
+    // The agent is already working, and rex cannot queue a prompt behind the
+    // one it runs: the verb refuses with agent.busy, and nothing is typed.
+    let (_scratch, home) = scratch("rex-prompt-busy");
+    let (_fake, fake) = fake_rex::folder("rex-prompt-busy");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    fake_rex::answers(&fake, "block call program_status", REPORTED_WORKING);
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &[
+            "mux",
+            "agent",
+            "prompt",
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "5000",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(4), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+    assert_eq!(envelope["command"], "mux agent prompt");
+    assert_eq!(envelope["error"]["code"], "agent.busy");
+    assert!(
+        envelope["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("builder")),
+        "{envelope}"
+    );
+    assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    // The agent was read, and nothing was typed into it.
+    assert_eq!(
+        fake_rex::calls(&fake),
+        vec![
+            "api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}"
+                .to_string(),
             "block call -b block:9 process".to_string(),
             "block call -b block:9 program_resume_records".to_string(),
             "block call -b block:9 program_status".to_string(),

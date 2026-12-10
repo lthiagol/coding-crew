@@ -500,7 +500,8 @@ fn exit_code(code: &str) -> i32 {
     match code {
         "usage.invalid" | "input.invalid" => 2,
         "agent.not_found" | "mux.absent" => 3,
-        "mux.unsupported" | "agent.name_taken" | "agent.blocked" | "prompt.timeout" => 4,
+        "mux.unsupported" | "agent.name_taken" | "agent.blocked" | "agent.busy"
+        | "prompt.timeout" => 4,
         _ => 1,
     }
 }
@@ -606,15 +607,18 @@ fn mux_agent_get(mux: &dyn Mux, name: &str) -> Result<Value, Refusal> {
 ///
 /// The rules are the ones hugo's own orchestrator prompt follows
 /// (`launch.rs`): a prompt the mux rejected before it sent input never reached
-/// the agent, and is not sent again (`agent.blocked`); a prompt the mux did
-/// not take leaves the agent idle, and goes once more while the verb's budget
-/// lasts — a first wait that spent all of it leaves no time to watch a resend
-/// in, so the answer is `prompt.timeout`, not a second submission; and the
-/// verb answers once the agent is seen in a state `--until` names. The mux's
-/// own call waits with those states and no longer than the verb's budget, so
-/// `--timeout` bounds the whole call, not only the reading after it. A prompt
-/// the mux took
-/// was seen in a named state while the mux watched: it answers even when the
+/// the agent, and is not sent again (`agent.blocked`); a prompt the mux would
+/// not send because the agent is already working is `agent.busy`, and nothing
+/// is sent either; a prompt the mux typed into the pane and could not submit
+/// stands there, so it is not sent again either (`internal`, the mux's own
+/// words naming the text typed); a prompt the mux did not take leaves the
+/// agent idle, and goes once more while the verb's budget lasts — a first wait
+/// that spent all of it leaves no time to watch a resend in, so the answer is
+/// `prompt.timeout`, not a second submission; and the verb answers once the
+/// agent is seen in a state `--until` names. The mux's own call waits with
+/// those states and no longer than the verb's budget, so `--timeout` bounds
+/// the whole call, not only the reading after it. A prompt the mux took was
+/// seen in a named state while the mux watched: it answers even when the
 /// agent has left the state since, and is never `prompt.timeout` — the caller
 /// would only send the work twice. No named state within the timeout is
 /// `prompt.timeout`; an agent the mux does not know is `agent.not_found`, as
@@ -631,6 +635,17 @@ fn mux_agent_prompt(mux: &dyn Mux, request: &AgentPrompt) -> Result<Value, Refus
             request.timeout
         };
         let answer = mux.agent_prompt(&request.name, &request.text, &request.until, wait);
+        if let PromptAnswer::Busy { error } = answer {
+            return Err(Refusal {
+                code: "agent.busy",
+                message: format!(
+                    "{} refused the prompt to {}: {error:#}",
+                    mux.name(),
+                    request.name
+                ),
+                remedy: format!("hugo mux agent get {}", request.name),
+            });
+        }
         if let PromptAnswer::Refused {
             rejected: true,
             error,
@@ -645,6 +660,13 @@ fn mux_agent_prompt(mux: &dyn Mux, request: &AgentPrompt) -> Result<Value, Refus
                 ),
                 remedy: format!("hugo mux agent get {}", request.name),
             });
+        }
+        // The mux typed the text into the pane and could not submit it: it
+        // stands there, so the prompt is not sent again — that would leave it
+        // in the pane twice — and the verb does not wait for a state the pane
+        // will not reach. The mux's own words name the text typed.
+        if let PromptAnswer::Typed { error } = answer {
+            return Err(mux_failed(error));
         }
         let refused = matches!(answer, PromptAnswer::Refused { .. });
         loop {
@@ -1614,6 +1636,7 @@ mod tests {
             ("mux.unsupported", 4),
             ("agent.name_taken", 4),
             ("agent.blocked", 4),
+            ("agent.busy", 4),
             ("prompt.timeout", 4),
         ] {
             assert_eq!(exit_code(code), exit, "{code}");
@@ -2119,6 +2142,50 @@ mod tests {
             "{envelope}"
         );
         assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+        assert_eq!(fake.prompts().len(), 1, "{:?}", fake.prompts());
+    }
+
+    #[test]
+    fn a_prompt_the_mux_typed_and_could_not_submit_is_not_sent_again() {
+        // The text stands in the pane, unsubmitted: sending the prompt again
+        // would leave it there twice, so the verb refuses with the mux's own
+        // words — which name the text typed — and reads nothing more, however
+        // idle the agent is and however much of the budget is left.
+        let fake = mux::FakeMux {
+            agents: vec![mux::Agent {
+                name: "builder".to_string(),
+                pane: "w1:p9".to_string(),
+                state: Some(mux::AgentState::Idle),
+                native: None,
+            }],
+            prompt_error: Some(
+                "the prompt to builder is typed in its pane, but enter was not sent after 3 tries: run the skill stands there, so it must not be sent again"
+                    .to_string(),
+            ),
+            typed: true,
+            ..Default::default()
+        };
+        let request = AgentPrompt::read(&[
+            "builder",
+            "run the skill",
+            "--until",
+            "working",
+            "--timeout",
+            "60000",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent prompt", mux_agent_prompt(&fake, &request));
+        assert_eq!(code, 1);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["error"]["code"], "internal");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| {
+                    message.contains("run the skill") && message.contains("must not be sent again")
+                }),
+            "{envelope}"
+        );
         assert_eq!(fake.prompts().len(), 1, "{:?}", fake.prompts());
     }
 

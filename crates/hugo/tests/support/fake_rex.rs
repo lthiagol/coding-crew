@@ -84,6 +84,17 @@ pub fn refuses(dir: &Path, command: &str, stderr: &str) {
     fs::write(answer_path(dir, command, "code"), "1").expect("the fake's exit code");
 }
 
+/// The refusal the fake gives the `n`-th call to `command`: rex's own words on
+/// stderr, with exit 1. The other calls take the un-numbered answer, so a verb
+/// that asks again can be answered in turn.
+pub fn refuses_at(dir: &Path, command: &str, n: usize, stderr: &str) {
+    // The extension is joined as text, not set as one: an api method carries
+    // a dot of its own (`api-call-target.resolve`).
+    let base = command.replace(' ', "-");
+    fs::write(dir.join(format!("{base}.{n}.err")), stderr).expect("the fake's refusal in turn");
+    fs::write(dir.join(format!("{base}.{n}.code")), "1").expect("the fake's exit code in turn");
+}
+
 /// PATH with the fake's folder first.
 pub fn path(dir: &Path) -> OsString {
     let mut paths = vec![dir.to_path_buf()];

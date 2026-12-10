@@ -12,9 +12,18 @@
 //! that writes one — claude's names the id after `--resume`, and opencode
 //! writes none. An agent is a labelled block, read by those: gone when its
 //! pane's process has exited (`process`) or the block has gone missing.
+//!
+//! rex has no atomic prompt (ADR 0027, Negative): a prompt is the text typed
+//! whole into the pane, enter, and the state that says it was taken. An agent
+//! that is not free to take one is refused before anything is typed. Enter is
+//! tried a bounded number of times, and text left standing in the pane
+//! unsubmitted is answered as typed, so it is never sent twice. Once the text
+//! is entered, a read of the agent that fails is read again until the
+//! deadline: the prompt is in the agent's hands, and rex failing to say for a
+//! moment is not an answer that it was not taken.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow};
 use serde_json::Value;
@@ -34,6 +43,16 @@ pub(crate) const REX_BLOCK: &str = "REX_BLOCK";
 /// its own server within its ten-second timeout, so a call that runs past
 /// this is stuck, not slow.
 const REX_BOUND: Duration = Duration::from_secs(10);
+
+/// How often a prompt looks at the agent it sent to, while it waits for a
+/// state the caller named.
+const PROMPT_POLL: Duration = Duration::from_millis(100);
+
+/// How many times a prompt tries to send enter after the text is typed. A rex
+/// call can fail for a moment — its server answering late — and a failed enter
+/// leaves the text standing in the pane, so enter is tried again rather than
+/// given up on at once.
+const ENTER_TRIES: usize = 3;
 
 /// rex, the session hugo runs in.
 pub struct Rex {
@@ -249,20 +268,147 @@ impl Mux for Rex {
     fn agent_prompt(
         &self,
         name: &str,
-        _text: &str,
-        _until: &[AgentState],
-        _timeout: Duration,
+        text: &str,
+        until: &[AgentState],
+        timeout: Duration,
     ) -> PromptAnswer {
-        // Sending and confirming by state follow.
+        if self.block.is_empty() {
+            return PromptAnswer::Refused {
+                rejected: false,
+                error: anyhow!(
+                    "REX_BLOCK is not set: hugo cannot say which rex session holds {name}"
+                ),
+            };
+        }
+        // The caller's timeout is the deadline for the whole call, so it is
+        // taken here — before the agent is read and the text typed. What the
+        // call waits for a named state afterwards is what is left of it.
+        let deadline = Instant::now() + timeout;
+        // rex has no atomic prompt (ADR 0027, Negative): hugo types the text,
+        // presses enter and confirms by state. What would be typed into an
+        // agent that is not free to take it is hugo's to refuse, so the agent
+        // is read before anything is sent.
+        let agent = match self.agent_get(name) {
+            Ok(agent) => agent,
+            Err(error) => {
+                return PromptAnswer::Refused {
+                    rejected: false,
+                    error,
+                };
+            }
+        };
+        if !agent.known() {
+            return PromptAnswer::Refused {
+                rejected: false,
+                error: anyhow!("rex names no agent {name}"),
+            };
+        }
+        match agent.state {
+            // A prompt typed into a working agent would queue behind the one
+            // it runs, and rex cannot put it behind: nothing is sent.
+            Some(AgentState::Working) => {
+                return PromptAnswer::Busy {
+                    error: anyhow!(
+                        "{name} is working, and rex cannot queue a prompt behind the one it runs"
+                    ),
+                };
+            }
+            // A dialog raised waits on its own keys: the prompt would be typed
+            // into it, as herdr refuses a prompt to an agent already blocked.
+            Some(AgentState::Blocked) => {
+                return PromptAnswer::Refused {
+                    rejected: true,
+                    error: anyhow!(
+                        "{name} is blocked on a dialog: the prompt would be typed into it"
+                    ),
+                };
+            }
+            // The pane's program has exited: there is nothing to prompt.
+            Some(AgentState::Gone) => {
+                return PromptAnswer::Refused {
+                    rejected: false,
+                    error: anyhow!("{name} is gone: the pane's program has exited"),
+                };
+            }
+            // Idle, or a status hugo does not know, is an agent hugo may
+            // prompt: what it took is what the state says afterwards.
+            _ => {}
+        }
+        let pane = agent.pane;
+        // The text goes in whole, as one argument rex sends exactly as given,
+        // and enter runs it. A send that failed typed nothing. A failed enter
+        // leaves the text standing in the pane: enter is tried again, a
+        // bounded number of times, and an enter that never went is answered as
+        // text typed — the verb must not send the prompt again, which would
+        // leave it in the pane twice.
+        if let Err(error) = rex(
+            &self.program,
+            &prompt_args(&pane, text),
+            &format!("send -b {pane}"),
+        ) {
+            return PromptAnswer::Refused {
+                rejected: false,
+                error: error.context(format!("the prompt to {name} was not typed")),
+            };
+        }
+        if let Err(error) = enter(&self.program, &pane) {
+            return PromptAnswer::Typed {
+                error: error.context(format!(
+                    "the prompt to {name} is typed in its pane, but enter was not sent after {ENTER_TRIES} tries: {text} stands there, so it must not be sent again"
+                )),
+            };
+        }
+        // Typed and entered: the prompt is in the agent's hands, and the state
+        // says whether it took it. The wait ends at the deadline taken when
+        // the call began; each rex call is bounded on its own, as everywhere
+        // else in this backend. A read that fails says nothing about the
+        // agent — rex failing to say for a moment — so the agent is read again
+        // until the deadline, and the timeout is answered there. Answering a
+        // failed read at once would say the prompt was not taken while it may
+        // already have been delivered, and the verb would send it again.
+        // `unread` holds the last read's failure, when a failed read is the
+        // last thing known about the agent.
+        let mut unread: Option<anyhow::Error>;
+        loop {
+            match self.agent_get(name) {
+                Ok(agent) => {
+                    unread = None;
+                    match agent.state {
+                        Some(state) if until.contains(&state) => return PromptAnswer::Taken,
+                        // An agent that is gone reaches no named state: it is
+                        // not waited for.
+                        Some(AgentState::Gone) => break,
+                        _ => {}
+                    }
+                }
+                Err(error) => unread = Some(error),
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            std::thread::sleep(PROMPT_POLL.min(left));
+        }
+        let named: Vec<&str> = until.iter().map(|state| state.as_str()).collect();
+        let error = anyhow!(
+            "{name} reached none of {} within {} ms",
+            named.join(", "),
+            timeout.as_millis()
+        );
         PromptAnswer::Refused {
             rejected: false,
-            error: anyhow!("hugo prompts no agent {name} through rex yet"),
+            // The last read of the agent failed: the words say so, so the
+            // answer is not read as an agent seen idle.
+            error: match unread {
+                Some(why) => error.context(format!("the last read of {name} failed: {why:#}")),
+                None => error,
+            },
         }
     }
 
     fn prompt_by_hand(&self, name: &str, text: &str) -> String {
         format!(
-            "rex send -b <block> {} && rex send-key -b <block> enter, with <block> the block labelled {name}",
+            "rex send -b <block> -- {} && rex send-key -b <block> enter, with <block> the block labelled {name}",
             shell_word(text)
         )
     }
@@ -475,6 +621,27 @@ fn enter_args(pane: &str) -> Vec<String> {
     words(&["send-key", "-b", pane, "enter"])
 }
 
+/// Send enter to the pane, [`ENTER_TRIES`] times at most. The last failure
+/// stands when every try failed.
+fn enter(program: &str, pane: &str) -> Result<()> {
+    let command = format!("send-key -b {pane} enter");
+    let mut last: Option<anyhow::Error> = None;
+    for _ in 0..ENTER_TRIES {
+        match rex(program, &enter_args(pane), &command) {
+            Ok(()) => return Ok(()),
+            Err(error) => last = Some(error),
+        }
+    }
+    Err(last.unwrap_or_else(|| anyhow!("enter was not sent")))
+}
+
+/// The command that types the prompt's text into the agent's pane. rex sends
+/// the text exactly as given, and adds no newline of its own; it follows `--`,
+/// so a prompt that opens with a dash is typed as text and not read as a flag.
+fn prompt_args(pane: &str, text: &str) -> Vec<String> {
+    words(&["send", "-b", pane, "--", text])
+}
+
 fn words(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|part| part.to_string()).collect()
 }
@@ -572,7 +739,9 @@ pub(crate) fn refusing(stdout: &'static str, stderr: &'static str) -> Reply {
 }
 
 /// The script a scripted rex runs: each call takes the next reply in its
-/// folder and logs its arguments there.
+/// folder and logs its arguments there. A stand-in told to be slow at typing
+/// (`pause` in its folder, in seconds) sleeps that long before it answers a
+/// `send` or a `send-key`, so a test can see which deadline a call waited to.
 #[cfg(test)]
 const SCRIPT: &str = r#"#!/bin/sh
 dir=$(dirname "$0")
@@ -580,6 +749,9 @@ n=$(cat "$dir/count" 2>/dev/null || echo 0)
 n=$((n + 1))
 echo "$n" > "$dir/count"
 echo "$*" >> "$dir/calls"
+case "$1" in
+  send|send-key) if [ -f "$dir/pause" ]; then sleep "$(cat "$dir/pause")"; fi ;;
+esac
 cat "$dir/reply-$n.out"
 cat "$dir/reply-$n.err" >&2
 exit "$(cat "$dir/reply-$n.code")"
@@ -600,6 +772,16 @@ pub(crate) struct Scripted {
 #[cfg(test)]
 impl Scripted {
     pub(crate) fn new(name: &str, replies: &[Reply]) -> Self {
+        Self::stand_in(name, replies, None)
+    }
+
+    /// A stand-in that takes `pause` to answer each `send` and `send-key`, as
+    /// a rex whose server answers late would.
+    pub(crate) fn slow(name: &str, replies: &[Reply], pause: Duration) -> Self {
+        Self::stand_in(name, replies, Some(pause))
+    }
+
+    fn stand_in(name: &str, replies: &[Reply], pause: Option<Duration>) -> Self {
         let (scratch, tool) = crate::catalog::scratch_tool(&format!("rex-{name}"), SCRIPT);
         let dir = tool.parent().expect("the tool's folder").to_path_buf();
         for (index, reply) in replies.iter().enumerate() {
@@ -610,6 +792,10 @@ impl Scripted {
             write("out", reply.stdout);
             write("err", reply.stderr);
             write("code", &reply.code.to_string());
+        }
+        if let Some(pause) = pause {
+            std::fs::write(dir.join("pause"), format!("{:.3}", pause.as_secs_f64()))
+                .expect("the pause");
         }
         Self {
             _scratch: scratch,
@@ -664,6 +850,9 @@ const EXITED: &str = r#"{"last_exit":{"exit_code":0}}"#;
 /// A `program_status` answer: the pane's program reported itself working.
 #[cfg(test)]
 const WORKING: &str = r#"{"records":[{"state":"working","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+/// A `program_status` answer: the pane's program raised a dialog.
+#[cfg(test)]
+const BLOCKED: &str = r#"{"records":[{"state":"blocked","updated_at":"2026-12-10T10:00:00Z"}]}"#;
 /// A `program_status` answer: the pane's program waits at its prompt.
 #[cfg(test)]
 const IDLE: &str = r#"{"records":[{"state":"idle","updated_at":"2026-12-10T10:00:00Z"}]}"#;
@@ -1271,22 +1460,493 @@ mod tests {
     }
 
     #[test]
-    fn the_prompt_verb_rex_answers_nothing_for_yet_refuses_rather_than_answer() {
-        let rex = Rex::scripted("block:1", "rex");
-        assert!(matches!(
-            rex.agent_prompt(
-                "builder",
-                "run the skill",
-                &[AgentState::Working],
-                Duration::from_secs(1)
-            ),
-            PromptAnswer::Refused { .. }
-        ));
+    fn a_prompt_into_a_working_agent_is_refused_before_anything_is_typed() {
+        // rex has no atomic prompt: a prompt typed into a working agent would
+        // queue behind the one it runs, so hugo refuses it and sends nothing.
+        let scripted = Scripted::new(
+            "prompt-busy",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(WORKING),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(1),
+        );
+        assert!(matches!(answer, PromptAnswer::Busy { .. }), "{answer:?}");
+        assert_eq!(
+            scripted.calls(),
+            vec![
+                resolve_call("builder"),
+                block_call("block:9", "process"),
+                block_call("block:9", "program_resume_records"),
+                block_call("block:9", "program_status"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_prompt_into_a_blocked_agent_is_rejected_before_anything_is_typed() {
+        // A dialog raised waits on its own keys: the prompt would be typed
+        // into it, so it is rejected — the agent never saw it — as herdr
+        // rejects a prompt to an agent already blocked.
+        let scripted = Scripted::new(
+            "prompt-blocked",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(BLOCKED),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(1),
+        );
+        assert!(
+            matches!(answer, PromptAnswer::Refused { rejected: true, .. }),
+            "{answer:?}"
+        );
+        assert_eq!(scripted.calls().len(), 4, "{:?}", scripted.calls());
+    }
+
+    #[test]
+    fn a_prompt_to_an_agent_rex_does_not_name_or_one_that_is_gone_is_not_typed() {
+        // No block carries the name, and a pane whose program has exited has
+        // nothing to prompt: neither is typed into, and neither is a
+        // rejection, which would read as a dialog.
+        let scripted = Scripted::new("prompt-unnamed", &[answered(LABEL_FREE)]);
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(1),
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("no agent is named");
+        };
+        assert!(!rejected, "{error:#}");
+        assert!(
+            format!("{error:#}").contains("rex names no agent builder"),
+            "{error:#}"
+        );
+        assert_eq!(scripted.calls(), vec![resolve_call("builder")]);
+
+        let scripted = Scripted::new(
+            "prompt-gone",
+            &[answered(LABEL_TAKEN), answered(EXITED), answered(RESUMED)],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(1),
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("the agent is gone");
+        };
+        assert!(!rejected, "{error:#}");
+        assert!(format!("{error:#}").contains("gone"), "{error:#}");
+        assert_eq!(scripted.calls().len(), 3, "{:?}", scripted.calls());
+    }
+
+    #[test]
+    fn the_prompt_is_typed_whole_and_entered_and_the_agent_is_read_until_it_works() {
+        // The idle agent is read, the text is typed as one argument after the
+        // flag terminator and entered, and the agent is read again until it
+        // is seen in a state the caller named.
+        let scripted = Scripted::new(
+            "prompt-taken",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+                answered(""),
+                answered(""),
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(WORKING),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "-run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(5),
+        );
+        assert!(matches!(answer, PromptAnswer::Taken), "{answer:?}");
+        assert_eq!(
+            scripted.calls(),
+            vec![
+                resolve_call("builder"),
+                block_call("block:9", "process"),
+                block_call("block:9", "program_resume_records"),
+                block_call("block:9", "program_status"),
+                "send -b block:9 -- -run the skill".to_string(),
+                "send-key -b block:9 enter".to_string(),
+                resolve_call("builder"),
+                block_call("block:9", "process"),
+                block_call("block:9", "program_resume_records"),
+                block_call("block:9", "program_status"),
+            ]
+        );
+        // A prompt that opens with a dash is text, not a flag.
+        assert_eq!(
+            prompt_args("block:9", "-run the skill"),
+            ["send", "-b", "block:9", "--", "-run the skill"]
+        );
+    }
+
+    #[test]
+    fn a_prompt_no_named_state_answers_is_not_taken_and_names_what_it_waited_for() {
+        // The agent stays idle: the prompt may have reached it, so the answer
+        // is not a rejection, and it says which states were waited for and
+        // for how long. A zero timeout is one look at the agent.
+        let scripted = Scripted::new(
+            "prompt-unseen",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+                answered(""),
+                answered(""),
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working, AgentState::Blocked],
+            Duration::ZERO,
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("no named state answers");
+        };
+        assert!(!rejected, "{error:#}");
+        let error = format!("{error:#}");
+        assert!(
+            error.contains("working, blocked") && error.contains("0 ms"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_send_that_failed_typed_nothing_and_its_error_says_so() {
+        // The text was never typed: the error says so, and it is not a
+        // rejection, which would read as a dialog.
+        let scripted = Scripted::new(
+            "prompt-send-refused",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+                refusing("", "Error: block block:9 is gone"),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(1),
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("the send failed");
+        };
+        assert!(!rejected, "{error:#}");
+        assert!(
+            format!("{error:#}").contains("the prompt to builder was not typed"),
+            "{error:#}"
+        );
+        assert_eq!(scripted.calls().len(), 5, "{:?}", scripted.calls());
+    }
+
+    #[test]
+    fn an_enter_that_failed_is_tried_again_and_the_prompt_goes_on() {
+        // The text stands in the pane and enter failed once: hugo tries enter
+        // again rather than give up, and the prompt is typed once.
+        let scripted = Scripted::new(
+            "prompt-enter-retried",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+                answered(""),
+                refusing("", "Error: no server"),
+                answered(""),
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(WORKING),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(5),
+        );
+        assert!(matches!(answer, PromptAnswer::Taken), "{answer:?}");
+        let calls = scripted.calls();
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.starts_with("send -b"))
+                .count(),
+            1,
+            "the text is typed once: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.as_str() == "send-key -b block:9 enter")
+                .count(),
+            2,
+            "enter is tried again: {calls:?}"
+        );
+    }
+
+    #[test]
+    fn an_enter_that_never_went_answers_text_typed_and_names_it() {
+        // Every try at enter failed: the text stands in the pane, so the answer
+        // says so — and names the text — for the verb to refuse it rather than
+        // send the prompt again, which would leave it there twice.
+        let scripted = Scripted::new(
+            "prompt-enter-refused",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+                answered(""),
+                refusing("", "Error: no server"),
+                refusing("", "Error: no server"),
+                refusing("", "Error: no server"),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(1),
+        );
+        let PromptAnswer::Typed { error } = answer else {
+            panic!("the enter never went: {answer:?}");
+        };
+        let error = format!("{error:#}");
+        assert!(error.contains("run the skill"), "{error}");
+        assert!(error.contains("must not be sent again"), "{error}");
+        let calls = scripted.calls();
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.starts_with("send -b"))
+                .count(),
+            1,
+            "the text is typed once: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.as_str() == "send-key -b block:9 enter")
+                .count(),
+            ENTER_TRIES,
+            "enter is tried a bounded number of times: {calls:?}"
+        );
+        // Nothing was read after the typing: the answer does not wait.
+        assert_eq!(calls.len(), 4 + 1 + ENTER_TRIES, "{calls:?}");
+    }
+
+    #[test]
+    fn a_read_that_fails_once_after_enter_is_tried_again_and_the_prompt_is_taken() {
+        // The text is typed and enter went, and rex then fails one read of the
+        // agent. A read that failed says nothing about the agent, so hugo reads
+        // it again rather than answer at once that the prompt was not taken —
+        // the verb would read the agent idle with budget left and type the
+        // prompt a second time, or answer agent.busy for a prompt delivered.
+        let scripted = Scripted::new(
+            "prompt-read-retried",
+            &[
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(IDLE),
+                answered(""),
+                answered(""),
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                refusing("", "Error: no server"),
+                answered(LABEL_TAKEN),
+                answered(RUNNING),
+                answered(RESUMED),
+                answered(WORKING),
+            ],
+        );
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(5),
+        );
+        assert!(matches!(answer, PromptAnswer::Taken), "{answer:?}");
+        let calls = scripted.calls();
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.starts_with("send -b"))
+                .count(),
+            1,
+            "the text is typed once: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.as_str() == "send-key -b block:9 enter")
+                .count(),
+            1,
+            "enter went once: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.as_str() == "block call -b block:9 program_status")
+                .count(),
+            3,
+            "the agent is read before the typing, and again after the read that failed: {calls:?}"
+        );
+    }
+
+    #[test]
+    fn reads_that_never_answer_after_enter_are_tried_until_the_deadline() {
+        // rex fails every read of the agent once the prompt went in: hugo
+        // keeps reading until the deadline taken when the call began, and
+        // answers the timeout there — naming the read that failed, so the
+        // answer is not read as an agent seen idle.
+        let mut replies = vec![
+            answered(LABEL_TAKEN),
+            answered(RUNNING),
+            answered(RESUMED),
+            answered(IDLE),
+            answered(""),
+            answered(""),
+        ];
+        for _ in 0..8 {
+            replies.push(answered(LABEL_TAKEN));
+            replies.push(answered(RUNNING));
+            replies.push(answered(RESUMED));
+            replies.push(refusing("", "Error: no server"));
+        }
+        let scripted = Scripted::new("prompt-read-refused", &replies);
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_millis(300),
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("no named state answers: {answer:?}");
+        };
+        assert!(!rejected, "{error:#}");
+        let error = format!("{error:#}");
+        assert!(
+            error.contains("reached none of working") && error.contains("300 ms"),
+            "{error}"
+        );
+        assert!(error.contains("no server"), "{error}");
+        let calls = scripted.calls();
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.starts_with("send -b"))
+                .count(),
+            1,
+            "the text is typed once: {calls:?}"
+        );
+        assert!(
+            calls
+                .iter()
+                .filter(|call| call.as_str() == "block call -b block:9 program_status")
+                .count()
+                > 2,
+            "the agent is read again after a read that failed: {calls:?}"
+        );
+    }
+
+    #[test]
+    fn the_deadline_is_taken_before_the_agent_is_read_and_the_text_typed() {
+        // Typing takes longer than the caller's timeout: the wait afterwards is
+        // what is left of the deadline taken when the call began — one look at
+        // the agent, and no polling past it.
+        let idle = [
+            answered(LABEL_TAKEN),
+            answered(RUNNING),
+            answered(RESUMED),
+            answered(IDLE),
+        ];
+        let mut replies = idle.to_vec();
+        replies.push(answered(""));
+        replies.push(answered(""));
+        replies.extend(idle);
+        replies.extend(idle);
+        replies.extend(idle);
+        let scripted = Scripted::slow("prompt-deadline", &replies, Duration::from_millis(300));
+        let answer = scripted.rex().agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_millis(200),
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("no named state answers: {answer:?}");
+        };
+        assert!(!rejected, "{error:#}");
+        let calls = scripted.calls();
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.as_str() == "block call -b block:9 program_status")
+                .count(),
+            2,
+            "the agent is read before the typing, and once after it: {calls:?}"
+        );
+    }
+
+    #[test]
+    fn a_prompt_without_rex_block_runs_nothing() {
+        // The check is before any rex command: without the caller's block
+        // there is no session to prompt an agent in, and rex is not run.
+        let rex = Rex::scripted("", "rex");
+        let answer = rex.agent_prompt(
+            "builder",
+            "run the skill",
+            &[AgentState::Working],
+            Duration::from_secs(1),
+        );
+        let PromptAnswer::Refused { rejected, error } = answer else {
+            panic!("no block");
+        };
+        assert!(!rejected, "{error:#}");
+        assert!(format!("{error:#}").contains("REX_BLOCK"), "{error:#}");
         // The by-hand words name rex's own commands and the block by its
         // label, as a prompt sent by hand is.
         assert_eq!(
             rex.prompt_by_hand("builder", "run the skill"),
-            "rex send -b <block> 'run the skill' && rex send-key -b <block> enter, with <block> the block labelled builder"
+            "rex send -b <block> -- 'run the skill' && rex send-key -b <block> enter, with <block> the block labelled builder"
         );
     }
 
