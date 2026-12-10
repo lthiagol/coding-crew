@@ -12,7 +12,8 @@ the rest.
 
 ## Preflight
 
-1. `test "${HERDR_ENV:-}" = 1`, or stop and say so. Run `herdr --skill` once.
+1. Run `hugo mux check` once. It answers the mux the verbs talk to and
+   whether it hosts you; a refusal, or `hosted: false`: stop and say so.
 2. Read `AGENTS.md` (or `CLAUDE.md`). The tasks are the run's record:
    `talita task list`, and `talita batch list` for the run order.
 3. `talita project show`. Not managed: stop; the human runs `talita project init`.
@@ -22,39 +23,41 @@ the rest.
      replaces it whole.
    - `stale: true`: `talita run stop --why "previous run stale"`.
    - `runs: true`, `stale: false`: a run is live. Another orchestrator is an
-     agent named `orchestrator` in a pane other than `HERDR_PANE_ID`: hugo
-     names every orchestrator `orchestrator`, so herdr lists you too, and your
-     own pane is never the second orchestrator. One is named: stop, touching
-     nothing — the run is its own (§ Stop). No other pane is named:
-     `talita run stop --why "previous orchestrator gone"`.
+     agent named `orchestrator` whose pane is not your own, whatever its
+     `native` id: hugo names every orchestrator `orchestrator`, so `hugo
+     mux agent list` lists you too, and your own pane is the one `hugo mux
+     check` answered (`data.pane`), never the second orchestrator's. One
+     such agent is listed: stop, touching nothing — the run is its own
+     (§ Stop). No other is listed: `talita run stop --why "previous
+     orchestrator gone"`.
 5. Keep a round folder outside the repository: `<round>/<TSK>/`. Every brief,
    report and review is a file there. The task's baseline is not: it lives with
    the tree it describes (§ Build).
 
 ## Names
 
-Herdr agent names share one namespace across projects and runs, and task ids
+Mux agent names share one namespace across projects and runs, and task ids
 restart per project, so the agents you start follow a rule. Your own actor
 stays `orchestrator`. One name per agent, used
-everywhere for it: the herdr label and agent name, `TALITA_ACTOR`,
+everywhere for it: the mux label and agent name, `TALITA_ACTOR`,
 `talita session new --as`, and `talita crew join|assign|leave`.
 
 - Run tag: the last 6 characters of `TALITA_SESSION`, taken once at run start
   and kept for the run. hugo mints it letter-led.
 - Builder: `<tag>-b-<tsk>-<k>`. `k` starts at 0 for each task; each fix job, retry or
   takeover takes the next.
-  The task id is lowercased and every character herdr refuses becomes `-`, its `.` too:
+  The task id is lowercased and every character the mux refuses becomes `-`, its `.` too:
   `k3f9ds-b-tsk03-1-0`.
 - Reviewer, 3-agent crew: `<tag>-r`.
-- Herdr takes a name that is `[a-z][a-z0-9_-]{0,31}`: a letter first, then
+- The mux takes a name that is `[a-z][a-z0-9_-]{0,31}`: a letter first, then
   letters, digits, `_` and `-`, at most 32 characters. Every name above meets
   it by construction; a task id too long for one is shortened to fit.
-- Before `talita session new --as`, run `herdr agent list`. A name is taken if
-  herdr lists it, if the crew holds it (its rows in `talita run show`), or if
+- Before `talita session new --as`, run `hugo mux agent list`. A name is taken if
+  the mux lists it, if the crew holds it (its rows in `talita run show`), or if
   this run has used it. A taken name takes the next suffix, `-2`, `-3`, … until
   it is free, and that name is the agent's everywhere. A replacement reviewer
   takes the next suffix too.
-- The 1-agent crew starts no herdr agent, so the herdr check does not apply; the crew check and the suffix rule do.
+- The 1-agent crew starts no mux agent, so the mux check does not apply; the crew check and the suffix rule do.
 
 The files in the round folder are named by two counters, and they never mix:
 
@@ -94,12 +97,12 @@ being told. The flags are for the next release of talita; on 0.1.4 they are
 not taken yet.
 
 A harness with no session flag has no id to mint: the crew prints
-`native: no session flag; read it with herdr agent get after the start`.
-Start the agent, read the harness's own id from `herdr agent get <name>`, and
+`native: no session flag; read it with hugo mux agent get after the start`.
+Start the agent, read the harness's own id from `hugo mux agent get <name>`, and
 put it in the agent's brief; the calls it makes to talita carry it by
 `--native-session`, and its first write records it. That is the one case where the id is known
-after the tab opens. § Review's herdr check reads a pane's id the same way when
-`herdr agent list` reports no `agent_session` for it, so that id still reaches the
+after the tab opens. § Review's mux check reads a pane's id the same way when
+`hugo mux agent list` reports no native id for it, so that id still reaches the
 round's review brief.
 
 ## Open the run

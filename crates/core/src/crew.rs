@@ -152,7 +152,7 @@ pub fn header(config: &Config, note: Option<&str>) -> String {
                 // from herdr after the start.
                 if known.native.is_none() {
                     out.push_str(
-                        "  native: no session flag; read it with `herdr agent get` after the start\n",
+                        "  native: no session flag; read it with `hugo mux agent get` after the start\n",
                     );
                 }
             }

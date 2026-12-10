@@ -196,11 +196,10 @@ fn a_machine_with_no_home_prints_the_defaults_and_says_so() {
 
 #[test]
 fn the_orchestrator_names_its_agents_by_a_rule_not_fixed_ids() {
-    // Herdr's agent names share one namespace across projects and runs: the
-    // skill names each agent from the run's tag, and checks herdr for a free name.
+    // The mux's agent names share one namespace across projects and runs: the
+    // skill names each agent from the run's tag, and checks the mux for a free name.
     let (_scratch, home) = fresh_home("names");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
-    assert!(text.contains("herdr agent list"), "{text}");
     assert!(text.contains("TALITA_SESSION"), "{text}");
     // A name the crew holds is taken too: a replacement must not reuse a row.
     let names = text
@@ -209,14 +208,16 @@ fn the_orchestrator_names_its_agents_by_a_rule_not_fixed_ids() {
         .and_then(|rest| rest.split("## Open the run").next())
         .expect("a Names section");
     assert!(names.contains("talita run show"), "{names}");
-    // The name must be one herdr takes by construction: the tag is letter-led,
-    // a child id's `.` becomes `-`, and the whole fits herdr's pattern.
+    // The free-name check reads the mux, and the name must be one the mux
+    // takes by construction: the tag is letter-led, a child id's `.` becomes
+    // `-`, and the whole fits the mux's pattern.
     for expected in [
+        "hugo mux agent list",
         "[a-z][a-z0-9_-]{0,31}",
         "at most 32 characters",
         "last 6 characters of `TALITA_SESSION`",
         "letter-led",
-        "every character herdr refuses becomes `-`, its `.` too",
+        "every character the mux refuses becomes `-`, its `.` too",
     ] {
         assert!(
             names.contains(expected),
@@ -540,14 +541,14 @@ fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
     }
-    // § Native ids keeps that id in the brief when herdr's list reports none.
+    // § Native ids keeps that id in the brief when the mux's list reports none.
     let native = section(&text, "## Native ids", "## Open the run")
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");
     assert!(
         native.contains(
-            "§ Review's herdr check reads a pane's id the same way when `herdr agent list` reports no `agent_session` for it, so that id still reaches the round's review brief."
+            "§ Review's mux check reads a pane's id the same way when `hugo mux agent list` reports no native id for it, so that id still reaches the round's review brief."
         ),
         "§ Native ids does not carry the fallback into § Review:\n{native}"
     );
@@ -801,7 +802,7 @@ fn the_orchestrator_mints_a_native_id_per_agent_and_its_calls_carry_that_agents_
         "hugo --native-id --harness <harness>",
         "@native-id@",
         "TALITA_NATIVE_SESSION",
-        "herdr agent get",
+        "hugo mux agent get",
         "no session flag",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{text}");
@@ -2365,20 +2366,58 @@ fn orchestrator_preflight_goes_on_when_no_run_exists() {
 }
 
 #[test]
+fn the_orchestrator_preflight_checks_the_mux_before_it_reads_the_run() {
+    // ADR 0027 decision 2: the skill names no mux. Preflight asks hugo whether
+    // one hosts the caller, before it reads the run's record: a refusal, or
+    // `hosted: false`, stops before anything is touched.
+    let (_scratch, home) = fresh_home("preflight-mux");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let preflight = section(&text, "## Preflight", "## Names");
+    let flat = preflight.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "Run `hugo mux check` once",
+        "It answers the mux the verbs talk to and whether it hosts you",
+        "a refusal, or `hosted: false`: stop and say so",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from § Preflight:\n{preflight}"
+        );
+    }
+    // The check comes before the record is read.
+    let check = flat.find("hugo mux check").expect("the mux check");
+    let record = flat.find("talita run show").expect("the record read");
+    assert!(check < record, "the check follows the record:\n{preflight}");
+    for gone in ["HERDR_ENV", "herdr --skill"] {
+        assert!(
+            !flat.contains(gone),
+            "§ Preflight still runs {gone}:\n{preflight}"
+        );
+    }
+}
+
+#[test]
 fn orchestrator_ignores_its_own_pane_and_never_stops_another_run() {
-    // D-F10: hugo names every orchestrator `orchestrator`, so herdr lists the
-    // caller too and neither Preflight branch was true. The live branch reads
-    // the pane, and the two early stops of § Stop touch no run that belongs to
-    // another orchestrator: no `run stop`, no commit of the records.
+    // D-F10: hugo names every orchestrator `orchestrator`, so the mux lists
+    // the caller too and neither Preflight branch was true. The live branch
+    // reads each row's pane against the caller's own — the one `hugo mux
+    // check` answered — so a second orchestrator counts whatever its `native`
+    // id (TSK101 FIND-02: the mux answers `null` for an opencode pane, so a
+    // real second orchestrator's null-native row was invisible to FIND-01's
+    // fix), and the two early stops of § Stop touch no run that belongs to
+    // another orchestrator: no `run stop`, no commit of the records. A run
+    // whose only listed orchestrator row is the caller's own is still stopped
+    // with `run stop`, as inherited.
     let (_scratch, home) = fresh_home("own-pane");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
 
     let preflight = section(&text, "## Preflight", "## Names");
     let flat = preflight.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
-        "an agent named `orchestrator` in a pane other than `HERDR_PANE_ID`",
-        "hugo names every orchestrator `orchestrator`, so herdr lists you too",
-        "your own pane is never the second orchestrator",
+        // FIND-02: the count reads panes, never native ids.
+        "an agent named `orchestrator` whose pane is not your own, whatever its `native` id",
+        "hugo names every orchestrator `orchestrator`, so `hugo mux agent list` lists you too",
+        "your own pane is the one `hugo mux check` answered (`data.pane`), never the second orchestrator's",
         // The gone-orchestrator branch still stops the run it inherits.
         "`talita run stop --why \"previous orchestrator gone\"`",
     ] {

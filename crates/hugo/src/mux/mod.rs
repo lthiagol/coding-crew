@@ -146,6 +146,11 @@ pub trait Mux: Send + Sync {
     /// Whether the mux hosts hugo: hugo runs in a pane it manages.
     fn hosted(&self) -> bool;
 
+    /// The pane the caller runs in, when the mux names one: herdr's
+    /// `HERDR_PANE_ID`, rex's `REX_BLOCK` once that backend exists. An empty
+    /// value is none.
+    fn pane(&self) -> Option<String>;
+
     /// Whether the mux already names an agent. An error is the mux failing to
     /// say, not an answer: it is not read as "not named".
     fn agent_named(&self, name: &str) -> Result<bool>;
@@ -295,6 +300,8 @@ pub(crate) struct FakeMux {
     pub(crate) prompts: Mutex<Vec<PromptRequest>>,
     /// The tabs the mux was asked to close, in order.
     pub(crate) closed: Mutex<Vec<String>>,
+    /// The pane the caller runs in, when the mux names one.
+    pub(crate) pane: Option<String>,
     /// The agents the mux lists, in order.
     pub(crate) agents: Vec<Agent>,
     /// The states `agent get` answers in turn, before the agents' own; empty
@@ -333,6 +340,10 @@ impl Mux for FakeMux {
 
     fn hosted(&self) -> bool {
         true
+    }
+
+    fn pane(&self) -> Option<String> {
+        self.pane.clone()
     }
 
     fn agent_named(&self, _name: &str) -> Result<bool> {

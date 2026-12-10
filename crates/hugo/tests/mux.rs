@@ -61,7 +61,13 @@ fn run(home: &Path, fake: &Path, mux: Option<&str>, env: &[(&str, &str)], args: 
         .args(args)
         .env("HOME", home)
         .env("PATH", fake_herdr::path(fake));
-    for name in ["HUGO_MUX", "HERDR_ENV", "HERDR_WORKSPACE_ID", "REX_BLOCK"] {
+    for name in [
+        "HUGO_MUX",
+        "HERDR_ENV",
+        "HERDR_PANE_ID",
+        "HERDR_WORKSPACE_ID",
+        "REX_BLOCK",
+    ] {
         command.env_remove(name);
     }
     if let Some(mux) = mux {
@@ -144,6 +150,43 @@ fn mux_refuses_outside_a_mux() {
         "a mux was run outside a mux: {:?}",
         fake_herdr::calls(&fake)
     );
+}
+
+#[test]
+fn mux_check_answers_the_callers_own_pane() {
+    // `hugo mux check` names the caller's own pane (TSK101 FIND-02): the
+    // orchestrator's Preflight tells itself apart by pane, as the old
+    // HERDR_PANE_ID rule did, never by native id. herdr names the caller's
+    // pane in HERDR_PANE_ID, and the check answers it without a herdr call.
+    let (_scratch, home) = scratch("check-pane");
+    let (_fake, fake) = fake_herdr::folder("check-pane");
+    let hosted = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[("HERDR_ENV", "1"), ("HERDR_PANE_ID", "w1:p2")],
+        &["mux", "check"],
+    );
+    assert_eq!(hosted.status.code(), Some(0), "{hosted:?}");
+    let hosted_envelope = envelope(&hosted);
+    assert_eq!(hosted_envelope["ok"], true, "{hosted_envelope}");
+    assert_eq!(hosted_envelope["command"], "mux check");
+    assert_eq!(hosted_envelope["data"]["mux"], "herdr");
+    assert_eq!(hosted_envelope["data"]["hosted"], true);
+    assert_eq!(hosted_envelope["data"]["pane"], "w1:p2");
+    assert!(hosted.stderr.is_empty(), "{hosted:?}");
+    // A mux that names no pane answers null, not an empty string, and
+    // neither answer ran a herdr call.
+    let bare = run(&home, &fake, Some("herdr"), &[], &["mux", "check"]);
+    assert_eq!(bare.status.code(), Some(0), "{bare:?}");
+    let bare_envelope = envelope(&bare);
+    assert_eq!(bare_envelope["data"]["hosted"], false, "{bare_envelope}");
+    assert_eq!(
+        bare_envelope["data"]["pane"],
+        Value::Null,
+        "{bare_envelope}"
+    );
+    assert_eq!(fake_herdr::calls(&fake), Vec::<String>::new());
 }
 
 #[test]

@@ -39,7 +39,7 @@ tab, so a setting changed mid-run does not move the run (decision 3). With
 
 | verb | arguments | `data` |
 |---|---|---|
-| `hugo mux check` | none | `{ "mux": "herdr", "hosted": true }` — the mux the verbs talk to, and whether it hosts the caller |
+| `hugo mux check` | none | `{ "mux": "herdr", "hosted": true, "pane": "w1:p2" }` — the mux the verbs talk to, whether it hosts the caller, and the caller's own pane, `null` when the mux names none. herdr names it `HERDR_PANE_ID`; rex names its block once that backend exists |
 | `hugo mux tab open` | `--label <l>` and `--cwd <dir>`, which it must have, and `--env K=V` for each pair | `{ "tab": "w1:t3", "pane": "w1:p9" }` — the tab, and the pane an agent starts in |
 | `hugo mux agent start <name>` | `<name>`: the name the mux starts the agent under; `--harness claude\|opencode`; `--pane <p>`: the pane `tab open` answered; `-- <args>`: the arguments that start the agent in its harness | `{ "name": "builder", "pane": "w1:p9", "harness": "opencode" }` |
 | `hugo mux agent list` | none | `{ "agents": [ … ] }` — every agent the mux names, in the mux's own order; an agent it cannot name is not listed, because hugo addresses agents by name |

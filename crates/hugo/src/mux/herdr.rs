@@ -77,6 +77,12 @@ impl Mux for Herdr {
         std::env::var("HERDR_ENV").is_ok_and(|value| value == "1")
     }
 
+    fn pane(&self) -> Option<String> {
+        std::env::var("HERDR_PANE_ID")
+            .ok()
+            .filter(|pane| !pane.is_empty())
+    }
+
     fn agent_named(&self, name: &str) -> Result<bool> {
         let args = words(&["agent", "get", name]);
         let answer = herdr_answer(&self.program, &args)?;

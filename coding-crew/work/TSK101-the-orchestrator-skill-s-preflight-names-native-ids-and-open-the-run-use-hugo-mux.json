@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:35:30Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T05:49:42Z",
+  "revision": 68,
+  "status": "done",
+  "status_since": "2026-12-10T05:45:30Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk101-0",
+    "session": "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z",
+    "at": "2026-12-10T04:37:32Z",
+    "lease_expires_at": "2026-12-10T06:37:32Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -41,40 +47,171 @@
       "id": "ACCEPT-01",
       "description": "Preflight to Open the run name no herdr",
       "verification": "! awk '/^## Preflight/,/^## The loop, per task/' crates/talita/skills/orchestrator.md | grep -qi herdr && echo 'Preflight to Open the run name no herdr'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! awk '/^## Preflight/,/^## The loop, per task/' crates/talita/skills/orchestrator.md | grep -qi herdr && echo 'Preflight to Open the run name no herdr'",
+          "exit_code": 0,
+          "summary": "Preflight to Open the run name no herdr",
+          "at": "2026-12-10T04:49:33Z",
+          "by": "cbe7ws-b-tsk101-0",
+          "session": "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z",
+          "manual": false
+        },
+        {
+          "command": "! awk '/^## Preflight/,/^## The loop, per task/' crates/talita/skills/orchestrator.md | grep -qi herdr && echo 'Preflight to Open the run name no herdr'",
+          "exit_code": 0,
+          "summary": "Preflight to Open the run name no herdr",
+          "at": "2026-12-10T05:11:11Z",
+          "by": "cbe7ws-b-tsk101-1",
+          "session": "ses-builder-cbe7ws-b-tsk101-1-bqjmg4bbb6m4",
+          "manual": false
+        },
+        {
+          "command": "! awk '/^## Preflight/,/^## The loop, per task/' crates/talita/skills/orchestrator.md | grep -qi herdr && echo 'Preflight to Open the run name no herdr'",
+          "exit_code": 0,
+          "summary": "Preflight to Open the run name no herdr",
+          "at": "2026-12-10T05:36:25Z",
+          "by": "cbe7ws-b-tsk101-2",
+          "session": "ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "Preflight runs hugo mux check",
       "verification": "awk '/^## Preflight/,/^## Names/' crates/talita/skills/orchestrator.md | grep -q 'hugo mux check' && echo 'Preflight runs hugo mux check'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "awk '/^## Preflight/,/^## Names/' crates/talita/skills/orchestrator.md | grep -q 'hugo mux check' && echo 'Preflight runs hugo mux check'",
+          "exit_code": 0,
+          "summary": "Preflight runs hugo mux check",
+          "at": "2026-12-10T04:49:33Z",
+          "by": "cbe7ws-b-tsk101-0",
+          "session": "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z",
+          "manual": false
+        },
+        {
+          "command": "awk '/^## Preflight/,/^## Names/' crates/talita/skills/orchestrator.md | grep -q 'hugo mux check' && echo 'Preflight runs hugo mux check'",
+          "exit_code": 0,
+          "summary": "Preflight runs hugo mux check",
+          "at": "2026-12-10T05:11:11Z",
+          "by": "cbe7ws-b-tsk101-1",
+          "session": "ses-builder-cbe7ws-b-tsk101-1-bqjmg4bbb6m4",
+          "manual": false
+        },
+        {
+          "command": "awk '/^## Preflight/,/^## Names/' crates/talita/skills/orchestrator.md | grep -q 'hugo mux check' && echo 'Preflight runs hugo mux check'",
+          "exit_code": 0,
+          "summary": "Preflight runs hugo mux check",
+          "at": "2026-12-10T05:36:27Z",
+          "by": "cbe7ws-b-tsk101-2",
+          "session": "ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The crew printout and hugo's notice name hugo mux",
       "verification": "! grep -q 'herdr agent get' crates/core/src/crew.rs crates/hugo/src/main.rs && echo 'crew.rs and main.rs say hugo mux agent get'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -q 'herdr agent get' crates/core/src/crew.rs crates/hugo/src/main.rs && echo 'crew.rs and main.rs say hugo mux agent get'",
+          "exit_code": 0,
+          "summary": "crew.rs and main.rs say hugo mux agent get",
+          "at": "2026-12-10T04:49:54Z",
+          "by": "cbe7ws-b-tsk101-0",
+          "session": "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z",
+          "manual": false
+        },
+        {
+          "command": "! grep -q 'herdr agent get' crates/core/src/crew.rs crates/hugo/src/main.rs && echo 'crew.rs and main.rs say hugo mux agent get'",
+          "exit_code": 0,
+          "summary": "crew.rs and main.rs say hugo mux agent get",
+          "at": "2026-12-10T05:36:28Z",
+          "by": "cbe7ws-b-tsk101-2",
+          "session": "ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "The skill tests pass",
       "verification": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+          "exit_code": 0,
+          "summary": "skill tests pass",
+          "at": "2026-12-10T04:50:52Z",
+          "by": "cbe7ws-b-tsk101-0",
+          "session": "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+          "exit_code": 0,
+          "summary": "skill tests pass",
+          "at": "2026-12-10T05:11:11Z",
+          "by": "cbe7ws-b-tsk101-1",
+          "session": "ses-builder-cbe7ws-b-tsk101-1-bqjmg4bbb6m4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill 2>&1 | grep -q 'test result: ok' && echo 'skill tests pass'",
+          "exit_code": 0,
+          "summary": "skill tests pass",
+          "at": "2026-12-10T05:36:30Z",
+          "by": "cbe7ws-b-tsk101-2",
+          "session": "ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-05",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T04:59:04Z",
+          "by": "cbe7ws-b-tsk101-0",
+          "session": "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T05:15:05Z",
+          "by": "cbe7ws-b-tsk101-1",
+          "session": "ses-builder-cbe7ws-b-tsk101-1-bqjmg4bbb6m4",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T05:40:16Z",
+          "by": "cbe7ws-b-tsk101-2",
+          "session": "ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -87,7 +224,7 @@
       "files": [
         "crates/talita/skills/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -104,7 +241,7 @@
         "crates/core/src/crew.rs",
         "crates/hugo/src/main.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -121,7 +258,7 @@
       "files": [
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -136,7 +273,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-05"
       ],
@@ -148,22 +285,191 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk101-0",
+        "session": "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z",
+        "verdict": "ok",
+        "at": "2026-12-10T04:59:59Z",
+        "notes": "Carried rules reworded at the mux level: Preflight drops 'Run herdr --skill once' (no mux-level equivalent — hugo owns the verbs, ADR 0027 decision 2), and the live branch excludes the caller by native id (TALITA_NATIVE_SESSION) instead of HERDR_PANE_ID, the mux-level own-pane.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T05:05:37Z",
+        "notes": "Gate exit 0. Criteria all passed. Spec otherwise met: Preflight/Names/Native ids use hugo mux, crew.rs and main.rs notices changed, no herdr left in the scoped sections. § Stop's stale HERDR_PANE_ID line is TSK103's, not a finding.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T05:24:26Z",
+        "notes": "Gate exit 0; criteria passed; FIND-01's null case is fixed and pinned. The fix trades it for a new edge: null-native rows never count, so a second null-native orchestrator is invisible (builder's NOTE-04).",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "ok",
+        "at": "2026-12-10T05:45:29Z",
+        "notes": "Gate exit 0; all criteria passed; FIND-01 and FIND-02 fixed. mux check reads HERDR_PANE_ID only, no shell or injection surface; the pane rule fails safe (an unmatched row stops, never stops another's run).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:26-30 (§ Preflight step 4) and the skill.rs own-pane test; defect: another orchestrator is any listed `orchestrator` whose native id differs from TALITA_NATIVE_SESSION, but native is null whenever the mux has no id for the caller (herdr omits or empties agent_session; hugo's own fixture lists orchestrator with an empty value; NOTE-01 shows herdr reporting no session for an opencode agent); scenario: runs true, stale false, previous orchestrator gone, the list holds only the caller with native null -> read as a second orchestrator -> the caller stops instead of running `run stop --why \"previous orchestrator gone\"`, which the HERDR_PANE_ID rule did not do; fix: count another orchestrator only when its native is non-null and differs from the caller's (say what a null-native orchestrator row means), or match on an identity the verb reports; pin the null case in the test.",
+        "created": "2026-12-10T05:05:37Z",
+        "resolved": "2026-12-10T05:11:07Z",
+        "resolution": "Another orchestrator now counts only when its native id is non-null and differs from the caller's: Preflight says a null-native orchestrator row is one the mux reports no harness session id for - the caller's own row too, when it reports none for the caller's pane - and such a row never counts. A live run whose only listed orchestrator is the caller's own null-native row is therefore stopped with run stop --why \"previous orchestrator gone\", not read as another orchestrator's. skill.rs pins the null case in the own-pane test.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:26-35 (§ Preflight step 4) and the own-pane test in skill.rs; defect: null-native orchestrator rows never count, so a real second orchestrator whose row has no id (the mux's normal answer for opencode) is indistinguishable from the caller's own row, which the old HERDR_PANE_ID rule told apart; scenario: orchestrator A (opencode, null native) holds a live run; B starts, runs true and stale false, hugo mux agent list shows two orchestrator rows both null -> neither counts -> B runs `talita run stop --why \"previous orchestrator gone\"` and kills A's live run; fix: count rows: the caller's own row is the one whose native equals TALITA_NATIVE_SESSION or, when none does, one null row; any orchestrator row left over is another orchestrator (stop, touch nothing); a lone null row is the caller's own and the run is stopped as gone; pin both cases in the test.",
+        "created": "2026-12-10T05:24:26Z",
+        "resolved": "2026-12-10T05:40:20Z",
+        "resolution": "Per the orchestrator's decision (NOTE-05): the orchestrator tells itself apart by pane, as the old HERDR_PANE_ID rule did, never by native id. hugo mux check now answers the caller's own pane (data.pane: herdr's HERDR_PANE_ID; rex's REX_BLOCK once that backend exists), pinned in crates/hugo/tests/mux.rs and named in docs/hugo/mux.md. § Preflight step 4 counts as another orchestrator any listed orchestrator whose pane is not that pane, whatever its native id, so the finding's scenario now ends right: a real second orchestrator listed null-native counts (its pane differs, so B stops touching nothing), and a lone null row is the caller's own, its run stopped as gone. skill.rs pins both cases.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T05:18:58Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk101-1",
+        "session": "ses-builder-cbe7ws-b-tsk101-1-bqjmg4bbb6m4"
+      },
+      {
+        "at": "2026-12-10T05:40:23Z",
+        "after_round": 2,
+        "by": "cbe7ws-b-tsk101-2",
+        "session": "ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p57 (ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z)",
+      "at": "2026-12-10T04:37:36Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk101-0",
+      "body": "STP-02's two texts have no test today: the crew notice (crew.rs) and hugo's print_native_id notice print only for a table harness with no session flag, and the table (claude, opencode) holds none, so both branches are unreachable without inventing a harness kind — out of scope. The string changes are compile-checked only.",
+      "at": "2026-12-10T04:49:54Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p58 (ses-builder-cbe7ws-b-tsk101-1-bqjmg4bbb6m4)",
+      "at": "2026-12-10T05:06:18Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "cbe7ws-b-tsk101-1",
+      "body": "FIND-01's fix counts only rows with a non-null native, so a second orchestrator the mux itself lists with no native id is not told apart from the caller's own row: hugo mux check answers only {mux, hosted}, and a row's pane is never the caller's own. The reviewer's fix accepts this; the mux-level identity the skill holds is TALITA_NATIVE_SESSION alone.",
+      "at": "2026-12-10T05:11:09Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "decision (orchestrator, FIND-02): the orchestrator tells itself apart by pane, not native id; hugo mux check reports the caller's pane (data.pane) and Preflight compares panes",
+      "at": "2026-12-10T05:25:24Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p59 (ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56)",
+      "at": "2026-12-10T05:25:28Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "cbe7ws-b-tsk101-2",
+      "body": "FIND-02's fix closes the NOTE-04 trade: hugo mux check answers the caller's own pane (data.pane, herdr's HERDR_PANE_ID), and § Preflight step 4 counts by pane, whatever the row's native id. The Mux trait gained pane(); the rex backend (TSK104) implements it from REX_BLOCK when it lands.",
+      "at": "2026-12-10T05:40:22Z"
+    },
+    {
+      "id": "NOTE-08",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T05:49:42Z"
+    }
+  ],
   "depends_on": [
     "TSK100"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk101-0-cd7a4hn2p65z": {
+      "actor": "cbe7ws-b-tsk101-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_ac72614e-4b85-49e4-9cdb-52888359370f"
+    },
+    "ses-builder-cbe7ws-b-tsk101-1-bqjmg4bbb6m4": {
+      "actor": "cbe7ws-b-tsk101-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_4fcba9cb-fff0-45a4-bd07-d622f6d91fb1"
+    },
+    "ses-builder-cbe7ws-b-tsk101-2-rfgem7qdbw56": {
+      "actor": "cbe7ws-b-tsk101-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_aabe8270-a279-4255-ad27-ec96b556d276"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-opbvf7patw2j": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "1d0f7e1c-60d2-4bd0-814f-38acb47ed734"
     }
   }
 }

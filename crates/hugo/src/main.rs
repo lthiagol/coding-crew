@@ -152,7 +152,7 @@ fn print_native_id(name: &str) -> Result<()> {
     })?;
     let native = harness.mint_native()?.ok_or_else(|| {
         anyhow!(
-            "{name} takes no session flag: read its id with `herdr agent get <agent>` after the start"
+            "{name} takes no session flag: read its id with `hugo mux agent get <agent>` after the start"
         )
     })?;
     println!("{native}");
@@ -534,9 +534,14 @@ fn mux_of() -> Result<Box<dyn Mux>, Refusal> {
     })
 }
 
-/// `hugo mux check`: the mux, and whether it hosts the caller.
+/// `hugo mux check`: the mux, whether it hosts the caller, and the pane it
+/// runs in.
 fn mux_check(mux: &dyn Mux) -> Result<Value, Refusal> {
-    Ok(serde_json::json!({"mux": mux.name(), "hosted": mux.hosted()}))
+    Ok(serde_json::json!({
+        "mux": mux.name(),
+        "hosted": mux.hosted(),
+        "pane": mux.pane(),
+    }))
 }
 
 /// `hugo mux tab open --label <l> --cwd <dir> [--env K=V]…`: the tab and its
@@ -1515,17 +1520,26 @@ mod tests {
     }
 
     #[test]
-    fn the_mux_check_answers_the_mux_and_whether_it_hosts_the_caller() {
-        let fake = mux::FakeMux::default();
-        let (envelope, code) = envelope("mux check", mux_check(&fake));
+    fn the_mux_check_answers_the_mux_the_callers_pane_and_whether_it_hosts_the_caller() {
+        let fake = mux::FakeMux {
+            pane: Some("w1:p2".to_string()),
+            ..Default::default()
+        };
+        let (check, code) = envelope("mux check", mux_check(&fake));
         assert_eq!(code, 0);
-        assert_eq!(envelope["ok"], true);
-        assert_eq!(envelope["command"], "mux check");
-        assert_eq!(envelope["data"]["mux"], "fake");
-        assert_eq!(envelope["data"]["hosted"], true);
+        assert_eq!(check["ok"], true);
+        assert_eq!(check["command"], "mux check");
+        assert_eq!(check["data"]["mux"], "fake");
+        assert_eq!(check["data"]["hosted"], true);
+        // The caller's own pane, the one the orchestrator's Preflight tells
+        // itself apart by (TSK101 FIND-02).
+        assert_eq!(check["data"]["pane"], "w1:p2");
         // A mux verb reads: it writes nothing.
-        assert_eq!(envelope["wrote"], serde_json::json!([]));
-        assert_eq!(envelope["journal"], serde_json::json!([]));
+        assert_eq!(check["wrote"], serde_json::json!([]));
+        assert_eq!(check["journal"], serde_json::json!([]));
+        // A mux that names no pane answers null, not an empty string.
+        let (bare, _) = envelope("mux check", mux_check(&mux::FakeMux::default()));
+        assert_eq!(bare["data"]["pane"], Value::Null);
     }
 
     #[test]
