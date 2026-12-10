@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:35:28Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 26,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T02:47:54Z",
+  "revision": 48,
+  "status": "done",
+  "status_since": "2026-12-10T02:43:33Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk98-0",
+    "session": "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d",
+    "at": "2026-12-10T02:22:05Z",
+    "lease_expires_at": "2026-12-10T04:22:05Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -43,40 +49,90 @@
       "id": "ACCEPT-01",
       "description": "Outside a mux the verbs refuse with mux.absent",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_refuses_outside_a_mux -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_refuses_outside_a_mux passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_refuses_outside_a_mux -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_refuses_outside_a_mux passed'",
+          "exit_code": 0,
+          "summary": "mux_refuses_outside_a_mux passed",
+          "at": "2026-12-10T02:28:38Z",
+          "by": "cbe7ws-b-tsk98-0",
+          "session": "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "agent get reports state and native id through a fake herdr",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_agent_get_reports_state_and_native -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_agent_get_reports_state_and_native passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_agent_get_reports_state_and_native -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_agent_get_reports_state_and_native passed'",
+          "exit_code": 0,
+          "summary": "mux_agent_get_reports_state_and_native passed",
+          "at": "2026-12-10T02:28:38Z",
+          "by": "cbe7ws-b-tsk98-0",
+          "session": "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The orchestrator's tab carries HUGO_MUX",
       "verification": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_tab_names_its_mux -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_tab_names_its_mux passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo launch::tests::the_tab_names_its_mux -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_tab_names_its_mux passed'",
+          "exit_code": 0,
+          "summary": "the_tab_names_its_mux passed",
+          "at": "2026-12-10T02:29:32Z",
+          "by": "cbe7ws-b-tsk98-0",
+          "session": "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "docs/hugo/mux.md names the three verbs",
       "verification": "for v in check 'agent list' 'agent get'; do grep -q \"hugo mux $v\" docs/hugo/mux.md || exit 1; done && echo 'mux.md names check, agent list and agent get'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "for v in check 'agent list' 'agent get'; do grep -q \"hugo mux $v\" docs/hugo/mux.md || exit 1; done && echo 'mux.md names check, agent list and agent get'",
+          "exit_code": 0,
+          "summary": "mux.md names check, agent list and agent get",
+          "at": "2026-12-10T02:29:51Z",
+          "by": "cbe7ws-b-tsk98-0",
+          "session": "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-05",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T02:38:19Z",
+          "by": "cbe7ws-b-tsk98-0",
+          "session": "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -92,7 +148,7 @@
         "crates/hugo/tests/mux.rs",
         "crates/hugo/tests/support/fake_herdr.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -108,7 +164,7 @@
       "files": [
         "crates/hugo/src/launch.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -126,7 +182,7 @@
         "docs/hugo/mux.md",
         "docs/README.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -141,7 +197,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-05"
       ],
@@ -153,22 +209,87 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk98-0",
+        "session": "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T02:38:30Z",
+        "notes": "Reverted two out-of-scope #[allow(dead_code)] removals in mux/herdr.rs, and taught app.rs's tab-environment assertion the HUGO_MUX key the gate caught.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-opbvf7patw2j",
+        "verdict": "ok",
+        "at": "2026-12-10T02:43:33Z",
+        "notes": "Gate passes (make check, exit 0). All five criteria passed; the diff meets the outcome, scope and ADR 0014/0027. Tests fail without the change. app.rs touch is the one assertion criterion 3 makes stale.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "herdr reports no session for w2:p51 (ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d)",
+      "at": "2026-12-10T02:22:09Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk98-0",
+      "body": "The mux verbs live in main.rs (envelope, codes, exit classes) over mux::selected(), which reads HUGO_MUX or, unset, the mux hosting the caller; an agent the mux does not know is the trait's gone-with-no-pane answer, read by Agent::known(), so agent get refuses it with agent.not_found. HUGO_MUX is added to the orchestrator's tab in launch.rs, the only place in scope that knows the mux: crates/hugo/src/app.rs's s_starts_the_orchestrator_over_the_queue_and_names_the_tab pinned the tab env to HUGO_CREW and TALITA_* and had to learn the new key.",
+      "at": "2026-12-10T02:37:22Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T02:47:54Z"
+    }
+  ],
   "depends_on": [
     "TSK97"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk98-0-upg5mcsn534d": {
+      "actor": "cbe7ws-b-tsk98-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_cf3b28c2-4970-463c-ad1d-a89644a7460c"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-opbvf7patw2j": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "a3a1c411-a092-4977-85d4-c102feab3942"
     }
   }
 }

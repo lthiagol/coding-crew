@@ -32,8 +32,11 @@ use coding_crew_core::screen::{plain_text, restore, setup};
 use coding_crew_core::store::RUNTIME_FILE;
 use coding_crew_core::{Store, StoreError};
 use coding_crew_theme::{IconSet, Preset, Theme};
+use mux::{Agent, Mux, Unselected};
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode]";
+const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode] | hugo mux check | hugo mux agent list | hugo mux agent get <name>";
+/// The usage of the mux verbs, as the orchestrator's skill calls them.
+const MUX_USAGE: &str = "usage: hugo mux check | hugo mux agent list | hugo mux agent get <name>";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
 /// The rows of a plain render when --height is not given.
@@ -79,7 +82,13 @@ fn someone_works(runtime: &RuntimeRead) -> bool {
 }
 
 fn main() -> Result<()> {
-    let options = parse_args(std::env::args().skip(1))?;
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // The mux verbs answer an agent, not the human: they print the envelope
+    // and exit, before a configuration is read or a terminal is set up.
+    if args.first().map(String::as_str) == Some("mux") {
+        mux_command(&args[1..]);
+    }
+    let options = parse_args(args.into_iter())?;
     let home = config::user_home();
     if let Some(harness) = options.native_id {
         return print_native_id(&harness);
@@ -138,6 +147,172 @@ fn print_native_id(name: &str) -> Result<()> {
     })?;
     println!("{native}");
     Ok(())
+}
+
+/// Answer a mux verb in talita's envelope, and exit with its code (ADR 0014,
+/// ADR 0027 decision 2). The verbs are an agent's: one JSON object on stdout,
+/// for an answer and for a refusal alike.
+fn mux_command(args: &[String]) -> ! {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let (command, answer) = mux_answer(&words);
+    let (envelope, code) = envelope(command, answer);
+    println!("{envelope}");
+    std::process::exit(code);
+}
+
+/// The verb the words name, and what it answers.
+fn mux_answer(words: &[&str]) -> (&'static str, Result<Value, Refusal>) {
+    match words {
+        ["check"] => (
+            "mux check",
+            mux_of().and_then(|mux| mux_check(mux.as_ref())),
+        ),
+        ["agent", "list"] => (
+            "mux agent list",
+            mux_of().and_then(|mux| mux_agent_list(mux.as_ref())),
+        ),
+        ["agent", "get", name] => (
+            "mux agent get",
+            mux_of().and_then(|mux| mux_agent_get(mux.as_ref(), name)),
+        ),
+        _ => ("mux", Err(usage_refusal(words))),
+    }
+}
+
+/// A refusal of a mux verb: its code, what went wrong, and the call that
+/// unblocks it (ADR 0014).
+#[derive(Debug)]
+struct Refusal {
+    code: &'static str,
+    message: String,
+    remedy: String,
+}
+
+/// The refusal for words that name no verb.
+fn usage_refusal(words: &[&str]) -> Refusal {
+    Refusal {
+        code: "usage.invalid",
+        message: format!(
+            "hugo mux takes check, agent list or agent get <name>, not {words:?}\n{MUX_USAGE}"
+        ),
+        remedy: "hugo mux check, hugo mux agent list or hugo mux agent get <name>".to_string(),
+    }
+}
+
+/// The envelope of an answer, and the exit code it stands for.
+fn envelope(command: &str, answer: Result<Value, Refusal>) -> (Value, i32) {
+    match answer {
+        Ok(data) => (
+            serde_json::json!({
+                "ok": true,
+                "command": command,
+                "data": data,
+                // A mux verb reads: it writes nothing under `coding-crew/`.
+                "wrote": [],
+                "journal": [],
+            }),
+            0,
+        ),
+        Err(refusal) => (
+            serde_json::json!({
+                "ok": false,
+                "command": command,
+                "error": {
+                    "code": refusal.code,
+                    "message": refusal.message,
+                    "remedy": refusal.remedy,
+                },
+            }),
+            exit_code(refusal.code),
+        ),
+    }
+}
+
+/// The exit code a refusal's class stands for (ADR 0014). A mux that does not
+/// host the caller is not there to be found; a mux hugo has no backend for is
+/// refused by a rule; a mux that failed to answer is internal.
+fn exit_code(code: &str) -> i32 {
+    match code {
+        "usage.invalid" | "input.invalid" => 2,
+        "agent.not_found" | "mux.absent" => 3,
+        "mux.unsupported" => 4,
+        _ => 1,
+    }
+}
+
+/// The mux the verbs talk to: the one `HUGO_MUX` names, or the one hosting
+/// the caller — or why there is none.
+fn mux_of() -> Result<Box<dyn Mux>, Refusal> {
+    mux::selected().map_err(|unselected| match unselected {
+        Unselected::Absent => Refusal {
+            code: "mux.absent",
+            message: "no mux hosts the caller, and HUGO_MUX names none".to_string(),
+            remedy: "run the verbs from a tab hugo opened, or set HUGO_MUX=herdr".to_string(),
+        },
+        Unselected::Unsupported(kind) => Refusal {
+            code: "mux.unsupported",
+            message: format!("hugo has no {kind} backend yet"),
+            remedy: "run the orchestrator from a herdr tab, so HUGO_MUX=herdr".to_string(),
+        },
+        Unselected::Unknown(kind) => Refusal {
+            code: "input.invalid",
+            message: format!(
+                "HUGO_MUX names {kind}, which is not a mux: the muxes are herdr and rex"
+            ),
+            remedy: "set HUGO_MUX=herdr".to_string(),
+        },
+        Unselected::Ambiguous => Refusal {
+            code: "input.invalid",
+            message: "herdr and rex both host the caller, and HUGO_MUX names neither".to_string(),
+            remedy: "set HUGO_MUX to the mux the run uses".to_string(),
+        },
+    })
+}
+
+/// `hugo mux check`: the mux, and whether it hosts the caller.
+fn mux_check(mux: &dyn Mux) -> Result<Value, Refusal> {
+    Ok(serde_json::json!({"mux": mux.name(), "hosted": mux.hosted()}))
+}
+
+/// `hugo mux agent list`: every agent the mux names, in its own order.
+fn mux_agent_list(mux: &dyn Mux) -> Result<Value, Refusal> {
+    let agents = mux.agent_list().map_err(mux_failed)?;
+    Ok(serde_json::json!({"agents": agents.iter().map(agent_json).collect::<Vec<Value>>()}))
+}
+
+/// `hugo mux agent get <name>`: the agent the mux names, or `agent.not_found`
+/// when it knows no such agent.
+fn mux_agent_get(mux: &dyn Mux, name: &str) -> Result<Value, Refusal> {
+    let agent = mux.agent_get(name).map_err(mux_failed)?;
+    if !agent.known() {
+        return Err(Refusal {
+            code: "agent.not_found",
+            message: format!("{} names no agent {name}", mux.name()),
+            remedy: "hugo mux agent list".to_string(),
+        });
+    }
+    Ok(serde_json::json!({"agent": agent_json(&agent)}))
+}
+
+/// The refusal for a mux call that failed: the mux's own words stand, and the
+/// check says whether it hosts the caller.
+fn mux_failed(error: anyhow::Error) -> Refusal {
+    Refusal {
+        code: "internal",
+        message: format!("{error:#}"),
+        remedy: "hugo mux check".to_string(),
+    }
+}
+
+/// An agent as the envelope names it: the state and the native id are the
+/// mux's, and null when it says nothing of them.
+fn agent_json(agent: &Agent) -> Value {
+    serde_json::json!({
+        "name": agent.name.clone(),
+        "pane": agent.pane.clone(),
+        "state": agent.state.map(|state| state.as_str()),
+        "native": agent.native.clone(),
+    })
 }
 
 /// The flags of the command line.
@@ -913,6 +1088,113 @@ mod tests {
             config_home(),
             Some(home.join(".config").join("coding-crew"))
         );
+    }
+
+    #[test]
+    fn the_mux_check_answers_the_mux_and_whether_it_hosts_the_caller() {
+        let fake = mux::FakeMux::default();
+        let (envelope, code) = envelope("mux check", mux_check(&fake));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["command"], "mux check");
+        assert_eq!(envelope["data"]["mux"], "fake");
+        assert_eq!(envelope["data"]["hosted"], true);
+        // A mux verb reads: it writes nothing.
+        assert_eq!(envelope["wrote"], serde_json::json!([]));
+        assert_eq!(envelope["journal"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn the_mux_agent_list_answers_every_agent_the_mux_names() {
+        let builder = mux::Agent {
+            name: "builder".to_string(),
+            pane: "w1:p9".to_string(),
+            state: Some(mux::AgentState::Working),
+            native: Some("ses_1".to_string()),
+        };
+        let reviewer = mux::Agent {
+            name: "reviewer".to_string(),
+            pane: "w1:p4".to_string(),
+            state: Some(mux::AgentState::Gone),
+            native: None,
+        };
+        let fake = mux::FakeMux {
+            agents: vec![builder, reviewer],
+            ..Default::default()
+        };
+        let (envelope, code) = envelope("mux agent list", mux_agent_list(&fake));
+        assert_eq!(code, 0);
+        let agents = &envelope["data"]["agents"];
+        assert_eq!(agents[0]["name"], "builder");
+        assert_eq!(agents[0]["pane"], "w1:p9");
+        assert_eq!(agents[0]["state"], "working");
+        assert_eq!(agents[0]["native"], "ses_1");
+        assert_eq!(agents[1]["name"], "reviewer");
+        assert_eq!(agents[1]["state"], "gone");
+        // No native id is null, not an empty string.
+        assert_eq!(agents[1]["native"], Value::Null);
+    }
+
+    #[test]
+    fn the_mux_agent_get_refuses_an_agent_the_mux_does_not_know() {
+        let fake = mux::FakeMux::default();
+        let (envelope, code) = envelope("mux agent get", mux_agent_get(&fake, "builder"));
+        assert_eq!(code, 3);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["command"], "mux agent get");
+        assert_eq!(envelope["error"]["code"], "agent.not_found");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("builder")),
+            "{envelope}"
+        );
+        assert_eq!(envelope["error"]["remedy"], "hugo mux agent list");
+    }
+
+    #[test]
+    fn a_mux_call_that_fails_is_internal_and_each_code_carries_its_class() {
+        let (envelope, code) = envelope(
+            "mux agent list",
+            Err(mux_failed(anyhow::anyhow!(
+                "herdr agent list: socket refused"
+            ))),
+        );
+        assert_eq!(code, 1);
+        assert_eq!(envelope["error"]["code"], "internal");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("socket refused")),
+            "{envelope}"
+        );
+        for (code, exit) in [
+            ("usage.invalid", 2),
+            ("input.invalid", 2),
+            ("agent.not_found", 3),
+            ("mux.absent", 3),
+            ("mux.unsupported", 4),
+        ] {
+            assert_eq!(exit_code(code), exit, "{code}");
+        }
+    }
+
+    #[test]
+    fn words_that_name_no_mux_verb_are_a_usage_refusal() {
+        for words in [
+            &[][..],
+            &["agent"][..],
+            &["agent", "get"][..],
+            &["agent", "start", "builder"][..],
+            &["check", "now"][..],
+        ] {
+            let (command, answer) = mux_answer(words);
+            assert_eq!(command, "mux", "{words:?}");
+            let refusal = answer.expect_err("no verb is named");
+            assert_eq!(refusal.code, "usage.invalid", "{words:?}");
+            assert!(refusal.message.contains("hugo mux check"), "{refusal:?}");
+            assert_eq!(exit_code(refusal.code), 2);
+        }
     }
 
     /// A scratch folder for the reader's tests, removed when the guard drops.

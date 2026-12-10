@@ -6808,15 +6808,15 @@ mod tests {
         // The harness's own session id, minted before the tab opens (ADR 0021).
         assert_eq!(args[6], "--session-id");
         assert!(is_uuid_v4(&args[7]), "{}", args[7]);
-        // The environment the start carries is the session's crew and the
-        // orchestrator's talita identity, and nothing else.
+        // The environment the start carries is the session's crew, the
+        // orchestrator's talita identity and the mux hugo chose (ADR 0027),
+        // and nothing else.
         assert_eq!(tabs.len(), 1, "{tabs:?}");
         assert_eq!(tabs[0].label, "orchestrator");
         assert!(
-            tabs[0]
-                .env
-                .iter()
-                .all(|(key, _)| key == config::CREW_ENV || key.starts_with("TALITA_")),
+            tabs[0].env.iter().all(|(key, _)| key == config::CREW_ENV
+                || key == crate::mux::ENV_MUX
+                || key.starts_with("TALITA_")),
             "{:?}",
             tabs[0].env
         );

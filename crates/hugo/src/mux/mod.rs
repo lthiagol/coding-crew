@@ -17,6 +17,14 @@ use std::path::Path;
 
 use anyhow::Result;
 
+/// The environment variable that names the mux hugo's verbs talk to: the kind
+/// hugo put in the orchestrator's tab, so a setting changed mid-run does not
+/// move the run (ADR 0027 decision 3).
+pub const ENV_MUX: &str = "HUGO_MUX";
+
+/// The environment variable rex sets in a block it hosts (ADR 0027 decision 1).
+const REX_BLOCK: &str = "REX_BLOCK";
+
 #[cfg(test)]
 use std::path::PathBuf;
 #[cfg(test)]
@@ -35,11 +43,22 @@ pub enum AgentState {
     Gone,
 }
 
+impl AgentState {
+    /// The state as the mux verbs name it (ADR 0027 decision 2).
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            AgentState::Working => "working",
+            AgentState::Blocked => "blocked",
+            AgentState::Idle => "idle",
+            AgentState::Gone => "gone",
+        }
+    }
+}
+
 /// An agent a mux knows: the name it answers to, the pane it runs in, what it
 /// is doing when the mux says, and the harness's own session id when the mux
 /// reports one.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
 pub struct Agent {
     /// The name the mux knows the agent by.
     pub name: String,
@@ -50,6 +69,15 @@ pub struct Agent {
     pub state: Option<AgentState>,
     /// The harness's own session id, when the mux reports one.
     pub native: Option<String>,
+}
+
+impl Agent {
+    /// Whether the mux knows this agent. The trait's answer for an agent it
+    /// does not know keeps the name asked for, with no pane and no native id,
+    /// and reads gone; an agent the mux knows runs in a pane it names.
+    pub fn known(&self) -> bool {
+        !(self.pane.is_empty() && self.state == Some(AgentState::Gone))
+    }
 }
 
 /// A tab a mux opened: its id, and the pane an agent starts in.
@@ -137,14 +165,12 @@ pub trait Mux: Send + Sync {
 
     /// The named agents the mux lists, in its own order. An agent the mux
     /// cannot name is not listed: hugo addresses agents by name.
-    #[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
     fn agent_list(&self) -> Result<Vec<Agent>>;
 
     /// The agent `name`, as the mux knows it. An agent the mux does not know
     /// reads gone: it keeps the name asked for, has no pane and no native id,
     /// and its state is `Gone`. An error is the mux failing to say, not an
     /// agent gone.
-    #[allow(dead_code)] // The mux verbs' first caller is not in the binary yet.
     fn agent_get(&self, name: &str) -> Result<Agent>;
 
     /// Close the tab `tab`.
@@ -157,6 +183,51 @@ pub trait Mux: Send + Sync {
     /// The words that prompt `name` with `text` by hand, for an error to carry
     /// when a start failed with its tab left open.
     fn prompt_by_hand(&self, name: &str, text: &str) -> String;
+}
+
+/// Why hugo's mux verbs have no mux to talk to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unselected {
+    /// No mux hosts the caller, and `HUGO_MUX` names none.
+    Absent,
+    /// The mux named is one hugo has no backend for yet.
+    Unsupported(String),
+    /// `HUGO_MUX` names something that is not a mux.
+    Unknown(String),
+    /// Both muxes host the caller, and `HUGO_MUX` names neither.
+    Ambiguous,
+}
+
+/// The mux hugo's verbs talk to: the kind `HUGO_MUX` names, or, when it names
+/// none, the one hosting the caller, as `auto` picks it (ADR 0027 decision 1).
+pub fn selected() -> Result<Box<dyn Mux>, Unselected> {
+    let named = std::env::var(ENV_MUX).ok().filter(|kind| !kind.is_empty());
+    let rex = std::env::var_os(REX_BLOCK).is_some();
+    let herdr = Herdr::from_env().hosted();
+    chosen(named.as_deref(), rex, herdr)
+}
+
+/// The mux the verbs talk to, from what the environment says: the kind
+/// `named` is, or, when it names none, the one hosting the caller. herdr is
+/// the one backend today, so rex is named only to be refused.
+fn chosen(
+    named: Option<&str>,
+    rex_hosts: bool,
+    herdr_hosts: bool,
+) -> Result<Box<dyn Mux>, Unselected> {
+    let herdr = || Box::new(Herdr::from_env()) as Box<dyn Mux>;
+    match named {
+        Some("herdr") => Ok(herdr()),
+        Some("rex") => Err(Unselected::Unsupported("rex".to_string())),
+        Some(other) => Err(Unselected::Unknown(other.to_string())),
+        None => match (rex_hosts, herdr_hosts) {
+            (false, true) => Ok(herdr()),
+            (true, false) => Err(Unselected::Unsupported("rex".to_string())),
+            // Both, or neither: `auto` cannot pick, and says so.
+            (true, true) => Err(Unselected::Ambiguous),
+            (false, false) => Err(Unselected::Absent),
+        },
+    }
 }
 
 /// A tab a fake mux was asked to open.
@@ -356,5 +427,86 @@ mod tests {
         );
         fake.tab_close("w1:t3").expect("the tab closes");
         assert_eq!(fake.closed(), vec!["w1:t3".to_string()]);
+    }
+
+    #[test]
+    fn the_named_mux_answers_and_the_hosting_one_answers_when_none_is_named() {
+        // HUGO_MUX names the mux, whatever hosts the caller: a setting changed
+        // mid-run does not move the run (ADR 0027 decision 3).
+        assert_eq!(
+            chosen(Some("herdr"), false, false).expect("herdr").name(),
+            "herdr"
+        );
+        assert_eq!(
+            chosen(Some("herdr"), true, false).expect("herdr").name(),
+            "herdr"
+        );
+        // With none named, the mux hosting the caller answers.
+        assert_eq!(
+            chosen(None, false, true).expect("the hosting mux").name(),
+            "herdr"
+        );
+    }
+
+    #[test]
+    fn no_mux_hosts_the_caller_and_none_is_named() {
+        assert!(matches!(
+            chosen(None, false, false),
+            Err(Unselected::Absent)
+        ));
+        // Both muxes host the caller and none is named: `auto` cannot pick.
+        assert!(matches!(
+            chosen(None, true, true),
+            Err(Unselected::Ambiguous)
+        ));
+    }
+
+    #[test]
+    fn a_mux_hugo_has_no_backend_for_and_a_name_that_is_no_mux_are_refused() {
+        // rex has no backend yet: it is named only to be refused, named or
+        // hosting the caller.
+        assert!(matches!(
+            chosen(Some("rex"), false, true),
+            Err(Unselected::Unsupported(kind)) if kind == "rex"
+        ));
+        assert!(matches!(
+            chosen(None, true, false),
+            Err(Unselected::Unsupported(kind)) if kind == "rex"
+        ));
+        assert!(matches!(
+            chosen(Some("tmux"), false, true),
+            Err(Unselected::Unknown(kind)) if kind == "tmux"
+        ));
+    }
+
+    #[test]
+    fn an_agent_the_mux_does_not_know_is_not_known_and_a_state_is_named_as_the_verbs_name_it() {
+        let gone = Agent {
+            name: "builder".to_string(),
+            pane: String::new(),
+            state: Some(AgentState::Gone),
+            native: None,
+        };
+        assert!(!gone.known(), "{gone:?}");
+        // An agent the mux knows and that finished keeps the pane it ran in.
+        let finished = Agent {
+            pane: "w1:p4".to_string(),
+            ..gone.clone()
+        };
+        assert!(finished.known(), "{finished:?}");
+        // A state the mux does not say is not an agent it does not know.
+        let unsaid = Agent {
+            state: None,
+            ..gone.clone()
+        };
+        assert!(unsaid.known(), "{unsaid:?}");
+        for (state, name) in [
+            (AgentState::Working, "working"),
+            (AgentState::Blocked, "blocked"),
+            (AgentState::Idle, "idle"),
+            (AgentState::Gone, "gone"),
+        ] {
+            assert_eq!(state.as_str(), name);
+        }
     }
 }

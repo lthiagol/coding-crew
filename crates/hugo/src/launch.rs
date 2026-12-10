@@ -16,7 +16,7 @@ use anyhow::Result;
 
 use coding_crew_core::actor::{Role, mint_session};
 
-use crate::mux::{AgentState, Herdr, Mux, PromptAnswer};
+use crate::mux::{AgentState, ENV_MUX, Herdr, Mux, PromptAnswer};
 
 /// The label of the orchestrator's tab, and the name of its agent in the mux.
 pub const ORCHESTRATOR: &str = "orchestrator";
@@ -134,6 +134,11 @@ pub fn start(mux: &dyn Mux, req: &LaunchRequest) -> Result<Start> {
 /// Open the orchestrator's tab, start its agent in it, and prompt it.
 fn start_orchestrator(mux: &dyn Mux, req: &LaunchRequest) -> Result<Launched> {
     let text = prompt(req);
+    // The tab names the mux hugo chose: the orchestrator's verbs answer from
+    // it for the whole run, so a setting changed mid-run does not move the run
+    // (ADR 0027 decision 3).
+    let mut env = req.env.clone();
+    env.push((ENV_MUX.to_string(), mux.name().to_string()));
     // The tab is open from here on: a failure after it names the tab, so the
     // human can see what was left behind. An agent that started but was not
     // prompted is named in the mux, so `s` will not prompt it: the error
@@ -149,12 +154,12 @@ fn start_orchestrator(mux: &dyn Mux, req: &LaunchRequest) -> Result<Launched> {
     };
     // A mux that opened the tab and then failed leaves it open: that failure
     // is one after the tab, like a start or a prompt that fails.
-    let tab =
-        mux.tab_open(ORCHESTRATOR, &req.project, &req.env)
-            .map_err(|failure| match failure.tab {
-                Some(tab) => after(&tab, failure.error),
-                None => failure.error,
-            })?;
+    let tab = mux
+        .tab_open(ORCHESTRATOR, &req.project, &env)
+        .map_err(|failure| match failure.tab {
+            Some(tab) => after(&tab, failure.error),
+            None => failure.error,
+        })?;
     mux.agent_start(ORCHESTRATOR, &req.kind, &tab.pane, &req.args)
         .map_err(|error| after(&tab.tab, error))?;
     prompt_orchestrator(mux, &text).map_err(|error| after(&tab.tab, error))?;
@@ -478,7 +483,9 @@ mod tests {
         assert_eq!(tabs.len(), 1, "{tabs:?}");
         assert_eq!(tabs[0].label, ORCHESTRATOR);
         assert_eq!(tabs[0].cwd, req.project);
-        assert_eq!(tabs[0].env, req.env);
+        // The tab carries the environment the request asked for; what hugo
+        // adds to it is the mux's own name.
+        assert_eq!(&tabs[0].env[..req.env.len()], req.env.as_slice());
         let starts = fake.starts();
         assert_eq!(starts.len(), 1, "{starts:?}");
         assert_eq!(starts[0].name, ORCHESTRATOR);
@@ -489,6 +496,40 @@ mod tests {
         assert_eq!(prompts.len(), 1, "{prompts:?}");
         assert_eq!(prompts[0].name, ORCHESTRATOR);
         assert_eq!(prompts[0].text, prompt(&req));
+    }
+
+    #[test]
+    fn the_tab_names_its_mux() {
+        // HUGO_MUX names the mux hugo chose, so the orchestrator's verbs answer
+        // from it for the whole run (ADR 0027 decision 3). The environment the
+        // caller asked for is still the tab's.
+        let fake = FakeMux::default();
+        let mut req = request();
+        req.env = vec![("TALITA_MODEL".to_string(), "m".to_string())];
+        start(&fake, &req).expect("the start");
+        let tabs = fake.tabs();
+        assert_eq!(tabs.len(), 1, "{tabs:?}");
+        assert_eq!(
+            tabs[0].env,
+            vec![
+                ("TALITA_MODEL".to_string(), "m".to_string()),
+                ("HUGO_MUX".to_string(), "fake".to_string()),
+            ]
+        );
+
+        // herdr's own command carries it: `--env HUGO_MUX=herdr`.
+        let herdr = Scripted::new(
+            "tab-mux",
+            &[
+                refusing("", NOT_FOUND),
+                answered(TAB),
+                answered(""),
+                answered(""),
+            ],
+        );
+        start(&herdr.herdr(), &req).expect("the start");
+        let calls = herdr.calls();
+        assert!(calls[1].contains("--env HUGO_MUX=herdr"), "{calls:?}");
     }
 
     #[test]
