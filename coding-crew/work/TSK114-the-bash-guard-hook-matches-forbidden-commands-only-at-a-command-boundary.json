@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "id": "TSK114",
+  "title": "The Bash guard hook matches forbidden commands only at a command boundary",
+  "slug": "the-bash-guard-hook-matches-forbidden-commands-only-at-a-command-boundary",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-10T20:58:59Z",
+  "updated": "2026-12-10T20:58:59Z",
+  "revision": 18,
+  "status": "groomed",
+  "status_since": "2026-12-10T20:58:59Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "tooling",
+      "hooks"
+    ]
+  },
+  "intent": {
+    "outcome": ".claude/hooks/guard-bash.sh refuses a forbidden command (bulk git add, the gate piped, pgrep -f make) only where it is a command: at the start or after ;, &&, ||, |, a newline or a subshell's (. The same words inside a quoted argument (a commit message, a talita --action text) pass.",
+    "problem": "ITM34: the hook matches its patterns anywhere in the command string, so a git commit -m whose message names bulk staging, and a talita step add --action naming the gate with a later pipe to jq, were refused though neither ran the forbidden command."
+  },
+  "scope": {
+    "in_scope": [
+      ".claude/hooks/guard-bash.sh: patterns anchored at a command boundary, or quoted spans stripped before matching",
+      "scripts/test-guard-bash.sh: both ITM34 cases as passes (exit 0), plus a forbidden command after && and after a newline as refusals",
+      "every existing case in scripts/test-guard-bash.sh keeps its expected exit"
+    ],
+    "out_of_scope": [
+      "new forbidden patterns",
+      "AGENTS.md rules",
+      "hooks other than guard-bash.sh"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The guard test passes with the ITM34 cases",
+      "verification": "bash scripts/test-guard-bash.sh && grep -c 'git commit -m' scripts/test-guard-bash.sh",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "A forbidden command after && or a newline is still refused",
+      "verification": "grep -n 'run 2' scripts/test-guard-bash.sh",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "TMPDIR=/tmp/gate-TSK114 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the ITM34 pass cases and the boundary refusal cases to scripts/test-guard-bash.sh; see them fail",
+      "done_when": "the new pass cases fail against the current hook",
+      "files": [
+        "scripts/test-guard-bash.sh"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Change guard-bash.sh to match only at a command boundary (or after removing quoted spans)",
+      "done_when": "scripts/test-guard-bash.sh prints guard-bash: ok and make check passes",
+      "files": [
+        ".claude/hooks/guard-bash.sh"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-m245jcbxdnvc": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

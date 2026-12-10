@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "BAT13",
+  "title": "open items: guard hook, test discovery ceiling, raul discovery guard (ITM34-36)",
+  "slug": "open-items-guard-hook-test-discovery-ceiling-raul-discovery-guard-itm34-36",
+  "tasks": [
+    "TSK114",
+    "TSK115",
+    "TSK116"
+  ],
+  "created": "2026-12-10T20:58:59Z",
+  "updated": "2026-12-10T20:59:01Z",
+  "overlays": {}
+}

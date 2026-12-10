@@ -4,7 +4,7 @@
   "title": "The Bash guard hook refuses commands whose quoted text names a forbidden command",
   "slug": "the-bash-guard-hook-refuses-commands-whose-quoted-text-names-a-forbidden-command",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "`.claude/hooks/guard-bash.sh` matches its patterns anywhere in the command string. Seen twice on 2026-12-09: a `git commit -m` whose message named bulk staging (`git add` with `-A`), and a `talita step add --action` whose text named the gate followed later in the same command by a pipe to jq. Both were refused though neither staged in bulk nor piped the gate. Fix: match only command words (e.g. tokenize with shlex, or anchor at a command boundary: start, `;`, `&&`, `||`, `|`, newline), and add both cases to `scripts/test-guard-bash.sh` as passes.",
   "scope": [
     ".claude/hooks/guard-bash.sh",
@@ -12,6 +12,6 @@
   ],
   "tags": [],
   "created": "2026-12-09T16:30:36Z",
-  "updated": "2026-12-09T16:30:36Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-10T20:59:06Z",
+  "dismissed_reason": "groomed as TSK114 (BAT13)"
 }

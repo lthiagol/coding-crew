@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "id": "TSK115",
+  "title": "Store discovery stops at a ceiling the tests set, so a coding-crew/ above TMPDIR is never found",
+  "slug": "store-discovery-stops-at-a-ceiling-the-tests-set-so-a-coding-crew-above-tmpdir-is-never-found",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-10T20:59:00Z",
+  "updated": "2026-12-10T20:59:00Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-10T20:59:00Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "core",
+      "tests"
+    ]
+  },
+  "intent": {
+    "outcome": "Store discovery (nearest_project in crates/core/src/store.rs) does not walk above any folder named in CODING_CREW_CEILING_DIRECTORIES (a colon-separated list, as GIT_CEILING_DIRECTORIES), and the tests that build temp projects set it to their temp root, so make check passes with a coding-crew/ folder in any ancestor of TMPDIR.",
+    "problem": "ITM35: 16 tests (raul render_plain, cancelled_and_waiting, review_state_derived, talita skeleton, hugo main) fail when any folder above TMPDIR holds coding-crew/: the upward walk passes the temp project and finds the outer one. make check is green only with a clean TMPDIR."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/core/src/store.rs: nearest_project honours CODING_CREW_CEILING_DIRECTORIES; a ceiling folder itself is still checked, the walk never goes above it; unset or empty means no ceiling",
+      "the shared test helpers (crates/*/tests/common) set the variable on the processes and stores they build for a temp project",
+      "a core unit or integration test: a coding-crew/ above the ceiling is not found",
+      "a test or Makefile check that runs the affected tests with a coding-crew/ folder placed in an ancestor of their TMPDIR",
+      "the variable documented where discovery is documented (docs)"
+    ],
+    "out_of_scope": [
+      "changing the nearest-project rule itself",
+      "a CLI flag for the ceiling"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Discovery stops at the ceiling",
+      "verification": "cargo test -p coding-crew-core ceiling",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "make check passes with a coding-crew/ folder above TMPDIR",
+      "verification": "mkdir -p /tmp/ceil-TSK115/coding-crew/work /tmp/ceil-TSK115/t && TMPDIR=/tmp/ceil-TSK115/t make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "TMPDIR=/tmp/gate-TSK115 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Reproduce: run make check with a coding-crew/ folder above TMPDIR and list the failing tests",
+      "done_when": "the failing tests are named in the report",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Add the ceiling to nearest_project with a test that a project above it is not found",
+      "done_when": "the core ceiling test passes",
+      "files": [
+        "crates/core/src/store.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "Set the ceiling in the test helpers for temp projects and document the variable",
+      "done_when": "make check passes both with a clean TMPDIR and with a coding-crew/ above it",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-02"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-m245jcbxdnvc": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK116",
+  "title": "raul's discovery guard forbids walks, not every line that names DATA_DIR",
+  "slug": "raul-s-discovery-guard-forbids-walks-not-every-line-that-names-data-dir",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-10T20:59:00Z",
+  "updated": "2026-12-10T20:59:01Z",
+  "revision": 16,
+  "status": "groomed",
+  "status_since": "2026-12-10T20:59:01Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "raul",
+      "tests"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/raul/tests/discovery_guard.rs catches a hand-rolled upward walk (.ancestors(, a .parent() or .pop() loop) in crates/raul/src without an exact-line entry for each legitimate line that names DATA_DIR or \"coding-crew\"; ALLOWED holds only lines that step up the tree and are not a search.",
+    "problem": "ITM36: the guard is a text scan whose marks include DATA_DIR and \"coding-crew\", with an exact-line ALLOWED list; in TSK83 the builder edited ALLOWED in both rounds for lines that name DATA_DIR without walking (refusing a missing path, checking a path names a project)."
+  },
+  "scope": {
+    "in_scope": [
+      "the guard's marks: walk steps only (.ancestors(, .parent(), Path::parent, .pop()); DATA_DIR and \"coding-crew\" are no longer marks",
+      "ALLOWED trimmed to the entries those marks still need, each still checked to be present",
+      "a negative check in the test: a sample source with an .ancestors() walk is caught"
+    ],
+    "out_of_scope": [
+      "raul's production code",
+      "the core discovery rule"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The guard passes with a shorter ALLOWED and no DATA_DIR mark",
+      "verification": "cargo test -p coding-crew-raul --test discovery_guard && ! grep -n '\"DATA_DIR\",' crates/raul/tests/discovery_guard.rs",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "A walk is still caught",
+      "verification": "cargo test -p coding-crew-raul --test discovery_guard -- --list",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "TMPDIR=/tmp/gate-TSK116 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Change the guard's marks to walk steps, trim ALLOWED, add the negative check",
+      "done_when": "cargo test -p coding-crew-raul --test discovery_guard passes and make check passes",
+      "files": [
+        "crates/raul/tests/discovery_guard.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-m245jcbxdnvc": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

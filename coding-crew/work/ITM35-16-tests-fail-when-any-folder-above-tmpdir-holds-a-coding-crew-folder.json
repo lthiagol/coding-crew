@@ -4,7 +4,7 @@
   "title": "16 tests fail when any folder above TMPDIR holds a coding-crew/ folder",
   "slug": "16-tests-fail-when-any-folder-above-tmpdir-holds-a-coding-crew-folder",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "Tests that build temp projects rely on the store's upward walk stopping at the temp project; with `/coding/coding-crew` beside the temp dir's ancestors, or a scratchpad holding `coding-crew/`, discovery finds the outer project and 16 tests fail (raul render_plain, cancelled_and_waiting, review_state_derived, talita skeleton, hugo main). Found by the audit of 2026-12-09; `make check` is green only with a clean TMPDIR such as /tmp/cc-gate. Fix: give discovery a ceiling the tests set (in the spirit of GIT_CEILING_DIRECTORIES), or have the tests pass an explicit project.",
   "scope": [
     "crates/core/src/store.rs",
@@ -12,6 +12,6 @@
   ],
   "tags": [],
   "created": "2026-12-09T16:30:36Z",
-  "updated": "2026-12-09T16:30:36Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-10T20:59:06Z",
+  "dismissed_reason": "groomed as TSK115 (BAT13)"
 }

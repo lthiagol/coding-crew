@@ -17066,6 +17066,79 @@
       "harness": "claude",
       "session": "ses-orchestrator-orchestrator-5t7wwtcbe7ws",
       "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
+    {
+      "at": "2026-12-10T20:58:59Z",
+      "kind": "batch_created",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc",
+      "batch": "BAT13"
+    },
+    {
+      "at": "2026-12-10T20:58:59Z",
+      "kind": "created",
+      "task": "TSK114",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc"
+    },
+    {
+      "at": "2026-12-10T20:58:59Z",
+      "kind": "groomed",
+      "task": "TSK114",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc"
+    },
+    {
+      "at": "2026-12-10T20:59:00Z",
+      "kind": "batch_added",
+      "task": "TSK114",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc",
+      "batch": "BAT13"
+    },
+    {
+      "at": "2026-12-10T20:59:00Z",
+      "kind": "created",
+      "task": "TSK115",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc"
+    },
+    {
+      "at": "2026-12-10T20:59:00Z",
+      "kind": "groomed",
+      "task": "TSK115",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc"
+    },
+    {
+      "at": "2026-12-10T20:59:00Z",
+      "kind": "batch_added",
+      "task": "TSK115",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc",
+      "batch": "BAT13"
+    },
+    {
+      "at": "2026-12-10T20:59:00Z",
+      "kind": "created",
+      "task": "TSK116",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc"
+    },
+    {
+      "at": "2026-12-10T20:59:01Z",
+      "kind": "groomed",
+      "task": "TSK116",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc"
+    },
+    {
+      "at": "2026-12-10T20:59:01Z",
+      "kind": "batch_added",
+      "task": "TSK116",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc",
+      "batch": "BAT13"
     }
   ]
 }
