@@ -1,17 +1,11 @@
 {
   "started_at": "2026-12-10T06:57:52Z",
-  "updated_at": "2026-12-10T15:42:38Z",
+  "updated_at": "2026-12-10T15:42:57Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "claude-opus-5-5",
       "actor": "orchestrator",
-      "state": "idle"
-    },
-    {
-      "role": "reviewer",
-      "model": "claude-sonnet-5-5",
-      "actor": "cbe7ws-r",
       "state": "idle"
     }
   ],
@@ -72,6 +66,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "queue done"
   }
 }
