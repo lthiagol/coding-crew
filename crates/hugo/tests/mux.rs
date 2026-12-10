@@ -765,9 +765,9 @@ fn rex_check_answers_rex_under_rex_block() {
 fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
     // The tab opens as a rex window in the caller's session, unlabelled past
     // its own name; the agent start looks the name up first, labels the tab's
-    // block with it, types the harness's own line into that block and runs
-    // it; the tab close closes the window. A name the session already holds
-    // is refused before any of that.
+    // block with it, marks the window it stands in with it, types the
+    // harness's own line into that block and runs it; the tab close closes the
+    // window. A name the session already holds is refused before any of that.
     let (_scratch, home) = scratch("rex-start");
     let (_fake, fake) = fake_rex::folder("rex-start");
     fake_rex::answers(
@@ -781,10 +781,21 @@ fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
         "api call target.resolve",
         r#"{"results":[{"query":"builder","status":"not_found","reason":"no block"}]}"#,
     );
+    // The tab's block stands in the tab's window.
+    fake_rex::answers(
+        &fake,
+        "block ls",
+        r#"{"blocks":[{"block_id":"block:9","label":"shell","window_id":"window:3"}]}"#,
+    );
     fake_rex::answers(
         &fake,
         "api call session.set_block_label",
         r#"{"revision":7}"#,
+    );
+    fake_rex::answers(
+        &fake,
+        "api call session.set_window_label",
+        r#"{"revision":8}"#,
     );
     fake_rex::answers(&fake, "send", "");
     fake_rex::answers(&fake, "send-key", "");
@@ -861,7 +872,10 @@ fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
             format!("window new builder -c {cwd} --env TALITA_ACTOR=builder --focus=false --json"),
             "api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}"
                 .to_string(),
+            "block ls --json".to_string(),
             "api call -s block:1 session.set_block_label {\"block_id\":\"block:9\",\"label\":\"builder\"}"
+                .to_string(),
+            "api call -s block:1 session.set_window_label {\"label\":\"hugo:builder\",\"window_id\":\"window:3\"}"
                 .to_string(),
             "send -b block:9 opencode --standalone --auto".to_string(),
             "send-key -b block:9 enter".to_string(),
@@ -1001,15 +1015,22 @@ fn rex_agent_whose_process_exited_is_gone() {
 }
 
 #[test]
-fn rex_agent_list_reads_each_labelled_block() {
-    // The list reads the session's blocks as agents by their labels: a block
-    // with no label is not an agent hugo can address, so no call asks for it.
+fn rex_agent_list_leaves_out_plain_shell_blocks() {
+    // rex labels every block it opens `shell`, and the caller's own pane
+    // stands among them: the list reads only the blocks hugo marked as agents,
+    // so a plain block, a block hugo cannot name and a block whose window
+    // carries no mark are left out, and no call asks for them.
     let (_scratch, home) = scratch("rex-agent-list");
     let (_fake, fake) = fake_rex::folder("rex-agent-list");
     fake_rex::answers(
         &fake,
         "block ls",
-        r#"{"blocks":[{"block_id":"block:9","label":"builder"},{"block_id":"block:2"}]}"#,
+        r#"{"blocks":[{"block_id":"block:9","label":"builder","window_id":"window:3"},{"block_id":"block:4","label":"shell","window_id":"window:2"},{"block_id":"block:1","label":"shell","window_id":"window:1"},{"block_id":"block:2"}]}"#,
+    );
+    fake_rex::answers(
+        &fake,
+        "window ls",
+        r#"{"windows":[{"window_id":"window:3","label":"hugo:builder"},{"window_id":"window:2","label":"Window 2"},{"window_id":"window:1","label":"Window 1"}]}"#,
     );
     fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
     fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
@@ -1036,6 +1057,7 @@ fn rex_agent_list_reads_each_labelled_block() {
         fake_rex::calls(&fake),
         vec![
             "block ls --json".to_string(),
+            "window ls --json".to_string(),
             "block call -b block:9 process".to_string(),
             "block call -b block:9 program_resume_records".to_string(),
             "block call -b block:9 program_status".to_string(),

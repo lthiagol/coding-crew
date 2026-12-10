@@ -6859,6 +6859,18 @@ mod tests {
             "api call session.set_block_label",
             r#"{"revision":7}"#,
         );
+        // The tab's block stands in the tab's window, which the start marks
+        // with the agent's name.
+        fake_rex::answers(
+            &fake,
+            "block ls",
+            r#"{"blocks":[{"block_id":"block:9","label":"shell","window_id":"window:3"}]}"#,
+        );
+        fake_rex::answers(
+            &fake,
+            "api call session.set_window_label",
+            r#"{"revision":8}"#,
+        );
         fake_rex::answers(&fake, "send", "");
         fake_rex::answers(&fake, "send-key", "");
         fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);

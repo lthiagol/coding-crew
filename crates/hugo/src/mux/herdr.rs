@@ -208,7 +208,8 @@ impl Mux for Herdr {
 }
 
 /// The state herdr's answer to `agent get` gives the agent. herdr's `done` is
-/// the agent gone; a status hugo does not know is no state at all.
+/// the agent's turn ended, waiting for input; a status hugo does not know is no
+/// state at all.
 fn state_of(answer: &Value) -> Option<AgentState> {
     status_of(answer.get("result")?.get("agent")?)
 }
@@ -218,8 +219,9 @@ fn status_of(agent: &Value) -> Option<AgentState> {
     match agent.get("agent_status")?.as_str()? {
         "working" => Some(AgentState::Working),
         "blocked" => Some(AgentState::Blocked),
-        "idle" => Some(AgentState::Idle),
-        "done" => Some(AgentState::Gone),
+        // `done` is the agent's turn ended: it waits for input, as idle does.
+        // Gone is herdr naming no agent at all, not a turn that finished.
+        "idle" | "done" => Some(AgentState::Idle),
         _ => None,
     }
 }
@@ -505,6 +507,9 @@ pub(crate) const NAMED_IDLE: &str =
 #[cfg(test)]
 pub(crate) const NAMED_BLOCKED: &str =
     r#"{"result":{"agent":{"name":"orchestrator","agent_status":"blocked"}}}"#;
+/// An agent whose turn ended: herdr reports `done`.
+#[cfg(test)]
+const NAMED_DONE: &str = r#"{"result":{"agent":{"name":"builder","agent_status":"done","pane_id":"w1:p9"}},"type":"agent_info"}"#;
 /// A working agent whose harness reported its own session id.
 #[cfg(test)]
 const NAMED_WORKING: &str = r#"{"result":{"agent":{"name":"builder","agent_status":"working","pane_id":"w1:p9","agent_session":{"agent":"opencode","kind":"id","source":"herdr:opencode","value":"ses_1"}}},"type":"agent_info"}"#;
@@ -673,8 +678,8 @@ mod tests {
         assert_eq!(state_of(&answer("idle")), Some(AgentState::Idle));
         assert_eq!(state_of(&answer("working")), Some(AgentState::Working));
         assert_eq!(state_of(&answer("blocked")), Some(AgentState::Blocked));
-        // herdr's `done` is the agent gone.
-        assert_eq!(state_of(&answer("done")), Some(AgentState::Gone));
+        // herdr's `done` is the agent's turn ended, which reads idle.
+        assert_eq!(state_of(&answer("done")), Some(AgentState::Idle));
         // A status hugo does not know, and an answer without one, are no state.
         assert_eq!(state_of(&answer("unknown")), None);
         let missing: Value = serde_json::from_str(r#"{"result":{"agent":{}}}"#).expect("an answer");
@@ -802,6 +807,26 @@ mod tests {
     }
 
     #[test]
+    fn herdrs_done_reads_idle() {
+        // herdr's `done` is the agent's turn ended, waiting for input: it reads
+        // idle, as rex's own `done` does, so an agent that finished its turn is
+        // not read as dead. Gone is herdr naming no agent by that name.
+        let scripted = Scripted::new(
+            "agent-done",
+            &[answered(NAMED_DONE), refusing("", NOT_FOUND)],
+        );
+        let herdr = scripted.herdr();
+        assert_eq!(
+            herdr.agent_get("builder").expect("the agent").state,
+            Some(AgentState::Idle)
+        );
+        assert_eq!(
+            herdr.agent_get("builder").expect("the agent").state,
+            Some(AgentState::Gone)
+        );
+    }
+
+    #[test]
     fn an_agent_herdr_does_not_know_is_gone() {
         // This machine's herdr writes its errors as JSON on stderr, exit 1:
         // the agent is gone, and nothing of it is left to read.
@@ -847,11 +872,11 @@ mod tests {
                     state: Some(AgentState::Working),
                     native: Some("ses_1".to_string()),
                 },
-                // herdr's `done` is the agent gone; no session is no id.
+                // herdr's `done` is the agent's turn ended; no session is no id.
                 Agent {
                     name: "reviewer".to_string(),
                     pane: "w1:p4".to_string(),
-                    state: Some(AgentState::Gone),
+                    state: Some(AgentState::Idle),
                     native: None,
                 },
                 Agent {

@@ -118,9 +118,11 @@ An agent is `{ "name", "pane", "state", "native" }`:
 | `state` | `working`, `blocked`, `idle` or `gone`; `null` when the mux says nothing hugo knows |
 | `native` | the harness's own session id; `null` when the mux reports none. An empty value is none |
 
-`gone` is the agent finished: it still has its pane. An agent the mux does not
-know is not `gone` — `hugo mux agent get <name>` refuses it with
-`agent.not_found`.
+`gone` is the agent not being there: herdr names no agent by that name, rex's
+pane is closed or its process has exited. It is never a turn that finished. An
+agent the mux does not know is not `gone` — `hugo mux agent get <name>` refuses
+it with `agent.not_found`. herdr's `done` is the agent's turn ended, waiting
+for input, and reads `idle`, as rex's own `done` does.
 
 ## The rex backend
 
@@ -132,8 +134,8 @@ How each verb maps:
 |---|---|
 | `check` | nothing: `REX_BLOCK` is the caller's own block, set when rex hosts the caller |
 | `tab open` | `rex window new <label> -c <dir> --env K=V … --focus=false --json`, which answers `.window_id` — the tab — and `.block_ids[0]` — its pane |
-| `agent start` | the name check below, then `rex api call -s <REX_BLOCK> session.set_block_label` to label the tab's block with the agent's name, `rex send -b <pane> '<program> <args…>'` to type the harness's line into the pane's shell, and `rex send-key -b <pane> enter` to run it |
-| `agent list` | `rex block ls --json`, then on each labelled block `rex block call -b <block> process`, `rex block call -b <block> program_resume_records` and — for a pane whose process runs — `rex block call -b <block> program_status` |
+| `agent start` | the name check below, then `rex block ls --json` for the window the tab's block stands in, `rex api call -s <REX_BLOCK> session.set_block_label` to label that block with the agent's name, `rex api call -s <REX_BLOCK> session.set_window_label` to mark its window with `hugo:<name>`, `rex send -b <pane> '<program> <args…>'` to type the harness's line into the pane's shell, and `rex send-key -b <pane> enter` to run it |
+| `agent list` | `rex block ls --json` and `rex window ls --json`, then on each block hugo marked as an agent `rex block call -b <block> process`, `rex block call -b <block> program_resume_records` and — for a pane whose process runs — `rex block call -b <block> program_status` |
 | `agent get` | the name check's `target.resolve`, then the pinned block's calls, as the list reads them |
 | `agent prompt` | the pinned block's state, then — for an agent free to take it — `rex send -b <block> -- '<text>'` to type the text whole, `rex send-key -b <block> enter` to run it, and the block's state again until one `--until` names is seen |
 | `tab close` | `rex window close <tab>` |
@@ -166,10 +168,22 @@ resolve matches to nothing says the same, as an agent the mux does not
 know.
 
 The label goes on the block before the harness's line is typed, so a failure
-leaves an empty pane, not a running agent hugo cannot address; the
-`internal` message says what stands. The kind the verb passes names the
-harness, and rex starts the harness's own program with the caller's args,
-typed as one line, each arg a word the shell reads back as itself.
+leaves an empty pane, not a running agent hugo cannot address; the `internal`
+message says what stands. The kind the verb passes names the harness, and rex
+starts the harness's own program with the caller's args, typed as one line,
+each arg a word the shell reads back as itself.
+
+A block rex opened by itself is labelled by rex — `shell` — and the caller's
+own pane stands among them, so a label alone says nothing about who named a
+block. `agent start` therefore also marks the window the tab's block stands in,
+with `hugo:<name>` — the agent's name, after `hugo:` — and `agent list` reads
+`rex block ls --json` beside `rex window ls --json` and keeps only the blocks
+whose window carries the mark for the name they are labelled with. A plain
+block, a block hugo cannot name, and a block in a window marked for another
+agent are not listed, and no call asks for them; a block rex holds in no window
+cannot be marked, so `agent start` refuses it and starts nothing. The mark
+replaces the window's label, and `agent get` and `agent prompt` still find an
+agent by its name, through the block's own label.
 
 rex has no atomic prompt, so `agent prompt` reads the agent before it types
 anything: an agent that is `working` is refused with `agent.busy` — a prompt

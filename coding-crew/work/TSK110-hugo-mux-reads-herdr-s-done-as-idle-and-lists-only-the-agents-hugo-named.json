@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T16:00:08Z",
-  "updated": "2026-12-10T16:00:59Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-12-10T16:00:59Z",
+  "updated": "2026-12-10T17:05:57Z",
+  "revision": 43,
+  "status": "done",
+  "status_since": "2026-12-10T17:01:08Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk110-0",
+    "session": "ses-builder-cbe7ws-b-tsk110-0-xdegoceefjaj",
+    "at": "2026-12-10T16:21:20Z",
+    "lease_expires_at": "2026-12-10T18:21:20Z"
+  },
   "planned_by": "ses-planner-planner-vp6msdmtwepw",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,63 @@
       "id": "ACCEPT-01",
       "description": "herdr's done reads idle",
       "verification": "cargo test -p coding-crew-hugo --bin hugo mux::herdr::tests::herdrs_done_reads_idle -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'herdrs_done_reads_idle passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --bin hugo mux::herdr::tests::herdrs_done_reads_idle -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'herdrs_done_reads_idle passed'",
+          "exit_code": 0,
+          "summary": "herdrs_done_reads_idle passed",
+          "at": "2026-12-10T16:26:11Z",
+          "by": "cbe7ws-b-tsk110-0",
+          "session": "ses-builder-cbe7ws-b-tsk110-0-xdegoceefjaj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "rex's agent list leaves out plain shell blocks",
       "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_list_leaves_out_plain_shell_blocks -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_list_leaves_out_plain_shell_blocks passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_list_leaves_out_plain_shell_blocks -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_list_leaves_out_plain_shell_blocks passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_list_leaves_out_plain_shell_blocks passed",
+          "at": "2026-12-10T16:31:22Z",
+          "by": "cbe7ws-b-tsk110-0",
+          "session": "ses-builder-cbe7ws-b-tsk110-0-xdegoceefjaj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T16:40:32Z",
+          "by": "cbe7ws-b-tsk110-0",
+          "session": "ses-builder-cbe7ws-b-tsk110-0-xdegoceefjaj",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T16:55:52Z",
+          "by": "cbe7ws-b-tsk110-1",
+          "session": "ses-builder-cbe7ws-b-tsk110-1-5cq7gmz7rfkz",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -70,7 +115,7 @@
       "files": [
         "crates/hugo/src/mux/herdr.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -88,7 +133,7 @@
         "crates/hugo/tests/support/fake_rex.rs",
         "docs/hugo/mux.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -103,7 +148,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -115,20 +160,129 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk110-0",
+        "session": "ses-builder-cbe7ws-b-tsk110-0-xdegoceefjaj",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T16:40:51Z",
+        "notes": "Fixed rustfmt drift in rex.rs and taught the app.rs rex stand-in the start's two new calls.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-mwvwbbkmwscj",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T16:46:19Z",
+        "notes": "Gate exit 0; ACCEPT-01..03 passed; tests fail on the old mapping and old list. One doc inconsistency.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-mwvwbbkmwscj",
+        "verdict": "ok",
+        "at": "2026-12-10T17:01:08Z",
+        "notes": "Gate exit 0. FIND-01 fixed in docs/hugo/mux.md. Checked: windows with no label or id, blocks in no window, a second plain block in a marked window, another agent's mark, herdr done through prompt and list paths, block ls and window ls sharing one default session scope. No defect.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/mux.md:121; defect: the state note still says \"`gone` is the agent finished: it still has its pane\", contradicting the new sentence after it (gone is herdr naming no agent, not a turn that finished) and the rex section (gone is the pane's process exited); scenario: a reader takes gone as a finished turn, the meaning TSK110 removes; fix: redefine gone once as no agent by that name, closed pane, or exited process, and drop the finished/still-has-its-pane clause.",
+        "created": "2026-12-10T16:46:19Z",
+        "resolved": "2026-12-10T16:51:43Z",
+        "resolution": "docs/hugo/mux.md now defines gone once as the agent not being there (herdr names no agent by that name, rex's pane closed or its process exited) and says it is never a turn that finished; the finished/still-has-its-pane clause is dropped and the sentence that contradicted it is gone.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T16:55:53Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk110-1",
+        "session": "ses-builder-cbe7ws-b-tsk110-1-5cq7gmz7rfkz"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk110-0 (ses-builder-cbe7ws-b-tsk110-0-xdegoceefjaj)",
+      "at": "2026-12-10T16:21:21Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk110-0",
+      "body": "rex labels every block it opens `shell`, so a block label alone cannot say hugo named it: agent start now marks the agent's window with `hugo:<name>` (rex block ls --json for the pane's window, then session.set_window_label) and agent list reads block ls beside window ls and keeps only blocks whose window carries the mark for their label. A start therefore makes two rex calls it did not before, so every scripted rex stand-in for a start must answer `block ls` and `api call session.set_window_label` (crates/hugo/src/app.rs's s-under-rex test did).",
+      "at": "2026-12-10T16:40:48Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk110-1 (ses-builder-cbe7ws-b-tsk110-1-5cq7gmz7rfkz)",
+      "at": "2026-12-10T16:47:00Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T17:05:57Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk110-0-xdegoceefjaj": {
+      "actor": "cbe7ws-b-tsk110-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_23a27eb0-4be6-4553-b90d-6af7a81a4abd"
+    },
+    "ses-builder-cbe7ws-b-tsk110-1-5cq7gmz7rfkz": {
+      "actor": "cbe7ws-b-tsk110-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_e130488d-f307-482c-8801-f6a54d6bfde8"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-vp6msdmtwepw": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-mwvwbbkmwscj": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "ad1d72b7-b2b8-486c-9e7d-0b76f9c2ec5d"
     }
   }
 }

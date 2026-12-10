@@ -10,8 +10,9 @@
 //! The probe on TSK92 settled what rex reports: `working`, `blocked` and
 //! `idle` through `program_status`, and a resume record only for a harness
 //! that writes one — claude's names the id after `--resume`, and opencode
-//! writes none. An agent is a labelled block, read by those: gone when its
-//! pane's process has exited (`process`) or the block has gone missing.
+//! writes none. An agent is a block hugo marked and labelled with its name,
+//! read by those: gone when its pane's process has exited (`process`) or the
+//! block has gone missing.
 //!
 //! rex has no atomic prompt (ADR 0027, Negative): a prompt is the text typed
 //! whole into the pane, enter, and the state that says it was taken. An agent
@@ -22,6 +23,7 @@
 //! deadline: the prompt is in the agent's hands, and rex failing to say for a
 //! moment is not an answer that it was not taken.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -38,6 +40,13 @@ use super::{Agent, AgentState, Mux, PromptAnswer, Tab, TabOpenError};
 /// 1). Its value is the caller's block, and the session that holds it is the
 /// one the verbs act in.
 pub(crate) const REX_BLOCK: &str = "REX_BLOCK";
+
+/// The mark hugo puts on the window of a block it started an agent in: the
+/// agent's name, after `hugo:`. rex labels every block it opens with a name of
+/// its own — `shell` — and the caller's own pane stands among them, so a label
+/// alone says nothing about who named a block; the mark says hugo started an
+/// agent there, and which.
+const AGENT_MARK: &str = "hugo:";
 
 /// How long a rex call may take before hugo gives up on it. rex answers from
 /// its own server within its ten-second timeout, so a call that runs past
@@ -159,14 +168,21 @@ impl Mux for Rex {
         let binary = harness::find(kind)
             .map(|found| found.binary)
             .with_context(|| format!("the kind {kind} names no harness hugo knows"))?;
-        // The label goes on before the harness's line: a failure then leaves
-        // an empty pane, not a running agent hugo cannot address.
+        // The label and the mark go on before the harness's line: a failure
+        // then leaves an empty pane, not a running agent hugo cannot address.
+        let window = window_of(&self.program, pane)?;
         rex(
             &self.program,
             &set_label_args(&self.block, pane, name),
             "api call session.set_block_label",
         )
         .with_context(|| format!("block {pane} carries no label {name}: nothing started"))?;
+        rex(
+            &self.program,
+            &set_window_label_args(&self.block, &window, &mark_of(name)),
+            "api call session.set_window_label",
+        )
+        .with_context(|| format!("block {pane} carries no mark {name}: nothing started"))?;
         // The pane's shell reads the line, and the verb's args are argv: each
         // one is typed as a word the shell reads back as itself, or the shell
         // would split, expand or end one early.
@@ -210,14 +226,14 @@ impl Mux for Rex {
             &words(&["block", "ls", "--json"]),
             "block ls",
         )?;
-        let blocks = answer
-            .get("blocks")
-            .and_then(Value::as_array)
-            .with_context(|| "rex answered without blocks")?;
+        let blocks = blocks_of(&answer)?;
+        let windows = window_labels(&self.program)?;
         let mut agents = Vec::new();
         for block in blocks {
-            // A block with no label is not an agent: hugo addresses agents by
-            // name, so a block it cannot name is not listed.
+            // Only a block hugo marked as an agent is one: rex labels every
+            // block it opens with a name of its own — `shell` — and the
+            // caller's own pane stands among them, so a label says nothing
+            // about who named a block. A block hugo cannot name is not listed.
             let Some(name) = block
                 .get("label")
                 .and_then(Value::as_str)
@@ -225,6 +241,10 @@ impl Mux for Rex {
             else {
                 continue;
             };
+            let window = block.get("window_id").and_then(Value::as_str);
+            if window.and_then(|window| windows.get(window)) != Some(&mark_of(name)) {
+                continue;
+            }
             let pane = text_at(block, &["block_id"])?;
             agents.push(block_agent(&self.program, name, &pane)?);
         }
@@ -611,6 +631,66 @@ fn set_label_args(block: &str, pane: &str, name: &str) -> Vec<String> {
     args
 }
 
+/// The command that marks the window the agent's block stands in, so `agent
+/// list` can tell a block hugo started an agent in from a block rex opened by
+/// itself.
+fn set_window_label_args(block: &str, window: &str, mark: &str) -> Vec<String> {
+    let mut args = words(&["api", "call", "-s", block, "session.set_window_label"]);
+    args.push(
+        serde_json::json!({
+            "window_id": window,
+            "label": mark,
+        })
+        .to_string(),
+    );
+    args
+}
+
+/// The mark hugo puts on the window of the agent `name`'s block.
+fn mark_of(name: &str) -> String {
+    format!("{AGENT_MARK}{name}")
+}
+
+/// The blocks rex's `block ls` answer gives. An answer without them is rex
+/// failing to say.
+fn blocks_of(answer: &Value) -> Result<&Vec<Value>> {
+    answer
+        .get("blocks")
+        .and_then(Value::as_array)
+        .with_context(|| "rex answered without blocks")
+}
+
+/// The label of every window rex lists, by its id.
+fn window_labels(program: &str) -> Result<HashMap<String, String>> {
+    let answer = rex_json(program, &words(&["window", "ls", "--json"]), "window ls")?;
+    let windows = answer
+        .get("windows")
+        .and_then(Value::as_array)
+        .with_context(|| "rex answered without windows")?;
+    Ok(windows
+        .iter()
+        .filter_map(|window| {
+            Some((
+                window.get("window_id")?.as_str()?.to_string(),
+                window.get("label")?.as_str()?.to_string(),
+            ))
+        })
+        .collect())
+}
+
+/// The window `pane` stands in, from rex's own list of blocks. A block rex
+/// does not hold in a window is a pane hugo cannot mark, and so cannot start
+/// an agent in.
+fn window_of(program: &str, pane: &str) -> Result<String> {
+    let answer = rex_json(program, &words(&["block", "ls", "--json"]), "block ls")?;
+    blocks_of(&answer)?
+        .iter()
+        .find(|block| block.get("block_id").and_then(Value::as_str) == Some(pane))
+        .and_then(|block| block.get("window_id").and_then(Value::as_str))
+        .map(str::to_string)
+        .with_context(|| format!("rex holds no block {pane} in a window"))
+}
+
 /// The command that types the harness's line into the pane's shell.
 fn send_args(pane: &str, line: &str) -> Vec<String> {
     words(&["send", "-b", pane, line])
@@ -841,6 +921,16 @@ const ANSWER_WITHOUT_RESULT: &str = r#"{"results":[]}"#;
 /// `session.set_block_label`'s answer: the session's revision.
 #[cfg(test)]
 const LABELLED: &str = r#"{"revision":7}"#;
+/// `session.set_window_label`'s answer: the session's revision.
+#[cfg(test)]
+const MARKED: &str = r#"{"revision":8}"#;
+/// A `block ls` answer for a start: the tab's block, in its window.
+#[cfg(test)]
+const BLOCK_IN_WINDOW: &str =
+    r#"{"blocks":[{"block_id":"block:9","label":"shell","window_id":"window:3"}]}"#;
+/// A `block ls` answer for a start in a block rex holds in no window.
+#[cfg(test)]
+const BLOCK_WITHOUT_WINDOW: &str = r#"{"blocks":[{"block_id":"block:2","label":"shell"}]}"#;
 /// A `process` answer: the pane's program runs.
 #[cfg(test)]
 const RUNNING: &str = r#"{"last_exit":null}"#;
@@ -867,9 +957,15 @@ const RESUMED: &str = r#"{"records":[{"owner":{"pid":9,"name":"claude"},"program
 /// probe found.
 #[cfg(test)]
 const NOT_RESUMED: &str = r#"{"records":[]}"#;
-/// A `block ls` answer: two labelled blocks and one hugo cannot name.
+/// A `block ls` answer: the block hugo marked and labelled, a block rex
+/// opened by itself and labelled `shell`, the caller's own pane, another
+/// plain block in the marked window, and one hugo cannot name.
 #[cfg(test)]
-const BLOCKS: &str = r#"{"blocks":[{"block_id":"block:9","label":"builder"},{"block_id":"block:4","label":"reviewer"},{"block_id":"block:2"}]}"#;
+const BLOCKS: &str = r#"{"blocks":[{"block_id":"block:9","label":"builder","window_id":"window:3"},{"block_id":"block:4","label":"shell","window_id":"window:2"},{"block_id":"block:1","label":"shell","window_id":"window:1"},{"block_id":"block:5","label":"shell","window_id":"window:3"},{"block_id":"block:2"}]}"#;
+/// A `window ls` answer: the window hugo marked for builder, and the windows
+/// rex opened by itself.
+#[cfg(test)]
+const WINDOWS: &str = r#"{"windows":[{"window_id":"window:3","label":"hugo:builder"},{"window_id":"window:2","label":"Window 2"},{"window_id":"window:1","label":"Window 1"}]}"#;
 
 #[cfg(test)]
 mod tests {
@@ -945,6 +1041,18 @@ mod tests {
                 "block:1",
                 "session.set_block_label",
                 r#"{"block_id":"block:9","label":"builder"}"#
+            ]
+        );
+        // The mark goes on the window the block stands in, and names the agent.
+        assert_eq!(
+            set_window_label_args("block:1", "window:3", &mark_of("builder")),
+            [
+                "api",
+                "call",
+                "-s",
+                "block:1",
+                "session.set_window_label",
+                r#"{"label":"hugo:builder","window_id":"window:3"}"#
             ]
         );
     }
@@ -1170,50 +1278,60 @@ mod tests {
     }
 
     #[test]
-    fn the_list_reads_each_labelled_block_and_leaves_the_blocks_hugo_cannot_name_out() {
-        // Every labelled block is an agent hugo addresses by its label; a
-        // block with no label is not listed, and no call asks for it.
+    fn the_list_reads_each_block_hugo_marked_and_leaves_the_rest_out() {
+        // Only a block hugo marked as an agent is one: rex labels every block
+        // it opens `shell`, and the caller's own pane stands among them, so
+        // neither a plain block nor a block hugo cannot name is listed, and no
+        // call asks for them.
         let scripted = Scripted::new(
             "agent-list",
             &[
                 answered(BLOCKS),
+                answered(WINDOWS),
                 // builder, block:9: working, with claude's resume record.
                 answered(RUNNING),
                 answered(RESUMED),
                 answered(WORKING),
-                // reviewer, block:4: idle, with no record — opencode's pane.
-                answered(RUNNING),
-                answered(NOT_RESUMED),
-                answered(IDLE),
             ],
         );
         assert_eq!(
             scripted.rex().agent_list().expect("the agents"),
-            vec![
-                Agent {
-                    name: "builder".to_string(),
-                    pane: "block:9".to_string(),
-                    state: Some(AgentState::Working),
-                    native: Some("575a886c-72d5-4f52-9a29-393f3089886e".to_string()),
-                },
-                Agent {
-                    name: "reviewer".to_string(),
-                    pane: "block:4".to_string(),
-                    state: Some(AgentState::Idle),
-                    native: None,
-                },
-            ]
+            vec![Agent {
+                name: "builder".to_string(),
+                pane: "block:9".to_string(),
+                state: Some(AgentState::Working),
+                native: Some("575a886c-72d5-4f52-9a29-393f3089886e".to_string()),
+            }]
         );
         assert_eq!(
             scripted.calls(),
             vec![
                 "block ls --json".to_string(),
+                "window ls --json".to_string(),
                 block_call("block:9", "process"),
                 block_call("block:9", "program_resume_records"),
                 block_call("block:9", "program_status"),
-                block_call("block:4", "process"),
-                block_call("block:4", "program_resume_records"),
-                block_call("block:4", "program_status"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_block_whose_window_carries_another_agents_mark_is_not_listed() {
+        // The mark names the agent: a block labelled by hand in a window hugo
+        // marked for someone else is not that agent, and a block whose window
+        // rex lists without a label is not hugo's.
+        let blocks = r#"{"blocks":[{"block_id":"block:9","label":"reviewer","window_id":"window:3"},{"block_id":"block:4","label":"builder","window_id":"window:2"}]}"#;
+        let windows = r#"{"windows":[{"window_id":"window:3","label":"hugo:builder"},{"window_id":"window:2"}]}"#;
+        let scripted = Scripted::new(
+            "agent-list-unmarked",
+            &[answered(blocks), answered(windows)],
+        );
+        assert_eq!(scripted.rex().agent_list().expect("the agents"), Vec::new());
+        assert_eq!(
+            scripted.calls(),
+            vec![
+                "block ls --json".to_string(),
+                "window ls --json".to_string()
             ]
         );
     }
@@ -1350,8 +1468,19 @@ mod tests {
     }
 
     #[test]
-    fn the_agent_start_labels_the_block_then_types_and_runs_the_harness() {
-        let scripted = Scripted::new("start", &[answered(LABELLED), answered(""), answered("")]);
+    fn the_agent_start_labels_the_block_marks_its_window_then_types_and_runs_the_harness() {
+        // The block is labelled with the agent's name and the window it stands
+        // in is marked with it, both before the harness's line is typed.
+        let scripted = Scripted::new(
+            "start",
+            &[
+                answered(BLOCK_IN_WINDOW),
+                answered(LABELLED),
+                answered(MARKED),
+                answered(""),
+                answered(""),
+            ],
+        );
         scripted
             .rex()
             .agent_start("builder", "opencode", "block:9", &started_args())
@@ -1359,7 +1488,10 @@ mod tests {
         assert_eq!(
             scripted.calls(),
             vec![
+                "block ls --json".to_string(),
                 "api call -s block:1 session.set_block_label {\"block_id\":\"block:9\",\"label\":\"builder\"}"
+                    .to_string(),
+                "api call -s block:1 session.set_window_label {\"label\":\"hugo:builder\",\"window_id\":\"window:3\"}"
                     .to_string(),
                 "send -b block:9 opencode --standalone --auto --session ses_1".to_string(),
                 "send-key -b block:9 enter".to_string(),
@@ -1372,7 +1504,16 @@ mod tests {
         // The pane's shell re-splits the line it reads, so an arg is typed
         // as one word the shell reads back as itself; a bare arg stands as
         // it is, as the test above asserts.
-        let scripted = Scripted::new("quoted", &[answered(LABELLED), answered(""), answered("")]);
+        let scripted = Scripted::new(
+            "quoted",
+            &[
+                answered(BLOCK_IN_WINDOW),
+                answered(LABELLED),
+                answered(MARKED),
+                answered(""),
+                answered(""),
+            ],
+        );
         scripted
             .rex()
             .agent_start(
@@ -1388,7 +1529,10 @@ mod tests {
         assert_eq!(
             scripted.calls(),
             vec![
+                "block ls --json".to_string(),
                 "api call -s block:1 session.set_block_label {\"block_id\":\"block:9\",\"label\":\"builder\"}"
+                    .to_string(),
+                "api call -s block:1 session.set_window_label {\"label\":\"hugo:builder\",\"window_id\":\"window:3\"}"
                     .to_string(),
                 "send -b block:9 opencode --append-system-prompt 'it'\\''s a crew'".to_string(),
                 "send-key -b block:9 enter".to_string(),
@@ -1400,10 +1544,10 @@ mod tests {
     fn a_failed_label_leaves_the_pane_empty_and_names_it() {
         let scripted = Scripted::new(
             "label-refused",
-            &[refusing(
-                "",
-                r#"Error: block block:9 is not in session session:1"#,
-            )],
+            &[
+                answered(BLOCK_IN_WINDOW),
+                refusing("", r#"Error: block block:9 is not in session session:1"#),
+            ],
         );
         let error = scripted
             .rex()
@@ -1416,7 +1560,51 @@ mod tests {
             "{error:#}"
         );
         // The harness's line was never typed.
-        assert_eq!(scripted.calls().len(), 1, "{:?}", scripted.calls());
+        assert_eq!(scripted.calls().len(), 2, "{:?}", scripted.calls());
+    }
+
+    #[test]
+    fn a_failed_mark_leaves_the_pane_empty_and_names_it() {
+        // The window could not be marked: nothing is typed, so no agent runs
+        // in a block `agent list` would not list.
+        let scripted = Scripted::new(
+            "mark-refused",
+            &[
+                answered(BLOCK_IN_WINDOW),
+                answered(LABELLED),
+                refusing("", r#"Error: window window:3 is not in session session:1"#),
+            ],
+        );
+        let error = scripted
+            .rex()
+            .agent_start("builder", "opencode", "block:9", &started_args())
+            .expect_err("the mark failed");
+        assert!(
+            error
+                .to_string()
+                .contains("block block:9 carries no mark builder"),
+            "{error:#}"
+        );
+        // The harness's line was never typed.
+        assert_eq!(scripted.calls().len(), 3, "{:?}", scripted.calls());
+    }
+
+    #[test]
+    fn a_pane_rex_holds_in_no_window_starts_nothing() {
+        // A block rex holds in no window is one hugo cannot mark, so no agent
+        // is started in it: nothing past the look-up is asked of rex.
+        let scripted = Scripted::new("no-window", &[answered(BLOCK_WITHOUT_WINDOW)]);
+        let error = scripted
+            .rex()
+            .agent_start("builder", "opencode", "block:9", &started_args())
+            .expect_err("no window");
+        assert!(
+            error
+                .to_string()
+                .contains("rex holds no block block:9 in a window"),
+            "{error:#}"
+        );
+        assert_eq!(scripted.calls(), vec!["block ls --json".to_string()]);
     }
 
     #[test]
@@ -1424,7 +1612,9 @@ mod tests {
         let scripted = Scripted::new(
             "send-refused",
             &[
+                answered(BLOCK_IN_WINDOW),
                 answered(LABELLED),
+                answered(MARKED),
                 refusing("", "Error: block block:9 is gone"),
             ],
         );
@@ -1437,7 +1627,7 @@ mod tests {
             "{error:#}"
         );
         // The enter was never sent.
-        assert_eq!(scripted.calls().len(), 2, "{:?}", scripted.calls());
+        assert_eq!(scripted.calls().len(), 4, "{:?}", scripted.calls());
     }
 
     #[test]
