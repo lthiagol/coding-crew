@@ -1,10 +1,10 @@
 //! The multiplexer hugo starts the orchestrator through (ADR 0027).
 //!
 //! A mux is herdr or rex. hugo talks to one trait and names no mux's commands:
-//! a backend runs its own, and answers in the trait's words. herdr is the one
-//! backend today.
+//! a backend runs its own, and answers in the trait's words.
 
 mod herdr;
+mod rex;
 
 pub use herdr::Herdr;
 #[cfg(test)]
@@ -12,6 +12,8 @@ pub(crate) use herdr::{
     BLOCKED, NAMED_BLOCKED, NAMED_IDLE, NOT_FOUND, STALLED, Scripted, TAB, TAB_WITHOUT_PANE,
     answered, refusing,
 };
+use rex::REX_BLOCK;
+pub use rex::Rex;
 
 use std::path::Path;
 use std::time::Duration;
@@ -22,9 +24,6 @@ use anyhow::Result;
 /// hugo put in the orchestrator's tab, so a setting changed mid-run does not
 /// move the run (ADR 0027 decision 3).
 pub const ENV_MUX: &str = "HUGO_MUX";
-
-/// The environment variable rex sets in a block it hosts (ADR 0027 decision 1).
-const REX_BLOCK: &str = "REX_BLOCK";
 
 #[cfg(test)]
 use std::collections::VecDeque;
@@ -147,8 +146,7 @@ pub trait Mux: Send + Sync {
     fn hosted(&self) -> bool;
 
     /// The pane the caller runs in, when the mux names one: herdr's
-    /// `HERDR_PANE_ID`, rex's `REX_BLOCK` once that backend exists. An empty
-    /// value is none.
+    /// `HERDR_PANE_ID`, rex's `REX_BLOCK`. An empty value is none.
     fn pane(&self) -> Option<String>;
 
     /// Whether the mux already names an agent. An error is the mux failing to
@@ -205,7 +203,10 @@ pub trait Mux: Send + Sync {
 pub enum Unselected {
     /// No mux hosts the caller, and `HUGO_MUX` names none.
     Absent,
-    /// The mux named is one hugo has no backend for yet.
+    /// The mux named is one hugo has no backend for yet. No kind is in that
+    /// state today — herdr and rex both answer — so nothing constructs it; a
+    /// third mux starts here, and the verbs' refusal for it is written.
+    #[allow(dead_code)]
     Unsupported(String),
     /// `HUGO_MUX` names something that is not a mux.
     Unknown(String),
@@ -223,21 +224,22 @@ pub fn selected() -> Result<Box<dyn Mux>, Unselected> {
 }
 
 /// The mux the verbs talk to, from what the environment says: the kind
-/// `named` is, or, when it names none, the one hosting the caller. herdr is
-/// the one backend today, so rex is named only to be refused.
+/// `named` is, or, when it names none, the one hosting the caller. herdr
+/// and rex are the two backends.
 fn chosen(
     named: Option<&str>,
     rex_hosts: bool,
     herdr_hosts: bool,
 ) -> Result<Box<dyn Mux>, Unselected> {
     let herdr = || Box::new(Herdr::from_env()) as Box<dyn Mux>;
+    let rex = || Box::new(Rex::from_env()) as Box<dyn Mux>;
     match named {
         Some("herdr") => Ok(herdr()),
-        Some("rex") => Err(Unselected::Unsupported("rex".to_string())),
+        Some("rex") => Ok(rex()),
         Some(other) => Err(Unselected::Unknown(other.to_string())),
         None => match (rex_hosts, herdr_hosts) {
             (false, true) => Ok(herdr()),
-            (true, false) => Err(Unselected::Unsupported("rex".to_string())),
+            (true, false) => Ok(rex()),
             // Both, or neither: `auto` cannot pick, and says so.
             (true, true) => Err(Unselected::Ambiguous),
             (false, false) => Err(Unselected::Absent),
@@ -493,10 +495,15 @@ mod tests {
             chosen(Some("herdr"), true, false).expect("herdr").name(),
             "herdr"
         );
+        assert_eq!(chosen(Some("rex"), false, true).expect("rex").name(), "rex");
         // With none named, the mux hosting the caller answers.
         assert_eq!(
             chosen(None, false, true).expect("the hosting mux").name(),
             "herdr"
+        );
+        assert_eq!(
+            chosen(None, true, false).expect("the hosting mux").name(),
+            "rex"
         );
     }
 
@@ -514,19 +521,14 @@ mod tests {
     }
 
     #[test]
-    fn a_mux_hugo_has_no_backend_for_and_a_name_that_is_no_mux_are_refused() {
-        // rex has no backend yet: it is named only to be refused, named or
-        // hosting the caller.
-        assert!(matches!(
-            chosen(Some("rex"), false, true),
-            Err(Unselected::Unsupported(kind)) if kind == "rex"
-        ));
-        assert!(matches!(
-            chosen(None, true, false),
-            Err(Unselected::Unsupported(kind)) if kind == "rex"
-        ));
+    fn a_name_that_is_no_mux_is_refused() {
+        // A kind the verbs do not know is not a mux, wherever the caller runs.
         assert!(matches!(
             chosen(Some("tmux"), false, true),
+            Err(Unselected::Unknown(kind)) if kind == "tmux"
+        ));
+        assert!(matches!(
+            chosen(Some("tmux"), true, false),
             Err(Unselected::Unknown(kind)) if kind == "tmux"
         ));
     }

@@ -39,7 +39,7 @@ tab, so a setting changed mid-run does not move the run (decision 3). With
 
 | verb | arguments | `data` |
 |---|---|---|
-| `hugo mux check` | none | `{ "mux": "herdr", "hosted": true, "pane": "w1:p2" }` — the mux the verbs talk to, whether it hosts the caller, and the caller's own pane, `null` when the mux names none. herdr names it `HERDR_PANE_ID`; rex names its block once that backend exists |
+| `hugo mux check` | none | `{ "mux": "herdr", "hosted": true, "pane": "w1:p2" }` — the mux the verbs talk to, whether it hosts the caller, and the caller's own pane, `null` when the mux names none. herdr names it `HERDR_PANE_ID`; rex names it `REX_BLOCK` |
 | `hugo mux tab open` | `--label <l>` and `--cwd <dir>`, which it must have, and `--env K=V` for each pair | `{ "tab": "w1:t3", "pane": "w1:p9" }` — the tab, and the pane an agent starts in |
 | `hugo mux agent start <name>` | `<name>`: the name the mux starts the agent under; `--harness claude\|opencode`; `--pane <p>`: the pane `tab open` answered; `-- <args>`: the arguments that start the agent in its harness | `{ "name": "builder", "pane": "w1:p9", "harness": "opencode" }` |
 | `hugo mux agent list` | none | `{ "agents": [ … ] }` — every agent the mux names, in the mux's own order; an agent it cannot name is not listed, because hugo addresses agents by name |
@@ -114,6 +114,38 @@ An agent is `{ "name", "pane", "state", "native" }`:
 know is not `gone` — `hugo mux agent get <name>` refuses it with
 `agent.not_found`.
 
+## The rex backend
+
+In rex a tab is a *window* and a pane a *block*. `REX_BLOCK` names the
+caller's block, and the session that holds it is the one the verbs act in.
+How each verb maps:
+
+| verb | what rex runs |
+|---|---|
+| `check` | nothing: `REX_BLOCK` is the caller's own block, set when rex hosts the caller |
+| `tab open` | `rex window new <label> -c <dir> --env K=V … --focus=false --json`, which answers `.window_id` — the tab — and `.block_ids[0]` — its pane |
+| `agent start` | the name check below, then `rex api call -s <REX_BLOCK> session.set_block_label` to label the tab's block with the agent's name, `rex send -b <pane> '<program> <args…>'` to type the harness's line into the pane's shell, and `rex send-key -b <pane> enter` to run it |
+| `tab close` | `rex window close <tab>` |
+
+The name check asks rex whether the session already holds the name:
+`rex api call -s <REX_BLOCK> target.resolve` with
+`{"kinds":["block"],"queries":["<name>"],"scope":{"session":"<REX_BLOCK>"}}` —
+the caller's block names the session both to attach to and to search, so a
+label another session holds is not this one's. A name that resolves to one
+block, or matches several, is taken: hugo addresses agents by name, so a
+name rex cannot pin to one thing is not free.
+
+The label goes on the block before the harness's line is typed, so a failure
+leaves an empty pane, not a running agent hugo cannot address; the
+`internal` message says what stands. The kind the verb passes names the
+harness, and rex starts the harness's own program with the caller's args,
+typed as one line, each arg a word the shell reads back as itself.
+
+`HUGO_MUX=rex` outside rex: `check` answers hosted false and no pane;
+`tab open` and `agent start` refuse with `internal` — without `REX_BLOCK`
+hugo cannot say which rex session to act in — and `tab close` hands the
+tab's own id to rex.
+
 ## Codes and exit codes
 
 | exit | code | when | remedy |
@@ -126,7 +158,6 @@ know is not `gone` — `hugo mux agent get <name>` refuses it with
 | 2 | `input.invalid` | `--harness` names no harness, `--env` is not `K=V`, `--until` is not `working` or `blocked`, `--timeout` is not milliseconds, or a label, folder, name, text or pane is empty | `hugo --help` |
 | 3 | `mux.absent` | no mux hosts the caller and `HUGO_MUX` names none | run the verbs from a tab hugo opened, or set `HUGO_MUX=herdr` |
 | 3 | `agent.not_found` | the mux names no such agent | `hugo mux agent list` |
-| 4 | `mux.unsupported` | the mux named is rex, which has no backend yet | run the orchestrator from a herdr tab, so `HUGO_MUX=herdr` |
 | 4 | `agent.name_taken` | the mux already names an agent by that name | `hugo mux agent get <name>` |
 | 4 | `agent.blocked` | the mux rejected the prompt before it sent any input: the agent is blocked on a dialog | `hugo mux agent get <name>` |
 | 4 | `prompt.timeout` | no state `--until` names was reached within `--timeout` | `hugo mux agent get <name>` |
@@ -135,4 +166,9 @@ A remedy never names the call that was just refused.
 
 ## What is not here yet
 
-The rex backend follows (ADR 0027, decision 2).
+The rex backend hosts the caller, opens tabs, starts named agents and closes
+them; under rex, `agent list`, `agent get` and `agent prompt` answer
+`internal` — hugo lists, reads and prompts no agent through rex yet — until
+the backend's later tasks land. The `[mux]` kind in the configuration, and
+`s` starting the orchestrator through the chosen mux, follow
+([ADR 0027](../decisions/0027-the-multiplexer.md), decisions 1 and 2).

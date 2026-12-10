@@ -1,14 +1,17 @@
 //! `hugo mux check`, `hugo mux tab open`, `hugo mux agent start`,
 //! `hugo mux agent list`, `hugo mux agent get <name>`,
 //! `hugo mux agent prompt <name> <text>` and `hugo mux tab close <tab>` through
-//! the real binary, against a fake herdr on PATH.
+//! the real binary, against a fake herdr or a fake rex on PATH.
 //!
 //! The verbs read no configuration and no runtime record: they answer in
 //! talita's envelope and exit, so nothing of the machine's is touched.
 
 #[path = "support/fake_herdr.rs"]
 mod fake_herdr;
+#[path = "support/fake_rex.rs"]
+mod fake_rex;
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -51,16 +54,21 @@ fn scratch(name: &str) -> (tempfile::TempDir, PathBuf) {
     (guard, dir)
 }
 
-/// `hugo <args>` with the fake herdr first on PATH and no mux in the
-/// environment, unless `mux` names one through HUGO_MUX; `env` is set beside
-/// it.
-fn run(home: &Path, fake: &Path, mux: Option<&str>, env: &[(&str, &str)], args: &[&str]) -> Output {
+/// `hugo <args>` with `path` first on PATH and no mux in the environment,
+/// unless `mux` names one through HUGO_MUX; `env` is set beside it.
+fn run_with(
+    path: OsString,
+    home: &Path,
+    mux: Option<&str>,
+    env: &[(&str, &str)],
+    args: &[&str],
+) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_hugo"));
     command
         .current_dir(home)
         .args(args)
         .env("HOME", home)
-        .env("PATH", fake_herdr::path(fake));
+        .env("PATH", path);
     for name in [
         "HUGO_MUX",
         "HERDR_ENV",
@@ -77,6 +85,22 @@ fn run(home: &Path, fake: &Path, mux: Option<&str>, env: &[(&str, &str)], args: 
         command.env(name, value);
     }
     command.output().expect("running hugo")
+}
+
+/// `hugo <args>` with the fake herdr first on PATH.
+fn run(home: &Path, fake: &Path, mux: Option<&str>, env: &[(&str, &str)], args: &[&str]) -> Output {
+    run_with(fake_herdr::path(fake), home, mux, env, args)
+}
+
+/// `hugo <args>` with the fake rex first on PATH.
+fn run_rex(
+    home: &Path,
+    fake: &Path,
+    mux: Option<&str>,
+    env: &[(&str, &str)],
+    args: &[&str],
+) -> Output {
+    run_with(fake_rex::path(fake), home, mux, env, args)
 }
 
 /// The envelope hugo printed: one JSON object on stdout.
@@ -684,5 +708,202 @@ fn mux_prompt_refuses_a_prompt_blocked_before_input() {
             .count(),
         1,
         "a refused prompt is not sent again: {calls:?}"
+    );
+}
+
+#[test]
+fn rex_check_answers_rex_under_rex_block() {
+    // `REX_BLOCK` names the caller's block, and the session that holds it:
+    // hosted, with no HUGO_MUX, the verbs talk to rex, and the check answers
+    // the block as the caller's pane — the Preflight tells itself apart by
+    // pane on rex too (TSK101 FIND-02). Named, outside rex, it answers hosted
+    // false and no pane. Neither answer runs a rex command.
+    let (_scratch, home) = scratch("rex-check");
+    let (_fake, fake) = fake_rex::folder("rex-check");
+    let hosted = run_rex(
+        &home,
+        &fake,
+        None,
+        &[("REX_BLOCK", "block:1")],
+        &["mux", "check"],
+    );
+    assert_eq!(hosted.status.code(), Some(0), "{hosted:?}");
+    let hosted_envelope = envelope(&hosted);
+    assert_eq!(hosted_envelope["ok"], true, "{hosted_envelope}");
+    assert_eq!(hosted_envelope["command"], "mux check");
+    assert_eq!(hosted_envelope["data"]["mux"], "rex");
+    assert_eq!(hosted_envelope["data"]["hosted"], true);
+    assert_eq!(hosted_envelope["data"]["pane"], "block:1");
+    assert!(hosted.stderr.is_empty(), "{hosted:?}");
+    // Named, with rex hosting nothing: the same mux, honestly unhosted, and
+    // no pane.
+    let named = run_rex(&home, &fake, Some("rex"), &[], &["mux", "check"]);
+    assert_eq!(named.status.code(), Some(0), "{named:?}");
+    let named_envelope = envelope(&named);
+    assert_eq!(named_envelope["data"]["mux"], "rex");
+    assert_eq!(named_envelope["data"]["hosted"], false, "{named_envelope}");
+    assert_eq!(
+        named_envelope["data"]["pane"],
+        Value::Null,
+        "{named_envelope}"
+    );
+    assert!(named.stderr.is_empty(), "{named:?}");
+    assert_eq!(fake_rex::calls(&fake), Vec::<String>::new());
+}
+
+#[test]
+fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
+    // The tab opens as a rex window in the caller's session, unlabelled past
+    // its own name; the agent start looks the name up first, labels the tab's
+    // block with it, types the harness's own line into that block and runs
+    // it; the tab close closes the window. A name the session already holds
+    // is refused before any of that.
+    let (_scratch, home) = scratch("rex-start");
+    let (_fake, fake) = fake_rex::folder("rex-start");
+    fake_rex::answers(
+        &fake,
+        "window new",
+        r#"{"window_id":"window:3","block_ids":["block:9"]}"#,
+    );
+    // The name is free: rex's look-up matches no block.
+    fake_rex::answers(
+        &fake,
+        "api call target.resolve",
+        r#"{"results":[{"query":"builder","status":"not_found","reason":"no block"}]}"#,
+    );
+    fake_rex::answers(
+        &fake,
+        "api call session.set_block_label",
+        r#"{"revision":7}"#,
+    );
+    fake_rex::answers(&fake, "send", "");
+    fake_rex::answers(&fake, "send-key", "");
+    let cwd = home.display().to_string();
+    let rex = &[("REX_BLOCK", "block:1")];
+    let opened = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        rex,
+        &[
+            "mux",
+            "tab",
+            "open",
+            "--label",
+            "builder",
+            "--cwd",
+            &cwd,
+            "--env",
+            "TALITA_ACTOR=builder",
+        ],
+    );
+    assert_eq!(opened.status.code(), Some(0), "{opened:?}");
+    let opened_envelope = envelope(&opened);
+    assert_eq!(opened_envelope["ok"], true, "{opened_envelope}");
+    assert_eq!(opened_envelope["command"], "mux tab open");
+    assert_eq!(opened_envelope["data"]["tab"], "window:3");
+    assert_eq!(opened_envelope["data"]["pane"], "block:9");
+    assert!(opened.stderr.is_empty(), "{opened:?}");
+    let started = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        rex,
+        &[
+            "mux",
+            "agent",
+            "start",
+            "builder",
+            "--harness",
+            "opencode",
+            "--pane",
+            "block:9",
+            "--",
+            "--standalone",
+            "--auto",
+        ],
+    );
+    assert_eq!(started.status.code(), Some(0), "{started:?}");
+    let started_envelope = envelope(&started);
+    assert_eq!(started_envelope["ok"], true, "{started_envelope}");
+    assert_eq!(started_envelope["command"], "mux agent start");
+    assert_eq!(started_envelope["data"]["name"], "builder");
+    assert_eq!(started_envelope["data"]["pane"], "block:9");
+    assert_eq!(started_envelope["data"]["harness"], "opencode");
+    assert!(started.stderr.is_empty(), "{started:?}");
+    let closed = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        rex,
+        &["mux", "tab", "close", "window:3"],
+    );
+    assert_eq!(closed.status.code(), Some(0), "{closed:?}");
+    let closed_envelope = envelope(&closed);
+    assert_eq!(closed_envelope["ok"], true, "{closed_envelope}");
+    assert_eq!(closed_envelope["command"], "mux tab close");
+    assert_eq!(closed_envelope["data"]["tab"], "window:3");
+    assert_eq!(closed_envelope["data"]["closed"], true);
+    assert!(closed.stderr.is_empty(), "{closed:?}");
+    assert_eq!(
+        fake_rex::calls(&fake),
+        vec![
+            format!("window new builder -c {cwd} --env TALITA_ACTOR=builder --focus=false --json"),
+            "api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}"
+                .to_string(),
+            "api call -s block:1 session.set_block_label {\"block_id\":\"block:9\",\"label\":\"builder\"}"
+                .to_string(),
+            "send -b block:9 opencode --standalone --auto".to_string(),
+            "send-key -b block:9 enter".to_string(),
+            "window close window:3".to_string(),
+        ]
+    );
+    // A label the session already holds: the start is refused with
+    // agent.name_taken, and rex is asked for nothing past the look-up.
+    let (_taken_scratch, taken_home) = scratch("rex-name-taken");
+    let (_taken_fake, taken) = fake_rex::folder("rex-name-taken");
+    fake_rex::answers(
+        &taken,
+        "api call target.resolve",
+        r#"{"results":[{"query":"builder","status":"resolved","target":{"kind":"block","session_id":"session:1","window_id":"window:3","block_id":"block:9","label":"builder","where":"window 1"}}]}"#,
+    );
+    let refused = run_rex(
+        &taken_home,
+        &taken,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &[
+            "mux",
+            "agent",
+            "start",
+            "builder",
+            "--harness",
+            "opencode",
+            "--pane",
+            "block:9",
+            "--",
+            "--standalone",
+            "--auto",
+        ],
+    );
+    assert_eq!(refused.status.code(), Some(4), "{refused:?}");
+    let refused_envelope = envelope(&refused);
+    assert_eq!(refused_envelope["ok"], false, "{refused_envelope}");
+    assert_eq!(refused_envelope["command"], "mux agent start");
+    assert_eq!(refused_envelope["error"]["code"], "agent.name_taken");
+    assert!(
+        refused_envelope["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("builder")),
+        "{refused_envelope}"
+    );
+    assert_eq!(
+        refused_envelope["error"]["remedy"],
+        "hugo mux agent get builder"
+    );
+    assert!(refused.stderr.is_empty(), "{refused:?}");
+    assert_eq!(
+        fake_rex::calls(&taken),
+        vec!["api call -s block:1 target.resolve {\"kinds\":[\"block\"],\"queries\":[\"builder\"],\"scope\":{\"session\":\"block:1\"}}".to_string()]
     );
 }

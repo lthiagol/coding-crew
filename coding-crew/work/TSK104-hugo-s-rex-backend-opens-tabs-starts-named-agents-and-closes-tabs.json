@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:35:33Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T10:16:14Z",
+  "revision": 52,
+  "status": "done",
+  "status_since": "2026-12-10T10:11:59Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk104-0",
+    "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+    "at": "2026-12-10T09:16:10Z",
+    "lease_expires_at": "2026-12-10T11:16:10Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -43,24 +49,99 @@
       "id": "ACCEPT-01",
       "description": "hugo mux check answers rex under REX_BLOCK",
       "verification": "cargo test -p coding-crew-hugo --test mux rex_check_answers_rex_under_rex_block -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_check_answers_rex_under_rex_block passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_check_answers_rex_under_rex_block -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_check_answers_rex_under_rex_block passed'",
+          "exit_code": 0,
+          "summary": "rex_check_answers_rex_under_rex_block passed",
+          "at": "2026-12-10T09:40:13Z",
+          "by": "cbe7ws-b-tsk104-0",
+          "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_check_answers_rex_under_rex_block -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_check_answers_rex_under_rex_block passed'",
+          "exit_code": 0,
+          "summary": "rex_check_answers_rex_under_rex_block passed",
+          "at": "2026-12-10T09:45:05Z",
+          "by": "cbe7ws-b-tsk104-0",
+          "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "agent start under rex labels the block and refuses a taken label",
       "verification": "cargo test -p coding-crew-hugo --test mux rex_agent_start_labels_the_block_and_refuses_a_taken_label -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_start_labels_the_block_and_refuses_a_taken_label passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_start_labels_the_block_and_refuses_a_taken_label -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_start_labels_the_block_and_refuses_a_taken_label passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_start_labels_the_block_and_refuses_a_taken_label passed",
+          "at": "2026-12-10T09:40:15Z",
+          "by": "cbe7ws-b-tsk104-0",
+          "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_start_labels_the_block_and_refuses_a_taken_label -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_start_labels_the_block_and_refuses_a_taken_label passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_start_labels_the_block_and_refuses_a_taken_label passed",
+          "at": "2026-12-10T09:45:06Z",
+          "by": "cbe7ws-b-tsk104-0",
+          "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux rex_agent_start_labels_the_block_and_refuses_a_taken_label -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'rex_agent_start_labels_the_block_and_refuses_a_taken_label passed'",
+          "exit_code": 0,
+          "summary": "rex_agent_start_labels_the_block_and_refuses_a_taken_label passed",
+          "at": "2026-12-10T10:03:04Z",
+          "by": "cbe7ws-b-tsk104-1",
+          "session": "ses-builder-cbe7ws-b-tsk104-1-oxuqbpqvvi43",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T09:43:59Z",
+          "by": "cbe7ws-b-tsk104-0",
+          "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T09:48:54Z",
+          "by": "cbe7ws-b-tsk104-0",
+          "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T10:06:52Z",
+          "by": "cbe7ws-b-tsk104-1",
+          "session": "ses-builder-cbe7ws-b-tsk104-1-oxuqbpqvvi43",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -74,7 +155,7 @@
         "crates/hugo/src/mux/rex.rs",
         "crates/hugo/src/mux/mod.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -92,7 +173,7 @@
         "crates/hugo/tests/mux.rs",
         "docs/hugo/mux.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -108,7 +189,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -120,23 +201,132 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk104-0",
+        "session": "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T09:49:10Z",
+        "notes": "own review: the name check now refuses cleanly without REX_BLOCK instead of running rex with an empty -s (a test proves it), and the docs' outside-rex paragraph no longer claims tab close refuses — it hands the tab's id to rex",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T09:55:15Z",
+        "notes": "Spec met against real rex 1.0.1 (throwaway session): window new, target.resolve (not_found, then resolved after set_block_label) and the -s <REX_BLOCK> scoping behave as the code reads them; check/tab open/start/close, HUGO_MUX=rex selection and docs match ADR 0027. ACCEPT-01..03 passed; gate exit 0. One defect: args typed unquoted.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "ok",
+        "at": "2026-12-10T10:11:59Z",
+        "notes": "FIND-01's fix reads right: each arg goes through shell_word (empty -> '', quotes escaped, bare args unchanged); rex send types text exactly as given, so quoted multi-word and newline-bearing args reach the shell intact. Unit test pins the quoted line; gate exit 0; ACCEPT-01..03 passed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/mux/rex.rs:151; defect: the line typed into the pane is the binary and the args joined with plain spaces, so the pane's shell re-splits and expands them, while the verb's args are argv (herdr passes them as such); scenario: `-- --append-system-prompt 'a b' --model x` types `claude --append-system-prompt a b --model x`, and an arg with `;`, `$(...)`, `*` or a quote is run, expanded or left unterminated by the shell (crew.rs:132 already quotes start args with shell_word, so such args are expected); fix: quote each arg with coding_crew_core::crew::shell_word when building the line, and test an arg with a space and a quote, keeping bare args' expected line unchanged",
+        "created": "2026-12-10T09:55:15Z",
+        "resolved": "2026-12-10T10:03:02Z",
+        "resolution": "agent_start builds the line with shell_word per arg (bare args unchanged), so the pane's shell reads each argv word back as itself; a new scripted-rex test with an arg holding a space and a quote proved it and failed before the fix",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T10:07:01Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk104-1",
+        "session": "ses-builder-cbe7ws-b-tsk104-1-oxuqbpqvvi43"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk104-0 (ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms)",
+      "at": "2026-12-10T09:16:14Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk104-0",
+      "body": "rex backend: the tab is `rex window new <label> -c <dir> --env K=V --focus=false --json` answered by .window_id and .block_ids[0]; the name check and the label are `rex api call -s $REX_BLOCK target.resolve` / `session.set_block_label`, scoped to REX_BLOCK's session — resolved or ambiguous reads taken; the start labels the block before typing the harness's line (`rex send` + `send-key enter`), so a failure leaves an empty pane; the verbs now select rex for HUGO_MUX=rex and for hosting; agent list, get and prompt under rex answer internal until TSK105/TSK106.",
+      "at": "2026-12-10T09:44:12Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk104-1 (ses-builder-cbe7ws-b-tsk104-1-oxuqbpqvvi43)",
+      "at": "2026-12-10T09:56:00Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T10:16:14Z"
+    }
+  ],
   "depends_on": [
     "TSK92",
     "TSK99"
   ],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk104-0-tnbzvbyfa7ms": {
+      "actor": "cbe7ws-b-tsk104-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_f6f49277-822c-4be7-9691-20550dab0543"
+    },
+    "ses-builder-cbe7ws-b-tsk104-1-oxuqbpqvvi43": {
+      "actor": "cbe7ws-b-tsk104-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_6f11386a-ffaf-4eb4-b21f-728dbe8cde91"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-6xyef2sk5cig": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "c804503f-fc5a-4201-8284-6f2ffd915408"
     }
   }
 }
