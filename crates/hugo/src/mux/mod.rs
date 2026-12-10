@@ -19,6 +19,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Result;
+use coding_crew_core::config::MuxKind;
 
 /// The environment variable that names the mux hugo's verbs talk to: the kind
 /// hugo put in the orchestrator's tab, so a setting changed mid-run does not
@@ -258,6 +259,72 @@ fn chosen(
             (false, false) => Err(Unselected::Absent),
         },
     }
+}
+
+/// Why the configured `[mux] kind` leaves hugo no mux to start the
+/// orchestrator through (ADR 0027 decision 1).
+#[allow(dead_code)] // `s` reads the choice in the next task.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unchosen {
+    /// `auto`, and both muxes host hugo: it cannot pick.
+    Both,
+    /// `auto`, and no mux hosts hugo.
+    Neither,
+    /// The kind the setting names does not host hugo.
+    NotHosting(MuxKind),
+}
+
+#[allow(dead_code)] // `s` reads the choice in the next task.
+impl Unchosen {
+    /// The refusal in words, naming the setting it is about.
+    pub fn says(&self) -> String {
+        match self {
+            Unchosen::Both => {
+                "herdr and rex both host hugo, and [mux] kind is auto: set [mux] kind to herdr or rex"
+                    .to_string()
+            }
+            Unchosen::Neither => {
+                "no mux hosts hugo, and [mux] kind is auto: start hugo in herdr or rex".to_string()
+            }
+            Unchosen::NotHosting(kind) => format!(
+                "[mux] kind is {}, and {} does not host hugo",
+                kind.as_str(),
+                kind.as_str()
+            ),
+        }
+    }
+}
+
+/// The mux the configuration's `[mux] kind` chooses for the orchestrator's
+/// start (ADR 0027 decision 1): `auto` takes the one hosting hugo, and a kind
+/// that does not host hugo is refused. The choice is the verbs' own rule — the
+/// kind `HUGO_MUX` names, or the hosting one when none is named — with the
+/// setting's own check that the mux it names hosts hugo.
+#[allow(dead_code)] // `s` reads the choice in the next task.
+pub fn configured(
+    kind: MuxKind,
+    rex_hosts: bool,
+    herdr_hosts: bool,
+) -> Result<Box<dyn Mux>, Unchosen> {
+    let hosts = match kind {
+        MuxKind::Auto => true,
+        MuxKind::Herdr => herdr_hosts,
+        MuxKind::Rex => rex_hosts,
+    };
+    if !hosts {
+        return Err(Unchosen::NotHosting(kind));
+    }
+    let named = match kind {
+        MuxKind::Auto => None,
+        named => Some(named.as_str()),
+    };
+    chosen(named, rex_hosts, herdr_hosts).map_err(|unselected| match unselected {
+        Unselected::Absent => Unchosen::Neither,
+        Unselected::Ambiguous => Unchosen::Both,
+        // The setting holds auto, herdr or rex, so the choice never answers
+        // this: a kind hugo cannot start through is one that does not host it.
+        Unselected::Unknown(_) | Unselected::Unsupported(_) => Unchosen::NotHosting(kind),
+    })
 }
 
 /// A tab a fake mux was asked to open.
@@ -562,6 +629,80 @@ mod tests {
             chosen(Some("tmux"), true, false),
             Err(Unselected::Unknown(kind)) if kind == "tmux"
         ));
+    }
+
+    #[test]
+    fn the_mux_is_chosen_as_adr_0027_says() {
+        // `auto` takes the one hosting hugo.
+        assert_eq!(
+            configured(MuxKind::Auto, false, true)
+                .expect("herdr hosts hugo")
+                .name(),
+            "herdr"
+        );
+        assert_eq!(
+            configured(MuxKind::Auto, true, false)
+                .expect("rex hosts hugo")
+                .name(),
+            "rex"
+        );
+        // A kind that hosts hugo is that mux, whatever else hosts it.
+        assert_eq!(
+            configured(MuxKind::Herdr, false, true)
+                .expect("herdr hosts hugo")
+                .name(),
+            "herdr"
+        );
+        assert_eq!(
+            configured(MuxKind::Herdr, true, true)
+                .expect("herdr hosts hugo")
+                .name(),
+            "herdr"
+        );
+        assert_eq!(
+            configured(MuxKind::Rex, true, false)
+                .expect("rex hosts hugo")
+                .name(),
+            "rex"
+        );
+        // Both, or neither, under `auto`: refused, and the refusal names the
+        // setting.
+        let both = configured(MuxKind::Auto, true, true)
+            .err()
+            .expect("both muxes host hugo");
+        assert_eq!(both, Unchosen::Both);
+        assert!(both.says().contains("[mux] kind"), "{}", both.says());
+        let neither = configured(MuxKind::Auto, false, false)
+            .err()
+            .expect("no mux hosts hugo");
+        assert_eq!(neither, Unchosen::Neither);
+        assert!(neither.says().contains("[mux] kind"), "{}", neither.says());
+        // A kind that does not host hugo is refused, and says so.
+        let unhosted = configured(MuxKind::Rex, false, true)
+            .err()
+            .expect("rex does not host hugo");
+        assert_eq!(unhosted, Unchosen::NotHosting(MuxKind::Rex));
+        assert!(
+            unhosted.says().contains("rex does not host hugo"),
+            "{}",
+            unhosted.says()
+        );
+        let unhosted = configured(MuxKind::Herdr, true, false)
+            .err()
+            .expect("herdr does not host hugo");
+        assert_eq!(unhosted, Unchosen::NotHosting(MuxKind::Herdr));
+        assert!(
+            unhosted.says().contains("herdr does not host hugo"),
+            "{}",
+            unhosted.says()
+        );
+        // Nothing hosts hugo and the setting names a mux: still refused.
+        assert_eq!(
+            configured(MuxKind::Herdr, false, false)
+                .err()
+                .expect("herdr does not host hugo"),
+            Unchosen::NotHosting(MuxKind::Herdr)
+        );
     }
 
     #[test]

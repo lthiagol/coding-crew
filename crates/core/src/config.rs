@@ -45,6 +45,10 @@ pub struct Config {
     pub round_limit: u32,
     /// The order the flow follows: the steps and their gates.
     pub order: Vec<OrderStep>,
+    /// The multiplexer hugo starts the orchestrator through. A file without
+    /// the table has the default.
+    #[serde(default)]
+    pub mux: Mux,
     /// raul's own settings. A file without the table has the defaults.
     #[serde(default)]
     pub raul: Raul,
@@ -192,6 +196,13 @@ impl Config {
             out.push_str(&format!("role = {}\n", quote(step.role.as_str())));
             out.push_str(&format!("gates = {}\n\n", gates_text(&step.gates)));
         }
+        out.push_str(
+            "# The multiplexer hugo starts the orchestrator through: auto takes the\n\
+             # one hosting hugo, and herdr and rex name one. Under auto, both muxes\n\
+             # hosting hugo and neither hosting it are refused.\n\
+             [mux]\n",
+        );
+        out.push_str(&format!("kind = {}\n\n", quote(self.mux.kind.as_str())));
         out.push_str(
             "# raul's own settings: theme is dark, nord, catppuccin, dracula or\n\
              # terminal; icons is nerd or unicode. raul reads them at startup.\n\
@@ -841,6 +852,7 @@ impl Default for Config {
                     gates: vec![gate(Status::CodeReview, Status::Done)],
                 },
             ],
+            mux: Mux::default(),
             raul: Raul::default(),
         }
     }
@@ -890,8 +902,20 @@ struct Stored {
     harness: Option<StoredHarness>,
     round_limit: u32,
     order: Vec<OrderStep>,
+    /// The `[mux]` table as the file holds it, before its kind is read.
+    mux: Option<StoredMux>,
     #[serde(default)]
     raul: Raul,
+}
+
+/// The `[mux]` table as the file holds it. Its kind is read here, in
+/// [`Config::try_from`], so a kind this code does not know is refused with the
+/// file rather than named by the parser.
+#[derive(Deserialize)]
+struct StoredMux {
+    /// A table that names no kind is the default, as a file without the table
+    /// is.
+    kind: Option<String>,
 }
 
 /// An agent's table. Its role is the table's name, so it is not repeated here.
@@ -935,9 +959,29 @@ impl TryFrom<Stored> for Config {
             agents,
             round_limit: stored.round_limit,
             order: stored.order,
+            mux: mux_of(stored.mux)?,
             raul: stored.raul,
         })
     }
+}
+
+/// The `[mux]` table the file holds, read: a file without the table, and a
+/// table that names no kind, are the default. A kind that is not a mux is
+/// refused, and the refusal names the kind and the kinds there are.
+fn mux_of(stored: Option<StoredMux>) -> Result<Mux, String> {
+    let Some(stored) = stored else {
+        return Ok(Mux::default());
+    };
+    let word = stored
+        .kind
+        .unwrap_or_else(|| MuxKind::Auto.as_str().to_string());
+    let kind = MuxKind::named(&word).ok_or_else(|| {
+        format!(
+            "[mux] kind is {word}, which is not a mux: the kinds are {}",
+            MuxKind::names().join(", ")
+        )
+    })?;
+    Ok(Mux { kind })
 }
 
 /// The agents the file holds, in the shape it holds them: a table per role, or
@@ -1094,6 +1138,60 @@ impl Default for RaulTasks {
     }
 }
 
+/// The multiplexer hugo starts the orchestrator through: the `[mux]` table
+/// (ADR 0027 decision 1). A file without the table has the default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Mux {
+    /// The kind the file names.
+    pub kind: MuxKind,
+}
+
+impl Default for Mux {
+    fn default() -> Self {
+        Self {
+            kind: MuxKind::Auto,
+        }
+    }
+}
+
+/// The mux kinds a file may name: `auto` takes the one hosting hugo, and
+/// `herdr` and `rex` name one. A kind the file names that is none of these is
+/// refused when the file is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MuxKind {
+    Auto,
+    Herdr,
+    Rex,
+}
+
+impl MuxKind {
+    /// The kind as the file writes it.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            MuxKind::Auto => "auto",
+            MuxKind::Herdr => "herdr",
+            MuxKind::Rex => "rex",
+        }
+    }
+
+    /// The kind a word names, or `None` when it names none this code knows.
+    pub fn named(word: &str) -> Option<Self> {
+        match word {
+            "auto" => Some(MuxKind::Auto),
+            "herdr" => Some(MuxKind::Herdr),
+            "rex" => Some(MuxKind::Rex),
+            _ => None,
+        }
+    }
+
+    /// The kinds, as the file writes them.
+    pub fn names() -> [&'static str; 3] {
+        ["auto", "herdr", "rex"]
+    }
+}
+
 /// One step of the order: its name, the role that does it, and the gates it
 /// passes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1224,6 +1322,68 @@ mod tests {
                 ("reviewer", "claude-opus-5-5", Some("medium")),
             ]
         );
+    }
+
+    #[test]
+    fn a_mux_kind_is_read_and_defaults_to_auto() {
+        // A file without the table reads the default, and so does a table that
+        // names no kind.
+        let head = "round_limit = 5\norder = []\n\n[agents.orchestrator]\nharness = \"claude\"\nmodel = \"claude-opus-5-5\"\n";
+        let read = Config::from_toml(head).expect("a file without the table");
+        assert_eq!(read.mux, Mux::default());
+        assert_eq!(read.mux.kind, MuxKind::Auto);
+        let bare = Config::from_toml(&format!("{head}\n[mux]\n")).expect("a table without a kind");
+        assert_eq!(bare.mux.kind, MuxKind::Auto);
+        // Each kind the file may name is read.
+        for (word, kind) in [
+            ("auto", MuxKind::Auto),
+            ("herdr", MuxKind::Herdr),
+            ("rex", MuxKind::Rex),
+        ] {
+            let text = format!("{head}\n[mux]\nkind = \"{word}\"\n");
+            let config = Config::from_toml(&text).expect("the kind is read");
+            assert_eq!(config.mux.kind, kind, "{word}");
+            assert_eq!(config.mux.kind.as_str(), word);
+        }
+        // A kind that is not a mux is refused when the file is read, and the
+        // refusal names it and the kinds there are.
+        let error = Config::from_toml(&format!("{head}\n[mux]\nkind = \"tmux\"\n"))
+            .expect_err("tmux is not a mux");
+        assert!(matches!(&error, ConfigError::Shape { .. }), "{error:?}");
+        assert!(error.to_string().contains("tmux"), "{error}");
+        assert!(error.to_string().contains("auto, herdr, rex"), "{error}");
+        // The written defaults carry the table, with a comment that says what
+        // it is, and read back as the defaults.
+        let text = Config::default().to_toml();
+        assert!(text.contains("[mux]"), "{text}");
+        assert!(text.contains("kind = \"auto\""), "{text}");
+        assert!(
+            text.lines()
+                .position(|line| line == "[mux]")
+                .is_some_and(|at| text
+                    .lines()
+                    .nth(at - 1)
+                    .is_some_and(|line| line.starts_with('#'))),
+            "the table carries no comment:\n{text}"
+        );
+        assert_eq!(
+            Config::from_toml(&text).expect("the written shape parses"),
+            Config::default()
+        );
+        // A human's comments beside the table stay when another value is saved.
+        let scratch = scratch_file(
+            "mux",
+            &format!("{head}\n# my mux\n[mux]\nkind = \"rex\" # rex for now\n"),
+        );
+        let path = scratch.path();
+        let mut file = ConfigFile::read(&path).expect("the configuration");
+        let mut config = file.config().clone();
+        assert_eq!(config.mux.kind, MuxKind::Rex);
+        config.round_limit = 3;
+        file.save(&config).expect("the save");
+        let saved = fs::read_to_string(&path).expect("the file");
+        assert!(saved.contains("# my mux"), "{saved}");
+        assert!(saved.contains("kind = \"rex\" # rex for now"), "{saved}");
     }
 
     #[test]

@@ -38,6 +38,10 @@ pub fn decode_crew(text: &str) -> Option<Config> {
         round_limit: serde_json::from_value(part("round_limit")?).ok()?,
         order: serde_json::from_value(part("order")?).ok()?,
         raul: serde_json::from_value(part("raul")?).ok()?,
+        // The crew travels without the mux: the run's mux is named in
+        // `HUGO_MUX`, so a setting changed mid-run does not move it (ADR 0027
+        // decision 3).
+        ..Config::default()
     })
 }
 
