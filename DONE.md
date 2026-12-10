@@ -2396,6 +2396,26 @@ doc), `3adfb4b` TSK113 (`/clear` until idle, then wait for the moved id).
   (rex reports blocked) on TSK92; ITM37-39 were dismissed into these tasks.
 - No push: the branch has no upstream.
 
+### 2026-12-10 · TSK114, the Bash guard hook (ITM34)
+
+A single-task trial: the human took TSK114 out of BAT13 for it. Orchestrator
+MiniMax-M3.1-Flash (medium), builder m4-builder (medium), reviewer glm-5.3
+(high), every tab, agent start, prompt and native-id check through `hugo mux`
+on rex. One task, no escalation: `c71ee8b` TSK114 (the Bash guard hook matches
+forbidden commands only at a command boundary; clean at round 1).
+- The hook anchors its three patterns at a command boundary — the start of the
+  string, or after `;`, `&`, `|`, `(` or a newline. Both ITM34 cases (a commit
+  message naming bulk staging, a `--action` text naming the gate) pass, and the
+  newline and subshell refusals are proved.
+- The route's edges are open, as the task's wording leaves them: `sudo git add
+  -A` and `bash -c "git add -A"` now pass, quoted text holding a boundary
+  character (`git commit -m "x; git add -A here"`) is still refused, and the
+  pre-existing `$(git add -A)` tail-anchor gap stands. Each is a new matching
+  rule, a decision for the human.
+- The builder found that `TMPDIR=/tmp/gate-TSK114 make check` needs the folder
+  to exist; the criterion's verification may want a `mkdir -p`.
+- No push: the branch has no upstream.
+
 ---
 
 ## Lessons
