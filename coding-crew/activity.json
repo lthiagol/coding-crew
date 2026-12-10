@@ -17163,6 +17163,14 @@
       "by": "planner",
       "session": "ses-planner-planner-m245jcbxdnvc",
       "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-10T21:25:37Z",
+      "kind": "batch_removed",
+      "task": "TSK114",
+      "by": "planner",
+      "session": "ses-planner-planner-m245jcbxdnvc",
+      "batch": "BAT13"
     }
   ]
 }
