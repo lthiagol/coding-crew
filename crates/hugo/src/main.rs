@@ -34,9 +34,14 @@ use coding_crew_core::{Store, StoreError};
 use coding_crew_theme::{IconSet, Preset, Theme};
 use mux::{Agent, Mux, Unselected};
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode] | hugo mux check | hugo mux agent list | hugo mux agent get <name>";
+const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux tab close <tab>";
 /// The usage of the mux verbs, as the orchestrator's skill calls them.
-const MUX_USAGE: &str = "usage: hugo mux check | hugo mux agent list | hugo mux agent get <name>";
+const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux tab close <tab>";
+/// The usage of the verbs that take flags, for a call that names the verb and
+/// not its arguments.
+const TAB_OPEN_USAGE: &str = "usage: hugo mux tab open --label <l> --cwd <dir> [--env K=V]...";
+const AGENT_START_USAGE: &str =
+    "usage: hugo mux agent start <name> --harness <h> --pane <p> -- <args>";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
 /// The rows of a plain render when --height is not given.
@@ -160,12 +165,25 @@ fn mux_command(args: &[String]) -> ! {
     std::process::exit(code);
 }
 
-/// The verb the words name, and what it answers.
+/// The verb the words name, and what it answers. The words of a verb that
+/// takes flags are read before a mux is chosen: a call that names no call is
+/// refused as one, wherever it runs.
 fn mux_answer(words: &[&str]) -> (&'static str, Result<Value, Refusal>) {
     match words {
         ["check"] => (
             "mux check",
             mux_of().and_then(|mux| mux_check(mux.as_ref())),
+        ),
+        ["tab", "open", rest @ ..] => (
+            "mux tab open",
+            TabOpen::read(rest)
+                .and_then(|request| mux_of().and_then(|mux| mux_tab_open(mux.as_ref(), &request))),
+        ),
+        ["agent", "start", rest @ ..] => (
+            "mux agent start",
+            AgentStart::read(rest).and_then(|request| {
+                mux_of().and_then(|mux| mux_agent_start(mux.as_ref(), &request))
+            }),
         ),
         ["agent", "list"] => (
             "mux agent list",
@@ -174,6 +192,11 @@ fn mux_answer(words: &[&str]) -> (&'static str, Result<Value, Refusal>) {
         ["agent", "get", name] => (
             "mux agent get",
             mux_of().and_then(|mux| mux_agent_get(mux.as_ref(), name)),
+        ),
+        ["tab", "close", tab] => (
+            "mux tab close",
+            text("<tab>", tab)
+                .and_then(|tab| mux_of().and_then(|mux| mux_tab_close(mux.as_ref(), &tab))),
         ),
         _ => ("mux", Err(usage_refusal(words))),
     }
@@ -193,9 +216,152 @@ fn usage_refusal(words: &[&str]) -> Refusal {
     Refusal {
         code: "usage.invalid",
         message: format!(
-            "hugo mux takes check, agent list or agent get <name>, not {words:?}\n{MUX_USAGE}"
+            "hugo mux takes check, tab open, agent start, agent list, agent get <name> or tab close <tab>, not {words:?}\n{MUX_USAGE}"
         ),
-        remedy: "hugo mux check, hugo mux agent list or hugo mux agent get <name>".to_string(),
+        remedy: "hugo mux check, hugo mux tab open, hugo mux agent start, hugo mux agent list, hugo mux agent get <name> or hugo mux tab close <tab>".to_string(),
+    }
+}
+
+/// The refusal for words that name a verb and not its arguments: the verb's
+/// own usage line says what it takes, and the help names every verb.
+fn verb_usage(usage: &str, words: &[&str]) -> Refusal {
+    Refusal {
+        code: "usage.invalid",
+        message: format!("{usage}, not {words:?}"),
+        remedy: "hugo --help".to_string(),
+    }
+}
+
+/// The refusal for a value the verb does not take.
+fn invalid(message: String) -> Refusal {
+    Refusal {
+        code: "input.invalid",
+        message,
+        remedy: "hugo --help".to_string(),
+    }
+}
+
+/// The text a flag or a name takes: a word that is not empty. An empty label,
+/// folder, name or pane is not what the verb takes.
+fn text(what: &str, value: &str) -> Result<String, Refusal> {
+    if value.is_empty() {
+        return Err(invalid(format!("{what} takes a value, not an empty one")));
+    }
+    Ok(value.to_string())
+}
+
+/// The `K=V` pair `--env` takes: the key is what stands before the first `=`,
+/// and it is not empty. The value may be.
+fn pair(value: &str) -> Result<(String, String), Refusal> {
+    match value.split_once('=') {
+        Some((key, rest)) if !key.is_empty() => Ok((key.to_string(), rest.to_string())),
+        _ => Err(invalid(format!("--env takes K=V, not {value:?}"))),
+    }
+}
+
+/// What `hugo mux tab open` was asked for: the tab's label, the folder it
+/// opens in, and the environment its agent starts with.
+#[derive(Debug)]
+struct TabOpen {
+    label: String,
+    cwd: String,
+    env: Vec<(String, String)>,
+}
+
+impl TabOpen {
+    /// The tab the words after the verb ask for: `--label <l>` and `--cwd
+    /// <dir>`, which it must have, and `--env K=V` for each pair. A flag given
+    /// twice takes its last value.
+    fn read(words: &[&str]) -> Result<Self, Refusal> {
+        let mut label = None;
+        let mut cwd = None;
+        let mut env = Vec::new();
+        let mut at = 0;
+        while let Some(word) = words.get(at).copied() {
+            let flag = match word {
+                "--label" | "--cwd" | "--env" => word,
+                _ => return Err(verb_usage(TAB_OPEN_USAGE, words)),
+            };
+            let Some(value) = words.get(at + 1).copied() else {
+                return Err(verb_usage(TAB_OPEN_USAGE, words));
+            };
+            at += 2;
+            match flag {
+                "--label" => label = Some(text(flag, value)?),
+                "--cwd" => cwd = Some(text(flag, value)?),
+                _ => env.push(pair(value)?),
+            }
+        }
+        Ok(Self {
+            label: label.ok_or_else(|| verb_usage(TAB_OPEN_USAGE, words))?,
+            cwd: cwd.ok_or_else(|| verb_usage(TAB_OPEN_USAGE, words))?,
+            env,
+        })
+    }
+}
+
+/// What `hugo mux agent start` was asked for: the name the mux starts the
+/// agent under, the harness it runs in, the pane it starts in, and the
+/// arguments that start it in that harness.
+#[derive(Debug)]
+struct AgentStart {
+    name: String,
+    /// The harness as the caller named it.
+    harness: &'static str,
+    /// The agent kind the mux starts the harness as: herdr's own kind for it.
+    kind: &'static str,
+    pane: String,
+    args: Vec<String>,
+}
+
+impl AgentStart {
+    /// The agent the words after the verb ask for: the name, then `--harness
+    /// <h> --pane <p>`, then `--` and the harness's own arguments, which are
+    /// the mux's to pass on as they stand. Without `--` there are none.
+    fn read(words: &[&str]) -> Result<Self, Refusal> {
+        let Some((name, rest)) = words.split_first() else {
+            return Err(verb_usage(AGENT_START_USAGE, words));
+        };
+        // The name is the first word: a flag there is a name that was not given.
+        if name.starts_with('-') {
+            return Err(verb_usage(AGENT_START_USAGE, words));
+        }
+        let mut harness = None;
+        let mut pane = None;
+        let mut args = Vec::new();
+        let mut at = 0;
+        while let Some(word) = rest.get(at).copied() {
+            if word == "--" {
+                args = rest[at + 1..].iter().map(|arg| arg.to_string()).collect();
+                break;
+            }
+            let flag = match word {
+                "--harness" | "--pane" => word,
+                _ => return Err(verb_usage(AGENT_START_USAGE, words)),
+            };
+            let Some(value) = rest.get(at + 1).copied() else {
+                return Err(verb_usage(AGENT_START_USAGE, words));
+            };
+            at += 2;
+            match flag {
+                "--harness" => harness = Some(text(flag, value)?),
+                _ => pane = Some(text(flag, value)?),
+            }
+        }
+        let harness = harness.ok_or_else(|| verb_usage(AGENT_START_USAGE, words))?;
+        let found = harness::find(&harness).ok_or_else(|| {
+            invalid(format!(
+                "unknown harness {harness}: the harnesses are {}",
+                harness::names().join(", ")
+            ))
+        })?;
+        Ok(Self {
+            name: text("<name>", name)?,
+            harness: found.name,
+            kind: found.herdr_kind,
+            pane: pane.ok_or_else(|| verb_usage(AGENT_START_USAGE, words))?,
+            args,
+        })
     }
 }
 
@@ -229,13 +395,14 @@ fn envelope(command: &str, answer: Result<Value, Refusal>) -> (Value, i32) {
 }
 
 /// The exit code a refusal's class stands for (ADR 0014). A mux that does not
-/// host the caller is not there to be found; a mux hugo has no backend for is
-/// refused by a rule; a mux that failed to answer is internal.
+/// host the caller is not there to be found; a mux hugo has no backend for,
+/// and a name the mux already holds, are refused by a rule; a mux that failed
+/// to answer is internal.
 fn exit_code(code: &str) -> i32 {
     match code {
         "usage.invalid" | "input.invalid" => 2,
         "agent.not_found" | "mux.absent" => 3,
-        "mux.unsupported" => 4,
+        "mux.unsupported" | "agent.name_taken" => 4,
         _ => 1,
     }
 }
@@ -274,6 +441,43 @@ fn mux_check(mux: &dyn Mux) -> Result<Value, Refusal> {
     Ok(serde_json::json!({"mux": mux.name(), "hosted": mux.hosted()}))
 }
 
+/// `hugo mux tab open --label <l> --cwd <dir> [--env K=V]…`: the tab and its
+/// pane. A mux that opened the tab and then failed leaves it open: the refusal
+/// names the tab, and the call that closes it.
+fn mux_tab_open(mux: &dyn Mux, request: &TabOpen) -> Result<Value, Refusal> {
+    let tab = mux
+        .tab_open(&request.label, Path::new(&request.cwd), &request.env)
+        .map_err(|failure| match failure.tab {
+            Some(tab) => Refusal {
+                code: "internal",
+                message: format!("tab {tab} is open: {:#}", failure.error),
+                remedy: format!("hugo mux tab close {tab}"),
+            },
+            None => mux_failed(failure.error),
+        })?;
+    Ok(serde_json::json!({"tab": tab.tab, "pane": tab.pane}))
+}
+
+/// `hugo mux agent start <name> --harness <h> --pane <p> -- <args>`: the agent
+/// started in its pane, under a name the mux does not hold. A mux that cannot
+/// say whether the name is taken is not asked to start a second agent by it.
+fn mux_agent_start(mux: &dyn Mux, request: &AgentStart) -> Result<Value, Refusal> {
+    if mux.agent_named(&request.name).map_err(mux_failed)? {
+        return Err(Refusal {
+            code: "agent.name_taken",
+            message: format!("{} already names an agent {}", mux.name(), request.name),
+            remedy: format!("hugo mux agent get {}", request.name),
+        });
+    }
+    mux.agent_start(&request.name, request.kind, &request.pane, &request.args)
+        .map_err(mux_failed)?;
+    Ok(serde_json::json!({
+        "name": request.name,
+        "pane": request.pane,
+        "harness": request.harness,
+    }))
+}
+
 /// `hugo mux agent list`: every agent the mux names, in its own order.
 fn mux_agent_list(mux: &dyn Mux) -> Result<Value, Refusal> {
     let agents = mux.agent_list().map_err(mux_failed)?;
@@ -292,6 +496,12 @@ fn mux_agent_get(mux: &dyn Mux, name: &str) -> Result<Value, Refusal> {
         });
     }
     Ok(serde_json::json!({"agent": agent_json(&agent)}))
+}
+
+/// `hugo mux tab close <tab>`: the tab, closed.
+fn mux_tab_close(mux: &dyn Mux, tab: &str) -> Result<Value, Refusal> {
+    mux.tab_close(tab).map_err(mux_failed)?;
+    Ok(serde_json::json!({"tab": tab, "closed": true}))
 }
 
 /// The refusal for a mux call that failed: the mux's own words stand, and the
@@ -1174,6 +1384,7 @@ mod tests {
             ("agent.not_found", 3),
             ("mux.absent", 3),
             ("mux.unsupported", 4),
+            ("agent.name_taken", 4),
         ] {
             assert_eq!(exit_code(code), exit, "{code}");
         }
@@ -1185,8 +1396,10 @@ mod tests {
             &[][..],
             &["agent"][..],
             &["agent", "get"][..],
-            &["agent", "start", "builder"][..],
             &["check", "now"][..],
+            &["tab"][..],
+            &["tab", "close"][..],
+            &["tab", "close", "w1:t3", "w1:t4"][..],
         ] {
             let (command, answer) = mux_answer(words);
             assert_eq!(command, "mux", "{words:?}");
@@ -1195,6 +1408,292 @@ mod tests {
             assert!(refusal.message.contains("hugo mux check"), "{refusal:?}");
             assert_eq!(exit_code(refusal.code), 2);
         }
+    }
+
+    #[test]
+    fn a_verbs_words_that_are_not_its_arguments_are_a_usage_refusal() {
+        // The verb is named, so the command is its own, and its usage line
+        // says what it takes. No mux is chosen: a call that names no call is
+        // refused as one, wherever it runs.
+        for (command, words, usage) in [
+            (
+                "mux tab open",
+                &["tab", "open", "--label", "builder"][..],
+                TAB_OPEN_USAGE,
+            ),
+            (
+                "mux tab open",
+                &["tab", "open", "--cwd", "/work/project", "--label"][..],
+                TAB_OPEN_USAGE,
+            ),
+            (
+                "mux tab open",
+                &[
+                    "tab",
+                    "open",
+                    "--label",
+                    "builder",
+                    "--cwd",
+                    "/work/project",
+                    "--focus",
+                ][..],
+                TAB_OPEN_USAGE,
+            ),
+            (
+                "mux agent start",
+                &["agent", "start"][..],
+                AGENT_START_USAGE,
+            ),
+            (
+                "mux agent start",
+                &["agent", "start", "builder", "--pane", "w1:p9"][..],
+                AGENT_START_USAGE,
+            ),
+            (
+                "mux agent start",
+                &["agent", "start", "--harness", "claude", "--pane", "w1:p9"][..],
+                AGENT_START_USAGE,
+            ),
+            (
+                "mux agent start",
+                &["agent", "start", "builder", "--harness", "claude", "--pane"][..],
+                AGENT_START_USAGE,
+            ),
+            (
+                "mux agent start",
+                &[
+                    "agent",
+                    "start",
+                    "builder",
+                    "--harness",
+                    "claude",
+                    "--pane",
+                    "w1:p9",
+                    "opus",
+                ][..],
+                AGENT_START_USAGE,
+            ),
+        ] {
+            let (named, answer) = mux_answer(words);
+            assert_eq!(named, command, "{words:?}");
+            let refusal = answer.expect_err("the words are not a call");
+            assert_eq!(refusal.code, "usage.invalid", "{words:?}");
+            assert!(refusal.message.contains(usage), "{refusal:?}");
+            assert_eq!(refusal.remedy, "hugo --help", "{refusal:?}");
+            assert_eq!(exit_code(refusal.code), 2);
+        }
+    }
+
+    #[test]
+    fn a_value_the_verb_does_not_take_is_input_and_not_a_mux_call() {
+        for (words, why) in [
+            (&["--label", "", "--cwd", "/work/project"][..], "--label"),
+            (&["--label", "builder", "--cwd", ""][..], "--cwd"),
+            (
+                &["--label", "builder", "--cwd", "/work/project", "--env", "K"][..],
+                "--env",
+            ),
+            (
+                &[
+                    "--label",
+                    "builder",
+                    "--cwd",
+                    "/work/project",
+                    "--env",
+                    "=V",
+                ][..],
+                "--env",
+            ),
+        ] {
+            let refusal = TabOpen::read(words).expect_err("not a tab to open");
+            assert_eq!(refusal.code, "input.invalid", "{words:?}");
+            assert!(refusal.message.contains(why), "{refusal:?}");
+            assert_eq!(exit_code(refusal.code), 2);
+        }
+        for (words, why) in [
+            (
+                &["", "--harness", "claude", "--pane", "w1:p9"][..],
+                "<name>",
+            ),
+            (
+                &["builder", "--harness", "grok", "--pane", "w1:p9"][..],
+                "grok",
+            ),
+            (
+                &["builder", "--harness", "claude", "--pane", ""][..],
+                "--pane",
+            ),
+        ] {
+            let refusal = AgentStart::read(words).expect_err("not an agent to start");
+            assert_eq!(refusal.code, "input.invalid", "{words:?}");
+            assert!(refusal.message.contains(why), "{refusal:?}");
+        }
+        assert_eq!(exit_code("input.invalid"), 2);
+        // A value may be empty: `K=` sets the variable to nothing.
+        assert_eq!(
+            pair("K=").expect("a pair"),
+            ("K".to_string(), String::new())
+        );
+        assert_eq!(
+            pair("K=V=W").expect("a pair"),
+            ("K".to_string(), "V=W".to_string())
+        );
+    }
+
+    #[test]
+    fn the_mux_tab_open_answers_the_tab_and_its_pane() {
+        let fake = mux::FakeMux::default();
+        let request = TabOpen::read(&[
+            "--env",
+            "TALITA_ACTOR=builder",
+            "--label",
+            "builder",
+            "--cwd",
+            "/work/project",
+            "--env",
+            "K=",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux tab open", mux_tab_open(&fake, &request));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["command"], "mux tab open");
+        assert_eq!(envelope["data"]["tab"], "w1:t3");
+        assert_eq!(envelope["data"]["pane"], "w1:p9");
+        let tabs = fake.tabs();
+        assert_eq!(tabs.len(), 1, "{tabs:?}");
+        assert_eq!(tabs[0].label, "builder");
+        assert_eq!(tabs[0].cwd, PathBuf::from("/work/project"));
+        // Every `--env` is a pair of the tab's environment, in the order given.
+        assert_eq!(
+            tabs[0].env,
+            [
+                ("TALITA_ACTOR".to_string(), "builder".to_string()),
+                ("K".to_string(), String::new()),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_mux_agent_start_starts_the_harness_kind_in_the_pane() {
+        let fake = mux::FakeMux::default();
+        let request = AgentStart::read(&[
+            "builder",
+            "--pane",
+            "w1:p9",
+            "--harness",
+            "opencode",
+            "--",
+            "--standalone",
+            "--auto",
+        ])
+        .expect("the request");
+        let (envelope, code) = envelope("mux agent start", mux_agent_start(&fake, &request));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["command"], "mux agent start");
+        assert_eq!(envelope["data"]["name"], "builder");
+        assert_eq!(envelope["data"]["pane"], "w1:p9");
+        assert_eq!(envelope["data"]["harness"], "opencode");
+        let starts = fake.starts();
+        assert_eq!(starts.len(), 1, "{starts:?}");
+        assert_eq!(starts[0].name, "builder");
+        // The kind is the harness's own in the mux: herdr's kind for it.
+        assert_eq!(
+            starts[0].kind,
+            harness::find("opencode").expect("opencode").herdr_kind
+        );
+        assert_eq!(starts[0].pane, "w1:p9");
+        // What follows `--` is the harness's own, flags or not.
+        assert_eq!(
+            starts[0].args,
+            ["--standalone".to_string(), "--auto".to_string()]
+        );
+        // Without `--` there are no arguments to pass on.
+        let bare = AgentStart::read(&["builder", "--harness", "claude", "--pane", "w1:p9"])
+            .expect("the request");
+        assert!(bare.args.is_empty(), "{bare:?}");
+        // The first `--` ends the flags: a second one is the harness's own.
+        let own = AgentStart::read(&[
+            "builder",
+            "--harness",
+            "claude",
+            "--pane",
+            "w1:p9",
+            "--",
+            "--model",
+            "opus",
+            "--",
+            "x",
+        ])
+        .expect("the request");
+        assert_eq!(
+            own.args,
+            [
+                "--model".to_string(),
+                "opus".to_string(),
+                "--".to_string(),
+                "x".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn the_mux_agent_start_refuses_a_name_the_mux_holds() {
+        let fake = mux::FakeMux {
+            named: true,
+            ..Default::default()
+        };
+        let request = AgentStart::read(&["builder", "--harness", "claude", "--pane", "w1:p9"])
+            .expect("the request");
+        let (envelope, code) = envelope("mux agent start", mux_agent_start(&fake, &request));
+        assert_eq!(code, 4);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["command"], "mux agent start");
+        assert_eq!(envelope["error"]["code"], "agent.name_taken");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("builder")),
+            "{envelope}"
+        );
+        assert_eq!(envelope["error"]["remedy"], "hugo mux agent get builder");
+        // Nothing was started under a name the mux already holds.
+        assert!(fake.starts().is_empty(), "{:?}", fake.starts());
+    }
+
+    #[test]
+    fn a_name_check_the_mux_cannot_answer_starts_nothing() {
+        // An error from the check is not "not named": a start on it could be a
+        // second agent under the same name.
+        let fake = mux::FakeMux {
+            check_error: Some("the name check timed out after 10s".to_string()),
+            ..Default::default()
+        };
+        let request = AgentStart::read(&["builder", "--harness", "claude", "--pane", "w1:p9"])
+            .expect("the request");
+        let (envelope, code) = envelope("mux agent start", mux_agent_start(&fake, &request));
+        assert_eq!(code, 1);
+        assert_eq!(envelope["error"]["code"], "internal");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("timed out")),
+            "{envelope}"
+        );
+        assert!(fake.starts().is_empty(), "{:?}", fake.starts());
+    }
+
+    #[test]
+    fn the_mux_tab_close_closes_the_tab_it_names() {
+        let fake = mux::FakeMux::default();
+        let (envelope, code) = envelope("mux tab close", mux_tab_close(&fake, "w1:t3"));
+        assert_eq!(code, 0);
+        assert_eq!(envelope["ok"], true);
+        assert_eq!(envelope["command"], "mux tab close");
+        assert_eq!(envelope["data"]["tab"], "w1:t3");
+        assert_eq!(envelope["data"]["closed"], true);
+        assert_eq!(fake.closed(), vec!["w1:t3".to_string()]);
     }
 
     /// A scratch folder for the reader's tests, removed when the guard drops.
