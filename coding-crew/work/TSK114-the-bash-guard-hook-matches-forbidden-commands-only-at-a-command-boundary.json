@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T20:58:59Z",
-  "updated": "2026-12-10T21:22:18Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-12-10T21:22:18Z",
+  "updated": "2026-12-10T21:51:20Z",
+  "revision": 33,
+  "status": "done",
+  "status_since": "2026-12-10T21:51:20Z",
   "overlays": {},
+  "claim": {
+    "by": "y5sxkh-b-tsk114-0",
+    "session": "ses-builder-y5sxkh-b-tsk114-0-2xooe5grlbyw",
+    "at": "2026-12-10T21:31:26Z",
+    "lease_expires_at": "2026-12-10T23:31:26Z"
+  },
   "planned_by": "ses-planner-planner-m245jcbxdnvc",
   "meta": {
     "priority": "normal",
@@ -41,24 +47,54 @@
       "id": "ACCEPT-01",
       "description": "The guard test passes with the ITM34 cases",
       "verification": "bash scripts/test-guard-bash.sh && grep -c 'git commit -m' scripts/test-guard-bash.sh",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "bash scripts/test-guard-bash.sh && grep -c 'git commit -m' scripts/test-guard-bash.sh",
+          "exit_code": 0,
+          "summary": "1",
+          "at": "2026-12-10T21:38:17Z",
+          "by": "y5sxkh-b-tsk114-0",
+          "session": "ses-builder-y5sxkh-b-tsk114-0-2xooe5grlbyw",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A forbidden command after && or a newline is still refused",
       "verification": "grep -n 'run 2' scripts/test-guard-bash.sh",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -n 'run 2' scripts/test-guard-bash.sh",
+          "exit_code": 0,
+          "summary": "19:run 2 'pgrep -f \"make check\"'",
+          "at": "2026-12-10T21:38:18Z",
+          "by": "y5sxkh-b-tsk114-0",
+          "session": "ses-builder-y5sxkh-b-tsk114-0-2xooe5grlbyw",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "TMPDIR=/tmp/gate-TSK114 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "TMPDIR=/tmp/gate-TSK114 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T21:42:32Z",
+          "by": "y5sxkh-b-tsk114-0",
+          "session": "ses-builder-y5sxkh-b-tsk114-0-2xooe5grlbyw",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -71,7 +107,7 @@
       "files": [
         "scripts/test-guard-bash.sh"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -87,7 +123,7 @@
       "files": [
         ".claude/hooks/guard-bash.sh"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -101,20 +137,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "y5sxkh-b-tsk114-0",
+        "session": "ses-builder-y5sxkh-b-tsk114-0-2xooe5grlbyw",
+        "verdict": "ok",
+        "at": "2026-12-10T21:42:44Z",
+        "notes": "Diff is the boundary prefix in guard-bash.sh and four new cases in test-guard-bash.sh; no pattern added or removed; every existing case keeps its exit code.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "y5sxkh-r",
+        "session": "ses-reviewer-y5sxkh-r-kbp7yis5dik6",
+        "verdict": "ok",
+        "at": "2026-12-10T21:51:18Z",
+        "notes": "Anchoring route, verified against HEAD: both ITM34 pass cases exit 2 under the old hook; the new hook still refuses bulk staging at start, after ;, &&, ||, newline and a subshell's (, the gate piped (also after |) and pgrep -f make; every existing case keeps its exit; guard-bash: ok and make check pass in the foreground. No finding filed; three route consequences named for the orchestrator instead. (1) sudo git add -A and FOO=1 make check | tail now pass: the outcome's boundary enumeration makes position the test, so the wording settles them as passes — a real weakening against the old hook worth an item if the boundary list should grow. bash -c \"git add -A\" also passed the old hook (the closing quote breaks the unchanged tail anchor), so the report's 'now pass' overstates that one. (2) git commit -m \"x; git add -A here\" is still refused: the outcome's 'same words inside a quoted argument pass' clause cannot bind all quoted text while the scope explicitly permits the anchoring route — the wording leaves it open. (3) echo $(git add -A) runs a real git add -A unrefused: pre-existing, the unchanged tail anchor cannot match '-A)', the old hook passes it too — not introduced by this diff, but a gap in what the outcome's 'subshell's (' intends; an item if wanted.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "y5sxkh-b-tsk114-0",
+      "body": "Anchored route chosen (not quoted-span stripping): each pattern is prefixed with a command-boundary group (start, ; & | ( or newline), so the words must start a command. Consequence to know: a forbidden command that follows a wrapper word (sudo git add -A, bash -c 'git add -A') or sits in quoted text that itself holds a boundary character (git commit -m \"x; git add -A here\") is no longer refused. ACCEPT-03's verification needs TMPDIR=/tmp/gate-TSK114 to exist: make falls back to /tmp and the test target's mktemp fails otherwise.",
+      "at": "2026-12-10T21:42:42Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-y5sxkh-b-tsk114-0-2xooe5grlbyw": {
+      "actor": "y5sxkh-b-tsk114-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7a9b63a2-1944-4755-b990-cbbe59d044e2"
+    },
     "ses-planner-planner-m245jcbxdnvc": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-y5sxkh-r-kbp7yis5dik6": {
+      "actor": "y5sxkh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_09a45762-365f-4213-af15-97267e875780"
     }
   }
 }

@@ -1,49 +1,26 @@
 {
-  "started_at": "2026-12-10T16:01:05Z",
-  "updated_at": "2026-12-10T21:25:37Z",
+  "started_at": "2026-12-10T21:30:58Z",
+  "updated_at": "2026-12-10T21:51:20Z",
   "crew": [
     {
       "role": "orchestrator",
-      "model": "claude-opus-5-5",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
       "actor": "orchestrator",
+      "state": "idle"
+    },
+    {
+      "role": "reviewer",
+      "model": "opencode-go/glm-5.3",
+      "actor": "y5sxkh-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK109",
+      "id": "TSK114",
       "status": "done",
       "claimable": false,
-      "overlays": {},
-      "batch": "BAT12"
-    },
-    {
-      "id": "TSK110",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT12"
-    },
-    {
-      "id": "TSK111",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT12"
-    },
-    {
-      "id": "TSK112",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT12"
-    },
-    {
-      "id": "TSK113",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT12"
+      "overlays": {}
     }
   ],
   "budget": {
@@ -52,7 +29,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }
