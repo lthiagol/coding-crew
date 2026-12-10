@@ -82,6 +82,12 @@ opens:
 NATIVE=$(hugo --native-id --harness <harness>)    # ses_<uuid> on opencode, <uuid> on claude
 ```
 
+For a harness started with a session flag, that minted id is the agent's native
+id and it is authoritative (ADR 0027 decision 5): the mux's own id for the pane
+is compared with it only when the mux reports one, a mismatch is journalled and
+named to the human, and a mux that reports none is not a fault — it is not noted
+and it never stops a run. An opencode pane reports none under either mux.
+
 The crew above prints each agent's start args and start env with the token
 `@native-id@` where its id belongs. Substitute the string `hugo --native-id`
 printed for that agent in both — its start args, and its
@@ -101,9 +107,13 @@ A harness with no session flag has no id to mint: the crew prints
 Start the agent, read the harness's own id from `hugo mux agent get <name>`, and
 put it in the agent's brief; the calls it makes to talita carry it by
 `--native-session`, and its first write records it. That is the one case where the id is known
-after the tab opens. § Review's mux check reads a pane's id the same way when
-`hugo mux agent list` reports no native id for it, so that id still reaches the
-round's review brief.
+after the tab opens, and there the mux's id is the agent's native id: § Review's
+mux check carries it in the round's review brief when the mux reports one, and
+sends the review with no id named when it reports none.
+
+The reviewer's minted id is kept in the round folder beside its name and its
+session (`<round>/reviewer-native`), so § Review's mux check reads it back before
+each review.
 
 ## Open the run
 
@@ -269,9 +279,10 @@ An external review round `r` writes `<round>/<TSK>/review-brief<r>.md`. It names
 `REPORT` of the last builder job — `REPORT=<round>/<TSK>/report<k>.md` of the highest
 `k` this task ran — plus `OUTFILE=<round>/<TSK>/review<r>.md`,
 `INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`. In a 3-agent crew it also names the
-native id the mux check read for the reviewer and tells the reviewer to pass
-it as `--native-session <id>` on every review call of that task (§ Review's mux
-check); a brief that names no id leaves the reviewer writing with its tab env's
+native id § Review's mux check settled on for the reviewer — the minted id, or the
+one the task's record holds — and tells the reviewer to pass
+it as `--native-session <id>` on every review call of that task; a brief that names
+no id leaves the reviewer writing with its tab env's
 `TALITA_NATIVE_SESSION`, which a `/clear` may have left behind. A task resumed
 straight into Review, with no builder job in this run, names no REPORT and says so
 in the brief. Focus: `r` = 1 `spec-compliance`; each later round the first unused of
@@ -314,7 +325,7 @@ talita task show <TSK>                                      # must read executin
 R=$(hugo mux tab open --label k3f9ds-b-tsk04-0 --cwd "$PWD" --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=builder --env TALITA_SESSION="$S" --env <each start env word>)
 PANE=$(jq -er .data.pane <<< "$R") || { echo "no builder pane"; exit 1; }   # the tab's root pane; .data.tab is the tab
 hugo mux agent start k3f9ds-b-tsk04-0 --harness <harness> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
-MUX=$(hugo mux agent get k3f9ds-b-tsk04-0 | jq -er '.data.agent.native | select(. != "")') || { MUX=""; talita note add <TSK> --body "the mux reports no native id for k3f9ds-b-tsk04-0 ($S)"; }
+MUX=$(hugo mux agent get k3f9ds-b-tsk04-0 | jq -er '.data.agent.native | select(. != "")') || { MUX=""; }
 RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { RECORD=""; talita note add <TSK> --body "the record holds no native id for $S"; }
 hugo mux agent prompt k3f9ds-b-tsk04-0 "Run talita --skill builder and follow it. Brief: <path>." --until working --until blocked --timeout 15000
 ```
@@ -323,14 +334,19 @@ A refusal from the claim or the start stops the dispatch: act on its remedy, or
 say why in the report. The builder's own first step is the same check, and it
 stops when the claim does not name it.
 
-**The mux check.** `$MUX` is the native id `hugo mux agent get` reports for the
-builder; `$RECORD` is the native id the task's sessions map holds for `$S`, which
-the claim wrote. They must be equal and non-empty. A capture that finds nothing
-notes it in its own branch and the block goes on. If both are found and differ,
-write neither id: journal it,
-`talita note add <TSK> --body "mux native id $MUX is not the record's $RECORD for $S"`,
-name the mismatch to the human in the report (a noted empty capture too), and go
-on with the prompt.
+**The mux check.** `$NATIVE` is the id hugo minted for the builder before its
+tab opened: the builder's native id, for a harness started with a session flag
+(§ Native ids). `$MUX` is the native id `hugo mux agent get` reports for the
+builder's pane, empty when the mux reports none — as an opencode pane does.
+They are compared only when the mux reports one: a `$MUX` that is non-empty and
+differs from `$NATIVE` is a mismatch. Write neither id: journal it,
+`talita note add <TSK> --body "mux native id $MUX is not the minted $NATIVE for k3f9ds-b-tsk04-0"`,
+name the mismatch to the human in the report, and go on with the prompt. An empty
+`$MUX` is not a fault: nothing is noted, and the block goes on. With no minted id
+(a harness with no session flag) there is nothing to compare: `$MUX` is then the
+builder's native id. `$RECORD` is the native id the task's sessions map holds for
+`$S`, which the claim wrote; a capture that finds nothing notes it in its own
+branch and the block goes on.
 
 Start env and start args are shell words, already quoted: paste them, with
 `@native-id@` replaced by the builder's `$NATIVE`. One `--env` per start env
@@ -404,7 +420,7 @@ come from that one session.
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab as Build opens one
   (`R=$(hugo mux tab open …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
   start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .data.pane <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
-  `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" -- <start args, @native-id@ replaced by its $NATIVE>`. Its first round's prompt is the per-round prompt below, not one sent here.
+  `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `printf '%s\n' "$NATIVE" > <round>/reviewer-native` (an empty id for a harness with no session flag), `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" -- <start args, @native-id@ replaced by its $NATIVE>`. Its first round's prompt is the per-round prompt below, not one sent here.
   Before each later task's first review, send it `/clear`; its session stays, and
   the mux's native id for its pane may not (§ The mux check).
 - **Reviewer marked `none`** (2- and 1-agent): you review. Once per run, keep
@@ -418,19 +434,20 @@ come from that one session.
   task; ignore what you remember of the build. Do not clear your own context.
 
 **The mux check (3-agent).** It runs before each review, not once per reviewer
-session: the `/clear` before a later task keeps `$S` but gives the reviewer's
-pane a new native id, so each task's record must name the id the mux reports at
-that moment. Read it after that `/clear` and before the round's `crew assign`
+session: the `/clear` before a later task keeps `$S` while the mux's id for the
+reviewer's pane may change, so each task's record must name the id its review
+calls carry. Read it after that `/clear` and before the round's `crew assign`
 and prompt, with `hugo mux agent get` on the reviewer's name, as the Build
 check does on the builder's:
 
 ```sh
 RNAME=$(cat <round>/reviewer-name)
 S=$(cat <round>/reviewer-session)
+NATIVE=$(cat <round>/reviewer-native) || { NATIVE=""; }
 TASK=$(talita task show <TSK>) || { echo "task show refused for <TSK>: tell the human"; exit 1; }
 ENTRY=$(jq -er --arg s "$S" '.data.task.sessions[$s] != null' <<< "$TASK") || { ENTRY=false; }
 RECORD=$(jq -er --arg s "$S" '.data.task.sessions[$s].native' <<< "$TASK") || { RECORD=""; }
-MUX=$(hugo mux agent get "$RNAME" | jq -er '.data.agent.native | select(. != "")') || { MUX=""; talita note add <TSK> --body "the mux reports no native id for $RNAME ($S)"; }
+MUX=$(hugo mux agent get "$RNAME" | jq -er '.data.agent.native | select(. != "")') || { MUX=""; }
 ```
 
 A refused record read is not an absent entry: `talita task show` failing stops the
@@ -440,45 +457,42 @@ empty and the check goes on. `$ENTRY` reads that presence on its own, since
 entry whose `native` is empty and 1 only for an absent entry, so both leave
 `$RECORD` empty. The cases below read `$ENTRY` for that presence.
 
-`$MUX` is the native id the mux reports for the reviewer's pane now — `hugo
-mux agent get`'s, which is § Native ids' case for a harness whose pane the
-mux's list shows no native id for. An empty `native` counts as none: `jq -er`
-exits 0 on an empty string, so the read ends with `select(. != "")`, and the
-note runs exactly when `$MUX` ends empty — the note the stop below names is
-then always written.
+`$NATIVE` is the id hugo minted for the reviewer, read back from the round
+folder: its native id, for a harness started with a session flag, and
+authoritative (ADR 0027 decision 5). `$MUX` is the native id the mux reports for
+the reviewer's pane now. An empty `native` counts as none — `jq -er` exits 0 on
+an empty string, so the read ends with `select(. != "")` — and none is not a
+fault: nothing is noted and nothing stops the dispatch. An opencode pane reports
+none under either mux. When the mux does report one, it is compared with
+`$NATIVE`: a `$MUX` that differs is a mismatch. Journal it,
+`talita note add <TSK> --body "mux native id $MUX is not the minted $NATIVE for $S"`,
+name it to the human in the report, and go on with the review. With no minted id
+(a harness with no session flag) there is nothing to compare: `$MUX` is then the
+reviewer's native id.
 `$RECORD` is the native id the task's sessions map holds for `$S`, empty while
 that session has not written on this task, and empty too for an entry that exists
 with an empty `native`. A session keeps the native id of its first write on a task
-(ADR 0021), so the id that task's review calls carry is one of two, and two cases
-send no review at all:
+(ADR 0021), so the id that task's review calls carry is one of these, and one case
+sends no review at all:
 
-- No entry and `$MUX` found: they carry `$MUX`, so the reviewer's first write
-  on the task records the id the mux reports at that moment and a resume opens the
-  right transcript.
-- No entry and `$MUX` empty — the mux's read found nothing, already noted: stop the
-  dispatch. Send neither the round's `crew assign` nor its prompt: carrying nothing
-  would name the tab env's `TALITA_NATIVE_SESSION`, that first write would pin it
-  for every later round of the task (ADR 0021), and the mismatch branch could only
-  carry `$RECORD`, which is empty. Stop the run for the human —
-  `talita run stop --why "no native id for the reviewer pane on <TSK>"` — and name it
-  in the report. A reviewer the mux knows no more, which `hugo mux agent get
-  "$RNAME"` refuses `agent.not_found`, is not this stop: it is
-  § When it goes wrong's dead-reviewer row, which replaces it.
-- An entry whose `native` is empty: stop the dispatch the same way, and journal it —
+- No entry: they carry `$NATIVE`, the minted id — the one the reviewer's tab env
+  already names, so its first write on the task records it and a resume opens the
+  right transcript. With no minted id they carry `$MUX` when the mux reports one,
+  and nothing when it reports none: neither is a stop. A reviewer the mux knows no
+  more, which `hugo mux agent get "$RNAME"` refuses `agent.not_found`, leaves
+  `$MUX` empty like any absent id: it is § When it goes wrong's dead-reviewer row.
+- An entry whose `native` is empty: stop the dispatch, and journal it —
   `talita note add <TSK> --body "the record holds an empty native id for $S"`. A
   write naming an id the map does not hold is refused `identity.conflict`, so
-  `$MUX` cannot be carried, and carrying nothing names the tab env's id, which
-  the record does not hold either. Stop the run for the human and name it in the
-  report.
-- An entry whose `native` equals `$MUX`: they carry `$MUX`.
-- An entry whose `native` differs from `$MUX` — a mismatch, a mux read that
-  found nothing included: they carry `$RECORD`, the id the map holds. A write
-  naming it is never refused; carrying nothing would not avoid the refusal, since a
-  call with no `--native-session` flag still names the tab env's
-  `TALITA_NATIVE_SESSION`, which is not the record's, and is refused
-  `identity.conflict`. Note the mismatch —
-  `talita note add <TSK> --body "mux native id $MUX is not the record's $RECORD for $S"` —
-  name it to the human in the report, and go on with the review.
+  neither `$NATIVE` nor `$MUX` can be carried, and carrying nothing names the tab
+  env's id, which the record does not hold either. Stop the run for the human and
+  name it in the report. The mux reporting no id is not what stops it: the record
+  holding none is.
+- An entry whose `native` is not empty: they carry `$RECORD`, the id the map
+  holds. A write naming it is never refused; carrying nothing would not avoid the
+  refusal, since a call with no `--native-session` flag still names the tab env's
+  `TALITA_NATIVE_SESSION`, which is not the record's once the record holds another
+  id, and is refused `identity.conflict`. Go on with the review.
 
 The round's review brief names that id and tells the reviewer to pass it as
 `--native-session <id>` on every review call of that task — flags beat env
@@ -486,9 +500,9 @@ The round's review brief names that id and tells the reviewer to pass it as
 Its skill takes `TALITA_NATIVE_SESSION` from its env, which the `/clear` may have
 left behind, so a brief that names no id leaves the review recording the wrong
 transcript. A replacement reviewer (§ When it goes wrong) is a new session: its
-name and session are written to `<round>/reviewer-name` and
-`<round>/reviewer-session` as the first one's were, and it is read the same way
-before each of its reviews.
+name, session and minted native id are written to `<round>/reviewer-name`,
+`<round>/reviewer-session` and `<round>/reviewer-native` as the first one's were,
+and they are read the same way before each of its reviews.
 
 Each round — the first, every later round, and each one after a `/clear`:
 

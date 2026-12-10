@@ -434,3 +434,57 @@ fn the_scan_tells_a_flat_verb_from_the_grammar() {
         "comment"
     ));
 }
+
+/// The design doc's mux checks (S4, S5) follow ADR 0027 decision 5 as amended:
+/// the minted id is authoritative, the mux's id is compared with it only when
+/// the mux reports one, and a mux that reports none never stops a run. A doc
+/// that compared the mux's id with the record's and stopped on an absent one
+/// would restore the stop that halts every opencode run (TSK112 FIND-02).
+#[test]
+fn the_orchestrator_docs_mux_checks_take_the_minted_id_as_authoritative() {
+    let root = repo_root();
+    let text = fs::read_to_string(root.join("docs/hugo/orchestrator.md"))
+        .unwrap_or_else(|error| panic!("docs/hugo/orchestrator.md: {error}"));
+    let flat = |part: &str| part.split_whitespace().collect::<Vec<_>>().join(" ");
+    let s4 = flat(
+        text.split("### S4 ")
+            .nth(1)
+            .and_then(|rest| rest.split("### S5 ").next())
+            .expect("no S4 section in docs/hugo/orchestrator.md"),
+    );
+    let s5 = flat(
+        text.split("### S5 ")
+            .nth(1)
+            .and_then(|rest| rest.split("### S6 ").next())
+            .expect("no S5 section in docs/hugo/orchestrator.md"),
+    );
+
+    for expected in [
+        "`$NATIVE`, the id hugo minted for the builder before its tab opened, is the builder's native id for a harness started with a session flag, and it is authoritative (ADR 0027 decision 5)",
+        "They are compared only when the mux answers one",
+        "An empty `$MUX` is not a fault: nothing is noted and nothing stops",
+    ] {
+        assert!(s4.contains(expected), "{expected} is missing:\n{s4}");
+    }
+    for expected in [
+        "`$NATIVE`, the id hugo minted for the reviewer, read back from `<round>/reviewer-native`, is its native id for a harness started with a session flag, and it is authoritative (ADR 0027 decision 5)",
+        "none is not a fault: nothing is noted and nothing stops the dispatch",
+        "no entry in the map: `$NATIVE`, the minted id",
+        "an entry whose `native` is empty: stop the dispatch for the human and journal it",
+        "The mux answering no id is not what stops it: the record holding none is",
+    ] {
+        assert!(s5.contains(expected), "{expected} is missing:\n{s5}");
+    }
+
+    // The old rule is gone: no record-vs-mux equality, and no stop for a mux
+    // that names no id.
+    for gone in [
+        "They must be equal and non-empty",
+        "stops the run for the human: a brief that names no id",
+    ] {
+        assert!(
+            !text.contains(gone),
+            "the doc still carries {gone}:\n{text}"
+        );
+    }
+}

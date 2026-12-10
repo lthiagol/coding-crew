@@ -381,12 +381,14 @@ fn the_orchestrator_checks_the_mux_before_it_creates_a_session() {
 }
 
 #[test]
-fn the_orchestrator_checks_the_mux_s_native_id_against_the_record_after_the_start() {
-    // TSK48: after the start, the native id `hugo mux agent get` answers for
-    // the builder is compared with the native id the claim recorded for the
-    // session. A mismatch is noted and told to the human; neither id is
-    // written.
-    let (_scratch, home) = fresh_home("mux-record");
+fn the_orchestrator_compares_the_builders_mux_id_with_the_minted_one() {
+    // TSK112, ADR 0027 decision 5 as amended: for a harness started with a
+    // session flag the id hugo minted is the builder's native id. The id `hugo
+    // mux agent get` answers is compared with it only when the mux reports one;
+    // a mismatch is noted and told to the human, and an absent mux id — what
+    // every opencode pane reports — is not a fault: it is not journalled and it
+    // never stops the block.
+    let (_scratch, home) = fresh_home("mux-minted");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let build = section(&text, "### Build", "### Review");
     let start = build.find("hugo mux agent start").expect("the start");
@@ -401,15 +403,15 @@ fn the_orchestrator_checks_the_mux_s_native_id_against_the_record_after_the_star
     for expected in [
         "--pane \"$PANE\"",
         "PANE=$(jq -er .data.pane <<< \"$R\") || { echo \"no builder pane\"; exit 1; }",
-        "|| { MUX=\"\"; talita note add <TSK>",
+        "|| { MUX=\"\"; }",
         "|| { RECORD=\"\"; talita note add <TSK>",
-        "A capture that finds nothing notes it in its own branch and the block goes on.",
-        "`$MUX` is the native id `hugo mux agent get` reports for the builder",
-        "`$RECORD` is the native id the task's sessions map holds for `$S`",
-        "They must be equal and non-empty.",
-        "write neither id",
-        "talita note add <TSK> --body \"mux native id $MUX is not the record's $RECORD for $S\"",
+        "`$NATIVE` is the id hugo minted for the builder before its tab opened",
+        "`$MUX` is the native id `hugo mux agent get` reports for the builder's pane",
+        "They are compared only when the mux reports one",
+        "Write neither id: journal it",
+        "talita note add <TSK> --body \"mux native id $MUX is not the minted $NATIVE for k3f9ds-b-tsk04-0\"",
         "name the mismatch to the human in the report",
+        "An empty `$MUX` is not a fault: nothing is noted, and the block goes on.",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{build}");
     }
@@ -425,17 +427,29 @@ fn the_orchestrator_checks_the_mux_s_native_id_against_the_record_after_the_star
             assert!(!line.contains("exit"), "{line}");
         }
     }
+    // An absent mux id is read as none and left at that: no note, no stop.
+    let mux = build
+        .lines()
+        .find(|line| line.contains("MUX=$(hugo mux agent get") && line.contains("| jq"))
+        .unwrap_or_else(|| panic!("no mux native id capture:\n{build}"));
+    assert!(mux.contains("|| { MUX=\"\"; }"), "{mux}");
+    assert!(
+        !mux.contains("talita note add"),
+        "an absent mux id is still journalled:\n{mux}"
+    );
 }
 
 #[test]
-fn the_orchestrator_rereads_the_reviewers_mux_native_id_before_each_review() {
-    // TSK64: a `/clear` before a later task keeps the reviewer session but
-    // gives its pane a new native id, so the check runs before each review and
-    // the id the mux reports then goes on that task's calls as
-    // `--native-session`. A record that already holds another id is a mismatch:
-    // the calls carry the record's id, which a write is never refused for, and
-    // the mismatch is noted and told to the human. Its name is kept in the round
-    // folder when its tab opens.
+fn the_orchestrator_rereads_the_reviewers_native_id_before_each_review() {
+    // TSK64: a `/clear` before a later task keeps the reviewer session while the
+    // mux's id for its pane may change, so the check runs before each review and
+    // the id it settles on goes on that task's calls as `--native-session`.
+    // TSK112, ADR 0027 decision 5 as amended: the id hugo minted for the
+    // reviewer is its native id and is authoritative — it is kept in the round
+    // folder and read back — the mux's id is compared with it only when the mux
+    // reports one, and a mismatch is noted and told to the human. A record that
+    // already holds an id keeps it: the calls carry the record's id, which a
+    // write is never refused for.
     let (_scratch, home) = fresh_home("mux-reviewer-record");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
@@ -452,36 +466,46 @@ fn the_orchestrator_rereads_the_reviewers_mux_native_id_before_each_review() {
         "`RPANE=$(jq -er .data.pane <<< \"$R\")",
         "`printf '%s\\n' k3f9ds-r > <round>/reviewer-name`",
         "`printf '%s\\n' \"$S\" > <round>/reviewer-session`",
+        "`printf '%s\\n' \"$NATIVE\" > <round>/reviewer-native`",
         "S=$(cat <round>/reviewer-session)",
+        "NATIVE=$(cat <round>/reviewer-native) || { NATIVE=\"\"; }",
         "It runs before each review, not once per reviewer session",
-        "A replacement reviewer (§ When it goes wrong) is a new session: its name and session are written to `<round>/reviewer-name` and `<round>/reviewer-session`",
+        "A replacement reviewer (§ When it goes wrong) is a new session: its name, session and minted native id are written to `<round>/reviewer-name`, `<round>/reviewer-session` and `<round>/reviewer-native`",
         "MUX=$(hugo mux agent get \"$RNAME\" | jq -er '.data.agent.native | select(. != \"\")')",
         "jq -er --arg s \"$S\" '.data.task.sessions[$s].native' <<< \"$TASK\"",
         "A refused record read is not an absent entry: `talita task show` failing stops the check and the dispatch",
+        // The minted id is the reviewer's native id, and it is kept where the
+        // check reads it back.
+        "`$NATIVE` is the id hugo minted for the reviewer, read back from the round folder",
+        "authoritative (ADR 0027 decision 5)",
+        // An absent mux id is not a fault.
+        "none is not a fault: nothing is noted and nothing stops the dispatch",
         // D2: carrying nothing on a mismatch still names the tab env's id, which
-        // is not the record's once a post-`/clear` id has been written by flag.
-        "No entry and `$MUX` found: they carry `$MUX`",
-        "An entry whose `native` equals `$MUX`: they carry `$MUX`",
-        "An entry whose `native` differs from `$MUX` — a mismatch, a mux read that found nothing included: they carry `$RECORD`, the id the map holds",
+        // is not the record's once the record holds another id.
+        "No entry: they carry `$NATIVE`, the minted id",
+        "An entry whose `native` is not empty: they carry `$RECORD`, the id the map holds",
         "A write naming it is never refused; carrying nothing would not avoid the refusal",
         "a call with no `--native-session` flag still names the tab env's `TALITA_NATIVE_SESSION`",
         "and is refused `identity.conflict`",
-        "talita note add <TSK> --body \"mux native id $MUX is not the record's $RECORD for $S\"",
+        "talita note add <TSK> --body \"mux native id $MUX is not the minted $NATIVE for $S\"",
         "name it to the human in the report, and go on with the review",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
     }
     // The captures of the check fail closed: a null or refused read of the
-    // mux's native id is noted and leaves `$MUX` empty, and a task the reviewer
-    // session has not written on yet leaves the record empty. A refused
-    // `task show` is told apart from that absent entry and stops the check.
+    // mux's native id leaves `$MUX` empty, and a task the reviewer session has
+    // not written on yet leaves the record empty. A refused `task show` is told
+    // apart from that absent entry and stops the check.
     let mux = review
         .lines()
         .find(|line| line.contains("MUX=$(hugo mux agent get") && line.contains("| jq"))
         .unwrap_or_else(|| panic!("no native id capture:\n{review}"));
     assert!(mux.contains("jq -er") && mux.contains("|| {"), "{mux}");
-    assert!(mux.contains("talita note add <TSK>"), "{mux}");
     assert!(mux.contains("MUX=\"\""), "{mux}");
+    assert!(
+        !mux.contains("talita note add"),
+        "an absent mux id is journalled:\n{mux}"
+    );
     assert!(!mux.contains("exit"), "{mux}");
     let record = review
         .lines()
@@ -498,20 +522,31 @@ fn the_orchestrator_rereads_the_reviewers_mux_native_id_before_each_review() {
         .find(|line| line.contains("TASK=$(talita task show <TSK>)"))
         .unwrap_or_else(|| panic!("no task read:\n{review}"));
     assert!(task.contains("|| {") && task.contains("exit 1"), "{task}");
-    // The check's block stands alone: it reads $S and the name back from the round folder.
+    // The check's block stands alone: it reads $S, the name and the minted id
+    // back from the round folder.
     let block = review.find("RNAME=$(cat").expect("the check block");
     let read_s = review
         .find("S=$(cat <round>/reviewer-session)")
         .expect("S read back");
-    assert!(block < read_s && read_s < check, "{review}");
+    let read_native = review
+        .find("NATIVE=$(cat <round>/reviewer-native)")
+        .expect("the minted id read back");
+    assert!(
+        block < read_s && read_s < read_native && read_native < check,
+        "{review}"
+    );
 }
 
 #[test]
 fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
     // TSK64 D1: in the 3-agent crew the reviewer makes the review calls, and its
     // skill takes `TALITA_NATIVE_SESSION` from its env, so the orchestrator's
-    // review brief must name the id the mux check read and tell the reviewer to
-    // pass it, § Brief must list that line, and the reviewer skill must pass it.
+    // review brief must name the id the mux check settled on and tell the reviewer
+    // to pass it, § Brief must list that line, and the reviewer skill must pass it.
+    // TSK112 FIND-01: the check reads no id from the mux for an opencode reviewer,
+    // so a brief naming "the native id the mux check read" named none and left the
+    // reviewer writing with its tab env's id, refused `identity.conflict` when the
+    // record held another one.
     let (_scratch, home) = fresh_home("review-brief-native-id");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix")
@@ -533,11 +568,17 @@ fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
         .collect::<Vec<_>>()
         .join(" ");
     for expected in [
-        "In a 3-agent crew it also names the native id the mux check read for the reviewer and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
+        "In a 3-agent crew it also names the native id § Review's mux check settled on for the reviewer — the minted id, or the one the task's record holds — and tells the reviewer to pass it as `--native-session <id>` on every review call of that task",
         "a brief that names no id leaves the reviewer writing with its tab env's `TALITA_NATIVE_SESSION`",
     ] {
         assert!(brief.contains(expected), "{expected} is missing:\n{brief}");
     }
+    // FIND-01: the brief names the id the check settled on, never one it read
+    // from the mux, which an opencode reviewer pane does not report.
+    assert!(
+        !brief.contains("the native id the mux check read"),
+        "§ Brief still names the id the mux check read:\n{brief}"
+    );
 
     let reviewer = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
     let reviewer = reviewer.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -554,16 +595,16 @@ fn a_review_brief_tells_the_reviewer_to_carry_the_reread_native_id() {
 }
 
 #[test]
-fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
-    // TSK64 FIND-03 and FIND-04: a mux read that finds nothing while the map
-    // holds no entry would let the reviewer's first write pin the tab env's
-    // `TALITA_NATIVE_SESSION` for every later round of the task, and an entry
-    // that exists with an empty `native` reads as "not written yet" to `jq -er`
-    // on `.native`, so `$MUX` would be sent and the write refused
-    // `identity.conflict`. The check reads the entry's presence apart from its
-    // native, and stops the dispatch in both cases instead of sending a review
-    // whose first write pins a known-wrong id. The case that still goes on is
-    // the map holding an id.
+fn the_review_check_stops_only_when_the_record_holds_an_empty_native_id() {
+    // TSK64 FIND-04: an entry that exists with an empty `native` reads as "not
+    // written yet" to `jq -er` on `.native`, so an id would be sent and the
+    // write refused `identity.conflict`. The check reads the entry's presence
+    // apart from its native and still stops the dispatch there — the record
+    // holding none is what stops it.
+    // TSK112, ADR 0027 decision 5 as amended: the mux reporting no id stops
+    // nothing. A reviewer whose pane the mux reports no native id for — every
+    // opencode pane — is dispatched with the minted id, and no run is stopped
+    // for it.
     let (_scratch, home) = fresh_home("review-no-native-id");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
@@ -572,35 +613,49 @@ fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
         // The entry's presence is read apart from its native.
         "ENTRY=$(jq -er --arg s \"$S\" '.data.task.sessions[$s] != null' <<< \"$TASK\") || { ENTRY=false; }",
         "`$ENTRY` reads that presence on its own, since `jq -er` on `.data.task.sessions[$s].native` exits 0 with an empty string for an entry whose `native` is empty and 1 only for an absent entry",
-        // § Native ids' case: the pane's id from `hugo mux agent get` when the
-        // mux's list reports none, so that id still reaches the round's brief.
-        "`hugo mux agent get`'s, which is § Native ids' case for a harness whose pane the mux's list shows no native id for",
-        // FIND-03: nothing read and nothing in the map stops the dispatch.
-        "No entry and `$MUX` empty — the mux's read found nothing, already noted: stop the dispatch.",
-        "Send neither the round's `crew assign` nor its prompt",
-        "that first write would pin it for every later round of the task (ADR 0021)",
-        "`talita run stop --why \"no native id for the reviewer pane on <TSK>\"`",
-        "A reviewer the mux knows no more, which `hugo mux agent get \"$RNAME\"` refuses `agent.not_found`, is not this stop",
-        // FIND-04: an entry that exists with an empty native is a mismatch to stop on.
-        "An entry whose `native` is empty: stop the dispatch the same way",
+        // TSK112: a mux that reports nothing is not a fault; the minted id is carried.
+        "An empty `native` counts as none — `jq -er` exits 0 on an empty string, so the read ends with `select(. != \"\")` — and none is not a fault: nothing is noted and nothing stops the dispatch.",
+        "No entry: they carry `$NATIVE`, the minted id",
+        "With no minted id they carry `$MUX` when the mux reports one, and nothing when it reports none: neither is a stop.",
+        "A reviewer the mux knows no more, which `hugo mux agent get \"$RNAME\"` refuses `agent.not_found`, leaves `$MUX` empty like any absent id: it is § When it goes wrong's dead-reviewer row.",
+        // FIND-04: an entry that exists with an empty native is still a stop.
+        "An entry whose `native` is empty: stop the dispatch, and journal it",
         "talita note add <TSK> --body \"the record holds an empty native id for $S\"",
-        "A write naming an id the map does not hold is refused `identity.conflict`, so `$MUX` cannot be carried",
-        // The map holding an id is what still goes on with the review.
-        "An entry whose `native` differs from `$MUX` — a mismatch, a mux read that found nothing included: they carry `$RECORD`, the id the map holds",
-        "name it to the human in the report, and go on with the review",
+        "A write naming an id the map does not hold is refused `identity.conflict`, so neither `$NATIVE` nor `$MUX` can be carried",
+        "The mux reporting no id is not what stops it: the record holding none is.",
+        // The map holding an id is what goes on with the review.
+        "An entry whose `native` is not empty: they carry `$RECORD`, the id the map holds",
+        "Go on with the review.",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
     }
-    // § Native ids keeps that id in the brief when the mux's list reports none.
+    // No stop, and no note, is left for an absent mux id anywhere in the skill.
+    for gone in [
+        "no native id for the reviewer pane",
+        "the mux reports no native id",
+    ] {
+        assert!(
+            !text.contains(gone),
+            "the skill still carries {gone}:\n{text}"
+        );
+    }
+    // § Native ids says the mux's id is the agent's only where none was minted,
+    // and that an absent one is not a fault.
     let native = section(&text, "## Native ids", "## Open the run")
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");
     assert!(
         native.contains(
-            "§ Review's mux check reads a pane's id the same way when `hugo mux agent list` reports no native id for it, so that id still reaches the round's review brief."
+            "there the mux's id is the agent's native id: § Review's mux check carries it in the round's review brief when the mux reports one, and sends the review with no id named when it reports none."
         ),
-        "§ Native ids does not carry the fallback into § Review:\n{native}"
+        "§ Native ids does not carry the no-session-flag case into § Review:\n{native}"
+    );
+    assert!(
+        native.contains(
+            "a mux that reports none is not a fault — it is not noted and it never stops a run."
+        ),
+        "§ Native ids does not make an absent mux id a fault:\n{native}"
     );
 }
 
@@ -608,9 +663,9 @@ fn the_review_check_sends_no_review_when_no_native_id_can_be_carried() {
 fn an_empty_native_id_reads_as_none_not_as_an_id() {
     // TSK64 FIND-05: `jq -er` exits 0 on an empty string, so an agent whose
     // `native` is `""` — or `null`, the mux's word for reporting none — left
-    // `$MUX` holding a value that is no id, while the text says the note runs
-    // when the read finds none. The read ends with `select(. != \"\")`, so both
-    // an empty and a null native leave `$MUX` empty and run the note.
+    // `$MUX` holding a value that is no id. The read ends with `select(. != "")`,
+    // so both an empty and a null native leave `$MUX` empty. TSK112: that none
+    // is then nothing to compare — it is not an id, and it is not a fault.
     let (_scratch, home) = fresh_home("empty-native-id");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
     let review = section(&text, "### Review", "### Fix");
@@ -623,13 +678,13 @@ fn an_empty_native_id_reads_as_none_not_as_an_id() {
         "the read takes an empty value as an id:\n{mux}"
     );
     assert!(
-        mux.contains("|| { MUX=\"\"; talita note add <TSK>"),
-        "the note does not run when `$MUX` ends empty:\n{mux}"
+        mux.contains("|| { MUX=\"\"; }"),
+        "the read does not leave `$MUX` empty when the mux reports none:\n{mux}"
     );
     let flat = review.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
-        "An empty `native` counts as none: `jq -er` exits 0 on an empty string, so the read ends with `select(. != \"\")`, and the note runs exactly when `$MUX` ends empty — the note the stop below names is then always written.",
-        "No entry and `$MUX` empty — the mux's read found nothing, already noted: stop the dispatch.",
+        "An empty `native` counts as none — `jq -er` exits 0 on an empty string, so the read ends with `select(. != \"\")` — and none is not a fault: nothing is noted and nothing stops the dispatch.",
+        "No entry: they carry `$NATIVE`, the minted id",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{review}");
     }

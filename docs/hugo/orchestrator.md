@@ -330,12 +330,19 @@ Orchestrator:
   answer means the prompt did not reach it: send the same prompt once more.
   Left `idle` again, or a refusal `agent.blocked`, means the agent never took
   the job and is dead (§ When it goes wrong).
-- The mux check, after the start and before the prompt: the native id `hugo mux
-  agent get <name>` answers for the agent against the native id the task's sessions
-  map holds for `"$S"` (`talita task show
-  TSK04`, `.data.task.sessions[$S].native`, written by the claim). They must be equal
-  and non-empty. A mismatch is never written: it is journaled (`talita note add`),
-  named to the human in the report, and the run goes on.
+- The mux check, after the start and before the prompt: `$NATIVE`, the id hugo
+  minted for the builder before its tab opened, is the builder's native id for a
+  harness started with a session flag, and it is authoritative (ADR 0027 decision
+  5). `$MUX` is the native id `hugo mux agent get <name>` answers for the pane,
+  empty when the mux answers none — as an opencode pane does. They are compared
+  only when the mux answers one: a non-empty `$MUX` that differs from `$NATIVE` is
+  a mismatch, never written — it is journaled (`talita note add`), named to the
+  human in the report, and the run goes on. An empty `$MUX` is not a fault:
+  nothing is noted and nothing stops. With no minted id (a harness with no session
+  flag) there is nothing to compare, and `$MUX` is then the builder's native id.
+  `$RECORD` (`talita task show TSK04`, `.data.task.sessions[$S].native`, written by
+  the claim) is a record diagnostic: a capture that finds nothing notes it in its
+  own branch and the block goes on.
 
 Builder (`talita --skill builder` holds these):
 - `talita task show TSK04` and `talita claim show TSK04`: the claim names its own
@@ -368,7 +375,9 @@ Orchestrator:
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <h> --native-session "$NATIVE"`; open its tab
   (`hugo mux tab open`) with the agent's env (`@native-id@` replaced by `$NATIVE`) and
   start it (`hugo mux agent start k3f9ds-r --harness <h> --pane <p> -- <args>`); its first round's prompt is the per-round prompt below.
-  Its name goes in `<round>/reviewer-name`, its session in `<round>/reviewer-session`.
+  Its name goes in `<round>/reviewer-name`, its session in `<round>/reviewer-session`
+  and its minted native id in `<round>/reviewer-native` (an empty id for a harness
+  with no session flag).
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
   In the 2- and 1-agent crews there is no reviewer agent: the orchestrator reviews
   under the reviewer role by flag, with its own review session (see Identity),
@@ -440,20 +449,31 @@ verdict is the Reviewer-gone-after-round-file row, none filed is the
 Reviewer-gone-before-round-file row.
 
 - The mux check, 3-agent, before each review (the `/clear` before a later
-  task keeps `$S` but gives the reviewer's pane a new native id): the native id
-  `hugo mux agent get` answers for the reviewer (`<round>/reviewer-name`) against
-  `.data.task.sessions[$S].native`, the id the record holds for `$S`. The round's
-  calls carry the id the check settles on — the record's, or, with no entry in the
-  map, the mux's, so the reviewer's first write records it — and the review brief
-  names it, so the reviewer passes it (`--native-session`) on every call. A record
-  that holds another id is a mismatch: never written, it is journaled
-  (`talita note add`), named to the human in the report, and the review goes on
-  with the record's. A mux that names no id while the map holds no entry, or an
-  entry whose `native` is empty, stops the run for the human: a brief that names
-  no id leaves the review recording the wrong transcript.
-- A replacement reviewer is a new session: its name and session are written to
-  `<round>/reviewer-name` and `<round>/reviewer-session` as the first one's were, and
-  it is read before each of its reviews.
+  task keeps `$S` but may leave the reviewer's pane another id): `$NATIVE`, the id
+  hugo minted for the reviewer, read back from `<round>/reviewer-native`, is its
+  native id for a harness started with a session flag, and it is authoritative
+  (ADR 0027 decision 5). `$MUX` is the native id `hugo mux agent get` answers for
+  the reviewer (`<round>/reviewer-name`) now, and none is not a fault: nothing is
+  noted and nothing stops the dispatch — an opencode pane answers none under either
+  mux. When the mux does answer one, it is compared with `$NATIVE`: a `$MUX` that
+  differs is a mismatch, never written — it is journaled (`talita note add`), named
+  to the human in the report, and the review goes on. With no minted id there is
+  nothing to compare, and `$MUX` is then the reviewer's native id.
+  `$RECORD` is `.data.task.sessions[$S].native`, the id the record holds for `$S`.
+  The round's calls carry the id the check settles on, and the review brief names
+  it, so the reviewer passes it (`--native-session`) on every call:
+  - no entry in the map: `$NATIVE`, the minted id, so the reviewer's first write
+    on the task records it; with no minted id, `$MUX` when the mux answers one and
+    nothing when it answers none — neither is a stop;
+  - an entry whose `native` is empty: stop the dispatch for the human and journal
+    it — a write naming an id the map does not hold is refused `identity.conflict`,
+    so neither id can be carried. The mux answering no id is not what stops it:
+    the record holding none is;
+  - an entry whose `native` is not empty: `$RECORD`, the id the map holds.
+- A replacement reviewer is a new session: its name, session and minted native id
+  are written to `<round>/reviewer-name`, `<round>/reviewer-session` and
+  `<round>/reviewer-native` as the first one's were, and they are read the same way
+  before each of its reviews.
 
 Pane: `crew assign` → reviewer reviewing, round external `r`, budget `r of 5`
 (the round in flight counts). After `round file`, the reviewer is idle and the
