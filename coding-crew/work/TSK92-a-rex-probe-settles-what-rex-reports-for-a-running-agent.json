@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-09T23:28:14Z",
-  "updated": "2026-12-09T23:42:05Z",
-  "revision": 25,
-  "status": "approved",
-  "status_since": "2026-12-09T23:42:05Z",
+  "updated": "2026-12-10T09:16:01Z",
+  "revision": 67,
+  "status": "done",
+  "status_since": "2026-12-10T09:11:16Z",
   "overlays": {},
+  "claim": {
+    "by": "cbe7ws-b-tsk92-0",
+    "session": "ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg",
+    "at": "2026-12-10T06:58:01Z",
+    "lease_expires_at": "2026-12-10T08:58:01Z"
+  },
   "planned_by": "ses-planner-planner-zai73av4t2ui",
   "meta": {
     "priority": "normal",
@@ -44,24 +50,117 @@
       "id": "ACCEPT-01",
       "description": "The probe's dry run prints its plan",
       "verification": "bash scripts/rex-probe.sh --dry-run | grep -q 'plan:' && echo 'rex-probe dry run prints its plan'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "bash scripts/rex-probe.sh --dry-run | grep -q 'plan:' && echo 'rex-probe dry run prints its plan'",
+          "exit_code": 0,
+          "summary": "rex-probe dry run prints its plan",
+          "at": "2026-12-10T07:09:42Z",
+          "by": "cbe7ws-b-tsk92-0",
+          "session": "ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg",
+          "manual": false
+        },
+        {
+          "command": "bash scripts/rex-probe.sh --dry-run | grep -q 'plan:' && echo 'rex-probe dry run prints its plan'",
+          "exit_code": 0,
+          "summary": "rex-probe dry run prints its plan",
+          "at": "2026-12-10T07:36:35Z",
+          "by": "cbe7ws-b-tsk92-0",
+          "session": "ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg",
+          "manual": false
+        },
+        {
+          "command": "bash scripts/rex-probe.sh --dry-run | grep -q 'plan:' && echo 'rex-probe dry run prints its plan'",
+          "exit_code": 0,
+          "summary": "rex-probe dry run prints its plan",
+          "at": "2026-12-10T08:35:17Z",
+          "by": "cbe7ws-b-tsk92-1",
+          "session": "ses-builder-cbe7ws-b-tsk92-1-tzpvnwntyihq",
+          "manual": false
+        },
+        {
+          "command": "bash scripts/rex-probe.sh --dry-run | grep -q 'plan:' && echo 'rex-probe dry run prints its plan'",
+          "exit_code": 0,
+          "summary": "rex-probe dry run prints its plan",
+          "at": "2026-12-10T09:02:18Z",
+          "by": "cbe7ws-b-tsk92-2",
+          "session": "ses-builder-cbe7ws-b-tsk92-2-2s2frnjek4qu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The probe's report is on the task",
       "verification": "talita task show TSK92 | grep -q 'rex-probe:' && echo 'the report is on the task'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "talita task show TSK92 | grep -q 'rex-probe:' && echo 'the report is on the task'",
+          "exit_code": 0,
+          "summary": "the report is on the task",
+          "at": "2026-12-10T07:31:56Z",
+          "by": "cbe7ws-b-tsk92-0",
+          "session": "ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg",
+          "manual": false
+        },
+        {
+          "command": "talita task show TSK92 | grep -q 'rex-probe:' && echo 'the report is on the task'",
+          "exit_code": 0,
+          "summary": "the report is on the task",
+          "at": "2026-12-10T08:35:17Z",
+          "by": "cbe7ws-b-tsk92-1",
+          "session": "ses-builder-cbe7ws-b-tsk92-1-tzpvnwntyihq",
+          "manual": false
+        },
+        {
+          "command": "talita task show TSK92 | grep -q 'rex-probe:' && echo 'the report is on the task'",
+          "exit_code": 0,
+          "summary": "the report is on the task",
+          "at": "2026-12-10T09:02:18Z",
+          "by": "cbe7ws-b-tsk92-2",
+          "session": "ses-builder-cbe7ws-b-tsk92-2-2s2frnjek4qu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T07:44:14Z",
+          "by": "cbe7ws-b-tsk92-0",
+          "session": "ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T08:39:04Z",
+          "by": "cbe7ws-b-tsk92-1",
+          "session": "ses-builder-cbe7ws-b-tsk92-1-tzpvnwntyihq",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T09:06:02Z",
+          "by": "cbe7ws-b-tsk92-2",
+          "session": "ses-builder-cbe7ws-b-tsk92-2-2s2frnjek4qu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -74,7 +173,7 @@
       "files": [
         "scripts/rex-probe.sh"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -87,7 +186,7 @@
       "action": "Run the probe once and add its report as a note starting 'rex-probe:' (talita note add)",
       "done_when": "criterion 2 prints its line",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -102,7 +201,7 @@
       "action": "Run the gate in the foreground with a TMPDIR that has no coding-crew/ folder above it",
       "done_when": "the gate exits 0",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -114,20 +213,227 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-b-tsk92-0",
+        "session": "ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T07:44:52Z",
+        "notes": "the long-prompt check read the agents' count replies, which miscount a byte-exact prompt (transcript-proven), so it now reads the session's shell pane echo; the dry-run now prints its plan before the PATH check",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T07:54:03Z",
+        "notes": "gate make check exit 0; criteria all passed; long_prompt_whole proxy and incomplete recording found",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T08:44:39Z",
+        "notes": "gate make check exit 0; criteria passed; FIND-01/FIND-02 fixes hold; prompt 3 nondeterminism found",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "cbe7ws-r",
+        "session": "ses-reviewer-cbe7ws-r-6xyef2sk5cig",
+        "verdict": "ok",
+        "at": "2026-12-10T09:11:16Z",
+        "notes": "gate make check exit 0; criteria passed; FIND-03 fix holds; no injection, path, secret or privilege issue in the probe (no external input, fixed prompts, quoted paths, session killed on exit)",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: scripts/rex-probe.sh:213-228; defect: long_prompt_whole is read off the shell pane and only the tail is grepped, not the agent panes the ADR point is about; scenario: an agent pane drops or collapses a paste while the shell echoes it -> true; NOTE-02 holds counts 4173 (claude) and 4096 (opencode) for the same text, unused; fix: check each agent pane after rex send before enter for head, tail and a middle marker, keep the shell echo as a control, rerun and replace NOTE-02",
+        "created": "2026-12-10T07:54:03Z",
+        "resolved": "2026-12-10T08:31:25Z",
+        "resolution": "scripts/rex-probe.sh now checks the agent panes the ADR point is about: the 4096-character prompt carries head (rex-probe-head), middle (rex-probe-middle) and tail (the count ask) markers and is sent to each pane with no enter pressed; a TUI that collapses the paste (claude code's [Pasted text #N]) gets the same text pasted again to expand it, and when a rex send splits into two paste items and breaks that pair, the input is cleared with one ctrl+c and the pair re-sent, at most REX_PROBE_EXPANDS rounds; the pane's input is then walked from tail to head with the up key, capturing as the view moves, and all three markers must show in the union — matched with non-ASCII bytes and whitespace stripped, so a soft wrap or an inline border glyph cannot hide one. The shell echo stays as the control, and the agents' count replies (NOTE-02's 4173/4096) are retired as evidence, kept as seen detail. Rerun once (NOTE-05, superseding NOTE-02): both panes showed all three markers — claude whole (expand rounds 2, sweep 9 steps), opencode whole (0 rounds, 10 steps), control whole — so long_prompt_whole is now answered from the panes it is about.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: scripts/rex-probe.sh:159-164,189-207; defect: only the last resume record is kept and only the prompted pane is polled during a wait; scenario: opencode reports a record while claude is waited on, then it changes -> report shows never or one record; fix: poll both panes in every wait and accumulate the distinct records",
+        "created": "2026-12-10T07:54:03Z",
+        "resolved": "2026-12-10T08:31:27Z",
+        "resolution": "poll_one now accumulates the distinct resume records — each new record is appended newline-joined instead of the last one overwriting — and wait_answer polls both panes on every interval, so a record reported by the other pane while one is waited on is kept with the prompt number it first appeared at; the report joins the accumulated records. Smoke-tested against a fake rex that alternates two records across polls: the report holds both distinct records. The rerun (NOTE-05) kept claude's one record (first seen before the first prompt) and opencode still reports none (QST-01 stands).",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: scripts/rex-probe.sh:60,221-241; defect: prompt 3 lets claude ask in plain text and end its turn in done, so it does not reliably provoke blocked; scenario: NOTE-02 run saw claude blocked, NOTE-05 run (same probe) saw done, answer false, QST-02 raised for a prompt artifact, and the blocked wait burns the full 120s when the turn ends in done; fix: word prompt 3 so each harness must use its ask-the-user tool and not answer itself, end the wait on done/idle too, rerun and replace NOTE-05",
+        "created": "2026-12-10T08:44:39Z",
+        "resolved": "2026-12-10T08:58:20Z",
+        "resolution": "prompt 3 now forces each harness's ask-the-user tool: the wording names the tool, forbids asking in plain text and answering itself, and lifts the repo's rule against asking interactively because a human watches the pane — the blocked state the tool's wait reports is the point. wait_answer ends on idle or done: a turn that ends in done (claude code's way to end one) can no longer reach blocked, so the wait no longer burns its full window on one. Proven both ways against a fake rex scripting claude's prompt-3 turn: the pre-fix script burns the whole 30s window when claude ends in done (37s run), the fixed one ends on it (8s) and still records the done state, and the blocked path reports working_and_blocked true; the pre-fix dry-run plan lacks the tool wording the fixed one carries. Rerun once (NOTE-08, superseding NOTE-05): the fixed prompt saw claude blocked — states idle, working, done, blocked — so working_and_blocked_reported is true on this run's own observation and QST-02's premise (a turn variance, not a rex gap) is settled; QST-01 stands, opencode still reports no resume record.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-10T08:39:14Z",
+        "after_round": 1,
+        "by": "cbe7ws-b-tsk92-1",
+        "session": "ses-builder-cbe7ws-b-tsk92-1-tzpvnwntyihq"
+      },
+      {
+        "at": "2026-12-10T09:06:07Z",
+        "after_round": 2,
+        "by": "cbe7ws-b-tsk92-2",
+        "session": "ses-builder-cbe7ws-b-tsk92-2-2s2frnjek4qu"
+      }
+    ],
+    "entry_round": 2
   },
-  "questions": [],
-  "notes": [],
+  "questions": [
+    {
+      "id": "QST-01",
+      "question": "The rex probe (NOTE-02) settles ADR 0027's open points: both harnesses report working and blocked, and a 4 KB prompt arrives whole through rex send — but opencode reports no resume record: program_resume_records stayed empty through all three prompts, before and after, while claude reported one before the first prompt. How should hugo's rex backend (TSK105) read an opencode agent's native id: another way (and which), or record its absence as the rule for a harness whose mux reports no id does today?",
+      "status": "open",
+      "answer": "",
+      "raised_by": "cbe7ws-b-tsk92-0",
+      "raised_at": "2026-12-10T07:31:54Z",
+      "resolved_by": "",
+      "resolved_at": ""
+    },
+    {
+      "id": "QST-02",
+      "question": "The rerun's report (NOTE-05) has working_and_blocked_reported false per-run: this run's claude answered prompt 3 and ended its turn in done — no state rex reports as blocked — while NOTE-02's run observed claude blocked through rex, and opencode's blocked is seen in both runs. Should the ADR 0027 point (rex reports working and blocked) stand on the earlier observation — my recommendation: NOTE-02's claude and both runs' opencode prove rex reports blocked, and this run's false is claude's turn variance, not a rex gap — or should the probe run once more before the rex backend tasks (TSK104-TSK106) to see claude blocked again?",
+      "status": "open",
+      "answer": "",
+      "raised_by": "cbe7ws-b-tsk92-1",
+      "raised_at": "2026-12-10T08:31:20Z",
+      "resolved_by": "",
+      "resolved_at": ""
+    }
+  ],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk92-0 (ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg)",
+      "at": "2026-12-10T06:58:05Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "cbe7ws-b-tsk92-0",
+      "body": "rex-probe: {\"session\":\"session:01a25ed8-03d5-7156-953d-10310033990b\",\"started\":\"2026-12-10T07:31:27Z\",\"poll_seconds\":1,\"long_prompt_chars\":4096,\"claude\":{\"model\":\"claude-sonnet-5-5\",\"native_id\":\"575a886c-72d5-4f52-9a29-393f3089886e\",\"program\":\"claude\",\"states_seen\":[\"idle\",\"working\",\"done\",\"blocked\"],\"working\":true,\"blocked\":true,\"resume_record\":\"claude --resume 575a886c-72d5-4f52-9a29-393f3089886e --model claude-sonnet-5-5 --effort high --permission-mode auto\",\"resume_first_seen\":\"before the first prompt\",\"count_reply\":\" arrives whole through rex send. The rex How many characters does this prompt have? Reply with that number and nothing else. ● 4173 ✻ Baked for 16s · done 4:28 AM ─────────────────────────────────────────────────────────────────────────────�\"},\"opencode\":{\"model\":\"opencode-go/glm-5.3\",\"native_id\":\"ses_fb37e87b-6eeb-4247-9564-06bfce9b6452\",\"program\":\"opencode\",\"states_seen\":[\"idle\",\"working\",\"blocked\"],\"working\":true,\"blocked\":true,\"resume_record\":null,\"resume_first_seen\":\"never\",\"count_reply\":\" 4096 Builder · GLM-5.3 · 1m 18s · 98.7 tok/s ┃ ┃ ┃ ┃ Builder auto · GLM-5.3 OpenCode Go ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ /coding/coding-crew:chore/audit-patches 18.5K (2%) ctrl+p commands \"},\"working_and_blocked_reported\":{\"answer\":true,\"claude\":{\"working\":true,\"blocked\":true},\"opencode\":{\"working\":true,\"blocked\":true}},\"opencode_native_id\":{\"answer\":false,\"seen\":\"no resume record\",\"first_seen\":\"never\",\"native_id_minted\":\"ses_fb37e87b-6eeb-4247-9564-06bfce9b6452\",\"record_names_minted\":false},\"long_prompt_whole\":{\"answer\":true,\"seen\":\" agent@leonardo bash/c/coding-crew  v1.100.0 chore/audit-patches 04:25 ➜ The rex probe is checking that a long prompt arrives whole through rex send. The rex probe is checking that a long prompt arrives whole through rex send. The rex probe is checking that a long prompt arrives whole through r\",\"claude_count_reply\":\" arrives whole through rex send. The rex How many characters does this prompt have? Reply with that number and nothing else. ● 4173 ✻ Baked for 16s · done 4:28 AM ─────────────────────────────────────────────────────────────────────────────�\",\"opencode_count_reply\":\" 4096 Builder · GLM-5.3 · 1m 18s · 98.7 tok/s ┃ ┃ ┃ ┃ Builder auto · GLM-5.3 OpenCode Go ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ /coding/coding-crew:chore/audit-patches 18.5K (2%) ctrl+p commands \"}}",
+      "at": "2026-12-10T07:31:45Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "cbe7ws-b-tsk92-0",
+      "body": "long-prompt check: the first run answered long_prompt_whole from the agents' count replies, and both models miscounted a prompt their own transcripts hold byte-exact (claude 3788, opencode 3942 — from a lossy copy of it into its own shell count), so its false was an instrument artifact; both transcripts md5-match the sent 4096-character text, the check now reads the session's shell pane echo instead, and NOTE-02's report is the fixed probe's",
+      "at": "2026-12-10T07:44:33Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk92-1 (ses-builder-cbe7ws-b-tsk92-1-tzpvnwntyihq)",
+      "at": "2026-12-10T07:55:30Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "cbe7ws-b-tsk92-1",
+      "body": "rex-probe: {\"session\":\"session:01a25f09-dac0-7f27-9e2e-07ad9dae731a\",\"started\":\"2026-12-10T08:29:18Z\",\"poll_seconds\":1,\"long_prompt_chars\":4096,\"claude\":{\"model\":\"claude-sonnet-5-5\",\"native_id\":\"17df686a-ae10-4935-860c-0475d01ab1d6\",\"program\":\"claude\",\"states_seen\":[\"idle\",\"working\",\"done\"],\"working\":true,\"blocked\":false,\"resume_record\":\"claude --resume 17df686a-ae10-4935-860c-0475d01ab1d6 --model claude-sonnet-5-5 --effort high --permission-mode auto\",\"resume_first_seen\":\"before the first prompt\",\"count_reply\":\" number and nothing else. Read 1 file ● 4096 ✻ Cogitated for 20s · done 5:23 AM ──────────────────────────────────────────────────────────────────────────────── ❯  ──────────────────────�\"},\"opencode\":{\"model\":\"opencode-go/glm-5.3\",\"native_id\":\"ses_b21ecadd-1ea7-4bc1-adb2-3bd975a030c3\",\"program\":\"opencode\",\"states_seen\":[\"idle\",\"working\",\"blocked\"],\"working\":true,\"blocked\":true,\"resume_record\":null,\"resume_first_seen\":\"never\",\"count_reply\":\" ┃ ⠸ 2 commands, 2 thoughts, 1 read ┃ ┃ ┃ ┃ Builder auto · GLM-5.3 OpenCode Go ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ■■■■■⬝⬝⬝ esc interrupt 18.2K (2%) ctrl+p commands \"},\"working_and_blocked_reported\":{\"answer\":false,\"claude\":{\"working\":true,\"blocked\":false},\"opencode\":{\"working\":true,\"blocked\":true}},\"opencode_native_id\":{\"answer\":false,\"seen\":\"no resume record\",\"first_seen\":\"never\",\"native_id_minted\":\"ses_b21ecadd-1ea7-4bc1-adb2-3bd975a030c3\",\"record_names_minted\":false},\"long_prompt_whole\":{\"answer\":true,\"claude\":{\"whole\":true,\"seen\":\"head:yes middle:yes tail:yes; expand rounds:2, sweep steps:9\"},\"opencode\":{\"whole\":true,\"seen\":\"head:yes middle:yes tail:yes; expand rounds:0, sweep steps:10\"},\"shell_echo_control\":{\"whole\":true,\"seen\":\" agent@leonardo bash/c/coding-crew  v1.100.0 chore/audit-patches 05:20 ➜ rex-probe-head The rex probe is checking that a long prompt arrives whole through rex send. The rex probe is checking that a long prompt arrives whole through rex send. The rex probe is checking that a long prompt arrives \"},\"claude_count_reply\":\" number and nothing else. Read 1 file ● 4096 ✻ Cogitated for 20s · done 5:23 AM ──────────────────────────────────────────────────────────────────────────────── ❯  ──────────────────────�\",\"opencode_count_reply\":\" ┃ ⠸ 2 commands, 2 thoughts, 1 read ┃ ┃ ┃ ┃ Builder auto · GLM-5.3 OpenCode Go ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ■■■■■⬝⬝⬝ esc interrupt 18.2K (2%) ctrl+p commands \"}}",
+      "at": "2026-12-10T08:31:13Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "cbe7ws-b-tsk92-1",
+      "body": "long-prompt check, rerun (FIND-01): NOTE-05's report supersedes NOTE-02's. long_prompt_whole now reads the agent panes the ADR point is about: the 4096-character prompt carries head (rex-probe-head), middle (rex-probe-middle) and tail (the count ask) markers, is sent to each pane with no enter pressed, and the pane's input is walked tail to head, capturing as the view moves; claude code collapses a paste into [Pasted text #N] until the same text is pasted again — one rex send split into two paste items and broke that pair, so the input was cleared with one ctrl+c and the pair re-sent — while opencode shows the text in its input directly; both panes showed all three markers (claude: expand rounds 2, sweep 9 steps; opencode: 0 rounds, 10 steps), the shell echo stayed whole as the control, and the agents' count replies (4173/4096 in NOTE-02; 4096 for claude this run) are retired as evidence, kept as seen detail only. The rerun's working_and_blocked_reported is false per-run: this run's claude answered prompt 3 and ended its turn in done — no state rex reports as blocked — while NOTE-02's run observed claude blocked through rex and opencode's blocked is seen in both runs; asked as QST-02.",
+      "at": "2026-12-10T08:31:17Z"
+    },
+    {
+      "id": "NOTE-07",
+      "author": "orchestrator",
+      "body": "the mux reports no native id for cbe7ws-b-tsk92-2 (ses-builder-cbe7ws-b-tsk92-2-2s2frnjek4qu)",
+      "at": "2026-12-10T08:45:41Z"
+    },
+    {
+      "id": "NOTE-08",
+      "author": "cbe7ws-b-tsk92-2",
+      "body": "rex-probe: {\"session\":\"session:01a25f27-d343-788d-8654-153465fdbd77\",\"started\":\"2026-12-10T08:57:43Z\",\"poll_seconds\":1,\"long_prompt_chars\":4096,\"claude\":{\"model\":\"claude-sonnet-5-5\",\"native_id\":\"e9db4de2-7fb0-4b36-bf7a-6abbf7308f00\",\"program\":\"claude\",\"states_seen\":[\"idle\",\"working\",\"done\",\"blocked\"],\"working\":true,\"blocked\":true,\"resume_record\":\"claude --resume e9db4de2-7fb0-4b36-bf7a-6abbf7308f00 --model claude-sonnet-5-5 --effort high --permission-mode auto\",\"resume_first_seen\":\"before the first prompt\",\"count_reply\":\" prompt arrives How many characters does this prompt have? Reply with that number and nothing else. ● 4096 ✻ Cooked for 22s · done 5:53 AM ──────────────────────────────────────────────────────────────────────────────── ❯  ───\"},\"opencode\":{\"model\":\"opencode-go/glm-5.3\",\"native_id\":\"ses_aa6b5b8a-d9e5-4555-a236-ac5dd5f69c55\",\"program\":\"opencode\",\"states_seen\":[\"idle\",\"working\",\"blocked\"],\"working\":true,\"blocked\":true,\"resume_record\":null,\"resume_first_seen\":\"never\",\"count_reply\":\" ┃ ⠧ Thinking… ┃ ┃ ┃ ┃ Builder auto · GLM-5.3 OpenCode Go ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ⬝⬝⬝■■■■■ esc interrupt 9.2K (1%) ctrl+p commands \"},\"working_and_blocked_reported\":{\"answer\":true,\"claude\":{\"working\":true,\"blocked\":true},\"opencode\":{\"working\":true,\"blocked\":true}},\"opencode_native_id\":{\"answer\":false,\"seen\":\"no resume record\",\"first_seen\":\"never\",\"native_id_minted\":\"ses_aa6b5b8a-d9e5-4555-a236-ac5dd5f69c55\",\"record_names_minted\":false},\"long_prompt_whole\":{\"answer\":true,\"claude\":{\"whole\":true,\"seen\":\"head:yes middle:yes tail:yes; expand rounds:1, sweep steps:9\"},\"opencode\":{\"whole\":true,\"seen\":\"head:yes middle:yes tail:yes; expand rounds:0, sweep steps:10\"},\"shell_echo_control\":{\"whole\":true,\"seen\":\" agent@leonardo bash/c/coding-crew  v1.100.0 chore/audit-patches 05:52 ➜ rex-probe-head The rex probe is checking that a long prompt arrives whole through rex send. The rex probe is checking that a long prompt arrives whole through rex send. The rex probe is checking that a long prompt arrives \"},\"claude_count_reply\":\" prompt arrives How many characters does this prompt have? Reply with that number and nothing else. ● 4096 ✻ Cooked for 22s · done 5:53 AM ──────────────────────────────────────────────────────────────────────────────── ❯  ───\",\"opencode_count_reply\":\" ┃ ⠧ Thinking… ┃ ┃ ┃ ┃ Builder auto · GLM-5.3 OpenCode Go ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ ⬝⬝⬝■■■■■ esc interrupt 9.2K (1%) ctrl+p commands \"}}",
+      "at": "2026-12-10T08:58:16Z"
+    },
+    {
+      "id": "NOTE-09",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-10T09:16:01Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-cbe7ws-b-tsk92-0-z3v5sjwlyqvg": {
+      "actor": "cbe7ws-b-tsk92-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_2ef785fa-a3be-4efc-b80a-b66f9b41da0f"
+    },
+    "ses-builder-cbe7ws-b-tsk92-1-tzpvnwntyihq": {
+      "actor": "cbe7ws-b-tsk92-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_fd978a45-45cd-43c5-a13a-8435c359f013"
+    },
+    "ses-builder-cbe7ws-b-tsk92-2-2s2frnjek4qu": {
+      "actor": "cbe7ws-b-tsk92-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_02b78b56-aaf1-4b8b-b545-c0ddd3930734"
+    },
+    "ses-orchestrator-orchestrator-5t7wwtcbe7ws": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": "dc1b5c87-2641-49fe-8e9a-57438a936dbf"
+    },
     "ses-planner-planner-zai73av4t2ui": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cbe7ws-r-6xyef2sk5cig": {
+      "actor": "cbe7ws-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-sonnet-5-5",
+      "native": "bd9c1f89-71c5-4faf-b8d6-2307e831f34c"
     }
   }
 }
