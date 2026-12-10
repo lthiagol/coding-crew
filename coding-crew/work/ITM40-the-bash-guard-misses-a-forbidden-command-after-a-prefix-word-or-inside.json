@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM40",
+  "title": "The Bash guard misses a forbidden command after a prefix word or inside $( )",
+  "slug": "the-bash-guard-misses-a-forbidden-command-after-a-prefix-word-or-inside",
+  "kind": "bug",
+  "status": "open",
+  "body": "TSK114 anchored the guard at a command boundary (start, ; & | ( newline). Its reviewer found: `sudo git add -A` and `FOO=1 make check | tail` now pass (the old hook refused them); `echo $(git add -A)` passes old and new hooks (the tail anchor cannot match `-A)`). Fix: allow env assignments and sudo/command/exec prefixes after a boundary, treat `$(` and backtick as boundaries, and accept `)` and a backtick in the tail anchor; add each as a refusal case in scripts/test-guard-bash.sh.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-10T22:49:03Z",
+  "updated": "2026-12-10T22:49:03Z",
+  "dismissed_reason": ""
+}

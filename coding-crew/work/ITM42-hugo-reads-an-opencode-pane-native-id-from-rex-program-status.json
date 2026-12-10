@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM42",
+  "title": "hugo reads an opencode pane native id from rex program_status",
+  "slug": "hugo-reads-an-opencode-pane-native-id-from-rex-program-status",
+  "kind": "feature",
+  "status": "open",
+  "body": "TSK92 found opencode reports no resume record, so hugo mux gives no native id for opencode under rex. On 2026-12-10 the TSK114 run showed `rex block call program_status` records carry `id: ses_...` for an opencode pane (the orchestrator pane, opencode, MiniMax-M3.1-Flash). Read native from program_status when no resume record is chosen, compare it with the minted id in the mux check, and update ADR 0027 open points and docs/hugo/mux.md.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-10T22:49:03Z",
+  "updated": "2026-12-10T22:49:03Z",
+  "dismissed_reason": ""
+}

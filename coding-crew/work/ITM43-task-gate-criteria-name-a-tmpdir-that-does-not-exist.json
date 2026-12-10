@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM43",
+  "title": "Task gate criteria name a TMPDIR that does not exist",
+  "slug": "task-gate-criteria-name-a-tmpdir-that-does-not-exist",
+  "kind": "bug",
+  "status": "open",
+  "body": "Criteria verified as `TMPDIR=/tmp/gate-TSKnn make check` fail when the folder is absent; TSK114 builder had to create it. Planner habit or groom helper: write `mkdir -p /tmp/gate-TSKnn && TMPDIR=... make check`, or have make check create TMPDIR. TSK115 and TSK116 carry the old form (frozen at approval).",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-10T22:49:03Z",
+  "updated": "2026-12-10T22:49:03Z",
+  "dismissed_reason": ""
+}
