@@ -17584,6 +17584,101 @@
       "harness": "opencode",
       "session": "ses-orchestrator-orchestrator-m4qilzv4gijs",
       "native": "ses_46631d81-607d-4a5d-8f81-3921b233bed4"
+    },
+    {
+      "at": "2026-12-11T14:37:19Z",
+      "kind": "batch_created",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT14"
+    },
+    {
+      "at": "2026-12-11T14:37:19Z",
+      "kind": "created",
+      "task": "TSK117",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:20Z",
+      "kind": "groomed",
+      "task": "TSK117",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:20Z",
+      "kind": "batch_added",
+      "task": "TSK117",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT14"
+    },
+    {
+      "at": "2026-12-11T14:37:20Z",
+      "kind": "created",
+      "task": "TSK118",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:21Z",
+      "kind": "groomed",
+      "task": "TSK118",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:21Z",
+      "kind": "batch_added",
+      "task": "TSK118",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT14"
+    },
+    {
+      "at": "2026-12-11T14:37:21Z",
+      "kind": "created",
+      "task": "TSK119",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:21Z",
+      "kind": "groomed",
+      "task": "TSK119",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:21Z",
+      "kind": "batch_added",
+      "task": "TSK119",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT14"
+    },
+    {
+      "at": "2026-12-11T14:37:21Z",
+      "kind": "created",
+      "task": "TSK120",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:22Z",
+      "kind": "groomed",
+      "task": "TSK120",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-11T14:37:22Z",
+      "kind": "batch_added",
+      "task": "TSK120",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT14"
     }
   ]
 }

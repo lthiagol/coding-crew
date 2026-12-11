@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "id": "TSK119",
+  "title": "The Bash guard refuses after a prefix word or inside $( ), and refuses git stash",
+  "slug": "the-bash-guard-refuses-after-a-prefix-word-or-inside-and-refuses-git-stash",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-11T14:37:21Z",
+  "updated": "2026-12-11T14:37:21Z",
+  "revision": 17,
+  "status": "groomed",
+  "status_since": "2026-12-11T14:37:21Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "tooling",
+      "hooks"
+    ]
+  },
+  "intent": {
+    "outcome": ".claude/hooks/guard-bash.sh refuses its forbidden commands when they follow environment assignments (FOO=1) or the prefix words sudo, command, exec, env or time after a command boundary, and inside $( ) or backticks; and it refuses git stash (any subcommand but list and show) with a message pointing at the reviewer skill's worktree check.",
+    "problem": "ITM40: after TSK114, `sudo git add -A` and `FOO=1 make check | tail` pass the guard (the old hook refused them), and `echo $(git add -A)` passes old and new. ITM44: a reviewer's git stash reset the shared tree mid-run."
+  },
+  "scope": {
+    "in_scope": [
+      "guard-bash.sh: the boundary prefix extended with optional assignments and prefix words; $( and a backtick as boundaries; the tail anchor accepting ) and a backtick",
+      "guard-bash.sh: a git stash refusal, letting git stash list and git stash show through",
+      "scripts/test-guard-bash.sh: refusal cases for sudo, FOO=1, $( ), backticks, git stash and git stash push; pass cases for git stash list and git stash show; every existing case keeps its exit"
+    ],
+    "out_of_scope": [
+      "quoted-text handling (its own task)",
+      "other hooks"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The guard test passes with the new cases",
+      "verification": "bash scripts/test-guard-bash.sh && grep -c 'git stash' scripts/test-guard-bash.sh",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The prefix and substitution cases are refusals",
+      "verification": "grep -n \"run 2 'sudo\" scripts/test-guard-bash.sh && grep -n 'run 2 .*FOO=1' scripts/test-guard-bash.sh",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "mkdir -p /tmp/gate-TSK119 && TMPDIR=/tmp/gate-TSK119 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the new refusal and pass cases to scripts/test-guard-bash.sh; see them fail",
+      "done_when": "the new cases fail against the current hook",
+      "files": [
+        "scripts/test-guard-bash.sh"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Extend guard-bash.sh's boundary, tail anchor and add the git stash refusal",
+      "done_when": "scripts/test-guard-bash.sh prints guard-bash: ok and make check passes",
+      "files": [
+        ".claude/hooks/guard-bash.sh"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

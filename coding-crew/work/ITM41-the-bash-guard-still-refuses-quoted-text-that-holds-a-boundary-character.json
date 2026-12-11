@@ -4,11 +4,11 @@
   "title": "The Bash guard still refuses quoted text that holds a boundary character",
   "slug": "the-bash-guard-still-refuses-quoted-text-that-holds-a-boundary-character",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "After TSK114, `git commit -m \"x; git add -A here\"` and a multi-line -m message naming a forbidden command are refused: the boundary match does not know it is inside quotes. Fix: strip single- and double-quoted spans (and heredoc bodies) before matching, then keep the boundary anchors; add both as pass cases.",
   "scope": [],
   "tags": [],
   "created": "2026-12-10T22:49:03Z",
-  "updated": "2026-12-10T22:49:03Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-11T14:37:27Z",
+  "dismissed_reason": "groomed as TSK120 (BAT14)"
 }

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "BAT14",
+  "title": "crew safety: no tree resets, guard hook gaps, planner session file (ITM21, ITM40, ITM41, ITM44)",
+  "slug": "crew-safety-no-tree-resets-guard-hook-gaps-planner-session-file-itm21-itm40-itm41-itm44",
+  "tasks": [
+    "TSK117",
+    "TSK118",
+    "TSK119",
+    "TSK120"
+  ],
+  "created": "2026-12-11T14:37:19Z",
+  "updated": "2026-12-11T14:37:22Z",
+  "overlays": {}
+}

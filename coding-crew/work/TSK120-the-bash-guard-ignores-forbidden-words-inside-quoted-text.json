@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "id": "TSK120",
+  "title": "The Bash guard ignores forbidden words inside quoted text",
+  "slug": "the-bash-guard-ignores-forbidden-words-inside-quoted-text",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-11T14:37:21Z",
+  "updated": "2026-12-11T14:37:22Z",
+  "revision": 15,
+  "status": "groomed",
+  "status_since": "2026-12-11T14:37:22Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "tooling",
+      "hooks"
+    ]
+  },
+  "intent": {
+    "outcome": ".claude/hooks/guard-bash.sh removes single-quoted and double-quoted spans and heredoc bodies before matching, so `git commit -m \"x; git add -A here\"` and a multi-line commit message naming a forbidden command pass, while every refusal case still refuses.",
+    "problem": "ITM41: after TSK114 the boundary match does not know it is inside quotes, so a boundary character inside a quoted argument (a ; or a newline in a commit message) makes the words after it look like a command, and the call is refused."
+  },
+  "scope": {
+    "in_scope": [
+      "guard-bash.sh: quoted spans and heredoc bodies stripped (or blanked) before the patterns run; an unterminated quote is matched as written",
+      "scripts/test-guard-bash.sh: pass cases for a ; inside a double-quoted message, a multi-line single-quoted message, and a heredoc body naming git add -A; every existing case keeps its exit"
+    ],
+    "out_of_scope": [
+      "new forbidden patterns",
+      "a full shell parser"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The guard test passes with the quoted cases",
+      "verification": "bash scripts/test-guard-bash.sh && grep -n 'x; git add -A' scripts/test-guard-bash.sh",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The gate passes",
+      "verification": "mkdir -p /tmp/gate-TSK120 && TMPDIR=/tmp/gate-TSK120 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the quoted pass cases; see them fail; strip quoted spans and heredoc bodies in guard-bash.sh before matching",
+      "done_when": "scripts/test-guard-bash.sh prints guard-bash: ok and make check passes",
+      "files": [
+        ".claude/hooks/guard-bash.sh",
+        "scripts/test-guard-bash.sh"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK119"
+  ],
+  "sessions": {
+    "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

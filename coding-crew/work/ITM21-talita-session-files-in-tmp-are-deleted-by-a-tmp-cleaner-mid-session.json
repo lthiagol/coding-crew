@@ -4,7 +4,7 @@
   "title": "talita session files in /tmp are deleted by a /tmp cleaner mid-session",
   "slug": "talita-session-files-in-tmp-are-deleted-by-a-tmp-cleaner-mid-session",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). The host's hourly /tmp reaper deleted ${TMPDIR:-/tmp}/talita-planner-creator.session after an hour idle; the next write failed identity.missing. A builder mid-job could lose its session the same way. Fix: keep session files under a state dir ($XDG_STATE_HOME/coding-crew or the run folder), not /tmp.",
   "scope": [
     "crates/hugo/skills",
@@ -12,6 +12,6 @@
   ],
   "tags": [],
   "created": "2026-12-04T00:13:32Z",
-  "updated": "2026-12-04T00:13:32Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-11T14:37:27Z",
+  "dismissed_reason": "groomed as TSK118 (BAT14)"
 }

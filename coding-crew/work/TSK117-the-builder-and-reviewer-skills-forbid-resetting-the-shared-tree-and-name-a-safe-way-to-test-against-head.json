@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "id": "TSK117",
+  "title": "The builder and reviewer skills forbid resetting the shared tree and name a safe way to test against HEAD",
+  "slug": "the-builder-and-reviewer-skills-forbid-resetting-the-shared-tree-and-name-a-safe-way-to-test-against-head",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-11T14:37:19Z",
+  "updated": "2026-12-11T14:37:20Z",
+  "revision": 20,
+  "status": "groomed",
+  "status_since": "2026-12-11T14:37:20Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "skills",
+      "safety"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/talita/skills/reviewer.md and builder.md forbid git stash, git checkout -- <path>, git restore, git reset and git clean in the project's clone, because the clone holds the run's records (coding-crew/) and the build's uncommitted diff. To prove a test fails without the change, the reviewer uses a throwaway worktree at HEAD (git worktree add <tmp> HEAD, copy in only the new or changed tests, run them there, git worktree remove), and the skill shows that block.",
+    "problem": "ITM44: in BAT13, TSK115's reviewer ran git stash to show a failure predated the change; for 2.5 minutes the build's diff and coding-crew/activity.json, runtime.json and the task file were in the stash, and hugo and talita read the task as approved and the run as stopped. reviewer.md asks the reviewer to check the added tests would fail without the change but names no safe way to do it."
+  },
+  "scope": {
+    "in_scope": [
+      "reviewer.md: the forbidden commands, the reason (the shared clone holds the run's records and the build's diff), and the worktree block for checking tests against HEAD",
+      "builder.md: the same forbidden commands and reason",
+      "crates/talita/tests/skill.rs: assertions that both skills name git stash as forbidden and that reviewer.md carries git worktree add",
+      "docs that restate the reviewer's or builder's rules (docs/talita/flow.md or docs/hugo/orchestrator.md) updated where they describe how a reviewer checks tests"
+    ],
+    "out_of_scope": [
+      "the guard hook (its own task)",
+      "the orchestrator skill's own git use (baselines, commits)",
+      "planner.md"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Both skills forbid resetting the shared tree",
+      "verification": "grep -n 'git stash' crates/talita/skills/reviewer.md crates/talita/skills/builder.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The reviewer skill shows the worktree check",
+      "verification": "grep -n 'git worktree add' crates/talita/skills/reviewer.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The skill tests pin both rules",
+      "verification": "cargo test -p coding-crew-talita --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "The gate passes",
+      "verification": "mkdir -p /tmp/gate-TSK117 && TMPDIR=/tmp/gate-TSK117 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the failing skill.rs assertions for the forbidden commands and the worktree block",
+      "done_when": "cargo test -p coding-crew-talita --test skill fails on the new assertions",
+      "files": [
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Write the rule and the worktree block into reviewer.md and the rule into builder.md; update docs that restate them",
+      "done_when": "the skill tests and make check pass",
+      "files": [
+        "crates/talita/skills/reviewer.md",
+        "crates/talita/skills/builder.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

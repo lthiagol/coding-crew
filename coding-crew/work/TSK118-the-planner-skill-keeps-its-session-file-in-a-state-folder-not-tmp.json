@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "TSK118",
+  "title": "The planner skill keeps its session file in a state folder, not /tmp",
+  "slug": "the-planner-skill-keeps-its-session-file-in-a-state-folder-not-tmp",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-11T14:37:20Z",
+  "updated": "2026-12-11T14:37:21Z",
+  "revision": 16,
+  "status": "groomed",
+  "status_since": "2026-12-11T14:37:21Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "skills",
+      "safety"
+    ]
+  },
+  "intent": {
+    "outcome": "crates/talita/skills/planner.md keeps the planner's session file at ${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew/talita-planner-<actor>.session, creating the folder, so a /tmp cleaner cannot delete it mid-session; the reset line at the start of a planning session names the same path.",
+    "problem": "ITM21: the planner skill writes ${TMPDIR:-/tmp}/talita-planner-<actor>.session; the host's /tmp reaper deleted it after an hour idle (BAT01, 2026-12-03, and again 2026-12-10), and the next write failed with identity.missing."
+  },
+  "scope": {
+    "in_scope": [
+      "planner.md lines that write, read and remove the session file: the new path, with mkdir -p of its folder",
+      "crates/talita/tests/skill.rs: the planner skill names the state path and no longer names TMPDIR for the session file",
+      "docs that show the planner's session file path"
+    ],
+    "out_of_scope": [
+      "talita's own session store",
+      "builder, reviewer and orchestrator sessions (they come through the tab's env)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The planner skill uses the state folder",
+      "verification": "grep -n 'XDG_STATE_HOME' crates/talita/skills/planner.md && ! grep -n 'TMPDIR:-/tmp}/talita-planner' crates/talita/skills/planner.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The skill tests pin it",
+      "verification": "cargo test -p coding-crew-talita --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "mkdir -p /tmp/gate-TSK118 && TMPDIR=/tmp/gate-TSK118 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Move the planner session file to the state folder in planner.md and pin it in skill.rs; update docs naming the old path",
+      "done_when": "the skill tests and make check pass",
+      "files": [
+        "crates/talita/skills/planner.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

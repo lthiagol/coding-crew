@@ -4,11 +4,11 @@
   "title": "An agent's git stash takes the run's records and the build's diff with it",
   "slug": "an-agent-s-git-stash-takes-the-run-s-records-and-the-build-s-diff-with-it",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "BAT13, 2026-12-10 23:31:28Z: during TSK115 review, git stash in the shared clone reset the tree to HEAD for 2.5 min, taking the builder diff and coding-crew/activity.json, runtime.json and the task file; hugo and talita read TSK115 as approved and the run as stopped until the pop. It applied cleanly, but any talita write meanwhile would have conflicted. Fix: the reviewer and builder skills forbid git stash, git checkout -- and git reset on the shared clone (compare against HEAD with git show HEAD:<path> or a git worktree); consider a guard-bash.sh refusal for git stash.",
   "scope": [],
   "tags": [],
   "created": "2026-12-11T01:04:55Z",
-  "updated": "2026-12-11T01:04:55Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-11T14:37:27Z",
+  "dismissed_reason": "groomed as TSK117 (BAT14)"
 }
