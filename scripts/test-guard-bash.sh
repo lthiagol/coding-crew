@@ -40,6 +40,23 @@ run 2 'out=`git add .`'
 run 2 'echo `git add -A`'
 run 2 'echo $(sudo git add -A)'
 run 2 'x=$(pgrep -f "make check")'
+# ITM41: a boundary character inside quoted text does not start a command.
+run 0 'git commit -m "x; git add -A here"'
+run 0 $'git commit -m \'first line\ngit add -A here\nlast line\''
+run 0 $'git commit -F - <<EOF\nfix: a message\ngit add -A here\nEOF'
+run 0 $'git commit -F - <<\'EOF\'\ngit add -A here\nEOF'
+run 0 "echo '\$(git add -A)'"
+run 0 'git commit -m "make check | tail"'
+# A substitution inside a double-quoted span or an unquoted heredoc still runs,
+# so the words in it are a command.
+run 2 'echo "$(git add -A)"'
+run 2 'echo "`git add -A`"'
+run 2 $'cat <<EOF\n$(git add -A)\nEOF'
+# What follows a heredoc terminator is a command again.
+run 2 $'git commit -F - <<EOF\nfix: a message\nEOF\ngit add -A'
+# An unterminated quote is matched as written.
+run 2 'git commit -m "x; git add -A'
+run 2 $'git commit -m \'first line\ngit add -A'
 # ITM44: git stash takes the run's records and the build's diff with it.
 run 2 'git stash'
 run 2 'git stash push'

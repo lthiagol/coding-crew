@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-11T14:37:21Z",
-  "updated": "2026-12-11T14:42:07Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-11T14:42:07Z",
+  "updated": "2026-12-11T16:53:54Z",
+  "revision": 27,
+  "status": "done",
+  "status_since": "2026-12-11T16:53:54Z",
   "overlays": {},
+  "claim": {
+    "by": "h3e5tm-b-tsk120-0",
+    "session": "ses-builder-h3e5tm-b-tsk120-0-pnf6zft4xhxv",
+    "at": "2026-12-11T16:29:24Z",
+    "lease_expires_at": "2026-12-11T18:29:24Z"
+  },
   "planned_by": "ses-planner-planner-e56vedpwcfcg",
   "meta": {
     "priority": "normal",
@@ -39,16 +45,36 @@
       "id": "ACCEPT-01",
       "description": "The guard test passes with the quoted cases",
       "verification": "bash scripts/test-guard-bash.sh && grep -n 'x; git add -A' scripts/test-guard-bash.sh",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "bash scripts/test-guard-bash.sh && grep -n 'x; git add -A' scripts/test-guard-bash.sh",
+          "exit_code": 0,
+          "summary": "58:run 2 'git commit -m \"x; git add -A'",
+          "at": "2026-12-11T16:37:38Z",
+          "by": "h3e5tm-b-tsk120-0",
+          "session": "ses-builder-h3e5tm-b-tsk120-0-pnf6zft4xhxv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK120 && TMPDIR=/tmp/gate-TSK120 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK120 && TMPDIR=/tmp/gate-TSK120 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T16:42:33Z",
+          "by": "h3e5tm-b-tsk120-0",
+          "session": "ses-builder-h3e5tm-b-tsk120-0-pnf6zft4xhxv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -62,7 +88,7 @@
         ".claude/hooks/guard-bash.sh",
         "scripts/test-guard-bash.sh"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -73,22 +99,68 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-b-tsk120-0",
+        "session": "ses-builder-h3e5tm-b-tsk120-0-pnf6zft4xhxv",
+        "verdict": "ok",
+        "at": "2026-12-11T16:42:54Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-r",
+        "session": "ses-reviewer-h3e5tm-r-eps3eaajlgdy",
+        "verdict": "ok",
+        "at": "2026-12-11T16:53:52Z",
+        "notes": "Read the task record, the report and the diff, ran the test script, the old-vs-new guard battery and make check (exit 0). The two ITM41 refusals and the new quoted/heredoc pass cases now pass; every existing refusal case keeps its exit (verified command-by-command against the HEAD guard: the only 2-to-0 moves are the intended fix cases). Unterminated quotes, heredocs and substitutions fall back to the command as written and still refuse. The strip cannot turn the guard off: only quoted and heredoc-region text is rewritten, substitutions and backticks are kept verbatim inside double quotes and bare heredocs, and a strip error is caught. The new pass cases fail against the HEAD guard, so the tests test the change. The builder's open decision (keep double-quoted text with boundaries neutralised rather than blank it) holds every refusal the task requires - whole-span blanking would lose the pgrep -f \"make check\" refusals - so the wording's open shape is settled, not a finding. The three flagged open points are pre-existing passes before and after the change: consequences of the scope (tail anchor and no shell parser), not deviations.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "h3e5tm-b-tsk120-0",
+      "body": "Stripping runs in the hook's python step, before the patterns. A single-quoted span and a heredoc body under a quoted delimiter are literal: their content goes entirely. Double-quoted text and a heredoc body under a bare delimiter still expand, so they are kept with ; & | ( and newline turned into spaces while $( ) and a backtick are kept as written - echo \"$(git add -A)\" and cat <<EOF with $(git add -A) in the body still refuse. Whole-span blanking was not an option: it turns pgrep -f \"make check\" into pgrep -f \"\" and loses two refusals the task requires. An unterminated quote, heredoc or substitution, and any error in the strip, falls back to the command as written. New cases in scripts/test-guard-bash.sh: six passes, five refusals (substitution in a double-quoted span and in a bare heredoc, a command after a heredoc terminator, two unterminated quotes). Pre-existing gaps left alone: git add -A; echo hi passes (the tail anchor does not accept ;), and bash -c \"git add -A\" passes (no boundary before the quoted word).",
+      "at": "2026-12-11T16:42:42Z"
+    }
+  ],
   "depends_on": [
     "TSK119"
   ],
   "sessions": {
+    "ses-builder-h3e5tm-b-tsk120-0-pnf6zft4xhxv": {
+      "actor": "h3e5tm-b-tsk120-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_11b5c882-3130-43f7-863f-e857a5e775c1"
+    },
     "ses-planner-planner-e56vedpwcfcg": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-h3e5tm-r-eps3eaajlgdy": {
+      "actor": "h3e5tm-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_26867932-adcc-477a-8073-c24efa4b8b20"
     }
   }
 }
