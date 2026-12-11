@@ -2455,6 +2455,57 @@ walks, not names; clean at round 1).
   wants its own task (filed on TSK116 as a note).
 - No push: the branch has no upstream.
 
+### 2026-12-11 · BAT14, crew safety: no tree resets, guard hook gaps, planner session file (ITM21, ITM40, ITM41, ITM44)
+
+The third crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
+medium) in a rex pane, and every builder and reviewer tab, start, prompt, state
+read and native-id check through `hugo mux` on rex. Builder m4-builder
+(medium), reviewer glm-5.3 (high). Four tasks, no escalation, every task clean
+at round 1: `b0a9801` TSK117, `d946542` TSK118, `73a4ec5` TSK119, `bd13a58`
+TSK120.
+- TSK117: `reviewer.md` and `builder.md` forbid `git stash`,
+  `git checkout -- <path>`, `git restore`, `git reset` and `git clean` in the
+  project's clone, and say why: the clone holds the run's records
+  (`coding-crew/`) and the build's uncommitted diff. The rule is scoped to the
+  builder's and the reviewer's own work, so the orchestrator's baseline,
+  commits and revert of a failed task's code still stand.
+- TSK117 also gives the reviewer the safe route it lacked: a throwaway
+  worktree at HEAD (`git worktree add <tmp> HEAD`, copy in only the new or
+  changed tests, run them there, `git worktree remove`), with `<tmp>` outside
+  the clone. The reviewer proved the fail-without-change through that route
+  itself. Two tests in `crates/talita/tests/skill.rs` pin both rules.
+- TSK118: the planner's session file moves from `${TMPDIR:-/tmp}` to
+  `${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew`, because a `/tmp` cleaner
+  deleted it mid-session on 2026-12-03 and again on 2026-12-10 and the next
+  write failed with `identity.missing`. The block that opens every write grew
+  from three lines to five (folder, create, file, mint-if-absent, read back);
+  the skill's wording and its test follow. No doc named the old path.
+- TSK119: the Bash guard's boundary takes a backtick and `$(`, a prefix group
+  of environment assignments and the words `sudo`, `command`, `exec`, `env`
+  and `time`, and a tail anchor that accepts `)` and a backtick.
+  `sudo git add -A` and `FOO=1 make check | tail` — which TSK114's anchor let
+  through — are refused again. `git stash` is refused for every subcommand but
+  `list` and `show`, with the message pointing at the reviewer skill's
+  worktree check.
+- TSK120: the guard strips quoted text before the patterns run, so a commit
+  message naming a forbidden command passes while the forbidden command still
+  refuses. The decision, open in the task's wording and settled by the
+  builder: a single-quoted span and a quoted heredoc body go entirely; a
+  double-quoted span and a bare heredoc body keep their text, with their
+  boundary characters neutralised and `$( )` and backticks kept verbatim —
+  blanking the whole span would let `echo "$(git add -A)"` through and undo
+  TSK119 inside double quotes, and would lose the `pgrep -f "make check"`
+  refusal. An unterminated quote, heredoc or substitution is matched as
+  written, so the strip can never turn the guard off.
+- Open for the human: a prefix word carrying its own flags is not matched, so
+  `sudo -u root git add -A` still passes — the scope lists prefix *words* only.
+  `git add -A; echo hi` passes (the tail anchor does not accept `;`, from
+  TSK119) and `bash -c "git add -A"` passes (reading that needs a shell parser,
+  out of scope). All three are pre-existing or scope consequences, named by the
+  builders and the reviewers, not fixed.
+- The pushes went to `main`, which has an upstream; CI was green on each of
+  the four commits.
+
 ---
 
 ## Lessons
