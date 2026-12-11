@@ -6,6 +6,7 @@
 
 CARGO ?= $(shell command -v cargo 2>/dev/null || echo $(HOME)/.cargo/bin/cargo)
 CARGO_TARGET_DIR ?= target
+CORE_PKG := coding-crew-core
 RAUL_PKG := coding-crew-raul
 HUGO_PKG := coding-crew-hugo
 TALITA_PKG := coding-crew-talita
@@ -49,17 +50,36 @@ install: ## Install talita, hugo and raul from this checkout, then name the fold
 	$(CARGO) install --path crates/raul
 	@echo "add $${CARGO_INSTALL_ROOT:-$${CARGO_HOME:-$$HOME/.cargo}}/bin to PATH: agents run talita --skill <role>"
 
-.PHONY: test test-scripts columns columns-write
+.PHONY: test test-ceiling test-scripts columns columns-write
+# The packages a test run builds: the whole workspace by default.
+TEST_PACKAGES ?= --workspace
+# The tests build their projects under the temp folder, and a walk from one
+# of them must not find a `coding-crew/` that happens to sit above TMPDIR: the
+# ceiling stops every walk, in a test process and in the binaries it runs, at
+# the temp folder. The physical path is named beside the logical one, for a
+# temp folder behind a symlink (macOS) that a test canonicalizes.
 test: ## Run the test suite in a fresh temp folder under $TMPDIR (default /tmp), removed after
 	tmp=$$(mktemp -d "$${TMPDIR:-/tmp}/coding-crew-test.XXXXXX") || exit 1; \
 	trap 'rm -rf "$${tmp:?}"' EXIT; \
-	TMPDIR="$$tmp" $(CARGO) test --workspace; rc=$$?; \
+	real=$$(cd "$$tmp" && pwd -P); \
+	CODING_CREW_CEILING_DIRECTORIES="$$tmp:$$real" TMPDIR="$$tmp" $(CARGO) test $(TEST_PACKAGES); rc=$$?; \
 	left=$$(find "$$tmp" -mindepth 1 -maxdepth 1); \
 	if [ $$rc -eq 0 ] && [ -n "$$left" ]; then \
 		echo "tests left files in the temp folder:" >&2; \
 		echo "$$left" | sed 's/^/  /' >&2; rc=1; \
 	fi; \
 	rm -rf "$${tmp:?}"; exit $$rc
+
+# Only the crates whose tests walk from a temp project: core's store, talita's
+# CLI and hugo's runtime. raul's plain render names a whole temp path on one
+# line of a fixed-width render, so it goes red under a long TMPDIR whatever the
+# ceiling does; that sensitivity is not this check's to carry.
+test-ceiling: ## Run the crates that walk from a temp project with a coding-crew/ folder above it, as a machine that has one would
+	outer=$$(mktemp -d "$${TMPDIR:-/tmp}/cc-ceil.XXXXXX") || exit 1; \
+	trap 'rm -rf "$${outer:?}"' EXIT; \
+	mkdir -p "$$outer/coding-crew/work"; \
+	TMPDIR="$$outer" $(MAKE) test TEST_PACKAGES="-p $(CORE_PKG) -p $(TALITA_PKG) -p $(HUGO_PKG)"; rc=$$?; \
+	rm -rf "$${outer:?}"; exit $$rc
 
 test-scripts: ## Run the shell script tests
 	bash scripts/test-pty-sweep.sh

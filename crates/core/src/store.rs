@@ -32,6 +32,9 @@ pub const RUNTIME_FILE: &str = "runtime.json";
 /// Name of the project's write lock, beside the work folder (ADR 0016).
 pub const LOCK_FILE: &str = ".talita.lock";
 
+/// Name of the variable that names the folders discovery never walks above.
+const CEILING_ENV: &str = "CODING_CREW_CEILING_DIRECTORIES";
+
 /// How long a writer waits for the project lock before it gives up.
 pub const LOCK_WAIT: Duration = Duration::from_secs(10);
 
@@ -149,6 +152,9 @@ impl Store {
     /// exists yet. The walk stops at the nearest project, so an ancestor
     /// project's tasks are never this project's.
     ///
+    /// The walk never goes above a folder named in
+    /// `CODING_CREW_CEILING_DIRECTORIES`, a colon-separated list of folders.
+    ///
     /// `start` may be relative; the root returned is absolute.
     pub fn discover(start: &Path) -> Result<Self, StoreError> {
         let data = nearest_project(start, None)?;
@@ -162,6 +168,9 @@ impl Store {
     /// must have a `work/` folder. When it does not, the error names its
     /// `coding-crew/` folder and the walk does not continue: an ancestor's
     /// work is not this project's.
+    ///
+    /// `CODING_CREW_CEILING_DIRECTORIES` bounds the walk as it does in
+    /// [`Store::discover`].
     ///
     /// `start` may be relative; the root returned is absolute.
     pub fn discover_work(start: &Path) -> Result<Self, StoreError> {
@@ -814,8 +823,20 @@ fn digits(chars: &mut Peekable<Chars<'_>>) -> String {
 ///
 /// The first `coding-crew/` folder is the project: the walk stops there
 /// whether or not it holds `work/`. `inside` bounds the walk when the caller
-/// owns the search; the public methods walk to the filesystem root.
+/// owns the search; the public methods walk to the filesystem root, up to
+/// [`ceiling_directories`].
 fn nearest_project(start: &Path, inside: Option<&Path>) -> Result<PathBuf, StoreError> {
+    let ceilings = ceiling_directories();
+    nearest_project_below(start, inside, &ceilings)
+}
+
+/// [`nearest_project`] with the folders the walk never goes above named by
+/// the caller.
+fn nearest_project_below(
+    start: &Path,
+    inside: Option<&Path>,
+    ceilings: &[PathBuf],
+) -> Result<PathBuf, StoreError> {
     let mut dir = absolute(start)?;
     let stop = inside.map(absolute).transpose()?;
     loop {
@@ -823,10 +844,43 @@ fn nearest_project(start: &Path, inside: Option<&Path>) -> Result<PathBuf, Store
         if candidate.is_dir() {
             return Ok(candidate);
         }
-        if stop.as_deref() == Some(dir.as_path()) || !dir.pop() {
+        // A ceiling folder is checked like any other, and the walk ends there:
+        // nothing above it is looked at.
+        let ceiling = ceilings.iter().any(|ceiling| ceiling == &dir);
+        if stop.as_deref() == Some(dir.as_path()) || ceiling || !dir.pop() {
             return Err(StoreError::NoDataFolder);
         }
     }
+}
+
+/// The folders discovery never walks above, from
+/// `CODING_CREW_CEILING_DIRECTORIES`.
+///
+/// The variable is a colon-separated list of folders, as
+/// `GIT_CEILING_DIRECTORIES` is. A folder it names is still checked for a
+/// `coding-crew/`; the walk stops there and never looks above it, so a
+/// project above the ceiling is not found. Unset or empty means no ceiling.
+///
+/// The nearest-project rule of ADR 0010 is untouched: the ceiling is a second
+/// stop above it, for a caller that owns the search — the tests, whose temp
+/// folders must not borrow a project that happens to sit above them.
+fn ceiling_directories() -> Vec<PathBuf> {
+    ceiling_directories_in(std::env::var(CEILING_ENV).ok().as_deref())
+}
+
+/// The ceilings the variable's text names, when it names any.
+///
+/// Each entry is made absolute the way a start path is, so a relative entry
+/// and an absolute one name the same folder; an entry that cannot be is
+/// dropped.
+fn ceiling_directories_in(text: Option<&str>) -> Vec<PathBuf> {
+    let Some(text) = text else {
+        return Vec::new();
+    };
+    std::env::split_paths(text)
+        .filter(|entry| !entry.as_os_str().is_empty())
+        .filter_map(|entry| absolute(&entry).ok())
+        .collect()
 }
 
 /// The path as an absolute one, with `.` and `..` resolved lexically.
@@ -989,6 +1043,54 @@ mod tests {
 
         let data = nearest_project(&root, Some(&root)).expect("the project");
         assert_eq!(data, root.join(DATA_DIR));
+    }
+
+    #[test]
+    fn a_project_above_the_ceiling_is_not_found() {
+        // The outer project sits above the ceiling, so the walk must not
+        // reach it: a temp project never borrows the work of a folder above
+        // the one its own tests own.
+        let (_dir, outer) = scratch("ceiling");
+        let outer_work = outer.join(DATA_DIR).join(WORK_DIR);
+        fs::create_dir_all(&outer_work).expect("the outer work folder");
+
+        let ceiling = outer.join("tmp");
+        let start = ceiling.join("project").join("src");
+        fs::create_dir_all(&start).expect("a nested folder");
+
+        let error = nearest_project_below(&start, None, &[ceiling])
+            .expect_err("the outer project is above the ceiling");
+        assert!(
+            matches!(error, StoreError::NoDataFolder),
+            "expected the no-data error, got {error:?}"
+        );
+    }
+
+    #[test]
+    fn a_project_at_the_ceiling_is_found() {
+        // The ceiling folder is checked like any other; only the folders
+        // above it are out of reach.
+        let (_dir, root) = scratch("ceiling-project");
+        let work = root.join(DATA_DIR).join(WORK_DIR);
+        fs::create_dir_all(&work).expect("a work folder");
+
+        let data =
+            nearest_project_below(&root, None, std::slice::from_ref(&root)).expect("the project");
+        assert_eq!(data, root.join(DATA_DIR));
+    }
+
+    #[test]
+    fn the_ceiling_variable_names_folders_or_none() {
+        // Unset or empty means no ceiling; every other entry is made
+        // absolute, and an empty entry names nothing.
+        assert!(ceiling_directories_in(None).is_empty());
+        assert!(ceiling_directories_in(Some("")).is_empty());
+
+        let cwd = std::env::current_dir().expect("the cwd");
+        assert_eq!(
+            ceiling_directories_in(Some("/tmp/one::relative")),
+            [PathBuf::from("/tmp/one"), cwd.join("relative")]
+        );
     }
 
     #[test]

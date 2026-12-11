@@ -724,7 +724,14 @@ lives in the project it describes, next to the code it is about.
 | **The reader is tolerant of a broken file** | a file that does not parse is skipped, not fatal — one corrupt file does not hide the folder |
 
 The store is **discovered**, not configured: from any path, walk up until a
-`coding-crew` folder appears.
+`coding-crew` folder appears. `CODING_CREW_CEILING_DIRECTORIES` bounds the
+walk: a colon-separated list of folders, as `GIT_CEILING_DIRECTORIES` is. A
+folder it names is still checked for a `coding-crew/`; the walk never goes
+above it, so a project above the ceiling is not found. Unset or empty means no
+ceiling. The nearest-project rule of [ADR 0010](../decisions/0010-project-boundary.md)
+is untouched: the ceiling is a second stop above it, for a caller that owns its
+search — the tests, whose temp projects sit under whatever a machine happens
+to have above its temp folder.
 
 ### 11.1 The journal
 
@@ -1148,6 +1155,6 @@ journal and the runtime record are talita's to write (ADR 0018).
 | the rename cleanup | `ProjectLock::save` and `save_item` remove the file the id had under an older name |
 | the project lock | `crates/core/src/store.rs` — `Store::lock` returns a `ProjectLock`, which holds the writes. Only it writes a caller's record; `Store::create`, `create_item` and `promote_item` take the lock themselves. A journal read with unreadable events is not rewritten (`StoreError::JournalUnreadable`) |
 | the journal and runtime writers | `crates/core/src/store.rs` — `ProjectLock::write_activity`, `write_runtime`; atomic, under the lock |
-| the work folder path | the store reads `coding-crew/work/`, as [ADR 0002](../decisions/0002-work-folder.md) decides; [ADR 0010](../decisions/0010-project-boundary.md) stops discovery at the nearest project's `coding-crew/` folder |
+| the work folder path | the store reads `coding-crew/work/`, as [ADR 0002](../decisions/0002-work-folder.md) decides; [ADR 0010](../decisions/0010-project-boundary.md) stops discovery at the nearest project's `coding-crew/` folder; `CODING_CREW_CEILING_DIRECTORIES` stops it above the folders it names (§ 11) |
 | smaller tasks (`ITM*`) | `crates/core/src/item.rs` — shaping, dismissal, promotion; `Store::promote_item` writes the item first |
 | the schema additions: `revision`, `review.re_reviews[]`, `Round.session`, `Evidence.manual`, `Question.instructed_by`, crew `actor`, the record's `updated_at`, the journal kinds and its `model`, `harness` and `native`, the task's `sessions` map | `crates/core/src/task.rs`, `runtime.rs`, `activity.rs`. Optional on read; each is written by the verb that owns it: `revision` by every task write, `review.re_reviews[]` by `task re-review`, `Round.session` by `round file`, `Evidence.manual` by `evidence override`, `Question.instructed_by` by `question answer --instructed-by`, the crew's `actor` by `crew join`, the record's `updated_at` by every runtime write, the journal's kinds, `model`, `harness`, `session` and `native` by the task verb that appends them, and `sessions` by every task write, once per session |

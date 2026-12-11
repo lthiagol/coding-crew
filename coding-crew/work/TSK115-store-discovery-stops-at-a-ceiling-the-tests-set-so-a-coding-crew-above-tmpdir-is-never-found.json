@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T20:59:00Z",
-  "updated": "2026-12-10T22:58:38Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-10T22:58:38Z",
+  "updated": "2026-12-11T00:14:25Z",
+  "revision": 49,
+  "status": "done",
+  "status_since": "2026-12-11T00:14:25Z",
   "overlays": {},
+  "claim": {
+    "by": "v4gijs-b-tsk115-0",
+    "session": "ses-builder-v4gijs-b-tsk115-0-vgxdkha6cecq",
+    "at": "2026-12-10T23:01:44Z",
+    "lease_expires_at": "2026-12-11T01:01:44Z"
+  },
   "planned_by": "ses-planner-planner-m245jcbxdnvc",
   "meta": {
     "priority": "normal",
@@ -42,24 +48,72 @@
       "id": "ACCEPT-01",
       "description": "Discovery stops at the ceiling",
       "verification": "cargo test -p coding-crew-core ceiling",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-core ceiling",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.00s",
+          "at": "2026-12-10T23:14:41Z",
+          "by": "v4gijs-b-tsk115-0",
+          "session": "ses-builder-v4gijs-b-tsk115-0-vgxdkha6cecq",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "make check passes with a coding-crew/ folder above TMPDIR",
       "verification": "mkdir -p /tmp/ceil-TSK115/coding-crew/work /tmp/ceil-TSK115/t && TMPDIR=/tmp/ceil-TSK115/t make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/ceil-TSK115/coding-crew/work /tmp/ceil-TSK115/t && TMPDIR=/tmp/ceil-TSK115/t make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T23:19:01Z",
+          "by": "v4gijs-b-tsk115-0",
+          "session": "ses-builder-v4gijs-b-tsk115-0-vgxdkha6cecq",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/ceil-TSK115/coding-crew/work /tmp/ceil-TSK115/t && TMPDIR=/tmp/ceil-TSK115/t make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T00:03:05Z",
+          "by": "v4gijs-b-tsk115-1",
+          "session": "ses-builder-v4gijs-b-tsk115-1-og7hmhllvied",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK115 && TMPDIR=/tmp/gate-TSK115 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK115 && TMPDIR=/tmp/gate-TSK115 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-10T23:23:15Z",
+          "by": "v4gijs-b-tsk115-0",
+          "session": "ses-builder-v4gijs-b-tsk115-0-vgxdkha6cecq",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK115 && TMPDIR=/tmp/gate-TSK115 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T00:07:23Z",
+          "by": "v4gijs-b-tsk115-1",
+          "session": "ses-builder-v4gijs-b-tsk115-1-og7hmhllvied",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -70,7 +124,7 @@
       "action": "Reproduce: run make check with a coding-crew/ folder above TMPDIR and list the failing tests",
       "done_when": "the failing tests are named in the report",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -85,7 +139,7 @@
       "files": [
         "crates/core/src/store.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -100,7 +154,7 @@
       "action": "Set the ceiling in the test helpers for temp projects and document the variable",
       "done_when": "make check passes both with a clean TMPDIR and with a coding-crew/ above it",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -108,25 +162,134 @@
       "depends_on": [
         "STP-02"
       ],
-      "deviation": ""
+      "deviation": "the shared helper crates/core/tests/common/mod.rs builds no temp projects, processes or stores, and the hugo failure is an in-process unit test in crates/hugo/src/main.rs (outside this job's files): the ceiling is set for the whole test run in the Makefile test target instead, and make test-ceiling runs the suite with a coding-crew/ above its temp folder"
     }
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "v4gijs-b-tsk115-0",
+        "session": "ses-builder-v4gijs-b-tsk115-0-vgxdkha6cecq",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T23:23:41Z",
+        "notes": "fixed a clippy redundant clone in the ceiling test, a public doc comment that linked a private item, and a test-ceiling temp path long enough to wrap raul's 100-column missing-path render",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "v4gijs-r",
+        "session": "ses-reviewer-v4gijs-r-l42y5pbjsydy",
+        "verdict": "changes-needed",
+        "at": "2026-12-10T23:45:14Z",
+        "notes": "The ceiling logic is correct and verified end to end: the unit tests pin the semantics (ceiling folder still checked, walk never above it, unset/empty means none), the env path is real (two talita skeleton tests fail with a coding-crew/ above TMPDIR and no ceiling, all 15 pass with it), and make check is green with a coding-crew/ above a short TMPDIR. The Makefile deviation is justified: the only crates/*/tests/common helper builds no temp project, process or store, and the hugo failure is an in-process unit test in crates/hugo/src/main.rs no helper can reach. ACCEPT-01's recorded summary shows the last binary's line; the lib binary runs the 3 ceiling tests and passes. One defect: the new make test-ceiling target goes red once TMPDIR is longer than about four characters (verified at /tmp/ccr and under /tmp/opencode), because raul's a_missing_path_is_refused_by_name cannot fit the two-deep temp path on one 96-column line; the report's pass claim holds only at the default /tmp, so the scope's regression check does not run green on most machines. The raul render sensitivity itself predates the change (it fails with a long TMPDIR and no coding-crew above at all) and is out of this diff's files; not wiring test-ceiling into check is acceptable while it stays red under long TMPDIRs.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "v4gijs-r",
+        "session": "ses-reviewer-v4gijs-r-l42y5pbjsydy",
+        "verdict": "ok",
+        "at": "2026-12-11T00:14:23Z",
+        "notes": "FIND-01 fixed and verified: make test-ceiling exits 0 under the long TMPDIRs that were red in round 1, and the narrowed check still has teeth — with the ceiling unset and a coding-crew/ above TMPDIR, hugo's in-process walk test fails (exit 101). The ceiling's edges are sound: the ceiling folder itself is still checked and the walk never goes above it; a ceiling equal to or above the start bounds at exactly that folder; a non-ancestor ceiling is inert; a non-existent ceiling still bounds (lexical comparison, matching absolute's no-filesystem-resolution rule); empty entries are dropped and unset/empty means no ceiling (unit-tested); a duplicate ceiling is idempotent; a relative entry is normalized the way a start path is; a symlinked temp folder is covered by the test target naming both the logical and the physical path. The narrowed package set loses nothing today (no raul/engine/theme test walks from a temp project; the revisit condition is in NOTE-04) and leaving test-ceiling out of check keeps the gate's cost. make check with a coding-crew/ above TMPDIR: exit 0; all three criteria passed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: Makefile:70-75 (test-ceiling), tripping crates/raul/tests/render_plain.rs:624. defect: the new make test-ceiling target nests the suite's temp folder two deep, so raul's a_missing_path_is_refused_by_name, which asserts the whole missing path on one line of a 96-column render, fails once TMPDIR is longer than about four characters. scenario: TMPDIR=/tmp/ccr make test-ceiling panics on the 98-char wrapped path; the same fails under this crew's own /tmp/opencode, and the report's pass claim holds only at the default /tmp (94 chars), so the scope's Makefile check for a coding-crew/ above TMPDIR is red on most machines. fix: make raul's missing-path assertion robust to wrapping, or run only the affected crates (core, talita, hugo) in test-ceiling; wire it into check only once it survives a long TMPDIR.",
+        "created": "2026-12-10T23:45:14Z",
+        "resolved": "2026-12-11T00:07:27Z",
+        "resolution": "test-ceiling now runs only the crates that walk from a temp project (core, talita, hugo) via a new TEST_PACKAGES variable on the test target; raul's path-length-sensitive render test is no longer in the check. Green at TMPDIR=/tmp/ccr and TMPDIR=/tmp/opencode (exit 0 both), where the old target was red (exit 2, a_missing_path_is_refused_by_name). Still not wired into check.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-11T00:07:30Z",
+        "after_round": 1,
+        "by": "v4gijs-b-tsk115-1",
+        "session": "ses-builder-v4gijs-b-tsk115-1-og7hmhllvied"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "v4gijs-b-tsk115-0",
+      "body": "The ceiling is a run-level variable in the Makefile's test target, not a per-helper one: the only crates/*/tests/common helper walks the working tree, and one failure (hugo's a_project_created_after_hugo_opened_is_found_on_the_next_look) is an in-process unit test in src/main.rs, which no test helper can reach. Also: raul's a_missing_path_is_refused_by_name renders at 100 columns and wants the whole missing path on one line, so a long TMPDIR fails it whatever the ceiling does.",
+      "at": "2026-12-10T23:23:32Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "an external session stashed the tree and reset it to HEAD at 23:31:28Z, mid-review: the builder's work and this run's record went into the git stash. Restored with git stash pop (applied cleanly); the build's diff and the run record are back. Backup of the stash patch: /tmp/opencode/round-v4gijs/stash0-backup.patch",
+      "at": "2026-12-10T23:33:57Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-builder-v4gijs-b-tsk115-1-og7hmhllvied",
+      "at": "2026-12-10T23:45:52Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "v4gijs-b-tsk115-1",
+      "body": "test-ceiling is green under any TMPDIR now that it runs only core, talita and hugo: raul's a_missing_path_is_refused_by_name needs a whole temp path on one line of a 100-column render, so it fails with a long TMPDIR whatever the ceiling does. The check still has teeth: the same three crates with no ceiling, under a coding-crew/ above TMPDIR, fail (hugo's a_project_created_after_hugo_opened_is_found_on_the_next_look, exit 101). raul is not in the check because no raul test walks from a temp project; if one starts to, the exclusion has to be revisited.",
+      "at": "2026-12-11T00:07:30Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-v4gijs-b-tsk115-0-vgxdkha6cecq": {
+      "actor": "v4gijs-b-tsk115-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_1b4e40d6-1af2-4611-9a7e-7a01b770cc46"
+    },
+    "ses-builder-v4gijs-b-tsk115-1-og7hmhllvied": {
+      "actor": "v4gijs-b-tsk115-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7bb6656e-ef1d-4e74-8578-c231805f19bd"
+    },
+    "ses-orchestrator-orchestrator-m4qilzv4gijs": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
+      "native": "ses_46631d81-607d-4a5d-8f81-3921b233bed4"
+    },
     "ses-planner-planner-m245jcbxdnvc": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-v4gijs-r-l42y5pbjsydy": {
+      "actor": "v4gijs-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_38913e17-6d59-4502-b9a6-c8db539f56a9"
     }
   }
 }
