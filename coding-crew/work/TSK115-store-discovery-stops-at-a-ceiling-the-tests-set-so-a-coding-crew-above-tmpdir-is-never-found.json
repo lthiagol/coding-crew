@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T20:59:00Z",
-  "updated": "2026-12-11T00:14:25Z",
-  "revision": 49,
+  "updated": "2026-12-11T00:19:23Z",
+  "revision": 50,
   "status": "done",
   "status_since": "2026-12-11T00:14:25Z",
   "overlays": {},
@@ -252,6 +252,12 @@
       "author": "v4gijs-b-tsk115-1",
       "body": "test-ceiling is green under any TMPDIR now that it runs only core, talita and hugo: raul's a_missing_path_is_refused_by_name needs a whole temp path on one line of a 100-column render, so it fails with a long TMPDIR whatever the ceiling does. The check still has teeth: the same three crates with no ceiling, under a coding-crew/ above TMPDIR, fail (hugo's a_project_created_after_hugo_opened_is_found_on_the_next_look, exit 101). raul is not in the check because no raul test walks from a temp project; if one starts to, the exclusion has to be revisited.",
       "at": "2026-12-11T00:07:30Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-11T00:19:23Z"
     }
   ],
   "depends_on": [],
