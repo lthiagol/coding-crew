@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM45",
+  "title": "raul's a_missing_path_is_refused_by_name fails under a long TMPDIR",
+  "slug": "raul-s-a-missing-path-is-refused-by-name-fails-under-a-long-tmpdir",
+  "kind": "bug",
+  "status": "open",
+  "body": "crates/raul/tests/render_plain.rs asserts the whole missing path on one line of a fixed-width (100-column) plain render; a long TMPDIR wraps it, so make check fails. Found by the TSK115 reviewer (make test-ceiling nests the temp folder); noted on TSK116. Fix: assert on an unwrapped render or on the path tail, or render wider.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-11T01:04:55Z",
+  "updated": "2026-12-11T01:04:55Z",
+  "dismissed_reason": ""
+}
