@@ -15,18 +15,24 @@ groom. Your talita role is `planner`.
 
 Mint your session once per conversation, and keep it in a file: your shell
 keeps no variables between calls. Open every block of writes with its first
-three lines:
+five lines:
 
 ```sh
-F="${TMPDIR:-/tmp}/talita-planner-<actor>.session"
+D="${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew"
+mkdir -p "$D" || { echo "cannot create $D"; exit 1; }
+F="$D/talita-planner-<actor>.session"
 [ -s "$F" ] || { S=$(talita session new --as <actor> --role planner | jq -er .data.session) || { echo "session new refused"; exit 1; }; printf '%s\n' "$S" > "$F" || { echo "cannot write $F"; exit 1; }; }
 S=$(cat "$F")
 talita task create --title "…" --as <actor> --role planner --session "$S"
 ```
 
-Run `rm -f "${TMPDIR:-/tmp}/talita-planner-<actor>.session"` at the start of a
-conversation, and when a write is refused with `identity.missing` or
-`identity.invalid`; the next block mints a fresh one.
+The file lives in the state folder, never in `/tmp`: a `/tmp` cleaner deleted
+it mid-session (2026-12-03, 2026-12-10) and the next write failed with
+`identity.missing`.
+
+Run `rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew/talita-planner-<actor>.session"`
+at the start of a conversation, and when a write is refused with
+`identity.missing` or `identity.invalid`; the next block mints a fresh one.
 
 Read-only work mints no session: `talita task show`, `talita task list` and
 `talita item list` need no identity, so a conversation that only reads and

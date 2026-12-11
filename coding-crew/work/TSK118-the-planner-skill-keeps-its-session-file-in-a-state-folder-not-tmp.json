@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-11T14:37:20Z",
-  "updated": "2026-12-11T14:42:07Z",
-  "revision": 17,
-  "status": "approved",
-  "status_since": "2026-12-11T14:42:07Z",
+  "updated": "2026-12-11T15:43:03Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-12-11T15:43:03Z",
   "overlays": {},
+  "claim": {
+    "by": "h3e5tm-b-tsk118-0",
+    "session": "ses-builder-h3e5tm-b-tsk118-0-loz577nazb6s",
+    "at": "2026-12-11T15:26:13Z",
+    "lease_expires_at": "2026-12-11T17:26:13Z"
+  },
   "planned_by": "ses-planner-planner-e56vedpwcfcg",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,54 @@
       "id": "ACCEPT-01",
       "description": "The planner skill uses the state folder",
       "verification": "grep -n 'XDG_STATE_HOME' crates/talita/skills/planner.md && ! grep -n 'TMPDIR:-/tmp}/talita-planner' crates/talita/skills/planner.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -n 'XDG_STATE_HOME' crates/talita/skills/planner.md && ! grep -n 'TMPDIR:-/tmp}/talita-planner' crates/talita/skills/planner.md",
+          "exit_code": 0,
+          "summary": "33:Run `rm -f \"${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew/talita-planner-<actor>.session\"`",
+          "at": "2026-12-11T15:32:41Z",
+          "by": "h3e5tm-b-tsk118-0",
+          "session": "ses-builder-h3e5tm-b-tsk118-0-loz577nazb6s",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The skill tests pin it",
       "verification": "cargo test -p coding-crew-talita --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+          "at": "2026-12-11T15:32:43Z",
+          "by": "h3e5tm-b-tsk118-0",
+          "session": "ses-builder-h3e5tm-b-tsk118-0-loz577nazb6s",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK118 && TMPDIR=/tmp/gate-TSK118 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK118 && TMPDIR=/tmp/gate-TSK118 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T15:36:53Z",
+          "by": "h3e5tm-b-tsk118-0",
+          "session": "ses-builder-h3e5tm-b-tsk118-0-loz577nazb6s",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -71,7 +107,7 @@
         "crates/talita/skills/planner.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -83,20 +119,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-b-tsk118-0",
+        "session": "ses-builder-h3e5tm-b-tsk118-0-loz577nazb6s",
+        "verdict": "ok",
+        "at": "2026-12-11T15:37:03Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-r",
+        "session": "ses-reviewer-h3e5tm-r-eps3eaajlgdy",
+        "verdict": "ok",
+        "at": "2026-12-11T15:43:01Z",
+        "notes": "Diff read against the outcome, STP-01 and ACCEPT-01..03. planner.md:21-23,33 names ${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew/talita-planner-<actor>.session and no TMPDIR mention survives anywhere in the file. The write block creates the folder (mkdir -p with a guarded stop) before the file is written, so a machine that never ran the planner works. The rm -f reset line names the same path. The block is five lines, the wording says 'its first five lines' and skill.rs:2146-2156 pins all five plus the wording; the mint-if-absent line is unchanged, so the session is still minted only when the file is absent. The new test fails on the pre-change text (no state path, 'three lines', and the negative pin at skill.rs:2159-2162 rejects the old ${TMPDIR:-/tmp}/talita-planner). planner_prints_its_text_alone_for_the_planner_role confirms the binary serves this file, and the diff reads as the planner's own instructions with no restructuring: only the session-file lines in 'Your calls' changed. Scope held: only planner.md and skill.rs changed beside talita's own record writes; no other skill, session store or doc names the path (grep over *.md finds planner.md only). make check green in the foreground, 75 skill tests passing. ACCEPT-01..03 all passed with real commands. No findings.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "h3e5tm-b-tsk118-0",
+      "body": "The planner's session file now lives at ${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew/talita-planner-<actor>.session. The block that opens every write is five lines (state folder, mkdir -p, file, mint-if-absent, read back); the skill's wording and the pin in crates/talita/tests/skill.rs were updated to five, and the test also refuses any ${TMPDIR:-/tmp}/talita-planner path. No doc outside the skill names the planner's session file path (grep over *.md: only crates/talita/skills/planner.md), so no doc changed.",
+      "at": "2026-12-11T15:36:59Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-h3e5tm-b-tsk118-0-loz577nazb6s": {
+      "actor": "h3e5tm-b-tsk118-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_23b2d376-4d9e-4898-bdc3-1800e6d0cf2a"
+    },
     "ses-planner-planner-e56vedpwcfcg": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-h3e5tm-r-eps3eaajlgdy": {
+      "actor": "h3e5tm-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_26867932-adcc-477a-8073-c24efa4b8b20"
     }
   }
 }

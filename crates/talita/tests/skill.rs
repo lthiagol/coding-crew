@@ -2139,9 +2139,13 @@ fn planner_prints_its_text_alone_for_the_planner_role() {
 fn planner_keeps_its_session_in_a_file_and_never_types_one() {
     // D1: agent shells keep no variables between calls, so the captured id
     // lives in a file each block reads back, minting only when it is absent.
+    // TSK118: the file lives in the state folder, created by the block, so a
+    // /tmp cleaner cannot delete it mid-session (ITM21).
     let text = skill_text("planner");
     for line in [
-        "F=\"${TMPDIR:-/tmp}/talita-planner-<actor>.session\"",
+        "D=\"${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew\"",
+        "mkdir -p \"$D\" || { echo \"cannot create $D\"; exit 1; }",
+        "F=\"$D/talita-planner-<actor>.session\"",
         "[ -s \"$F\" ] || { S=$(talita session new --as <actor> --role planner | jq -er .data.session) || { echo \"session new refused\"; exit 1; }; printf '%s\\n' \"$S\" > \"$F\" || { echo \"cannot write $F\"; exit 1; }; }",
         "S=$(cat \"$F\")",
     ] {
@@ -2149,12 +2153,16 @@ fn planner_keeps_its_session_in_a_file_and_never_types_one() {
     }
     let flat = planner_flat();
     assert!(
-        flat.contains("Open every block of writes with its first three lines"),
+        flat.contains("Open every block of writes with its first five lines"),
         "{text}"
+    );
+    assert!(
+        !text.contains("${TMPDIR:-/tmp}/talita-planner"),
+        "the planner's session file is still in /tmp:\n{text}"
     );
     // E1: one session per conversation (ADR 0015); a bad file is dropped.
     assert!(
-        flat.contains("Run `rm -f \"${TMPDIR:-/tmp}/talita-planner-<actor>.session\"` at the start of a conversation, and when a write is refused with `identity.missing` or `identity.invalid`"),
+        flat.contains("Run `rm -f \"${XDG_STATE_HOME:-$HOME/.local/state}/coding-crew/talita-planner-<actor>.session\"` at the start of a conversation, and when a write is refused with `identity.missing` or `identity.invalid`"),
         "{flat}"
     );
     for placeholder in ["<s>", "REPLACE", "ses-"] {
