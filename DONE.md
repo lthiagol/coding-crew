@@ -2416,6 +2416,45 @@ forbidden commands only at a command boundary; clean at round 1).
   to exist; the criterion's verification may want a `mkdir -p`.
 - No push: the branch has no upstream.
 
+### 2026-12-10 · BAT13, the discovery ceiling and the raul discovery guard (ITM35-36)
+
+The second crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
+medium) ran in a rex pane, and every builder and reviewer tab, start, prompt,
+state read and native-id check went through `hugo mux` on rex. Builder
+m4-builder (medium), reviewer glm-5.3 (high). Two tasks, no escalation:
+`24464f1` TSK115 (store discovery stops at a ceiling the tests set; two rounds,
+one medium found and fixed), `dcaa86a` TSK116 (the raul discovery guard marks
+walks, not names; clean at round 1).
+- TSK115: `nearest_project` honours `CODING_CREW_CEILING_DIRECTORIES`, a
+  colon-separated list as `GIT_CEILING_DIRECTORIES`; a ceiling folder is still
+  checked and the walk never goes above it. The shared test helpers build no
+  temp project, so the ceiling is set by the Makefile's `test` target instead
+  (the build's deviation; the reviewer accepted it with a reason).
+  `test-ceiling` runs the crates that walk from a temp project: raul's plain
+  render names a whole temp path on one line of a fixed-width render, so it
+  goes red under a long `TMPDIR` whatever the ceiling does. That sensitivity
+  predates this task and is left for the human.
+- Decision (orchestrator, TSK116 NOTE-02): the guard's marks are the walk steps
+  `.ancestors(`, `.parent()` and `Path::parent`; the bare `.pop()` mark is
+  dropped. The scope names `.pop()`, but six production lines in
+  `crates/raul/src` pop a Vec, so keeping the mark would need six ALLOWED
+  entries — the cost ITM36 set out to kill. `.pop()` is not a mark today
+  either, so no coverage is lost. If a `.pop()` loop must stay forbidden, the
+  scope has to name the six entries or the mark has to be narrowed to a path
+  pop.
+- TSK116's build job `k` = 0 stopped short on that contradiction and named it;
+  the orchestrator settled it and dispatched job `k` = 1, which did the work.
+- An external session in the same clone stashed the tree and reset it to HEAD
+  at 23:31:28Z, mid-review: the build's diff and the run's record went into
+  the git stash. The orchestrator restored them with `git stash pop` — they
+  applied cleanly — and journalled it on TSK115.
+- Open for the human: under a long `TMPDIR` `make check` fails on
+  `crates/raul/tests/render_plain.rs` `a_missing_path_is_refused_by_name`; the
+  plain render wraps the looked-in path at the 100-column pane, so the contains
+  check misses it. Pre-existing brittleness, outside TSK115 and TSK116; it
+  wants its own task (filed on TSK116 as a note).
+- No push: the branch has no upstream.
+
 ---
 
 ## Lessons
