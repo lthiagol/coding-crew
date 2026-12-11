@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM47",
+  "title": "An opencode orchestrator pipes the gate, so its green is tail's exit",
+  "slug": "an-opencode-orchestrator-pipes-the-gate-so-its-green-is-tail-s-exit",
+  "kind": "bug",
+  "status": "open",
+  "body": "BAT14, 2026-12-11: the MiniMax-M3.1-Flash orchestrator ran `make check | tail -5; echo \"exit=$?\"` and reported CI green per task; $? is tail's. The gate did pass (checked by hand after the run), but the reading proves nothing. AGENTS.md forbids it and the guard hook refuses it, but hooks run only under Claude Code. Fix: the orchestrator skill's gate block writes the log to a file and reads make's own exit (as the scratchpad gate.sh does), and says why in one line; consider a talita or hugo verb that runs the gate and records its exit.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-11T17:09:48Z",
+  "updated": "2026-12-11T17:09:48Z",
+  "dismissed_reason": ""
+}
