@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T20:59:00Z",
-  "updated": "2026-12-10T22:58:38Z",
-  "revision": 20,
-  "status": "approved",
-  "status_since": "2026-12-10T22:58:38Z",
+  "updated": "2026-12-11T00:47:33Z",
+  "revision": 36,
+  "status": "done",
+  "status_since": "2026-12-11T00:47:33Z",
   "overlays": {},
+  "claim": {
+    "by": "v4gijs-b-tsk116-1",
+    "session": "ses-builder-v4gijs-b-tsk116-1-nhtmyiizj2qc",
+    "at": "2026-12-11T00:29:06Z",
+    "lease_expires_at": "2026-12-11T02:29:06Z"
+  },
   "planned_by": "ses-planner-planner-m245jcbxdnvc",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,54 @@
       "id": "ACCEPT-01",
       "description": "The guard passes with a shorter ALLOWED and no DATA_DIR mark",
       "verification": "cargo test -p coding-crew-raul --test discovery_guard && ! grep -n '\"DATA_DIR\",' crates/raul/tests/discovery_guard.rs",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul --test discovery_guard && ! grep -n '\"DATA_DIR\",' crates/raul/tests/discovery_guard.rs",
+          "exit_code": 0,
+          "summary": "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "at": "2026-12-11T00:34:18Z",
+          "by": "v4gijs-b-tsk116-1",
+          "session": "ses-builder-v4gijs-b-tsk116-1-nhtmyiizj2qc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A walk is still caught",
       "verification": "cargo test -p coding-crew-raul --test discovery_guard -- --list",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul --test discovery_guard -- --list",
+          "exit_code": 0,
+          "summary": "5 tests, 0 benchmarks",
+          "at": "2026-12-11T00:34:18Z",
+          "by": "v4gijs-b-tsk116-1",
+          "session": "ses-builder-v4gijs-b-tsk116-1-nhtmyiizj2qc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK116 && TMPDIR=/tmp/gate-TSK116 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK116 && TMPDIR=/tmp/gate-TSK116 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T00:38:33Z",
+          "by": "v4gijs-b-tsk116-1",
+          "session": "ses-builder-v4gijs-b-tsk116-1-nhtmyiizj2qc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -70,7 +106,7 @@
       "files": [
         "crates/raul/tests/discovery_guard.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -82,20 +118,92 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "v4gijs-b-tsk116-1",
+        "session": "ses-builder-v4gijs-b-tsk116-1-nhtmyiizj2qc",
+        "verdict": "ok",
+        "at": "2026-12-11T00:38:39Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "v4gijs-r",
+        "session": "ses-reviewer-v4gijs-r-l42y5pbjsydy",
+        "verdict": "ok",
+        "at": "2026-12-11T00:47:31Z",
+        "notes": "Change is discovery_guard.rs only; guard tests reproduced 5/5 and make check exit 0 under the exact command ACCEPT-03 names. NOTE-02 (dropping the bare .pop() mark) judged sound: the intent is self-contradictory — it names a .pop() loop as a walk but its own ALLOWED rule admits only lines that step up the tree, and six out-of-scope production lines in crates/raul/src pop a Vec; .pop() is not a mark today either, so no coverage is lost, and keeping it would force the six ALLOWED entries ITM36 set out to kill. The new a_name_alone_is_not_a_walk fails under the old marks, so it proves the marks change; a_planted_walk_is_caught still pins both walk shapes; the two remaining ALLOWED lines are genuinely fixed steps (app.rs project(), the work folder's grandparent) and every_allowed_line_is_still_there keeps the list exact. No failed criteria, no new defect. One observation outside this change, filed as no finding: under a longer TMPDIR (/tmp/opencode/gate-tsk116) make check fails on the untouched crates/raul/tests/render_plain.rs a_missing_path_is_refused_by_name — the plain render wraps the looked-in path at the 100-column pane so the contains check misses it; pre-existing length brittleness, worth its own task.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "v4gijs-b-tsk116-0",
+      "body": "Blocked on scope: the '.pop()' mark flags six production lines that are not walks (announce.rs:148 rows.pop(); backlog.rs:1039 spans.pop(); batches.rs:393 taken.pop(); data.rs:370 visiting.pop(); path.rs:1037 lines.pop(); tasks.rs:686 taken.pop()). With marks = .ancestors(/.parent()/Path::parent/.pop() and ALLOWED trimmed to the two app.rs lines, raul_does_not_walk_up_the_tree_itself fails; the six lines cannot go in ALLOWED (scope: only lines that step up the tree), and raul's production code is out of scope. Verified: the same change without '.pop()' passes all four guard tests. Guard file left untouched.",
+      "at": "2026-12-11T00:26:24Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "decision (orchestrator, small and reversible): the marks are the walk steps .ancestors(, .parent() and Path::parent; the bare .pop() mark is dropped. The scope names .pop() as a mark, but a Vec::pop() is not a step up the tree: six production lines in crates/raul/src pop a Vec (announce.rs:148 rows.pop(), backlog.rs:1039 spans.pop(), batches.rs:393 taken.pop(), data.rs:370 visiting.pop(), path.rs:1037 lines.pop(), tasks.rs:686 taken.pop()), so the bare .pop() mark can only be satisfied by adding six ALLOWED entries. That is the cost ITM36 set out to kill (an ALLOWED entry for each legitimate line), and it contradicts the intent's ALLOWED rule and ACCEPT-01's shorter ALLOWED. Dropping it loses no coverage against today: .pop() is not a mark today either, so the guard catches the same walks as now, without the DATA_DIR and coding-crew false positives. Follow-up for the human: if a .pop() loop must stay forbidden, the scope has to name the six ALLOWED entries, or the mark has to be narrowed to a path pop.",
+      "at": "2026-12-11T00:28:43Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "v4gijs-b-tsk116-1",
+      "body": "Marks are now walk steps only: .ancestors(, .parent(), Path::parent (per NOTE-02; the bare .pop() mark is dropped). DATA_DIR and \"coding-crew\" are no longer marks, so ALLOWED holds the two app.rs lines that step up a fixed number of steps; every_allowed_line_is_still_there still checks each is present. New test a_name_alone_is_not_a_walk proves a line that only names the data folder is not flagged (it fails under the old marks). a_planted_walk_is_caught still catches an .ancestors() walk and a .parent() loop. Guard tests 5/5, make check exit 0.",
+      "at": "2026-12-11T00:38:36Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-v4gijs-b-tsk116-0-rvfwx4akffxb": {
+      "actor": "v4gijs-b-tsk116-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_a953298a-7572-4384-b420-56b331592a9d"
+    },
+    "ses-builder-v4gijs-b-tsk116-1-nhtmyiizj2qc": {
+      "actor": "v4gijs-b-tsk116-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_c9dc44ff-da57-48a7-af74-e3ba5547881e"
+    },
+    "ses-orchestrator-orchestrator-m4qilzv4gijs": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
+      "native": "ses_46631d81-607d-4a5d-8f81-3921b233bed4"
+    },
     "ses-planner-planner-m245jcbxdnvc": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-v4gijs-r-l42y5pbjsydy": {
+      "actor": "v4gijs-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_38913e17-6d59-4502-b9a6-c8db539f56a9"
     }
   }
 }

@@ -3,10 +3,9 @@
 //! The nearest-project rule lives once, in `crates/core/src/store.rs`:
 //! `Store::discover_work` and `Store::discover` walk up from a path, stop at
 //! the nearest `coding-crew/`, and name what is missing. A second walk in raul
-//! — `.ancestors()`, a `.parent()` loop, a probe for the data folder — is a
-//! second rule for the same fact, and the two drift. This guard scans the
-//! production source of every file under `crates/raul/src`, so an uncompiled
-//! walk is caught all the same.
+//! — `.ancestors()`, a `.parent()` loop — is a second rule for the same fact,
+//! and the two drift. This guard scans the production source of every file
+//! under `crates/raul/src`, so an uncompiled walk is caught all the same.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,15 +15,9 @@ mod common;
 
 use common::{repo_root, working_files};
 
-/// The text a hand-rolled walk carries: a step up the tree, or a probe for
-/// the project's data folder by name.
-const MARKS: &[&str] = &[
-    ".ancestors(",
-    ".parent()",
-    "Path::parent",
-    "DATA_DIR",
-    "\"coding-crew\"",
-];
+/// The text a hand-rolled walk carries: a step up the tree. Naming the data
+/// folder is not a step, so it is not a mark.
+const MARKS: &[&str] = &[".ancestors(", ".parent()", "Path::parent"];
 
 /// The production lines that carry a mark and are not a walk, by file and
 /// trimmed text. Each is checked to still be there, so the list stays exact.
@@ -35,24 +28,6 @@ const ALLOWED: &[(&str, &str)] = &[
     (
         "crates/raul/src/app.rs",
         ".and_then(std::path::Path::parent)",
-    ),
-    // The path shown when discovery found no project at all.
-    (
-        "crates/raul/src/main.rs",
-        "use coding_crew_core::store::{DATA_DIR, WORK_DIR, absolute};",
-    ),
-    (
-        "crates/raul/src/main.rs",
-        "Ok((start.join(DATA_DIR).join(WORK_DIR), Missing::NoFolder))",
-    ),
-    // The shape of the path given on the command line — whether it names a
-    // project root, its `coding-crew/` folder or its work folder. It reads
-    // the path itself and never above it, so the walk stays the store's.
-    ("crates/raul/src/main.rs", "let data = path.join(DATA_DIR);"),
-    ("crates/raul/src/main.rs", "|| path.ends_with(DATA_DIR)"),
-    (
-        "crates/raul/src/main.rs",
-        "|| path.ends_with(Path::new(DATA_DIR).join(WORK_DIR)))",
     ),
 ];
 
@@ -175,5 +150,21 @@ fn a_planted_walk_is_caught() {
     assert!(
         !walks_in("crates/raul/src/main.rs", parents).is_empty(),
         "a parent loop passed"
+    );
+}
+
+#[test]
+fn a_name_alone_is_not_a_walk() {
+    // Naming the data folder or the project folder reads the path given, not
+    // anything above it: no entry in ALLOWED, and nothing to catch.
+    let names = r#"
+        fn given(path: &Path) -> bool {
+            let data = path.join(DATA_DIR);
+            data.is_dir() || path.ends_with(DATA_DIR) || path.ends_with("coding-crew")
+        }
+    "#;
+    assert!(
+        walks_in("crates/raul/src/main.rs", names).is_empty(),
+        "a line that only names the data folder was taken for a walk"
     );
 }
