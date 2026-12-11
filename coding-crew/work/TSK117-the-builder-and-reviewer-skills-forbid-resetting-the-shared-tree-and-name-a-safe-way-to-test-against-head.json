@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-11T14:37:19Z",
-  "updated": "2026-12-11T14:42:07Z",
-  "revision": 21,
-  "status": "approved",
-  "status_since": "2026-12-11T14:42:07Z",
+  "updated": "2026-12-11T15:14:35Z",
+  "revision": 36,
+  "status": "done",
+  "status_since": "2026-12-11T15:14:35Z",
   "overlays": {},
+  "claim": {
+    "by": "h3e5tm-b-tsk117-0",
+    "session": "ses-builder-h3e5tm-b-tsk117-0-kbxshqdr43mt",
+    "at": "2026-12-11T14:47:36Z",
+    "lease_expires_at": "2026-12-11T16:47:36Z"
+  },
   "planned_by": "ses-planner-planner-e56vedpwcfcg",
   "meta": {
     "priority": "normal",
@@ -42,32 +48,72 @@
       "id": "ACCEPT-01",
       "description": "Both skills forbid resetting the shared tree",
       "verification": "grep -n 'git stash' crates/talita/skills/reviewer.md crates/talita/skills/builder.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -n 'git stash' crates/talita/skills/reviewer.md crates/talita/skills/builder.md",
+          "exit_code": 0,
+          "summary": "crates/talita/skills/builder.md:16:- Never reset the project's clone in your own work: `git stash`,",
+          "at": "2026-12-11T15:01:14Z",
+          "by": "h3e5tm-b-tsk117-0",
+          "session": "ses-builder-h3e5tm-b-tsk117-0-kbxshqdr43mt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The reviewer skill shows the worktree check",
       "verification": "grep -n 'git worktree add' crates/talita/skills/reviewer.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -n 'git worktree add' crates/talita/skills/reviewer.md",
+          "exit_code": 0,
+          "summary": "27:  git worktree add <tmp> HEAD     # <tmp> outside the clone",
+          "at": "2026-12-11T15:01:14Z",
+          "by": "h3e5tm-b-tsk117-0",
+          "session": "ses-builder-h3e5tm-b-tsk117-0-kbxshqdr43mt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The skill tests pin both rules",
       "verification": "cargo test -p coding-crew-talita --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+          "at": "2026-12-11T15:01:16Z",
+          "by": "h3e5tm-b-tsk117-0",
+          "session": "ses-builder-h3e5tm-b-tsk117-0-kbxshqdr43mt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK117 && TMPDIR=/tmp/gate-TSK117 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK117 && TMPDIR=/tmp/gate-TSK117 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T15:05:27Z",
+          "by": "h3e5tm-b-tsk117-0",
+          "session": "ses-builder-h3e5tm-b-tsk117-0-kbxshqdr43mt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -80,7 +126,7 @@
       "files": [
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -96,7 +142,7 @@
         "crates/talita/skills/reviewer.md",
         "crates/talita/skills/builder.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -111,20 +157,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-b-tsk117-0",
+        "session": "ses-builder-h3e5tm-b-tsk117-0-kbxshqdr43mt",
+        "verdict": "ok",
+        "at": "2026-12-11T15:05:39Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-r",
+        "session": "ses-reviewer-h3e5tm-r-eps3eaajlgdy",
+        "verdict": "ok",
+        "at": "2026-12-11T15:14:33Z",
+        "notes": "Verified against the record and the diff. ACCEPT-01 re-run: 'git stash' hits reviewer.md:15,19 and builder.md:16; ACCEPT-02 re-run: 'git worktree add' hits reviewer.md:27 — the wording is the commands themselves. Both skills name the reason (the run's records coding-crew/ and the build's uncommitted diff) and scope the rule to the role's own work, carving out the orchestrator's baseline, commits and revert, so no contradiction with the orchestrator skill. The worktree block is reviewer.md's alone, as the scope gives it. Fail-without-change proven by the new rule's own route: a throwaway worktree at HEAD holding only skill.rs fails both new tests (73 passed; 2 failed) and the clone passes 75. Gate re-run in the foreground, exit 0 (a first run under a long TMPDIR failed the unrelated raul test a_missing_path_is_refused_by_name, which wraps its asserted path at 100 columns — pre-existing, out of the change's scope, untouched by this diff). All four criteria read passed; the skill files keep their voice; no defect found.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "h3e5tm-b-tsk117-0",
+      "body": "Skills text: the docs grammar test (crates/talita/tests/docs.rs) reads any 'talita <word>' in a skill as a call, so prose naming talita must not be followed by a verb-like word; the incident sentence says 'hugo reading the task as approved'.",
+      "at": "2026-12-11T15:05:35Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-h3e5tm-b-tsk117-0-kbxshqdr43mt": {
+      "actor": "h3e5tm-b-tsk117-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_3fafae5a-3e16-4e0c-bf8a-482a8ed3d6bc"
+    },
     "ses-planner-planner-e56vedpwcfcg": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-h3e5tm-r-eps3eaajlgdy": {
+      "actor": "h3e5tm-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_26867932-adcc-477a-8073-c24efa4b8b20"
     }
   }
 }

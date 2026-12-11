@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-10T23:01:06Z",
-  "updated_at": "2026-12-11T14:42:07Z",
+  "started_at": "2026-12-11T14:46:49Z",
+  "updated_at": "2026-12-11T15:14:35Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,24 +11,38 @@
     {
       "role": "reviewer",
       "model": "opencode-go/glm-5.3",
-      "actor": "v4gijs-r",
+      "actor": "h3e5tm-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK115",
+      "id": "TSK117",
       "status": "done",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT13"
+      "batch": "BAT14"
     },
     {
-      "id": "TSK116",
-      "status": "done",
+      "id": "TSK118",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT14"
+    },
+    {
+      "id": "TSK119",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT14"
+    },
+    {
+      "id": "TSK120",
+      "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT13"
+      "batch": "BAT14"
     }
   ],
   "budget": {
@@ -37,7 +51,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

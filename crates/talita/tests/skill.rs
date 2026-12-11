@@ -3301,3 +3301,60 @@ fn orchestrator_stopped_short_takeover_takes_the_next_job_number() {
         "the table still sends the takeover to the next suffix:\n{row}"
     );
 }
+
+#[test]
+fn the_builder_and_reviewer_forbid_resetting_the_shared_clone() {
+    // ITM44: during TSK115's review a `git stash` in the shared clone took the
+    // build's diff and the run's records (`coding-crew/`) out of the tree for
+    // 2.5 minutes, and hugo and talita read the task as approved and the run as
+    // stopped until the pop. Both skills forbid the commands in their own work
+    // in the clone, and say what the clone holds.
+    for role in ["builder", "reviewer"] {
+        let flat = skill_text(role)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        for command in [
+            "`git stash`",
+            "`git checkout -- <path>`",
+            "`git restore`",
+            "`git reset`",
+            "`git clean`",
+        ] {
+            assert!(
+                flat.contains(command),
+                "{role} does not forbid {command}:\n{flat}"
+            );
+        }
+        for expected in [
+            "the run's records (`coding-crew/`)",
+            "the build's uncommitted diff",
+        ] {
+            assert!(
+                flat.contains(expected),
+                "{role} does not give the reason: {expected} is missing:\n{flat}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_reviewer_checks_a_test_against_head_in_a_throwaway_worktree() {
+    // ITM44: reviewer.md asks the reviewer to check the tests added would fail
+    // without the change and named no safe way to do it. The safe way is a
+    // throwaway worktree at HEAD, outside the clone, holding only the new or
+    // changed tests, removed when the check is done.
+    let text = skill_text("reviewer");
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "git worktree add <tmp> HEAD",
+        "outside the clone",
+        "only the new or changed tests",
+        "git worktree remove <tmp>",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{flat}");
+    }
+    let add = flat.find("git worktree add <tmp> HEAD").expect("the add");
+    let remove = flat.find("git worktree remove <tmp>").expect("the remove");
+    assert!(add < remove, "the worktree is removed before it is added");
+}

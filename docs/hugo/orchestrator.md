@@ -404,6 +404,13 @@ Orchestrator:
 Reviewer:
 - `talita task show TSK04`, then the diff. Writes `review<r>.md` (the OUTFILE, in
   scratch) and `round<r>.json` (the input).
+- Never resets the shared clone: `git stash`, `git checkout -- <path>`,
+  `git restore`, `git reset` and `git clean` are forbidden in the reviewer's own
+  work, because the clone holds the run's records (`coding-crew/`) and the
+  build's uncommitted diff. To show a test fails without the change it uses a
+  throwaway worktree at HEAD — `git worktree add <tmp> HEAD` with `<tmp>`
+  outside the clone, copy in only the new or changed tests, run them there, then
+  `git worktree remove <tmp>`.
 - Budget: `talita round show TSK04` (the external rounds filed) against
   `review.max_rounds` in `task show`; the runtime's `budget` counts the round in
   flight, so it reads one high while any row reviews.

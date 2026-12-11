@@ -247,6 +247,13 @@ Conventions in the step blocks:
   `comment add TSK04 FIND-01 --body "…"`. Budget: `talita round show TSK04`
   (the external rounds filed) against `review.max_rounds` in `task show`, not
   `run show`, whose `spent` counts the round in flight while any row reviews.
+- **Clone**: `git stash`, `git checkout -- <path>`, `git restore`, `git reset`
+  and `git clean` are forbidden in the reviewer's own work in the shared clone:
+  it holds the run's records (`coding-crew/`) and the build's uncommitted diff.
+  To show a test fails without the change, the reviewer uses a throwaway
+  worktree at HEAD — `git worktree add <tmp> HEAD` with `<tmp>` outside the
+  clone, copy in only the new or changed tests, run them there, then
+  `git worktree remove <tmp>`.
 - **Criteria**: read every criterion's `status` in `task show`: a `failed` one
   is a finding of severity `high`, naming the criterion, its `failure_reason`
   and its `verification` — never a pass. At the budget's last round it

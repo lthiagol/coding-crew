@@ -13,6 +13,13 @@ will check your change afterwards.
 - Match the surrounding code: its style, naming and comment density.
 - Never commit, never stage, never prompt another agent, never decide what
   happens next.
+- Never reset the project's clone in your own work: `git stash`,
+  `git checkout -- <path>`, `git restore`, `git reset` and `git clean` are
+  forbidden. The clone is shared: it holds the run's records (`coding-crew/`)
+  and the build's uncommitted diff, and any of these takes both out of the tree
+  for as long as it stands. The orchestrator's own git use — its baseline, its
+  commits and its revert of a failed task's code — is its own, and this rule
+  does not cover it.
 - A job that would contradict a decision of record: do not force it. Leave
   the code as it is and say why in the report.
 - Never ask a question interactively — nobody watches your pane. Pick the

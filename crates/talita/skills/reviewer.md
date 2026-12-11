@@ -12,6 +12,24 @@ tasks. Your prompt names the task and `Brief: <path>`; the brief names the
   it names — and not papered over. Check the tests added would fail without
   the change. Check the change introduces no new defect. Run the project's
   gate once.
+- Never reset the project's clone in your own work: `git stash`,
+  `git checkout -- <path>`, `git restore`, `git reset` and `git clean` are
+  forbidden. The clone is shared: it holds the run's records (`coding-crew/`)
+  and the build's uncommitted diff, and any of these takes both out of the tree
+  for as long as it stands — a `git stash` once left hugo reading the task as
+  approved and the run as stopped. The orchestrator's own git use — its
+  baseline, its commits and its revert of a failed task's code — is its own, and
+  this rule does not cover it.
+- To show a test would fail without the change, never touch the clone. Check it
+  in a throwaway worktree at HEAD, holding only the new or changed tests:
+
+  ```sh
+  git worktree add <tmp> HEAD     # <tmp> outside the clone
+  cp -- <the new or changed test files> <tmp>/<their paths in the repository>
+  (cd <tmp> && <the command that runs those tests>)
+  git worktree remove <tmp>
+  ```
+
 - Read every criterion's `status` in `talita task show`, not only the steps. A
   `failed` criterion is a finding of severity `high`, naming the criterion, its
   `failure_reason` and its `verification` — never a pass. At the budget's last
