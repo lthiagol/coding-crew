@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-10T20:59:00Z",
-  "updated": "2026-12-11T00:47:33Z",
-  "revision": 36,
+  "updated": "2026-12-11T00:52:07Z",
+  "revision": 38,
   "status": "done",
   "status_since": "2026-12-11T00:47:33Z",
   "overlays": {},
@@ -166,6 +166,18 @@
       "author": "v4gijs-b-tsk116-1",
       "body": "Marks are now walk steps only: .ancestors(, .parent(), Path::parent (per NOTE-02; the bare .pop() mark is dropped). DATA_DIR and \"coding-crew\" are no longer marks, so ALLOWED holds the two app.rs lines that step up a fixed number of steps; every_allowed_line_is_still_there still checks each is present. New test a_name_alone_is_not_a_walk proves a line that only names the data folder is not flagged (it fails under the old marks). a_planted_walk_is_caught still catches an .ancestors() walk and a .parent() loop. Guard tests 5/5, make check exit 0.",
       "at": "2026-12-11T00:38:36Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "push skipped: branch chore/audit-patches has no upstream and the human has not authorized a push; CI watch skipped with it",
+      "at": "2026-12-11T00:52:07Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "for the human: under a long TMPDIR (e.g. /tmp/opencode/gate-tsk116) make check fails on crates/raul/tests/render_plain.rs a_missing_path_is_refused_by_name - the plain render wraps the looked-in path at the 100-column pane, so the contains check misses it. Pre-existing length brittleness, outside TSK115 and TSK116; the reviewer filed it as an observation, not a finding. It wants its own task.",
+      "at": "2026-12-11T00:52:07Z"
     }
   ],
   "depends_on": [],
