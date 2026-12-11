@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-11T14:37:21Z",
-  "updated": "2026-12-11T14:42:07Z",
-  "revision": 18,
-  "status": "approved",
-  "status_since": "2026-12-11T14:42:07Z",
+  "updated": "2026-12-11T16:19:01Z",
+  "revision": 35,
+  "status": "done",
+  "status_since": "2026-12-11T16:19:01Z",
   "overlays": {},
+  "claim": {
+    "by": "h3e5tm-b-tsk119-0",
+    "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+    "at": "2026-12-11T15:54:55Z",
+    "lease_expires_at": "2026-12-11T17:54:55Z"
+  },
   "planned_by": "ses-planner-planner-e56vedpwcfcg",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,81 @@
       "id": "ACCEPT-01",
       "description": "The guard test passes with the new cases",
       "verification": "bash scripts/test-guard-bash.sh && grep -c 'git stash' scripts/test-guard-bash.sh",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "bash scripts/test-guard-bash.sh && grep -c 'git stash' scripts/test-guard-bash.sh",
+          "exit_code": 0,
+          "summary": "13",
+          "at": "2026-12-11T16:02:09Z",
+          "by": "h3e5tm-b-tsk119-0",
+          "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+          "manual": false
+        },
+        {
+          "command": "bash scripts/test-guard-bash.sh && grep -c 'git stash' scripts/test-guard-bash.sh",
+          "exit_code": 0,
+          "summary": "13",
+          "at": "2026-12-11T16:06:56Z",
+          "by": "h3e5tm-b-tsk119-0",
+          "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The prefix and substitution cases are refusals",
       "verification": "grep -n \"run 2 'sudo\" scripts/test-guard-bash.sh && grep -n 'run 2 .*FOO=1' scripts/test-guard-bash.sh",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -n \"run 2 'sudo\" scripts/test-guard-bash.sh && grep -n 'run 2 .*FOO=1' scripts/test-guard-bash.sh",
+          "exit_code": 0,
+          "summary": "36:run 2 'sudo FOO=1 git add -A'",
+          "at": "2026-12-11T16:02:07Z",
+          "by": "h3e5tm-b-tsk119-0",
+          "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+          "manual": false
+        },
+        {
+          "command": "grep -n \"run 2 'sudo\" scripts/test-guard-bash.sh && grep -n 'run 2 .*FOO=1' scripts/test-guard-bash.sh",
+          "exit_code": 0,
+          "summary": "36:run 2 'sudo FOO=1 git add -A'",
+          "at": "2026-12-11T16:06:56Z",
+          "by": "h3e5tm-b-tsk119-0",
+          "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK119 && TMPDIR=/tmp/gate-TSK119 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK119 && TMPDIR=/tmp/gate-TSK119 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T16:06:27Z",
+          "by": "h3e5tm-b-tsk119-0",
+          "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK119 && TMPDIR=/tmp/gate-TSK119 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-11T16:11:12Z",
+          "by": "h3e5tm-b-tsk119-0",
+          "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -70,7 +133,7 @@
       "files": [
         "scripts/test-guard-bash.sh"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -86,7 +149,7 @@
       "files": [
         ".claude/hooks/guard-bash.sh"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -100,20 +163,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-b-tsk119-0",
+        "session": "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj",
+        "verdict": "ok",
+        "at": "2026-12-11T16:11:19Z",
+        "notes": "Both steps done; three criteria proven; gate green.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "h3e5tm-r",
+        "session": "ses-reviewer-h3e5tm-r-eps3eaajlgdy",
+        "verdict": "ok",
+        "at": "2026-12-11T16:18:59Z",
+        "notes": "Diff covers exactly the two scoped files. Verified live: prefix words and assignments in either order and repeated are refused (sudo, command, exec, env, time, FOO=1); $( ) and backtick are boundaries with the tail anchor accepting ) and a backtick; git stash is refused for every subcommand but list and show, and the message names the reviewer skill's worktree check, which exists in crates/talita/skills/reviewer.md (merged in TSK117) with the same add/copy/run/remove steps. All 30 new cases fail-faithful: I ran the new test script against the hook at HEAD and exactly the 21 new refusal cases failed (the pgrep-in-substitution case was already refused before, matching the builder's count), so the tests do test the change; every existing case keeps its exit code. Over-refusal probes pass: env/time/FOO=1 make check without a pipe, sudo git add ./Makefile, command git add src/., git stash show stash@{0}, git stash list in a pipe and in backticks, and the existing quoted-argument cases all pass; git stashlist (a nonexistent git command) is refused in the safe direction, harmless. make check green in the foreground, exit 0. ACCEPT-01..03 all read: passed, with runnable evidence. The builder's named open point stands as the task's wording leaves it: the scope lists prefix words only, so sudo -u root git add -A (a prefix word carrying its own flags) is still allowed; named here for the planner, not a finding, per the brief. Quoted-text handling untouched, as the scope demands.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "h3e5tm-b-tsk119-0",
+      "body": "Guard boundary widened: a backtick joins the boundary class, a repeated prefix group (NAME=value | sudo | command | exec | env | time, any order) sits between boundary and command, and the git-add tail anchor accepts ) and a backtick. New fourth rule: git stash is refused for every subcommand but list and show; the message names the reviewer skill's worktree check. Known remaining gap: a prefix word carrying its own flags (sudo -u root git add -A) is not matched - the brief's prefix list is words only.",
+      "at": "2026-12-11T16:11:18Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-h3e5tm-b-tsk119-0-enz5iru6vlrj": {
+      "actor": "h3e5tm-b-tsk119-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_50ffc62b-4ba6-425b-8e9e-026e497ecfe4"
+    },
     "ses-planner-planner-e56vedpwcfcg": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-h3e5tm-r-eps3eaajlgdy": {
+      "actor": "h3e5tm-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "opencode-go/glm-5.3",
+      "native": "ses_26867932-adcc-477a-8073-c24efa4b8b20"
     }
   }
 }
