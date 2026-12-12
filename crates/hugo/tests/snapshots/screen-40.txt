@@ -20,6 +20,7 @@
 │   TSK07  The …  queued  not claimable│
 │󰈈 round                               │
 │where the task in flight is in its bu…│
+│bu… → se… → ⠋ 󰈈 rev… → re… → re… → do…│
 │TSK14 · external                      │
 │round 1 󰄬 build · 󰄬 review 3 findings │
 │› round 2 󰄬 build · ⠋ review          │
@@ -30,7 +31,6 @@
 │the task in flight's open findings, b…│
 │1 open finding                        │
 │1 high · 0 medium · 0 low             │
-│                                      │
 │                                      │
 │                                      │
 │󰑮 running since 2026-11-05T14:30Z     │

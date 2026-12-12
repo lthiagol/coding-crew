@@ -19,18 +19,18 @@
 │ 5 build-and-fix rounds       ││╰────────────────────────────────────────────────────────────────╯│
 │ ORDER ───────────────────────││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
 │ 1 groom · planner            │││where the task in flight is in its build/review loop            ││
-│   groomed → approved         │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
-│ 2 build · builder            │││› round 2 󰄬 build · ⠋ review                                    ││
-│   approved → executing       ││╰────────────────────────────────────────────────────────────────╯│
-│ 3 self-review · builder      ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
-│   executing → code-review    │││build/review rounds used of the limit                           ││
-│ 4 review · reviewer          │││rounds ████░░░░░░ 2 of 5                                        ││
-│   code-review → done         ││╰────────────────────────────────────────────────────────────────╯│
-│   code-review → remediating  ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
-│   code-review → needs-human  │││the task in flight's open findings, by severity                 ││
-│ 5 remediate · builder        │││1 open finding · 1 high · 0 medium · 0 low                      ││
-│   remediating → code-review  ││╰────────────────────────────────────────────────────────────────╯│
-│ 6 re-review · reviewer       ││                                                                  │
+│   groomed → approved         │││build → self-review → ⠋ 󰈈 review → remediate → re-review → done ││
+│ 2 build · builder            │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
+│   approved → executing       │││› round 2 󰄬 build · ⠋ review                                    ││
+│ 3 self-review · builder      ││╰────────────────────────────────────────────────────────────────╯│
+│   executing → code-review    ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
+│ 4 review · reviewer          │││build/review rounds used of the limit                           ││
+│   code-review → done         │││rounds ████░░░░░░ 2 of 5                                        ││
+│   code-review → remediating  ││╰────────────────────────────────────────────────────────────────╯│
+│   code-review → needs-human  ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
+│ 5 remediate · builder        │││the task in flight's open findings, by severity                 ││
+│   remediating → code-review  │││1 open finding · 1 high · 0 medium · 0 low                      ││
+│ 6 re-review · reviewer       ││╰────────────────────────────────────────────────────────────────╯│
 │   code-review → done         ││                                                                  │
 │                              ││                                                                  │
 │                              ││                                                                  │

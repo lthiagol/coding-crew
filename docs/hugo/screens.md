@@ -36,18 +36,18 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │ 5 build-and-fix rounds       ││╰────────────────────────────────────────────────────────────────╯│
 │ ORDER ───────────────────────││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
 │ 1 groom · planner            │││where the task in flight is in its build/review loop            ││
-│   groomed → approved         │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
-│ 2 build · builder            │││› round 2 󰄬 build · ⠋ review                                    ││
-│   approved → executing       ││╰────────────────────────────────────────────────────────────────╯│
-│ 3 self-review · builder      ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
-│   executing → code-review    │││build/review rounds used of the limit                           ││
-│ 4 review · reviewer          │││rounds ████░░░░░░ 2 of 5                                        ││
-│   code-review → done         ││╰────────────────────────────────────────────────────────────────╯│
-│   code-review → remediating  ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
-│   code-review → needs-human  │││the task in flight's open findings, by severity                 ││
-│ 5 remediate · builder        │││1 open finding · 1 high · 0 medium · 0 low                      ││
-│   remediating → code-review  ││╰────────────────────────────────────────────────────────────────╯│
-│ 6 re-review · reviewer       ││                                                                  │
+│   groomed → approved         │││build → self-review → ⠋ 󰈈 review → remediate → re-review → done ││
+│ 2 build · builder            │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
+│   approved → executing       │││› round 2 󰄬 build · ⠋ review                                    ││
+│ 3 self-review · builder      ││╰────────────────────────────────────────────────────────────────╯│
+│   executing → code-review    ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
+│ 4 review · reviewer          │││build/review rounds used of the limit                           ││
+│   code-review → done         │││rounds ████░░░░░░ 2 of 5                                        ││
+│   code-review → remediating  ││╰────────────────────────────────────────────────────────────────╯│
+│   code-review → needs-human  ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
+│ 5 remediate · builder        │││the task in flight's open findings, by severity                 ││
+│   remediating → code-review  │││1 open finding · 1 high · 0 medium · 0 low                      ││
+│ 6 re-review · reviewer       ││╰────────────────────────────────────────────────────────────────╯│
 │   code-review → done         ││                                                                  │
 │                              ││                                                                  │
 │                              ││                                                                  │
@@ -81,7 +81,7 @@ The blocks are read in this order; the crew leads.
 |---|---|---|
 | 1 | `crew` | a table under a header, one row per role and one per other agent of the record: its icon and role, the model it runs, the task it holds (or `—`), the hold, and its state; then the composition, in words while the run runs. Drawn alone, a row says `holds …` in words instead |
 | 2 | `queue` | **the automation's queue**: the run's tasks, in order, an id, a title and a status each — never a note or an intent. A batch is one row ([batches in the queue](#batches-in-the-queue)). A tally line counts the run: `2 of 5 done · 1 running`. The stack stays until a new run starts |
-| 3 | `round` | **a timeline** of the task in flight: each round's build and review, and the findings each review raised; `no review in flight` when there is none |
+| 3 | `round` | **the flow**, then a timeline of the task in flight: each round's build and review, and the findings each review raised; `no review in flight` when there is none |
 | 4 | `budget` | the rounds the task in flight has used, of its limit, as a bar and the numbers. With no task in flight the record holds no limit: the budget reads the configured review-round limit, `0 of 5`, never `0 of 0` |
 | 5 | `findings` | the task in flight's open findings, as a count, and by severity when the record holds them |
 | 6 | stamp | at the foot: whether the automation runs, **and why** when it does not |
@@ -145,6 +145,51 @@ count:
 | `round` | where the task in flight is in its build/review loop |
 | `budget` | build/review rounds used of the limit |
 | `findings` | the task in flight's open findings, by severity |
+
+**The round opens with the flow.** The strip is the order's build/review loop
+on one line — `build → self-review → review → remediate → re-review → done` —
+and the step in flight is marked with the icon of the role that holds it and
+the spinner: `⠋ 󰈈 review`. The rest of the flow is dim.
+
+The step in flight is the one the task in flight's status names: `executing`
+is the build, `code-review` the review, `remediating` the fix. Which of the
+order's steps that is, the order's gates say: the step that reaches
+`executing` is the build, the one whose gates leave `code-review` is the
+review, and the one that leaves `remediating` is the fix. An order that names
+its steps otherwise is marked by its gates too; an order whose gates say
+nothing of the sort falls back to the step's own name. A status that names no
+step — a task waiting for a human — and no task in flight at all leave the
+flow as it is, with nothing marked.
+
+The step in flight is one of the steps the strip draws: the gates are read
+from the loop's first step on, where the strip starts, so a step before the
+loop is never the one marked. It is marked by its place in the order, so an
+order that names two of its steps the same marks one of them, and one step is
+in flight at a time.
+
+The step names are the order's own — the ones the sidebar lists — taken from
+the configuration the session runs; a session with no configuration reads the
+project's own order. The steps before the build are the grooming, and the
+strip does not draw them. The strip shows **no round count**: the queue's row
+keeps it, and the same fact is painted once.
+
+At narrow widths the names are cut, never wrapped: every step keeps its place
+on the line, and the cut is marked with `…`. A pane too narrow to leave a
+column for every name draws no strip at all — the round section opens with
+the timeline. The wide strip:
+
+```text
+build → self-review → ⠋ 󰈈 review → remediate → re-review → done
+```
+
+and the same strip at the main pane's 38 columns, where the names share the
+columns that are left:
+
+```text
+bu… → se… → ⠋ 󰈈 rev… → re… → re… → do…
+```
+
+The flow is drawn as a diagram in [flow.md](flow.md).
 
 **The round is a timeline.** It names the task in flight and its stage, then
 each round in order: its build and its review, and the findings each review

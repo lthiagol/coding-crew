@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::thread::JoinHandle;
 
 use crossterm::event::{
@@ -19,7 +20,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Clear, Paragraph};
 
-use coding_crew_core::config::{Agent, Config, MuxKind};
+use coding_crew_core::config::{Agent, Config, MuxKind, OrderStep};
 use coding_crew_core::harness::{self, HARNESSES, Harness};
 use coding_crew_core::runtime::{
     AgentState, Composition, CrewMember, QueueItem, Runtime, composition_with,
@@ -152,6 +153,20 @@ pub const MARK_KEY: &str = "space";
 pub const MARK_ALL_KEY: &str = "a";
 /// The keys that move the task under the queue's cursor up and down the run order.
 pub const ORDER_KEYS: &str = "+ -";
+/// The step of the flow that runs while the task in flight is executing, and
+/// the name an order falls back to when its gates say nothing of the sort.
+const FLOW_BUILD: &str = "build";
+/// The step of the flow that runs while the task in flight is in review, and
+/// the name an order falls back to when its gates say nothing of the sort.
+const FLOW_REVIEW: &str = "review";
+/// The step of the flow that runs while the task in flight is being fixed,
+/// and the name an order falls back to when its gates say nothing of the
+/// sort.
+const FLOW_REMEDIATE: &str = "remediate";
+/// The end of the flow: the task is done.
+const FLOW_DONE: &str = "done";
+/// The arrow between two steps of the flow.
+const FLOW_ARROW: &str = " → ";
 /// The captions the main pane's blocks open with: one dim line each, saying
 /// what the block counts.
 pub const CREW_CAPTION: &str = "the session's crew, and what each agent holds";
@@ -3144,12 +3159,20 @@ impl App {
     /// its stage, then each round's build and review, and the findings each
     /// review raised. The review under way carries the spinner. A timeline too
     /// wide for one line gives each round a line of its own.
+    ///
+    /// The flow comes first: the order's steps on one line, with the step in
+    /// flight marked.
     fn round_lines(&self, runtime: &Runtime, width: usize, tick: usize) -> Vec<Line<'static>> {
+        let mut lines = Vec::new();
+        if let Some(flow) = self.flow_line(runtime, width, tick) {
+            lines.push(flow);
+        }
         let Some(round) = &runtime.round else {
-            return vec![self.fit(
+            lines.push(self.fit(
                 vec![("no review in flight".to_string(), self.theme.text.dim)],
                 width,
-            )];
+            ));
+            return lines;
         };
         // Whoever reviews carries the review: the reviewer, or the
         // orchestrator in a crew without one.
@@ -3186,7 +3209,90 @@ impl App {
             .map(|earlier| self.finished_round(earlier.number, earlier.raised))
             .collect();
         rounds.push(self.current_round(round.number, built, reviewing, tick));
-        self.timeline(head, &rounds, width)
+        lines.extend(self.timeline(head, &rounds, width));
+        lines
+    }
+
+    /// The flow: the order's build/review loop on one line, with the step in
+    /// flight marked by the icon of the role that holds it and the spinner.
+    ///
+    /// The step in flight is the one the task in flight's status names, and
+    /// the order says which of its steps that is; with no task in flight the
+    /// flow is drawn as it is. The strip shows no round count: the queue's
+    /// row keeps it.
+    fn flow_line(&self, runtime: &Runtime, width: usize, tick: usize) -> Option<Line<'static>> {
+        let steps = self.flow_steps(runtime);
+        if steps.is_empty() {
+            return None;
+        }
+        let names = flow_names(&steps, width)?;
+        let mut spans: Vec<(String, Style)> = Vec::new();
+        for (step, name) in steps.iter().zip(names) {
+            if !spans.is_empty() {
+                spans.push((FLOW_ARROW.to_string(), self.theme.text.dim));
+            }
+            match (step.flying, step.role) {
+                (true, Some(role)) => {
+                    spans.push((
+                        chrome::spinner_frame(tick).to_string(),
+                        self.theme.semantic.agent,
+                    ));
+                    spans.push((" ".to_string(), Style::default()));
+                    spans.push((
+                        role_icon(role).glyph(self.icons).to_string(),
+                        role_style(&self.theme, role),
+                    ));
+                    spans.push((" ".to_string(), Style::default()));
+                    spans.push((name, self.theme.text.normal));
+                }
+                _ => spans.push((name, self.theme.text.dim)),
+            }
+        }
+        Some(self.fit(spans, width))
+    }
+
+    /// The steps the flow draws: the configured order's build/review loop —
+    /// from the build step on — and the end it runs to.
+    ///
+    /// The order is the session's configuration's, the one the sidebar lists;
+    /// a session with none reads the project's own. The steps before the
+    /// build are the grooming, and the loop does not draw them. The step in
+    /// flight is the one the task's status names, read by the order's gates
+    /// and marked by its place in the order: one step is in flight, even
+    /// where the order names two of its steps the same.
+    fn flow_steps(&self, runtime: &Runtime) -> Vec<FlowStep> {
+        let order = self.order();
+        if order.is_empty() {
+            // An order with no step has no flow to draw.
+            return Vec::new();
+        }
+        let start = loop_start(order);
+        let flying = flying_step(runtime).and_then(|flying| flying_at(order, flying));
+        let mut steps: Vec<FlowStep> = order
+            .iter()
+            .skip(start)
+            .enumerate()
+            .map(|(at, step)| FlowStep {
+                name: step.step.clone(),
+                role: Some(step.role),
+                flying: flying == Some(start + at),
+            })
+            .collect();
+        steps.push(FlowStep {
+            name: FLOW_DONE.to_string(),
+            role: None,
+            flying: false,
+        });
+        steps
+    }
+
+    /// The order the flow draws: the session's configuration's, or the
+    /// project's own when the session has none.
+    fn order(&self) -> &[OrderStep] {
+        match self.session() {
+            Some(config) => &config.order,
+            None => default_order(),
+        }
     }
 
     /// A round that is finished: its build and review, and the findings the
@@ -3854,6 +3960,180 @@ struct Section {
     picks: Vec<(usize, usize)>,
 }
 
+/// One step of the flow strip: the order's name for it, the role that holds
+/// it, and whether it is the step in flight.
+struct FlowStep {
+    /// The step's name, as the order spells it.
+    name: String,
+    /// The role that holds the step: the end of the flow has none.
+    role: Option<Role>,
+    /// Whether the step is the one in flight.
+    flying: bool,
+}
+
+/// The step of the flow that runs while the task in flight is in that status.
+///
+/// The status names the step: the build while the task executes, the review
+/// while it is in review, and the fix while it is being remediated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Flying {
+    /// The build: the task is executing.
+    Build,
+    /// The review: the task is in review.
+    Review,
+    /// The fix: the task is being remediated.
+    Remediate,
+}
+
+impl Flying {
+    /// The step's name in the project's own order: what an order whose gates
+    /// say nothing of the sort falls back to.
+    fn name(self) -> &'static str {
+        match self {
+            Flying::Build => FLOW_BUILD,
+            Flying::Review => FLOW_REVIEW,
+            Flying::Remediate => FLOW_REMEDIATE,
+        }
+    }
+}
+
+/// The step of the flow that runs while the task in flight is in that status.
+///
+/// The task in flight is the one the round names, and the queue holds its
+/// status. A status that names no step — a task waiting for a human, or one
+/// the queue holds no row for — leaves the flow as it is.
+fn flying_step(runtime: &Runtime) -> Option<Flying> {
+    let round = runtime.round.as_ref()?;
+    let status = runtime
+        .queue
+        .iter()
+        .find(|item| item.id == round.task)
+        .map(|item| item.status)?;
+    match status {
+        Status::Executing => Some(Flying::Build),
+        Status::CodeReview => Some(Flying::Review),
+        Status::Remediating => Some(Flying::Remediate),
+        _ => None,
+    }
+}
+
+/// The place in the order of the step that runs while the task in flight is
+/// in that status.
+///
+/// The order's gates say which of its steps that is: the step that reaches
+/// executing is the build, the one whose gates leave code-review is the
+/// review, and the one that leaves remediating is the fix. An order that
+/// names its steps otherwise is read by its gates too; an order whose gates
+/// say nothing of the sort falls back to the step's own name.
+///
+/// The step is one the strip draws: the search starts where the loop starts,
+/// so the step in flight is always a step on the line.
+fn flying_at(order: &[OrderStep], flying: Flying) -> Option<usize> {
+    let start = loop_start(order);
+    let drawn = &order[start..];
+    let by_gate = match flying {
+        Flying::Build => drawn
+            .iter()
+            .position(|step| step.gates.iter().any(|gate| gate.to == Status::Executing)),
+        Flying::Review => drawn.iter().position(|step| {
+            step.gates
+                .iter()
+                .any(|gate| gate.from == Status::CodeReview)
+        }),
+        Flying::Remediate => drawn.iter().position(|step| {
+            step.gates
+                .iter()
+                .any(|gate| gate.from == Status::Remediating)
+        }),
+    };
+    by_gate
+        .or_else(|| drawn.iter().position(|step| step.step == flying.name()))
+        .map(|at| start + at)
+}
+
+/// The project's own order, read once: a session with no configuration draws
+/// the flow from it.
+fn default_order() -> &'static [OrderStep] {
+    static ORDER: OnceLock<Vec<OrderStep>> = OnceLock::new();
+    ORDER.get_or_init(|| Config::default().order)
+}
+
+/// Where the loop starts in the order: the build step, the one the task runs
+/// once it is approved. An order that names no build step is read by its
+/// gate, and an order that names neither is the loop itself.
+///
+/// The strip draws the order from here on, and the step in flight is one of
+/// these steps.
+fn loop_start(order: &[OrderStep]) -> usize {
+    order
+        .iter()
+        .position(|step| step.step == FLOW_BUILD)
+        .or_else(|| {
+            order.iter().position(|step| {
+                step.gates
+                    .iter()
+                    .any(|gate| gate.from == Status::Approved && gate.to == Status::Executing)
+            })
+        })
+        .unwrap_or(0)
+}
+
+/// The flow's step names, as the strip draws them.
+///
+/// The names are whole while they fit. When they do not, they share the
+/// columns that are left: each name keeps the same width, the longest keeps
+/// one more when the share does not use them all, and every cut is marked.
+/// Every step stays on the line, and the line never wraps.
+///
+/// A pane too narrow to leave a column for every name draws no strip at all:
+/// a strip that keeps every step is the whole of it.
+fn flow_names(steps: &[FlowStep], width: usize) -> Option<Vec<String>> {
+    let arrows = text_width(FLOW_ARROW) * steps.len().saturating_sub(1);
+    // The spinner, the role's icon and the space on each side of them, for
+    // every step marked.
+    let marked = steps.iter().filter(|step| step.flying).count() * 4;
+    let count = steps.len();
+    let room = width.saturating_sub(arrows).saturating_sub(marked);
+    if room < count {
+        // No column for a name each: the strip would drop its last steps.
+        return None;
+    }
+    let names: Vec<String> = steps.iter().map(|step| step.name.clone()).collect();
+    let whole: usize = names.iter().map(|name| text_width(name)).sum();
+    if whole <= room {
+        return Some(names);
+    }
+    let share = room / count;
+    let mut widths = vec![share; count];
+    let mut left = room.saturating_sub(share * count);
+    // The columns the share does not use go to the names it cuts: the step
+    // in flight first, then the longest.
+    let mut order: Vec<usize> = (0..count).collect();
+    order.sort_by_key(|at| {
+        (
+            !steps[*at].flying,
+            std::cmp::Reverse(text_width(&names[*at])),
+        )
+    });
+    for at in order {
+        if left == 0 {
+            break;
+        }
+        if text_width(&names[at]) <= widths[at] {
+            continue;
+        }
+        widths[at] += 1;
+        left -= 1;
+    }
+    Some(
+        names
+            .iter()
+            .zip(widths)
+            .map(|(name, at)| cut_to(name, at))
+            .collect(),
+    )
+}
+
 /// Where a task of the run stands, as the queue shows it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stage {
@@ -4282,6 +4562,7 @@ mod tests {
     use std::sync::Arc;
 
     use coding_crew_core::config::CONFIG_FILE;
+    use coding_crew_core::config::Gate;
 
     use super::*;
     use coding_crew_core::RoundKind;
@@ -8851,6 +9132,389 @@ mod tests {
                 rows.join("\n")
             );
         }
+    }
+
+    /// A line's text, its spans together.
+    fn line_text(line: &Line<'static>) -> String {
+        line.spans
+            .iter()
+            .map(|span| span.content.as_ref())
+            .collect()
+    }
+
+    #[test]
+    fn flow_strip_highlights_review_in_code_review() {
+        // The task in flight is in review: the strip marks the review step
+        // with the reviewer's icon and the spinner, and the rest of the flow
+        // is drawn plain. The strip shows no round count: the queue's row
+        // keeps it.
+        let window = app();
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
+        let strip = line_text(&window.round_lines(&runtime, 64, 0)[0]);
+        let spinner = coding_crew_theme::chrome::spinner_frame(0);
+        let reviewer = Icon::RoleReviewer.glyph(IconSet::Nerd);
+        assert!(
+            strip.contains(&format!(
+                "build → self-review → {spinner} {reviewer} review →"
+            )),
+            "{strip}"
+        );
+        assert!(strip.ends_with("remediate → re-review → done"), "{strip}");
+        assert!(!strip.contains("round"), "{strip}");
+    }
+
+    #[test]
+    fn flow_strip_highlights_build_while_executing() {
+        // The task in flight is executing: the strip marks the build step
+        // with the builder's icon and the spinner.
+        let window = app();
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::Executing)];
+        let strip = line_text(&window.round_lines(&runtime, 64, 0)[0]);
+        let spinner = coding_crew_theme::chrome::spinner_frame(0);
+        let builder = Icon::RoleRunner.glyph(IconSet::Nerd);
+        assert!(
+            strip.contains(&format!("{spinner} {builder} build → self-review →")),
+            "{strip}"
+        );
+    }
+
+    #[test]
+    fn flow_strip_unhighlighted_with_no_task() {
+        // No task in flight: the flow is drawn as it is, with no icon and no
+        // spinner.
+        let window = app();
+        let mut runtime = runtime();
+        runtime.round = None;
+        let strip = line_text(&window.round_lines(&runtime, 64, 0)[0]);
+        assert_eq!(
+            strip,
+            "build → self-review → review → remediate → re-review → done"
+        );
+    }
+
+    /// A configuration whose order names its steps otherwise: the same gates
+    /// and the same roles under other names.
+    fn named_order_config() -> ConfigRead {
+        let config = Config {
+            order: vec![
+                OrderStep {
+                    step: "implement".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Approved,
+                        to: Status::Executing,
+                    }],
+                },
+                OrderStep {
+                    step: "self-check".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Executing,
+                        to: Status::CodeReview,
+                    }],
+                },
+                OrderStep {
+                    step: "audit".to_string(),
+                    role: Role::Reviewer,
+                    gates: vec![
+                        Gate {
+                            from: Status::CodeReview,
+                            to: Status::Done,
+                        },
+                        Gate {
+                            from: Status::CodeReview,
+                            to: Status::Remediating,
+                        },
+                        Gate {
+                            from: Status::CodeReview,
+                            to: Status::NeedsHuman,
+                        },
+                    ],
+                },
+                OrderStep {
+                    step: "fix".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Remediating,
+                        to: Status::CodeReview,
+                    }],
+                },
+                OrderStep {
+                    step: "re-audit".to_string(),
+                    role: Role::Reviewer,
+                    gates: vec![Gate {
+                        from: Status::CodeReview,
+                        to: Status::Done,
+                    }],
+                },
+            ],
+            ..Config::default()
+        };
+        ConfigRead::of(ConfigState::Config(config))
+    }
+
+    #[test]
+    fn flow_strip_marks_a_configured_order_by_its_gates() {
+        // An order that names its steps otherwise is marked by its gates: the
+        // step that reaches executing is the build, the one whose gates leave
+        // code-review is the review, and the one that leaves remediating is
+        // the fix.
+        let window = App::new(theme(), IconSet::Nerd, named_order_config(), None);
+        let spinner = coding_crew_theme::chrome::spinner_frame(0);
+        let builder = Icon::RoleRunner.glyph(IconSet::Nerd);
+        let reviewer = Icon::RoleReviewer.glyph(IconSet::Nerd);
+        let states = [
+            (
+                Status::Executing,
+                format!("{spinner} {builder} implement → self-check →"),
+            ),
+            (
+                Status::CodeReview,
+                format!("implement → self-check → {spinner} {reviewer} audit →"),
+            ),
+            (
+                Status::Remediating,
+                format!("audit → {spinner} {builder} fix → re-audit →"),
+            ),
+        ];
+        for (status, marked) in states {
+            let mut runtime = runtime();
+            runtime.queue = vec![queue_item("TSK13", status)];
+            let strip = line_text(&window.round_lines(&runtime, 64, 0)[0]);
+            assert!(strip.contains(&marked), "{}: {strip}", status.as_str());
+        }
+    }
+
+    /// A configuration whose order names two of its steps the same: the last
+    /// step is named `review` as well as the fourth.
+    fn twice_named_config() -> ConfigRead {
+        let config = Config {
+            order: vec![
+                OrderStep {
+                    step: "build".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Approved,
+                        to: Status::Executing,
+                    }],
+                },
+                OrderStep {
+                    step: "self-review".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Executing,
+                        to: Status::CodeReview,
+                    }],
+                },
+                OrderStep {
+                    step: "review".to_string(),
+                    role: Role::Reviewer,
+                    gates: vec![
+                        Gate {
+                            from: Status::CodeReview,
+                            to: Status::Done,
+                        },
+                        Gate {
+                            from: Status::CodeReview,
+                            to: Status::Remediating,
+                        },
+                    ],
+                },
+                OrderStep {
+                    step: "remediate".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Remediating,
+                        to: Status::CodeReview,
+                    }],
+                },
+                OrderStep {
+                    step: "review".to_string(),
+                    role: Role::Reviewer,
+                    gates: vec![Gate {
+                        from: Status::CodeReview,
+                        to: Status::Done,
+                    }],
+                },
+            ],
+            ..Config::default()
+        };
+        ConfigRead::of(ConfigState::Config(config))
+    }
+
+    #[test]
+    fn flow_strip_marks_one_step_of_two_with_the_same_name() {
+        // An order that names two of its steps the same marks one of them:
+        // the step in flight is marked by its place in the order, not by its
+        // name, and the strip keeps every step on the line.
+        let window = App::new(theme(), IconSet::Nerd, twice_named_config(), None);
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
+        let strip = line_text(&window.round_lines(&runtime, 60, 0)[0]);
+        let spinner = coding_crew_theme::chrome::spinner_frame(0);
+        let reviewer = Icon::RoleReviewer.glyph(IconSet::Nerd);
+        // One step is in flight: one spinner and one icon.
+        assert_eq!(strip.matches(&spinner).count(), 1, "{strip}");
+        assert_eq!(strip.matches(&reviewer).count(), 1, "{strip}");
+        assert!(
+            strip.contains(&format!("{spinner} {reviewer} review →")),
+            "{strip}"
+        );
+        // Every step keeps its place on the line, and the line fits.
+        assert_eq!(strip.matches('→').count(), 5, "{strip}");
+        assert!(strip.ends_with("remediate → review → done"), "{strip}");
+        assert!(text_width(&strip) <= 60, "{strip}");
+    }
+
+    /// A configuration whose order has a step before the loop that also
+    /// reaches executing: the planner's gate `needs-human → executing`.
+    fn groomed_before_loop_config() -> ConfigRead {
+        let config = Config {
+            order: vec![
+                OrderStep {
+                    step: "groom".to_string(),
+                    role: Role::Planner,
+                    gates: vec![
+                        Gate {
+                            from: Status::Groomed,
+                            to: Status::Approved,
+                        },
+                        Gate {
+                            from: Status::NeedsHuman,
+                            to: Status::Executing,
+                        },
+                    ],
+                },
+                OrderStep {
+                    step: "build".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Approved,
+                        to: Status::Executing,
+                    }],
+                },
+                OrderStep {
+                    step: "self-review".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Executing,
+                        to: Status::CodeReview,
+                    }],
+                },
+                OrderStep {
+                    step: "review".to_string(),
+                    role: Role::Reviewer,
+                    gates: vec![
+                        Gate {
+                            from: Status::CodeReview,
+                            to: Status::Done,
+                        },
+                        Gate {
+                            from: Status::CodeReview,
+                            to: Status::Remediating,
+                        },
+                    ],
+                },
+                OrderStep {
+                    step: "remediate".to_string(),
+                    role: Role::Builder,
+                    gates: vec![Gate {
+                        from: Status::Remediating,
+                        to: Status::CodeReview,
+                    }],
+                },
+                OrderStep {
+                    step: "re-review".to_string(),
+                    role: Role::Reviewer,
+                    gates: vec![Gate {
+                        from: Status::CodeReview,
+                        to: Status::Done,
+                    }],
+                },
+            ],
+            ..Config::default()
+        };
+        ConfigRead::of(ConfigState::Config(config))
+    }
+
+    #[test]
+    fn flow_strip_marks_a_step_the_strip_draws() {
+        // A step before the loop that reaches executing is not the step in
+        // flight: the strip draws from the loop's first step on, and the step
+        // it marks is one of those steps.
+        let window = App::new(theme(), IconSet::Nerd, groomed_before_loop_config(), None);
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::Executing)];
+        let strip = line_text(&window.round_lines(&runtime, 72, 0)[0]);
+        let spinner = coding_crew_theme::chrome::spinner_frame(0);
+        let builder = Icon::RoleRunner.glyph(IconSet::Nerd);
+        assert!(
+            strip.contains(&format!("{spinner} {builder} build →")),
+            "{strip}"
+        );
+        assert_eq!(strip.matches(&spinner).count(), 1, "{strip}");
+        // The grooming is not drawn, and every step that is keeps its place.
+        assert!(!strip.contains("groom"), "{strip}");
+        assert_eq!(strip.matches('→').count(), 5, "{strip}");
+        assert!(strip.ends_with("re-review → done"), "{strip}");
+    }
+
+    #[test]
+    fn flow_strip_is_not_drawn_where_a_step_would_be_dropped() {
+        // A pane too narrow to leave a column for every name draws no strip:
+        // the round section opens with the timeline, and no step is dropped.
+        let window = app();
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
+        let lines = window.round_lines(&runtime, 22, 0);
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert!(!texts.iter().any(|text| text.contains('→')), "{texts:?}");
+        // The round section is still there: the timeline's head opens it.
+        assert!(texts[0].contains("TSK13"), "{texts:?}");
+    }
+
+    #[test]
+    fn a_drawn_strip_keeps_every_step() {
+        // A strip that is drawn keeps every step: six steps, five arrows, at
+        // every width that draws one.
+        let window = app();
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
+        for width in 1..=64 {
+            for line in window.round_lines(&runtime, width, 0) {
+                let text = line_text(&line);
+                if text.contains('→') {
+                    assert_eq!(text.matches('→').count(), 5, "{width}: {text}");
+                    assert!(text_width(&text) <= width, "{width}: {text}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn flow_strip_abbreviates_at_narrow_widths() {
+        // The strip keeps every step on one line: the names are cut to the
+        // columns the strip has, and the line never wraps.
+        let window = app();
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
+        let width = 38;
+        let lines = window.round_lines(&runtime, width, 0);
+        let strip = line_text(&lines[0]);
+        assert!(text_width(&strip) <= width, "{strip}");
+        // Every step is still there: six steps, five arrows.
+        assert_eq!(strip.matches('→').count(), 5, "{strip}");
+        // The names are cut, and the flow does not wrap: the line under it
+        // is the timeline's.
+        assert!(!strip.contains("self-review"), "{strip}");
+        assert!(strip.contains('…'), "{strip}");
+        assert!(
+            !line_text(&lines[1]).contains('→'),
+            "{}",
+            line_text(&lines[1])
+        );
     }
 
     #[test]

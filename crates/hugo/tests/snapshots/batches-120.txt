@@ -16,17 +16,17 @@
 │ MUX ─────────────────────────││╰────────────────────────────────────────────────────────────────────────────────────╯│
 │   mux     auto               ││╭─ 󰈈 round ──────────────────────────────────────────────────────────────────────────╮│
 │ ROUNDS ──────────────────────│││where the task in flight is in its build/review loop                                ││
-│ 5 build-and-fix rounds       │││no review in flight                                                                 ││
-│ ORDER ───────────────────────││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│ 1 groom · planner            ││╭─ 󰥔 budget ─────────────────────────────────────────────────────────────────────────╮│
-│   groomed → approved         │││build/review rounds used of the limit                                               ││
-│ 2 build · builder            │││rounds ░░░░░░░░░░ 0 of 5                                                            ││
-│   approved → executing       ││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│ 3 self-review · builder      ││╭─ 󰅚 findings ───────────────────────────────────────────────────────────────────────╮│
-│   executing → code-review    │││the task in flight's open findings, by severity                                     ││
-│ 4 review · reviewer          │││no open findings                                                                    ││
-│   code-review → done         ││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│   code-review → remediating  ││                                                                                      │
+│ 5 build-and-fix rounds       │││build → self-review → review → remediate → re-review → done                         ││
+│ ORDER ───────────────────────│││no review in flight                                                                 ││
+│ 1 groom · planner            ││╰────────────────────────────────────────────────────────────────────────────────────╯│
+│   groomed → approved         ││╭─ 󰥔 budget ─────────────────────────────────────────────────────────────────────────╮│
+│ 2 build · builder            │││build/review rounds used of the limit                                               ││
+│   approved → executing       │││rounds ░░░░░░░░░░ 0 of 5                                                            ││
+│ 3 self-review · builder      ││╰────────────────────────────────────────────────────────────────────────────────────╯│
+│   executing → code-review    ││╭─ 󰅚 findings ───────────────────────────────────────────────────────────────────────╮│
+│ 4 review · reviewer          │││the task in flight's open findings, by severity                                     ││
+│   code-review → done         │││no open findings                                                                    ││
+│   code-review → remediating  ││╰────────────────────────────────────────────────────────────────────────────────────╯│
 │   code-review → needs-human  ││                                                                                      │
 │ 5 remediate · builder        ││                                                                                      │
 │   remediating → code-review  ││                                                                                      │

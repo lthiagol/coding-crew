@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T17:48:15Z",
-  "updated": "2026-12-12T02:33:39Z",
-  "revision": 29,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:39Z",
+  "updated": "2026-12-12T18:47:40Z",
+  "revision": 57,
+  "status": "done",
+  "status_since": "2026-12-12T18:47:40Z",
   "overlays": {},
+  "claim": {
+    "by": "enuusz-b-tsk37-0",
+    "session": "ses-builder-enuusz-b-tsk37-0-27wk3epo7lzl",
+    "at": "2026-12-12T17:32:39Z",
+    "lease_expires_at": "2026-12-12T19:48:13Z"
+  },
   "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,72 @@
       "id": "ACCEPT-01",
       "description": "for a task in code-review the strip highlights review with the reviewer's icon; for executing it highlights build; with no task in flight it draws the flow unhighlighted; the strip shows no round count",
       "verification": "cargo test -p coding-crew-hugo flow_strip_highlights_review_in_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_highlights_build_while_executing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_unhighlighted_with_no_task 2>&1 | grep -q 'ok. 1 passed' && echo 'flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo flow_strip_highlights_review_in_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_highlights_build_while_executing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_unhighlighted_with_no_task 2>&1 | grep -q 'ok. 1 passed' && echo 'flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed'",
+          "exit_code": 0,
+          "summary": "flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed",
+          "at": "2026-12-12T17:48:15Z",
+          "by": "enuusz-b-tsk37-0",
+          "session": "ses-builder-enuusz-b-tsk37-0-27wk3epo7lzl",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo flow_strip_highlights_review_in_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_highlights_build_while_executing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_unhighlighted_with_no_task 2>&1 | grep -q 'ok. 1 passed' && echo 'flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed'",
+          "exit_code": 0,
+          "summary": "flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed",
+          "at": "2026-12-12T18:19:41Z",
+          "by": "enuusz-b-tsk37-1",
+          "session": "ses-builder-enuusz-b-tsk37-1-tqclygjazgj2",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo flow_strip_highlights_review_in_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_highlights_build_while_executing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_unhighlighted_with_no_task 2>&1 | grep -q 'ok. 1 passed' && echo 'flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed'",
+          "exit_code": 0,
+          "summary": "flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed",
+          "at": "2026-12-12T18:37:22Z",
+          "by": "enuusz-b-tsk37-2",
+          "session": "ses-builder-enuusz-b-tsk37-2-hwyamdbtguxz",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the strip fits narrow widths by abbreviating step names without wrapping; docs carry the mock and the mermaid; the gate passes",
       "verification": "cargo test -p coding-crew-hugo flow_strip_abbreviates_at_narrow_widths 2>&1 | grep -q 'ok. 1 passed' && echo \"flow_strip_abbreviates_at_narrow_widths passed\" && make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo flow_strip_abbreviates_at_narrow_widths 2>&1 | grep -q 'ok. 1 passed' && echo \"flow_strip_abbreviates_at_narrow_widths passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T17:51:54Z",
+          "by": "enuusz-b-tsk37-0",
+          "session": "ses-builder-enuusz-b-tsk37-0-27wk3epo7lzl",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo flow_strip_abbreviates_at_narrow_widths 2>&1 | grep -q 'ok. 1 passed' && echo \"flow_strip_abbreviates_at_narrow_widths passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T18:23:20Z",
+          "by": "enuusz-b-tsk37-1",
+          "session": "ses-builder-enuusz-b-tsk37-1-tqclygjazgj2",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo flow_strip_abbreviates_at_narrow_widths 2>&1 | grep -q 'ok. 1 passed' && echo \"flow_strip_abbreviates_at_narrow_widths passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T18:41:01Z",
+          "by": "enuusz-b-tsk37-2",
+          "session": "ses-builder-enuusz-b-tsk37-2-hwyamdbtguxz",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +121,7 @@
         "crates/hugo/src/app.rs",
         "crates/hugo/src/sidebar.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -75,7 +137,7 @@
       "files": [
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -87,16 +149,151 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk37-0",
+        "session": "ses-builder-enuusz-b-tsk37-0-27wk3epo7lzl",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T17:55:56Z",
+        "notes": "self-review fixed three things: the per-frame default-order clone is now a OnceLock, an order with no step draws no strip, and the doc's two sentences read as one.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T18:09:03Z",
+        "notes": "The strip, the docs and the mermaid are the task, and the gate is green (make check, exit 0, run by me on the tree). ACCEPT-01 and ACCEPT-02 both read passed, and the four tests fail without the change: at HEAD (407ae47, throwaway clone outside the repo) `cargo test -p coding-crew-hugo flow_strip` runs 0 tests, so both verification commands fail there. The mermaid in docs/hugo/flow.md carries the same six steps and the roles docs/roles/roles.md § the order names. Two defects: the step in flight is matched by literal step name, so a configured order with other names is never highlighted; and below about 24 columns the line loses its last steps, which docs/hugo/screens.md:165 says it never does.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T18:30:16Z",
+        "notes": "Both fixes of round 1 hold in the pane, and neither broke what round 1 accepted: an order naming its steps implement/self-check/audit/fix/re-audit is now marked (`imple… → self-c… → ⠋ 󰈈 audit → fix → re-au… → done`), and at 22 columns no strip is drawn, the round section opening with the timeline. I ran `make check` once on the tree, exit 0; ACCEPT-01 and ACCEPT-02 read passed and no criterion is failed. I swept widths 20-40 in both icon sets: with the project's own order every drawn strip keeps its five arrows and fits. Two edge cases are not handled: an order with two steps of one name marks both and the line overflows, dropping steps again; and a step before the loop whose gate reaches executing is resolved as the step in flight, so nothing is marked.",
+        "findings": [
+          "FIND-03",
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T18:47:38Z",
+        "notes": "All four findings are fixed and none broke what an earlier round accepted; I checked each in the pane. FIND-03: an order naming two of its steps `review`, TSK14 in code-review - one marked step and every step on the line (`bu… → se… → ⠋ 󰈈 re… → re… → re… → d…` at width 40, whole at 60). FIND-04: an order whose `groom` also passes needs-human → executing, TSK14 in executing - `⠋ 󰖷 build → self-r… → review → remedi… → re-rev… → done`. FIND-01 (implement/self-check/audit/fix/re-audit still marked) and FIND-02 (no strip at 22 columns) still hold. On the trust boundary: a step name from the configuration cannot carry a control character into the pane - a name holding ESC[31m and ESC]0;pwn BEL renders with no ESC and no BEL byte in the output, ratatui dropping control characters, as it already does for the sidebar's order rows; and a hostile or absurd name (a line break, a tab, combining marks, a joined emoji, 4000 characters, an empty name, spaces, a bidi override, wide CJK, zero-width characters) at widths 40, 60 and 100 never overflows the pane, never drops a step and never panics. The OnceLock caches the compiled default order, not file state, so it cannot go stale, and it is reached only when the session has no configuration. The strip opens no path, runs no command and reads no file; gate and role comparisons are exact equality on the typed Status and Role enums, and role_icon answers for all four roles. docs/hugo/flow.md is prose and a mermaid diagram, carrying the same six steps and roles the pane draws and nothing a reader could take for a command. `make check` run once by me, exit 0; ACCEPT-01 and ACCEPT-02 read passed and no criterion is failed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:3969 (flying_step), used by flow_steps at 3255; defect: the step in flight is found by comparing the order's step names with the three literals build/review/remediate, so a configured order that names its steps otherwise never marks a step, while loop_start at 3994 already reads the same order by its gates; scenario: a config.toml whose order names the steps implement/self-check/audit/fix/re-audit (the same gates and roles), TSK14 in code-review — `hugo --render --plain --width 60` draws `implement → self-check → audit → fix → re-audit → done` wholly dim, no icon and no spinner, while the timeline under it says `› round 2 󰄬 build · ⠋ review`; fix: decide the step in flight from the order's gates (the step whose gates reach the status for executing, the one that leaves code-review for review, the one that leaves remediating for remediate), keeping the literal names as a fallback, so any configured order is marked.",
+        "created": "2026-12-12T18:09:03Z",
+        "resolved": "2026-12-12T18:19:33Z",
+        "resolution": "The step in flight is now read from the order's gates, not from literal step names: crates/hugo/src/app.rs flying_step returns the kind of step (build/review/remediate) and the new flying_name resolves it against the order - the step whose gate reaches executing is the build, the first step whose gates leave code-review is the review, the first whose gate leaves remediating is the fix - with the literal names as a fallback for an order whose gates say nothing of the sort. A configured order naming its steps implement/self-check/audit/fix/re-audit is now marked: the strip draws 'implement -> self-check -> [spinner] [reviewer icon] audit -> fix -> re-audit -> done'. The project's own order resolves to the same steps as before, so no render moved. Test: flow_strip_marks_a_configured_order_by_its_gates (fails before the fix: nothing was marked).",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:4014 (flow_names) with fit at 3512; defect: flow_names never returns names narrower than one column each, so under about 25 columns the line is wider than the pane and fit cuts its tail, dropping steps, which docs/hugo/screens.md:165 states never happens (`every step keeps its place on the line`); scenario: `hugo --render --plain --width 22 --height 60` in mock-data draws `… → … → ⠋ 󰈈 … → ……` — four of the six steps, the last arrow cut; fix: either draw no strip when the arrows and the marker leave no column for a name each (the order with no step already draws none), or cut the arrows too, so that a drawn strip always keeps every step.",
+        "created": "2026-12-12T18:09:03Z",
+        "resolved": "2026-12-12T18:19:36Z",
+        "resolution": "The strip is now drawn whole or not at all: flow_names returns None when the arrows and the marker leave no column for a name each, so flow_line draws no strip and the round section opens with the timeline, as an order with no step already does. Every drawn strip keeps every step on one line, and the line is never wider than the pane. Below about 25 columns (the width where a name each no longer fits) no strip is drawn: 'hugo --render --plain --width 22' now shows the round section with the timeline alone, where before it drew '... -> ... -> [spinner] [reviewer icon] ... -> ......' with four of the six steps. The doc says so: docs/hugo/screens.md, the strip's section. Tests: flow_strip_is_not_drawn_where_a_step_would_be_dropped and a_drawn_strip_keeps_every_step (both fail before the fix).",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:3267 (flow_steps marks by name) with 4077 (flow_names counts the marker once); defect: two steps of the order that share a name are both marked in flight, and flow_names charges the marker's four columns once, so the line is wider than the pane and fit cuts its tail - the drawn strip drops steps again, which FIND-02 and docs/hugo/screens.md:165 say it never does; scenario: a config.toml whose last step is named `review` as well as the fourth (`re-review` renamed), TSK14 in code-review - `hugo --render --plain --width 40` draws `bu… → se… → ⠋ 󰈈 re… → re… → ⠋ 󰈈 re……`, two marked steps and no `done`, and at width 60 `… → ⠋ 󰈈 review → do…` with the last arrow cut; fix: mark the one step flying_name resolved (by its place in the order, not by its name) and charge the marker for every marked step, so one step is in flight and a drawn strip keeps every step.",
+        "created": "2026-12-12T18:30:16Z",
+        "resolved": "2026-12-12T18:37:15Z",
+        "resolution": "The step in flight is now marked by its place in the order, not by its name: the new flying_at resolves the step to a place in the order and flow_steps marks that one step, so two steps the order names alike are never both marked. flow_names charges the marker's four columns for every marked step, so the line stays within the pane and a drawn strip keeps every step. A config.toml whose last step is named review as well as the fourth now draws 'build → self-review → ⠋ 󰈈 review → remediate → review → done' at width 60 - one marked step, every step on the line - where before it drew two marked steps and cut the tail. Test: flow_strip_marks_one_step_of_two_with_the_same_name (fails before the fix: two spinners and one icon).",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:4023 (flying_name) with 3261 (flow_steps draws from loop_start) and 4054 (loop_start); defect: flying_name searches every step of the order for the gate, while the strip draws only from loop_start on, and the two read the build by different rules (loop_start: the name `build`, else the gate approved → executing; flying_name: any gate reaching executing), so the step it names can lie before the drawn loop and the strip marks nothing; scenario: a config.toml whose `groom` step also passes `needs-human → executing` (a gate docs/roles/roles.md § Where roles act gives the planner), TSK14 in executing - `hugo --render --plain --width 60` draws `build → self-r… → review → remedi… → re-rev… → done` wholly dim, no icon and no spinner, while the timeline under it reads `› round 2 ⠋ build · 󰄱 review`; fix: resolve the step in flight among the steps the strip draws (from loop_start on), or have loop_start and flying_name read the build by one rule, so the marked step is always a drawn one.",
+        "created": "2026-12-12T18:30:16Z",
+        "resolved": "2026-12-12T18:37:17Z",
+        "resolution": "The step in flight is now resolved among the steps the strip draws: flying_at reads the order's gates from the loop's first step on, where the strip starts, so the step it names is always a drawn one - the strip and the search share the one rule of loop_start. A config.toml whose groom step also passes needs-human → executing (the planner's gate, docs/roles/roles.md § Where roles act) now draws '⠋ 󰖷 build → self-review → review → remediate → re-review → done' at width 60, with the build marked and the timeline below it reading '› round 2 ⠋ build · 󰄱 review'; where before the strip was wholly dim, with no icon and no spinner. Test: flow_strip_marks_a_step_the_strip_draws (fails before the fix: nothing was marked).",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T18:23:25Z",
+        "after_round": 1,
+        "by": "enuusz-b-tsk37-1",
+        "session": "ses-builder-enuusz-b-tsk37-1-tqclygjazgj2"
+      },
+      {
+        "at": "2026-12-12T18:41:10Z",
+        "after_round": 2,
+        "by": "enuusz-b-tsk37-2",
+        "session": "ses-builder-enuusz-b-tsk37-2-hwyamdbtguxz"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "enuusz-b-tsk37-0",
+      "body": "the strip's step names come from the configuration's own order, so hugo keeps no copy of them; the strip is a line of the round block, so every pinned screen that draws the round block (crates/hugo/tests/snapshots/screen-*.txt and batches-*.txt) changes with it.",
+      "at": "2026-12-12T17:55:54Z"
+    }
+  ],
   "depends_on": [
     "TSK31"
   ],
   "sessions": {
+    "ses-builder-enuusz-b-tsk37-0-27wk3epo7lzl": {
+      "actor": "enuusz-b-tsk37-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_065cde8e-6b05-4df4-afdd-5bc77df775f6"
+    },
+    "ses-builder-enuusz-b-tsk37-1-tqclygjazgj2": {
+      "actor": "enuusz-b-tsk37-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_63126b58-2013-4686-96ff-600fadf0dc48"
+    },
+    "ses-builder-enuusz-b-tsk37-2-hwyamdbtguxz": {
+      "actor": "enuusz-b-tsk37-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7403f945-bdb5-47d8-aa1a-f3a1e2e33c94"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -117,6 +314,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }

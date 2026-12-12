@@ -18,17 +18,17 @@
 │ ROUNDS ──────────────────────││╰────────────────────────────────────────────╯│
 │ 5 build-and-fix rounds       ││╭─ 󰈈 round ──────────────────────────────────╮│
 │ ORDER ───────────────────────│││where the task in flight is in its build/re…││
-│ 1 groom · planner            │││no review in flight                         ││
-│   groomed → approved         ││╰────────────────────────────────────────────╯│
-│ 2 build · builder            ││╭─ 󰥔 budget ─────────────────────────────────╮│
-│   approved → executing       │││build/review rounds used of the limit       ││
-│ 3 self-review · builder      │││rounds ░░░░░░░░░░ 0 of 5                    ││
-│   executing → code-review    ││╰────────────────────────────────────────────╯│
-│ 4 review · reviewer          ││╭─ 󰅚 findings ───────────────────────────────╮│
-│   code-review → done         │││the task in flight's open findings, by seve…││
-│   code-review → remediating  │││no open findings                            ││
-│   code-review → needs-human  ││╰────────────────────────────────────────────╯│
-│ 5 remediate · builder        ││                                              │
+│ 1 groom · planner            │││build → self… → revi… → reme… → re-r… → done││
+│   groomed → approved         │││no review in flight                         ││
+│ 2 build · builder            ││╰────────────────────────────────────────────╯│
+│   approved → executing       ││╭─ 󰥔 budget ─────────────────────────────────╮│
+│ 3 self-review · builder      │││build/review rounds used of the limit       ││
+│   executing → code-review    │││rounds ░░░░░░░░░░ 0 of 5                    ││
+│ 4 review · reviewer          ││╰────────────────────────────────────────────╯│
+│   code-review → done         ││╭─ 󰅚 findings ───────────────────────────────╮│
+│   code-review → remediating  │││the task in flight's open findings, by seve…││
+│   code-review → needs-human  │││no open findings                            ││
+│ 5 remediate · builder        ││╰────────────────────────────────────────────╯│
 │   remediating → code-review  ││                                              │
 │ 6 re-review · reviewer       ││                                              │
 │   code-review → done         ││                                              │
