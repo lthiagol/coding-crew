@@ -1,17 +1,11 @@
 {
   "started_at": "2026-12-12T02:41:26Z",
-  "updated_at": "2026-12-12T10:07:20Z",
+  "updated_at": "2026-12-12T10:14:56Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
       "actor": "orchestrator",
-      "state": "idle"
-    },
-    {
-      "role": "reviewer",
-      "model": "minimax-coding-plan/m4-builder",
-      "actor": "ncvskh-r",
       "state": "idle"
     }
   ],
@@ -107,6 +101,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "CI red after TSK28"
   }
 }
