@@ -2085,6 +2085,169 @@ fn the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it() {
 }
 
 #[test]
+fn the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit() {
+    // TSK123 / ITM47: in BAT14 the orchestrator piped the gate into `tail` and
+    // echoed `$?`, which was tail's, and reported every task's gate green. The
+    // gate is the line's command, substituted whole — held in a variable it
+    // would be word-split — and runs in the foreground with a `mktemp -d` TMPDIR
+    // of its own, rooted at `/tmp` rather than at the ambient TMPDIR: short,
+    // absolute and outside the round folder, so it cannot turn the gate red. The
+    // template itself is fixed and the task id is not in it: the gate's tests
+    // nest their folders under it, and a longer base turns raul's
+    // a_missing_path_is_refused_by_name red through make's nesting. Its output
+    // goes to a log in the round folder, and `rc=$?` is read straight after it,
+    // before the log's tail is shown. A `mktemp -d` that fails stops the block,
+    // so the gate is never run with an empty TMPDIR. The HEAD block makes the
+    // TMPDIR before the worktree, checks the add and the way into it before the
+    // gate, and removes the worktree in the one guard that can fire after a
+    // successful add, so it leaves nothing behind and the exit it prints is
+    // always the gate's.
+    let (_scratch, home) = fresh_home("gate-unpiped");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    for (from, to) in [
+        (
+            "### Pass and commit",
+            "### Every other exit leaves the tree clean",
+        ),
+        ("### A gate red on HEAD", "### Needs a human"),
+    ] {
+        let part = section(&text, from, to);
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains("a pipe would report the pipe's last command, not the gate"),
+            "{from} carries no word on the pipe:\n{part}"
+        );
+        assert!(
+            !part.contains("GATE=\""),
+            "{from} holds the gate in a variable, so the shell word-splits what the agent substitutes:\n{part}"
+        );
+        let lines: Vec<&str> = part.lines().collect();
+        let gate_index = lines
+            .iter()
+            .position(|line| line.contains("<the project's gate, as AGENTS.md names it>"))
+            .unwrap_or_else(|| panic!("{from} runs no gate:\n{part}"));
+        let gate = lines[gate_index];
+        assert!(
+            !gate.contains('|'),
+            "{from} pipes the gate, so the exit is the pipe's last command's:\n{gate}"
+        );
+        assert!(
+            gate.contains("TMPDIR=$GATE_TMP <the project's gate, as AGENTS.md names it>"),
+            "{from} runs the placeholder somewhere other than its own line, so what the agent substitutes is not what runs:\n{gate}"
+        );
+        assert!(
+            gate.contains("> <round>/<TSK>/gate"),
+            "{from} keeps the gate's output out of the round folder:\n{gate}"
+        );
+        assert!(
+            flat.contains("short, absolute and outside the round folder"),
+            "{from} does not say its TMPDIR is short, absolute and outside the round folder:\n{part}"
+        );
+        assert!(
+            flat.contains("rooted at `/tmp`"),
+            "{from} does not name the base its TMPDIR is rooted at:\n{part}"
+        );
+        assert!(
+            !part.contains("<round>/<TSK>/tmp"),
+            "{from} pins the gate's TMPDIR in the round folder, where a long path turns raul's a_missing_path_is_refused_by_name red:\n{part}"
+        );
+        let tmp_line = part
+            .lines()
+            .find(|line| line.contains("GATE_TMP=$(mktemp -d"))
+            .unwrap_or_else(|| {
+                panic!("{from} makes no fresh TMPDIR for the gate, so it reruns over the last run's files:\n{part}")
+            });
+        let template = tmp_line
+            .split("mktemp -d ")
+            .nth(1)
+            .and_then(|rest| rest.split_whitespace().next())
+            .map(|word| word.trim_end_matches(')'))
+            .unwrap_or_else(|| {
+                panic!("{from} makes no fresh TMPDIR for the gate, so it reruns over the last run's files:\n{part}")
+            });
+        assert!(
+            template.starts_with("/tmp/"),
+            "{from} roots the gate's TMPDIR at the ambient TMPDIR, so a long one turns the gate red:\n{tmp_line}"
+        );
+        assert!(
+            !template.contains("<TSK>"),
+            "{from} grows the gate's TMPDIR with the task id, so a longer one turns raul's a_missing_path_is_refused_by_name red through make's nesting:\n{tmp_line}"
+        );
+        assert!(
+            template.len() <= 13,
+            "{from} makes the gate's TMPDIR {template}, but the gate's tests nest their own folders under it: a base longer than /tmp/g.XXXXXX turns raul's a_missing_path_is_refused_by_name red through make's nesting:\n{tmp_line}"
+        );
+        assert!(
+            tmp_line.contains("|| {"),
+            "{from} does not check mktemp -d, so a failed one runs the gate with an empty TMPDIR:\n{tmp_line}"
+        );
+        let tmp = part.find(template).unwrap_or_else(|| {
+            panic!("{from} makes no fresh TMPDIR for the gate, so it reruns over the last run's files:\n{part}")
+        });
+        let run = part.find(gate).expect("the gate's line is in the section");
+        assert!(
+            tmp < run,
+            "{from} makes the gate's TMPDIR after it runs the gate:\n{part}"
+        );
+        assert!(
+            lines
+                .get(gate_index + 1)
+                .is_some_and(|next| next.trim_start().starts_with("rc=$?")),
+            "{from} does not read rc=$? straight after the gate, so a command in between could answer for it:\n{part}"
+        );
+        let exit = part
+            .find("rc=$?")
+            .unwrap_or_else(|| panic!("{from} reads no rc=$?:\n{part}"));
+        let tail = part
+            .find("tail -n")
+            .unwrap_or_else(|| panic!("{from} shows no log tail:\n{part}"));
+        assert!(
+            run < exit,
+            "{from} reads the exit before the gate runs:\n{part}"
+        );
+        assert!(
+            exit < tail,
+            "{from} shows the log's tail before the exit is read:\n{part}"
+        );
+        if from == "### A gate red on HEAD" {
+            let add = part
+                .lines()
+                .find(|line| line.contains("git worktree add"))
+                .unwrap_or_else(|| panic!("{from} makes no worktree:\n{part}"));
+            assert!(
+                add.contains("|| {") && add.contains("did not run"),
+                "{from} runs the gate after an unchecked git worktree add, so rc=$? is not the gate's:\n{add}"
+            );
+            assert!(
+                !add.contains("worktree remove"),
+                "{from} removes a worktree the add never made:\n{add}"
+            );
+            let added = part
+                .find("git worktree add")
+                .expect("the worktree's add is in the section");
+            assert!(
+                tmp < added,
+                "{from} makes the gate's TMPDIR after it adds the worktree, so a guard on the TMPDIR leaves the worktree behind:\n{part}"
+            );
+            let enter = part
+                .lines()
+                .find(|line| line.contains("( cd <dir> ) || {"))
+                .unwrap_or_else(|| {
+                    panic!("{from} runs the gate without checking it can enter <dir>:\n{part}")
+                });
+            assert!(
+                enter.contains("git worktree remove --force <dir>"),
+                "{from} leaves the worktree it made behind when the cd fails:\n{enter}"
+            );
+            assert!(
+                part.find("( cd <dir> ) || {").unwrap_or(usize::MAX) < run,
+                "{from} checks the cd after it runs the gate:\n{part}"
+            );
+        }
+    }
+}
+
+#[test]
 fn the_orchestrator_attributes_a_red_gate_and_holds_on_a_serious_one() {
     // TSK43: a gate red on HEAD for a cause outside the task is repaired when
     // trivial and held for a question when serious. A hold commits nothing and

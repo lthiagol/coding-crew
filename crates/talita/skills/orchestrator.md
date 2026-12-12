@@ -725,9 +725,32 @@ under auto mode.
   every path — and the boundary cannot be drawn without it: do not guess.
   Settle the task file and the two records alone, revert nothing, name the
   other work in the report, and stop the run for the human.
-- Run the project's gate, as `AGENTS.md` names it. If it fails, attribute it
-  first (§ A gate red on HEAD). A failure in the task's own diff settles the
-  task by § Every other exit, then stops the run:
+- Run the project's gate, as `AGENTS.md` names it, in the foreground. It is one
+  command of its own, never in a pipeline: a pipe would report the pipe's last
+  command, not the gate. Its output goes to a log in the round folder, beside the
+  other run files. It runs with a `TMPDIR` of its own, made fresh for the run by
+  `mktemp -d` rooted at `/tmp`: short, absolute and outside the round folder, and
+  the ambient `TMPDIR` cannot make it long — a long one would turn raul's
+  `a_missing_path_is_refused_by_name` red. The template is fixed, and the task id
+  is not in it: the gate's tests nest their own folders under it, and a base a
+  few characters longer turns that test red. When `/tmp` gives no directory, the
+  gate does not run: name that in the report and stop the run for the human
+  (`talita run stop --why "the gate did not run after <TSK>"`); never run it with
+  an empty `TMPDIR`. The gate is the command on its own line, substituted whole:
+  held in a variable it would be word-split, and a gate named with a quoted
+  argument would run as something else. Its exit is read right after it, before
+  the log's tail is shown, so a truncated tail is never mistaken for the verdict:
+
+  ```sh
+  GATE_TMP=$(mktemp -d /tmp/g.XXXXXX) || { echo 'the gate did not run: no temp folder under /tmp'; exit 1; }   # the gate's own TMPDIR, rooted at /tmp: fresh, short, absolute
+  TMPDIR=$GATE_TMP <the project's gate, as AGENTS.md names it> > <round>/<TSK>/gate.log 2>&1
+  rc=$?                                                     # the gate's own exit, read at once
+  printf 'the gate exited %s\n' "$rc"                       # the verdict, before the log
+  tail -n 60 <round>/<TSK>/gate.log                         # the log's tail, shown after
+  ```
+
+  If it fails, attribute it first (§ A gate red on HEAD). A failure in the task's
+  own diff settles the task by § Every other exit, then stops the run:
   `talita run stop --why "the gate failed after <TSK>"`, and say so in the
   report.
 - A held task (§ Pick): journal `talita note add <TSK> --body "committed after hold"`
@@ -813,11 +836,27 @@ blocked → the next task; failed → Stop. A failed batch member → Stop
 
 A gate that fails at Pass and commit may fail for a cause outside the task.
 Attribute it before anything else. Check HEAD without the task's diff, in a
-clean worktree, so the task's tree is left as it is:
+clean worktree, so the task's tree is left as it is. The gate runs there as
+§ Pass and commit runs it: in the foreground with no pipe, its output in a log
+in the round folder, its exit read at once and the log's tail shown only after —
+a pipe would report the pipe's last command, not the gate. Its `TMPDIR` is its
+own too: a fresh `mktemp -d` rooted at `/tmp`, short, absolute and outside the
+round folder, the same template as § Pass and commit's, made before the worktree
+so a guard that fires there leaves no worktree behind. The worktree's add and the
+way into it are checked before the gate runs: when either fails, the block says
+the gate on HEAD did not run — report it and stop the run for the human — instead
+of printing an exit that is not the gate's. A guard after a successful add
+removes the worktree the block made; the guard on the add itself removes nothing,
+since it made nothing.
 
 ```sh
-git worktree add --detach <dir> HEAD     # <dir> outside the repository
-# run the project's gate in <dir>
+GATE_TMP=$(mktemp -d /tmp/g.XXXXXX) || { echo 'the gate on HEAD did not run: no temp folder under /tmp'; exit 1; }   # the gate's own TMPDIR, rooted at /tmp: fresh, short, absolute, made before the worktree
+git worktree add --detach <dir> HEAD || { echo 'the gate on HEAD did not run: <dir> was not made'; exit 1; }   # <dir> outside the repository
+( cd <dir> ) || { chmod -R u+rwX <dir> 2>/dev/null; git worktree remove --force <dir>; echo 'the gate on HEAD did not run: <dir> cannot be entered'; exit 1; }
+( cd <dir> && TMPDIR=$GATE_TMP <the project's gate, as AGENTS.md names it> ) > <round>/<TSK>/gate-on-head.log 2>&1
+rc=$?                                                     # the gate's own exit, read at once
+printf 'the gate on HEAD exited %s\n' "$rc"               # the verdict, before the log
+tail -n 60 <round>/<TSK>/gate-on-head.log                 # the log's tail, shown after
 git worktree remove --force <dir>
 ```
 

@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-12T01:24:17Z",
-  "updated": "2026-12-12T02:32:58Z",
-  "revision": 26,
-  "status": "approved",
-  "status_since": "2026-12-12T02:32:58Z",
+  "updated": "2026-12-12T06:29:19Z",
+  "revision": 71,
+  "status": "done",
+  "status_since": "2026-12-12T06:29:19Z",
   "overlays": {},
+  "claim": {
+    "by": "ncvskh-b-tsk123-0",
+    "session": "ses-builder-ncvskh-b-tsk123-0-bl3555nnynyq",
+    "at": "2026-12-12T04:48:11Z",
+    "lease_expires_at": "2026-12-12T06:48:11Z"
+  },
   "planned_by": "ses-planner-planner-yo23cnlkfoqe",
   "meta": {
     "priority": "normal",
@@ -39,24 +45,153 @@
       "id": "ACCEPT-01",
       "description": "The skill's gate block reads the gate's own exit with rc=$? and names no gate command",
       "verification": "grep -q 'rc=\\$?' crates/talita/skills/orchestrator.md && ! grep -q 'make check' crates/talita/skills/orchestrator.md && echo 'the gate block reads rc=$? and names no gate command'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'rc=\\$?' crates/talita/skills/orchestrator.md && ! grep -q 'make check' crates/talita/skills/orchestrator.md && echo 'the gate block reads rc=$? and names no gate command'",
+          "exit_code": 0,
+          "summary": "the gate block reads rc=$? and names no gate command",
+          "at": "2026-12-12T04:51:19Z",
+          "by": "ncvskh-b-tsk123-0",
+          "session": "ses-builder-ncvskh-b-tsk123-0-bl3555nnynyq",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'rc=\\$?' crates/talita/skills/orchestrator.md && ! grep -q 'make check' crates/talita/skills/orchestrator.md && echo 'the gate block reads rc=$? and names no gate command'",
+          "exit_code": 0,
+          "summary": "the gate block reads rc=$? and names no gate command",
+          "at": "2026-12-12T05:19:37Z",
+          "by": "ncvskh-b-tsk123-1",
+          "session": "ses-builder-ncvskh-b-tsk123-1-xf5fx7owoocd",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'rc=\\$?' crates/talita/skills/orchestrator.md && ! grep -q 'make check' crates/talita/skills/orchestrator.md && echo 'the gate block reads rc=$? and names no gate command'",
+          "exit_code": 0,
+          "summary": "the gate block reads rc=$? and names no gate command",
+          "at": "2026-12-12T05:45:48Z",
+          "by": "ncvskh-b-tsk123-2",
+          "session": "ses-builder-ncvskh-b-tsk123-2-h7sy5wp6fyvq",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'rc=\\$?' crates/talita/skills/orchestrator.md && ! grep -q 'make check' crates/talita/skills/orchestrator.md && echo 'the gate block reads rc=$? and names no gate command'",
+          "exit_code": 0,
+          "summary": "the gate block reads rc=$? and names no gate command",
+          "at": "2026-12-12T06:13:06Z",
+          "by": "ncvskh-b-tsk123-3",
+          "session": "ses-builder-ncvskh-b-tsk123-3-nmws7jg7s4zr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The skill tests pin the block: no line pipes the gate, and the D-F16 test still passes",
       "verification": "cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed'",
+          "exit_code": 0,
+          "summary": "the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed",
+          "at": "2026-12-12T04:51:21Z",
+          "by": "ncvskh-b-tsk123-0",
+          "session": "ses-builder-ncvskh-b-tsk123-0-bl3555nnynyq",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed'",
+          "exit_code": 0,
+          "summary": "the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed",
+          "at": "2026-12-12T05:19:38Z",
+          "by": "ncvskh-b-tsk123-1",
+          "session": "ses-builder-ncvskh-b-tsk123-1-xf5fx7owoocd",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed'",
+          "exit_code": 0,
+          "summary": "the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed",
+          "at": "2026-12-12T05:27:15Z",
+          "by": "ncvskh-b-tsk123-1",
+          "session": "ses-builder-ncvskh-b-tsk123-1-xf5fx7owoocd",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed'",
+          "exit_code": 0,
+          "summary": "the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed",
+          "at": "2026-12-12T05:45:49Z",
+          "by": "ncvskh-b-tsk123-2",
+          "session": "ses-builder-ncvskh-b-tsk123-2-h7sy5wp6fyvq",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test skill the_orchestrator_runs_the_projects_gate_by_the_name_agents_md_gives_it -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed'",
+          "exit_code": 0,
+          "summary": "the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit and the D-F16 test passed",
+          "at": "2026-12-12T06:13:09Z",
+          "by": "ncvskh-b-tsk123-3",
+          "session": "ses-builder-ncvskh-b-tsk123-3-nmws7jg7s4zr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK123 && TMPDIR=/tmp/gate-TSK123 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK123 && TMPDIR=/tmp/gate-TSK123 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T05:00:52Z",
+          "by": "ncvskh-b-tsk123-0",
+          "session": "ses-builder-ncvskh-b-tsk123-0-bl3555nnynyq",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK123 && TMPDIR=/tmp/gate-TSK123 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T05:23:16Z",
+          "by": "ncvskh-b-tsk123-1",
+          "session": "ses-builder-ncvskh-b-tsk123-1-xf5fx7owoocd",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK123 && TMPDIR=/tmp/gate-TSK123 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T05:30:52Z",
+          "by": "ncvskh-b-tsk123-1",
+          "session": "ses-builder-ncvskh-b-tsk123-1-xf5fx7owoocd",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK123 && TMPDIR=/tmp/gate-TSK123 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T05:49:28Z",
+          "by": "ncvskh-b-tsk123-2",
+          "session": "ses-builder-ncvskh-b-tsk123-2-h7sy5wp6fyvq",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK123 && TMPDIR=/tmp/gate-TSK123 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T06:16:53Z",
+          "by": "ncvskh-b-tsk123-3",
+          "session": "ses-builder-ncvskh-b-tsk123-3-nmws7jg7s4zr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -70,7 +205,7 @@
         "crates/talita/skills/orchestrator.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -82,16 +217,260 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-b-tsk123-0",
+        "session": "ses-builder-ncvskh-b-tsk123-0-bl3555nnynyq",
+        "verdict": "ok",
+        "at": "2026-12-12T05:00:57Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T05:08:28Z",
+        "notes": "The outcome's shape is met: both sections (Pass and commit, A gate red on HEAD) carry the block, the gate is unnamed (no 'make check' in the skill, D-F16 still green), no line pipes the gate, rc=$? follows the gate line directly, the tail comes after, and the one line on the pipe is in both. The new test passes (79 skill tests green) and would fail without the change: HEAD's orchestrator.md holds none of the pipe sentence, rc=$? or GATE=. All three criteria are 'passed'; none failed. The defect is the block's TMPDIR: with the path the block prescribes for this run's own round folder (/tmp/opencode/crew-round-ncvskh/TSK123/tmp) the gate is red in raul's a_missing_path_is_refused_by_name, reproduced here (57 passed, 1 failed), and the HEAD block reuses the same path, so the attribution can never clear it. Outside that, the same gate under a short TMPDIR (/tmp/gate-rev-TSK123) is green.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T05:37:29Z",
+        "notes": "Round 1's three findings are really fixed: both blocks now make GATE_TMP=$(mktemp -d) before the gate line, no <round>/<TSK>/tmp remains in either section, the log still lands in the round folder, the TMPDIR is absolute so the cd cannot re-resolve it, and it is fresh per run. The block's shape still holds: gate unnamed (no 'make check' in the skill, D-F16 green), no gate line pipes, rc=$? straight after the gate, the tail after, the one line on the pipe in both sections. 79 skill tests pass and the new test still fails on HEAD's skill text. make check under a mktemp -d TMPDIR exits 0. All three criteria are 'passed'. Judged and not raised: the temp directory is never removed (make test removes its own nested one, so each run leaves one small empty dir — the trade the log's survival already makes); the log shows a tail, and the block says so; gate.log is overwritten when the gate is re-run after a HEAD repair, and the journal note keeps the failing check's name. Raised: the block's TMPDIR guarantee is inherited, unchecked, and the HEAD block's exit can come from something that is not the gate.",
+        "findings": [
+          "FIND-04",
+          "FIND-05",
+          "FIND-06"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T05:57:47Z",
+        "notes": "All six earlier findings are really fixed in kind: the temp directory is fresh per run, rooted explicitly at /tmp rather than at the ambient TMPDIR, absolute, outside the round folder, and guarded; the log stays in <round>/<TSK>; the HEAD block checks the worktree add and the way into it before the gate, so it never prints an exit it did not get from the gate; a failed mktemp stops the block. 79 skill tests pass, no gate command is named (D-F16 green), no gate line pipes, rc=$? follows the gate, the tail follows the exit. Judged and not raised: exit 1 in the guards is this file's own convention for a refused step (Preflight line 28, Review line 520, Build's session new guards), and the file's blocks run in a tool-call shell, so the agent can still run the `talita run stop` the prose names; § Stop's early-stop list does not name 'the gate did not run', but the list is illustrative and the new reason is a stop of the same kind; the temp directory is never removed; the log is overwritten on a re-run after a HEAD repair; mktemp -d is the right way to make the directory (0700, unpredictable) and the block does not rm anything it did not make; `git worktree remove --force <dir>` is reached only after a successful add. Raised: the fix for FIND-04 lengthened the temp path, and the block's own line now makes this project's gate red — I ran the gate exactly as the block prescribes and it exited 2.",
+        "findings": [
+          "FIND-07",
+          "FIND-08",
+          "FIND-09"
+        ]
+      },
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-b-tsk123-3",
+        "session": "ses-builder-ncvskh-b-tsk123-3-nmws7jg7s4zr",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T06:17:33Z",
+        "notes": "found and fixed in my own proof: the cd guard's worktree removal failed on an unenterable directory (remove --force refuses a worktree whose .git it cannot read), so the guard now chmods u+rwX first and the removal unregisters; and the prose claimed a one-character overrun turns raul's test red, which the 19-char green base contradicts, so it names a few characters instead.",
+        "findings": []
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "ok",
+        "at": "2026-12-12T06:29:17Z",
+        "notes": "Ran the block as written. Gate under the block's own TMPDIR, end to end through make's nesting: GATE_TMP=$(mktemp -d /tmp/g.XXXXXX) -> /tmp/g.hOFyEP (13 chars), TMPDIR=$GATE_TMP make check exits 0. The round-3 template reproduces red on this tree: GATE_TMP=/tmp/TSK123-gate.WwNqn6 (23 chars), TMPDIR=$GATE_TMP make check exits 2, raul render_plain a_missing_path_is_refused_by_name FAILED (57 passed, 1 failed). FIND-07 is fixed and the finding was real. The exit printed is the gate's: with a stand-in gate that exits 2 the block printed 'the gate exited 2', the verdict line before the tail, the whole output (7 lines) in <round>/<TSK>/gate.log and the tail of that log shown after. The substituted gate arrives as one command: TARGET=\"a b\" reached the gate as a single argument <TARGET=a b>. Guards, each fired for real: mktemp failing (a mktemp that exits 1 on PATH) prints 'the gate did not run: no temp folder under /tmp', writes no log, and in the HEAD block leaves git worktree list at main only; git worktree add failing on a leftover non-empty <dir> prints 'the gate on HEAD did not run: <dir> was not made', runs no gate, and leaves the leftover directory and its content untouched; the cd failing after a successful add (the directory made unreadable) prints 'the gate on HEAD did not run: <dir> cannot be entered', and afterwards git worktree list shows main only, the directory is gone, and the next git worktree add to the same path exits 0. The HEAD block end to end with a stand-in gate: worktree added, gate run inside it (cwd the worktree, TMPDIR the block's), log in <round>/<TSK>/gate-on-head.log, exit 2 printed, worktree removed, git worktree list back to main only. Not measured: the real gate inside a worktree — a full build in a fresh worktree; the mechanics were measured with a stand-in gate. The 79 skill tests pass, D-F16 green, no gate command named, no gate line pipes, rc=$? is the line straight after the gate, the tail follows it, and all three criteria are passed. Nothing left behind: git worktree list shows main only and the tree holds only the task's files. All nine earlier findings are fixed, and each of round 3's three is fixed as measured above.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:738-739 and :840-841, pinned at crates/talita/tests/skill.rs:2122; defect: the block pins the gate's TMPDIR under the round folder, a path long enough that raul's a_missing_path_is_refused_by_name fails, so the gate the block runs is red whatever the task's diff; scenario: TMPDIR=/tmp/opencode/crew-round-ncvskh/TSK123/tmp make test fails raul's render_plain a_missing_path_is_refused_by_name (57 passed, 1 failed), and the orchestrator then attributes on HEAD with the same TMPDIR, reads the red there as a cause outside the task, and holds or stops the run for a failure the block itself made; fix: give the gate a clean TMPDIR at a short path outside the round folder (a fresh mktemp -d under ${TMPDIR:-/tmp}, or a short fixed path made fresh), keep only the log in the round folder, drop the prose that warns about the long path it mandates, and stop pinning TMPDIR=<round>/<TSK>/tmp in the test",
+        "created": "2026-12-12T05:08:28Z",
+        "resolved": "2026-12-12T05:19:29Z",
+        "resolution": "Both gate blocks replace the round-folder TMPDIR with GATE_TMP=$(mktemp -d): fresh per run, short, absolute, under ${TMPDIR:-/tmp}, outside the round folder; only the log stays in the round folder. The prose now tells the reader it is fresh, short, absolute and outside the round folder, and keeps the fact that a long one turns raul's a_missing_path_is_refused_by_name red. The test drops TMPDIR=<round>/<TSK>/tmp and pins TMPDIR=$GATE_TMP, no <round>/<TSK>/tmp in either section, the mktemp line before the gate line, and the prose claim. Proven both ways: with TMPDIR=/tmp/opencode/crew-round-ncvskh/TSK123/tmp/coding-crew-test.XXXXXX that raul test is red (0 passed, 1 failed); with a /tmp mktemp -d it is green (1 passed); make check under a mktemp TMPDIR exits 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:841; defect: inside `( cd <dir> && TMPDIR=<round>/<TSK>/tmp $GATE )` the TMPDIR is resolved after the cd, while the mkdir and the log redirect are resolved before it, so a relative <round> hands the gate a TMPDIR that was never created; scenario: an orchestrator whose round folder is `../crew-round-x` (the skill never requires an absolute path) runs the HEAD block, the gate's temp folder resolves under the worktree <dir>, does not exist, the gate fails on HEAD and is read as a cause outside the task; fix: make the TMPDIR absolute before the subshell, or name <round> as an absolute path in the block",
+        "created": "2026-12-12T05:08:28Z",
+        "resolved": "2026-12-12T05:19:32Z",
+        "resolution": "GATE_TMP=$(mktemp -d) is assigned before the subshell and is always absolute, so ( cd <dir> && TMPDIR=$GATE_TMP $GATE ) cannot re-resolve it inside the worktree. The prose says it is made before the cd. Ran the block as written with a relative round folder and the gate saw an existing absolute TMPDIR under /tmp, outside the worktree, and exited 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:738 and :840; defect: `mkdir -p` keeps whatever an earlier gate run left, and both blocks share <round>/<TSK>/tmp, so the gate-on-HEAD run is not the clean TMPDIR the outcome asks for; scenario: Pass and commit's gate leaves files under <round>/<TSK>/tmp and the gate red on HEAD then runs over them while the block claims a clean TMPDIR; fix: create the directory fresh per gate run (rm -rf then mkdir -p, or one mktemp -d per run)",
+        "created": "2026-12-12T05:08:28Z",
+        "resolved": "2026-12-12T05:19:35Z",
+        "resolution": "mktemp -d makes a new directory on every gate run, so the gate-on-HEAD run cannot see files the Pass-and-commit run left; the old shared <round>/<TSK>/tmp and its mkdir -p are gone from both blocks. Proven: under a mktemp -d TMPDIR raul's a_missing_path_is_refused_by_name is green, and make check exits 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:733-735 and :739, :842; defect: `GATE_TMP=$(mktemp -d)` takes its base from the orchestrator's own TMPDIR, so the 'short' the prose promises is only as short as the ambient TMPDIR, and the round-1 red gate comes back with it; scenario: with TMPDIR=/tmp/opencode/crew-round-ncvskh/TSK123/tmp the block's own line yields GATE_TMP=/tmp/opencode/crew-round-ncvskh/TSK123/tmp/tmp.4JecDQ0Uov (57 chars), and the gate run under it is red in raul's a_missing_path_is_refused_by_name (0 passed, 1 failed, reproduced here) — the orchestrator reads a red gate that no task's diff caused, and the HEAD block makes the same long TMPDIR, so the attribution cannot clear it; fix: root the gate's temp directory explicitly instead of inheriting (for example `GATE_TMP=$(mktemp -d /tmp/<TSK>-gate.XXXXXX)`), or refuse to run the gate when the ambient base is long, and say which base the block uses rather than that it is short",
+        "created": "2026-12-12T05:37:29Z",
+        "resolved": "2026-12-12T05:45:40Z",
+        "resolution": "Both gate blocks root the temp directory explicitly at /tmp: GATE_TMP=$(mktemp -d /tmp/<TSK>-gate.XXXXXX), so the ambient TMPDIR cannot make it long. Prose names the base ('rooted at /tmp') instead of promising shortness it does not control. Proven with TMPDIR=/tmp/opencode/crew-round-ncvskh/TSK123/tmp: the old line yielded a 57-char path and raul's a_missing_path_is_refused_by_name was red (0 passed, 1 failed); the block's line yields /tmp/TSK123-gate.XXXXXX (23 chars) and the same test passes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:841-845; defect: the HEAD block never checks `git worktree add`, so when the add fails the block goes on and `rc=$?` reads something that is not the gate — `cd`'s failure, or a gate run in a stale directory that is not HEAD; scenario: an earlier gate-on-head run was interrupted before `git worktree remove`, so <dir> still exists; `git worktree add --detach <dir> HEAD` fails, `cd <dir>` succeeds into the leftover tree, the gate runs there and its exit is printed as the gate on HEAD — or, when <dir> is absent, cd fails and the block prints the gate on HEAD exited 1 — and the orchestrator reads either as 'the gate fails on HEAD, it is outside the task' and holds the task and stops the run; fix: check the worktree add's exit before running the gate, and when the add or the cd fails report that the gate did not run rather than printing an exit as the gate's",
+        "created": "2026-12-12T05:37:29Z",
+        "resolved": "2026-12-12T05:45:43Z",
+        "resolution": "The HEAD block checks before the gate: 'git worktree add --detach <dir> HEAD || { echo ... did not run ...; exit 1; }' and '( cd <dir> ) || { ... }'. When either fails the block prints that the gate on HEAD did not run and stops, so rc=$? is only ever read after the gate ran. Prose says so. Proven: a leftover non-empty <dir> makes the add fail; the block printed 'the gate on HEAD did not run: <dir> was not made', exit 1, and no gate marker or log was written.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:739 and :842; defect: nothing checks `mktemp -d`, so when it fails GATE_TMP is empty and the gate runs with an empty TMPDIR — not the fresh one the prose promises — while the block prints its exit as the gate's with no sign the TMPDIR was never made; scenario: a read-only or full /tmp makes `mktemp -d` fail, `TMPDIR= $GATE` runs the gate over whatever the ambient temp is (for this project's gate make's `${TMPDIR:-/tmp}` falls back to /tmp; a gate that does not substitute gets an empty base, and Rust's std::env::temp_dir() returns \"\" for an empty TMPDIR, verified here), so the run the block reports as clean is not one; fix: guard the line (`GATE_TMP=$(mktemp -d) || { echo 'no temp folder for the gate'; }`) and do not run the gate when it did not get a fresh directory",
+        "created": "2026-12-12T05:37:29Z",
+        "resolved": "2026-12-12T05:45:46Z",
+        "resolution": "Both mktemp lines are guarded: 'GATE_TMP=$(mktemp -d /tmp/<TSK>-gate.XXXXXX) || { echo ... did not run ...; exit 1; }', so a failed mktemp stops the block and the gate is never run with an empty TMPDIR. Prose says a gate with no temp folder does not run, is named in the report and stops the run for the human. Proven: with a failing mktemp on PATH the block printed 'the gate did not run: no temp folder under /tmp', exit 1, and the gate's marker was never written; the skill test pins the guard on both mktemp lines.",
+        "comments": []
+      },
+      {
+        "id": "FIND-07",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:742 and :850, pinned at crates/talita/tests/skill.rs:2158; defect: the block's template `mktemp -d /tmp/<TSK>-gate.XXXXXX` makes the gate's TMPDIR long enough that raul's a_missing_path_is_refused_by_name fails through make test's nesting, so the block runs a red gate whatever the task's diff — the round-1 defect, reopened by the fix for FIND-04; scenario: run as written, GATE_TMP=/tmp/TSK123-gate.UUMCWT (23 chars) and `TMPDIR=$GATE_TMP make check` exits 2 — raul render_plain a_missing_path_is_refused_by_name FAILED (57 passed, 1 failed), the looked-in path /tmp/TSK123-gate.UUMCWT/coding-crew-test.Y0SCUq/raul-render-render-missing-path-07ozWl/codng-crew (99 chars) wraps the 100-column render; a 19-char base (/tmp/gate-rev-TSK123) and a 13-char one (/tmp/g.XXXXXX) are green through the same nesting, so the red is the template's length and a longer task id makes it worse; fix: shorten the template so the nested path stays under the render's width (mktemp -d /tmp/g.XXXXXX is green end to end), and pin in the test that the gate passes under the block's own line rather than only that the line is rooted at /tmp",
+        "created": "2026-12-12T05:57:47Z",
+        "resolved": "2026-12-12T06:17:45Z",
+        "resolution": "Both blocks make GATE_TMP=$(mktemp -d /tmp/g.XXXXXX): 13 chars, independent of the task id. Test pins /tmp/ prefix, no <TSK>, length <= 13. Proven end to end through make's nesting: TMPDIR=/tmp/g.F43999 make check exits 0; TMPDIR=/tmp/TSK123-gate.LSHZ8B (23 chars) exits 2 with raul render_plain a_missing_path_is_refused_by_name FAILED (57 passed, 1 failed). Swapping the template back to /tmp/<TSK>-gate.XXXXXX makes the test fail at the template pin.",
+        "comments": []
+      },
+      {
+        "id": "FIND-08",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:847-850; defect: the HEAD block's guards exit without removing the worktree the block just added, so a guard that fires after a successful `git worktree add` leaves a registered worktree behind and every later attribution fails at the add; scenario: /tmp gives no temp folder, `git worktree add --detach <dir> HEAD` succeeds, the mktemp guard prints 'the gate on HEAD did not run: no temp folder under /tmp' and exits — reproduced here: git worktree list then showed the worktree still registered and the next `git worktree add --detach <dir> HEAD` failed 'fatal: <dir> already exists' (exit 128), so the next gate failure is reported as 'the gate on HEAD did not run' and the run stops for the human with a stray checkout in .git/worktrees; fix: make the temp directory before the worktree add, or remove the worktree in the guards that can fire after a successful add (never in the guard that fires when the add itself failed, which must not remove what the block did not make)",
+        "created": "2026-12-12T05:57:47Z",
+        "resolved": "2026-12-12T06:17:52Z",
+        "resolution": "The HEAD block makes the TMPDIR before the worktree, so a failed mktemp guard fires before the add and leaves nothing. The cd guard, the only guard that can fire after a successful add, removes the worktree it made (chmod -R u+rwX first: remove --force refuses a worktree whose .git it cannot read, measured exit 128). The add-failure guard removes nothing. Proven in a scratch repo: old order left a registration and the next add exited 128; new order leaves none; the cd guard unregisters and the next add succeeds; a pre-existing non-empty <dir> is untouched. Test pins tmp before add, removal in the cd guard, none on the add's guard.",
+        "comments": []
+      },
+      {
+        "id": "FIND-09",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:743 and :851; defect: `$GATE` is expanded unquoted, so the gate command the agent substitutes is word-split and glob-expanded before it runs; scenario: a project whose AGENTS.md names the gate with a quoted argument or a shell metacharacter (for example `make check TARGET=\"a b\"`) yields the arguments `TARGET=\"a` and `b\"`, the block runs something that is not the gate and prints its exit as the gate's — the ITM47 failure through another door; fix: put the placeholder on the run line itself (`TMPDIR=$GATE_TMP <the project's gate, as AGENTS.md names it> > … 2>&1`) so the agent substitutes the command text rather than a value that is split, and loosen the test's pin on the GATE variable",
+        "created": "2026-12-12T05:57:47Z",
+        "resolved": "2026-12-12T06:17:57Z",
+        "resolution": "The GATE variable is gone from both blocks: the placeholder is the command on the run line, TMPDIR=$GATE_TMP <the project's gate, as AGENTS.md names it> > <round>/<TSK>/gate.log 2>&1 (inside the cd subshell on HEAD), so the agent substitutes command text and the shell splits no value. Prose says why. Proven with a stand-in gate: through a variable TARGET=\"a b\" arrives as <TARGET=\"a> and <b\">; on the run line as one arg <TARGET=a b>. Test drops the GATE= pin, asserts no GATE= assignment, finds the run line by the placeholder.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T05:30:55Z",
+        "after_round": 1,
+        "by": "ncvskh-b-tsk123-1",
+        "session": "ses-builder-ncvskh-b-tsk123-1-xf5fx7owoocd"
+      },
+      {
+        "at": "2026-12-12T05:49:48Z",
+        "after_round": 2,
+        "by": "ncvskh-b-tsk123-2",
+        "session": "ses-builder-ncvskh-b-tsk123-2-h7sy5wp6fyvq"
+      },
+      {
+        "at": "2026-12-12T06:18:04Z",
+        "after_round": 3,
+        "by": "ncvskh-b-tsk123-3",
+        "session": "ses-builder-ncvskh-b-tsk123-3-nmws7jg7s4zr"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ncvskh-b-tsk123-0",
+      "body": "a long TMPDIR (the round folder's own tmp) turns raul's a_missing_path_is_refused_by_name red; the criterion's short /tmp/gate-TSK123 passes, as the block's clean TMPDIR rule and the Makefile's test-ceiling comment say",
+      "at": "2026-12-12T05:00:57Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ncvskh-b-tsk123-1",
+      "body": "fix round 1: both gate blocks now use GATE_TMP=$(mktemp -d) — fresh, short, absolute, outside the round folder; only the log stays in <round>/<TSK>. Proven: raul's a_missing_path_is_refused_by_name is red under a TMPDIR under the round folder with make test's nested temp (66 chars) and green under a /tmp mktemp -d; make check exits 0 under a mktemp TMPDIR; the skill test fails on HEAD's block and passes now.",
+      "at": "2026-12-12T05:23:28Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "ncvskh-b-tsk123-2",
+      "body": "fix round 2: both gate blocks root the temp directory at /tmp explicitly (mktemp -d /tmp/<TSK>-gate.XXXXXX) and guard it, so the ambient TMPDIR cannot make it long and a failed mktemp stops the block instead of running the gate with an empty TMPDIR; the README block checks the worktree add and the way into it before the gate and says the gate did not run when either fails. Proven: long ambient TMPDIR -> old line 57 chars and raul's a_missing_path_is_refused_by_name red, block's line 23 chars and the test green; failing mktemp on PATH -> gate marker never written, block says it did not run; leftover non-empty worktree dir -> add fails, block says the gate on HEAD did not run, no log or marker. Gate and the D-F16 test green.",
+      "at": "2026-12-12T05:49:32Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "ncvskh-b-tsk123-3",
+      "body": "fix round 3: template is mktemp -d /tmp/g.XXXXXX in both blocks (13 chars: green end to end through make's nesting; the old /tmp/TSK123-gate.XXXXXX is 23 and red there in raul's a_missing_path_is_refused_by_name, 57 passed 1 failed), and the test pins starts-with-/tmp, no <TSK>, length <= 13. The HEAD block makes the TMPDIR before the worktree, so a mktemp failure leaves no worktree; the cd guard, the only guard after a successful add, removes the worktree it made (chmod -R u+rwX first, since remove --force refuses a worktree it cannot validate). The gate is the run line's command now, not $GATE: held in a variable, TARGET=\"a b\" arrives as two broken args. Proven: old order leaves a registration and the next add exits 128; new order does not; make check rc 0 under the block's own line.",
+      "at": "2026-12-12T06:17:25Z"
+    }
+  ],
   "depends_on": [
     "TSK122"
   ],
   "sessions": {
+    "ses-builder-ncvskh-b-tsk123-0-bl3555nnynyq": {
+      "actor": "ncvskh-b-tsk123-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_27e64803-3956-43d3-8ee8-3ede93e2c380"
+    },
+    "ses-builder-ncvskh-b-tsk123-1-xf5fx7owoocd": {
+      "actor": "ncvskh-b-tsk123-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_2571e489-3ffc-4f16-b4ae-3dcb87fcc422"
+    },
+    "ses-builder-ncvskh-b-tsk123-2-h7sy5wp6fyvq": {
+      "actor": "ncvskh-b-tsk123-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_64496415-b91c-4f70-ad2b-6e61e831e3d5"
+    },
+    "ses-builder-ncvskh-b-tsk123-3-nmws7jg7s4zr": {
+      "actor": "ncvskh-b-tsk123-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7e2d0372-e90a-4b38-bf69-82665bcc3f08"
+    },
     "ses-planner-planner-e56vedpwcfcg": {
       "actor": "planner",
       "role": "planner",
@@ -112,6 +491,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ncvskh-r-etl6j3zfyt7w": {
+      "actor": "ncvskh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_c7261bd2-f07c-4625-8383-84903a98965b"
     }
   }
 }
