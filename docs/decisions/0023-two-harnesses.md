@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-12-02
 - **Deciders:** coding-crew (the human, 2026-12-02)
+- **Amended:** 2026-12-12 (TSK05) — [0028](0028-pi-is-the-third-harness.md) adds pi as a third harness
 
 ## Context
 
@@ -27,6 +28,10 @@ The harness table holds `claude` and `opencode`, and nothing else is a harness.
 - Grok Build returns as its own task when herdr's support for it is checked. It
   is then judged on its own: whether it has a session flag decides whether it
   needs the no-flag path.
+
+[ADR 0028](0028-pi-is-the-third-harness.md) amends this: the table holds `pi`
+as a third harness, and the error names the three that remain — `the harnesses
+are claude, opencode, pi`.
 
 ## Consequences
 

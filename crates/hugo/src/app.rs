@@ -10205,6 +10205,7 @@ mod tests {
             [
                 ("claude".to_string(), true),
                 ("opencode".to_string(), false),
+                ("pi".to_string(), true),
             ]
         );
         let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);

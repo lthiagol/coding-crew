@@ -19,7 +19,7 @@ use serde_json::json;
 /// One harness: a tool an agent runs in.
 #[derive(Debug, Clone, Copy)]
 pub struct Harness {
-    /// The name the configuration holds: `claude` or `opencode`.
+    /// The name the configuration holds: `claude`, `opencode` or `pi`.
     pub name: &'static str,
     /// The program: found on `PATH`, and run to list its models.
     pub binary: &'static str,
@@ -53,7 +53,8 @@ pub enum Models {
     /// The models the table holds, each with the levels it takes.
     Curated(&'static [CuratedModel]),
     /// The harness's program, read once or twice: `ids` names the models, and
-    /// `efforts`, when it has one, the levels each one takes.
+    /// `efforts`, when it has one, the levels each one takes. A listing that
+    /// names a model's levels beside the model needs no second command.
     Command {
         ids: Command,
         /// Where the levels are listed, when the harness lists them in a
@@ -87,6 +88,11 @@ pub enum Listing {
     /// `opencode api --standalone model.list`: JSON, one entry per model, with
     /// its `variants` as the levels.
     Opencode,
+    /// `pi --list-models`: a table whose columns are `provider`, `model`,
+    /// `context`, `max-out`, `thinking` and `images`. One model per row, the
+    /// provider in the first column, and the `thinking` column says whether
+    /// the model thinks.
+    Pi,
 }
 
 /// What starts an agent in a harness: the arguments after the program, and the
@@ -98,7 +104,7 @@ pub struct Invocation {
 }
 
 /// The supported harnesses. Nothing else is a harness.
-pub const HARNESSES: [Harness; 2] = [CLAUDE, OPENCODE];
+pub const HARNESSES: [Harness; 3] = [CLAUDE, OPENCODE, PI];
 
 /// Claude's levels, for the models that take all five.
 const FIVE: &[&str] = &["low", "medium", "high", "xhigh", "max"];
@@ -175,6 +181,30 @@ const OPENCODE: Harness = Harness {
     start: opencode_start,
 };
 
+const PI: Harness = Harness {
+    name: "pi",
+    binary: "pi",
+    herdr_kind: "pi",
+    models: Models::Command {
+        // The models are pi's own: `pi --list-models` prints a table, one
+        // model per row, with the provider in the first column. The row's
+        // `thinking` column says whether the model thinks, so the listing
+        // names the levels with the models and needs no second command.
+        ids: Command {
+            args: &["--list-models"],
+            listing: Listing::Pi,
+        },
+        efforts: None,
+    },
+    // pi takes a session id of its own: it opens the session with that id, or
+    // creates it.
+    native: Some(Native {
+        flag: "--session-id",
+        prefix: "",
+    }),
+    start: pi_start,
+};
+
 /// claude takes the model and the effort as flags, and runs unattended in
 /// its auto permission mode.
 fn claude_start(_agent: &str, model: &str, effort: Option<&str>) -> Invocation {
@@ -204,6 +234,22 @@ fn opencode_start(agent: &str, model: &str, effort: Option<&str>) -> Invocation 
     Invocation {
         args: words(&["--standalone", "--auto"]),
         env: vec![("OPENCODE_CONFIG_CONTENT".to_string(), config.to_string())],
+    }
+}
+
+/// pi takes the model and the thinking level as flags, and starts without
+/// asking: `--approve` answers the question it would ask about the working
+/// folder, so the agent begins on its own. The agent's prompt reaches it
+/// through the mux, as it does for the other harnesses.
+fn pi_start(_agent: &str, model: &str, effort: Option<&str>) -> Invocation {
+    let mut args = words(&["--model", model]);
+    if let Some(effort) = effort {
+        args.extend(words(&["--thinking", effort]));
+    }
+    args.extend(words(&["--approve"]));
+    Invocation {
+        args,
+        env: Vec::new(),
     }
 }
 
@@ -330,8 +376,8 @@ mod tests {
     }
 
     #[test]
-    fn the_table_holds_the_two_supported_harnesses_and_no_others() {
-        assert_eq!(names(), ["claude", "opencode"]);
+    fn the_table_holds_the_three_supported_harnesses_and_no_others() {
+        assert_eq!(names(), ["claude", "opencode", "pi"]);
         assert!(find("aider").is_none());
         assert!(find("claude").is_some());
     }
@@ -351,7 +397,7 @@ mod tests {
     #[test]
     fn every_harness_is_started_as_its_own_herdr_kind() {
         let kinds: Vec<&str> = HARNESSES.iter().map(|harness| harness.herdr_kind).collect();
-        assert_eq!(kinds, ["claude", "opencode"]);
+        assert_eq!(kinds, ["claude", "opencode", "pi"]);
     }
 
     #[test]
@@ -413,6 +459,22 @@ mod tests {
                     args: &["api", "--standalone", "model.list"],
                     listing: Listing::Opencode,
                 }),
+            }
+        );
+    }
+
+    #[test]
+    fn pi_lists_its_models_from_its_own_command() {
+        // The models come from `pi --list-models`, and the listing names the
+        // levels with them: the table needs no second command.
+        assert_eq!(
+            find("pi").expect("pi").models,
+            Models::Command {
+                ids: Command {
+                    args: &["--list-models"],
+                    listing: Listing::Pi,
+                },
+                efforts: None,
             }
         );
     }
@@ -532,9 +594,58 @@ mod tests {
     }
 
     #[test]
+    fn pi_start_args_carry_model_thinking_and_session_id() {
+        // pi takes the model and the thinking level as flags, and its own
+        // session id after `--session-id`: the id opens the session, or
+        // creates it.
+        let pi = find("pi").expect("pi");
+        assert_eq!(
+            pi.invocation(
+                "builder",
+                "minimax/MiniMax-M3.1-Flash",
+                Some("high"),
+                native(pi).as_deref(),
+            ),
+            Invocation {
+                args: words(&[
+                    "--model",
+                    "minimax/MiniMax-M3.1-Flash",
+                    "--thinking",
+                    "high",
+                    "--approve",
+                    "--session-id",
+                    UUID,
+                ]),
+                env: Vec::new(),
+            }
+        );
+    }
+
+    #[test]
+    fn pi_without_an_effort_starts_with_no_thinking_flag() {
+        let pi = find("pi").expect("pi");
+        assert_eq!(
+            pi.invocation(
+                "reviewer",
+                "minimax/MiniMax-M3",
+                None,
+                native(pi).as_deref()
+            )
+            .args,
+            [
+                "--model",
+                "minimax/MiniMax-M3",
+                "--approve",
+                "--session-id",
+                UUID
+            ]
+        );
+    }
+
+    #[test]
     fn each_harness_names_its_own_session_id_the_way_it_takes_it() {
         // claude takes the uuid alone; opencode refuses an id that does not
-        // start with `ses`.
+        // start with `ses`; pi opens the session with the id it is given.
         let claude = find("claude").expect("claude");
         assert_eq!(claude.native_id(UUID).as_deref(), Some(UUID));
         let opencode = find("opencode").expect("opencode");
@@ -542,6 +653,8 @@ mod tests {
             opencode.native_id(UUID).as_deref(),
             Some("ses_0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b")
         );
+        let pi = find("pi").expect("pi");
+        assert_eq!(pi.native_id(UUID).as_deref(), Some(UUID));
     }
 
     /// A harness with no session flag, of the kind the table no longer holds.

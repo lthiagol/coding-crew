@@ -173,7 +173,7 @@ impl Config {
                      # a builder and a reviewer are optional. With no reviewer the\n\
                      # orchestrator reviews, and with no builder it builds too. Each table\n\
                      # names the harness it runs in, the model and the effort. The\n\
-                     # harnesses are claude and opencode.\n",
+                     # harnesses are claude, opencode and pi.\n",
                 );
             }
             out.push_str(&format!("[agents.{}]\n", agent.role.as_str()));
@@ -2543,11 +2543,14 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         );
         let error = Config::from_toml(&text).expect_err("aider is not a harness");
         assert!(error.to_string().contains("aider"), "{error}");
-        assert!(error.to_string().contains("claude, opencode"), "{error}");
+        assert!(
+            error.to_string().contains("claude, opencode, pi"),
+            "{error}"
+        );
     }
 
     #[test]
-    fn a_config_naming_the_dropped_cursor_agent_harness_is_refused_and_names_the_two_left() {
+    fn a_config_naming_the_dropped_cursor_agent_harness_is_refused_and_names_the_three_left() {
         // cursor-agent is no longer a harness: the file is refused at load, and
         // the error names the harnesses that remain.
         let text = Config::default().to_toml().replacen(
@@ -2560,7 +2563,7 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
         assert!(
             error
                 .to_string()
-                .contains("the harnesses are claude, opencode"),
+                .contains("the harnesses are claude, opencode, pi"),
             "{error}"
         );
     }

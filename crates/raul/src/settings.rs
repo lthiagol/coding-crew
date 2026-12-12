@@ -2589,7 +2589,7 @@ mod tests {
         panel.begin("agents.builder.harness");
         panel.step_pick(9);
         panel.keep_pick();
-        assert_eq!(panel.draft.agents[1].harness, "opencode");
+        assert_eq!(panel.draft.agents[1].harness, "pi");
     }
 
     #[test]

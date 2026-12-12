@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-12T11:29:59Z",
-  "updated_at": "2026-12-12T18:47:40Z",
+  "updated_at": "2026-12-12T20:20:16Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -60,8 +60,8 @@
     },
     {
       "id": "TSK05",
-      "status": "approved",
-      "claimable": true,
+      "status": "done",
+      "claimable": false,
       "overlays": {},
       "batch": "BAT02"
     },

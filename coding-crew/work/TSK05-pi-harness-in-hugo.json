@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-12-12T02:33:39Z",
-  "revision": 40,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:39Z",
+  "updated": "2026-12-12T20:20:16Z",
+  "revision": 64,
+  "status": "done",
+  "status_since": "2026-12-12T20:20:16Z",
   "overlays": {},
+  "claim": {
+    "by": "enuusz-b-tsk05-0",
+    "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+    "at": "2026-12-12T19:02:04Z",
+    "lease_expires_at": "2026-12-12T21:02:04Z"
+  },
   "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "high",
@@ -37,24 +43,99 @@
       "id": "ACCEPT-01",
       "description": "pi is in HARNESSES with its listing parsed from a captured pi --list-models output and its start args (model, thinking, session id) tested",
       "verification": "cargo test -p coding-crew-core pi_models_parse_from_a_captured_listing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-core pi_start_args_carry_model_thinking_and_session_id 2>&1 | grep -q 'ok. 1 passed' && echo 'pi_models_parse_from_a_captured_listing pi_start_args_carry_model_thinking_and_session_id passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-core pi_models_parse_from_a_captured_listing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-core pi_start_args_carry_model_thinking_and_session_id 2>&1 | grep -q 'ok. 1 passed' && echo 'pi_models_parse_from_a_captured_listing pi_start_args_carry_model_thinking_and_session_id passed'",
+          "exit_code": 0,
+          "summary": "pi_models_parse_from_a_captured_listing pi_start_args_carry_model_thinking_and_session_id passed",
+          "at": "2026-12-12T19:17:40Z",
+          "by": "enuusz-b-tsk05-0",
+          "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-core pi_models_parse_from_a_captured_listing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-core pi_start_args_carry_model_thinking_and_session_id 2>&1 | grep -q 'ok. 1 passed' && echo 'pi_models_parse_from_a_captured_listing pi_start_args_carry_model_thinking_and_session_id passed'",
+          "exit_code": 0,
+          "summary": "pi_models_parse_from_a_captured_listing pi_start_args_carry_model_thinking_and_session_id passed",
+          "at": "2026-12-12T19:35:24Z",
+          "by": "enuusz-b-tsk05-0",
+          "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "hugo offers pi and docs name the three harnesses; the gate passes",
       "verification": "grep -q 'three harnesses' docs/hugo/screens.md && grep -q '`pi`' docs/hugo/screens.md && make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'three harnesses' docs/hugo/screens.md && grep -q '`pi`' docs/hugo/screens.md && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T19:28:39Z",
+          "by": "enuusz-b-tsk05-0",
+          "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'three harnesses' docs/hugo/screens.md && grep -q '`pi`' docs/hugo/screens.md && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T19:39:02Z",
+          "by": "enuusz-b-tsk05-0",
+          "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'three harnesses' docs/hugo/screens.md && grep -q '`pi`' docs/hugo/screens.md && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T20:04:06Z",
+          "by": "enuusz-b-tsk05-1",
+          "session": "ses-builder-enuusz-b-tsk05-1-alcki2etuz2m",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'three harnesses' docs/hugo/screens.md && grep -q '`pi`' docs/hugo/screens.md && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T20:11:55Z",
+          "by": "enuusz-b-tsk05-1",
+          "session": "ses-builder-enuusz-b-tsk05-1-alcki2etuz2m",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "ADR 0028 admits pi as the third harness, is indexed, and ADR 0023 points at it",
       "verification": "grep -qw pi docs/decisions/0028-*.md && grep -q 0028 docs/decisions/README.md && grep -q 0028 docs/decisions/0023-two-harnesses.md && echo 'ADR 0028 admits pi and is indexed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -qw pi docs/decisions/0028-*.md && grep -q 0028 docs/decisions/README.md && grep -q 0028 docs/decisions/0023-two-harnesses.md && echo 'ADR 0028 admits pi and is indexed'",
+          "exit_code": 0,
+          "summary": "ADR 0028 admits pi and is indexed",
+          "at": "2026-12-12T19:29:28Z",
+          "by": "enuusz-b-tsk05-0",
+          "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+          "manual": false
+        },
+        {
+          "command": "grep -qw pi docs/decisions/0028-*.md && grep -q 0028 docs/decisions/README.md && grep -q 0028 docs/decisions/0023-two-harnesses.md && echo 'ADR 0028 admits pi and is indexed'",
+          "exit_code": 0,
+          "summary": "ADR 0028 admits pi and is indexed",
+          "at": "2026-12-12T19:35:24Z",
+          "by": "enuusz-b-tsk05-0",
+          "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -68,7 +149,7 @@
         "crates/core/src/harness.rs",
         "crates/core/src/catalog.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -88,7 +169,7 @@
         "docs/hugo/screens.md",
         "crates/core/src/config.rs"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "covers": [
         "ACCEPT-02"
       ],
@@ -105,7 +186,7 @@
       "files": [
         "docs/decisions"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -115,9 +196,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk05-0",
+        "session": "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T19:39:35Z",
+        "notes": "found and fixed a broken line break in the screens.md harness line, a needless double reference in the pi level helper, and the harness-choice expectations in hugo's and raul's tests plus the two pinned settings screens the config comment changes",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T19:55:20Z",
+        "notes": "Gate: make check exit 0 on the final tree. ACCEPT-01/02/03 all passed, none failed. The change is the task: pi is in HARNESSES as a third harness (binary pi, herdr kind pi, models from pi --list-models, --thinking over off minimal low medium high xhigh max, --approve, --session-id with the minted uuid), started like the other two with its id on the command line, so the sessions map is never empty for it. from_pi reads the table by the header's column names (PiColumns::of) and a listing with no header is an error; the levels come from the row's thinking column. ADR 0028 follows docs/decisions/README.md's format, is indexed, 0023 points at it. Verified independently: pi 1.8.0 is on PATH, its --help takes --model provider/id, --thinking off..max, --approve and --session-id; `pi --list-models` on this machine is byte-identical to crates/core/tests/listings/pi-models.txt (38 models). A rex probe of my own, started exactly as pi_start builds the line (--model minimax/MiniMax-M3.1-Flash --thinking low --approve --session-id <uuid v4>): program_status answered idle, then working while it worked, then done; program_resume_records answered {\"records\":[]}; a bash tool call raised no dialog; and pi wrote its session under the minted uuid (sessions/--tmp-opencode-pi-probe--/..._0b6f2a3c-....jsonl). So the ADR's rex answers and its native-id claim are true, and the minted uuid is pi's own session id. The four decisions inside the brief hold against pi's own help and the probe. The two named tests cannot pass without the change: from_pi, Listing::Pi and the pi table entry do not exist at HEAD. STP-02 still reads in-progress, but TSK05 is kind feature, so the step rules do not apply (task-model.md's small-task exemption). Only finding: two docs still name the harness list as two.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T20:20:14Z",
+        "notes": "Gate: make check exit 0 on the final tree. ACCEPT-01/02/03 all passed, none failed; FIND-01 is fixed and its fix holds (task-model.md:1004 names claude · opencode · pi and its listing paragraph carries pi's table and thinking levels; mux.md:44 gives --harness claude|opencode|pi; orchestrator.md:98 reads '<uuid> on claude and pi', which agrees with Native { flag: \"--session-id\", prefix: \"\" }). The fix job touched only those three files, so nothing round 1 accepted broke. Edge cases exercised through the crate's own public Listing::Pi and Harness::invocation from a throwaway program outside the clone (no edit to the repo). Listing: columns in another order are read by name; a header missing thinking or provider is an error, not a silent 'no model thinks'; rows with no header are an error; an empty listing is an error; a header with no rows is an empty catalogue; a provider or model with a slash keeps its slashes; a model named off or medium is a model; a repeated header row is a header. Levels: only yes (any case) means the model thinks — no, true, 1, - and a short row all take off alone; a listed model is offered exactly its levels (app.rs: Some(levels) => levels.to_vec()), so a level outside the list cannot be asked for; off is sent as --thinking off and only an empty effort drops the flag. Start: a bare model id, a model with a space and an effort pi does not take each reach pi as one argv word, as claude's and opencode's do. Session id: native_id is the bare uuid on --session-id, and round 1's probe saw pi create the session under a minted uuid v4. Table: every reader is table-driven — harness::names(), HARNESSES in hugo's picker, raul's Settings, the catalogue, the refusal text; no place is left at two. Two shapes the parser cannot see are unreachable from pi: a blank cell shifts the columns (pi's table cannot print one) and a no-model agent is refused by hugo before any start. `pi --list-models` on this machine is byte-identical to crates/core/tests/listings/pi-models.txt. No findings.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/tasks/task-model.md:1004 (and 1010-1014); docs/hugo/mux.md:44; defect: the change adds pi to the harness table, but the task model's harness field rule still reads '`claude` · `opencode`, the names of the harness table in crates/core/src/harness.rs', the paragraph under it still describes only claude's curated table and opencode's model.list and ends 'Nothing else is a harness', and the mux verb table still gives `--harness claude|opencode`; scenario: a reader configuring an agent, or an agent reading hugo mux agent start's row, follows the docs, concludes pi is not a harness and never offers it, so the outcome the task exists for is invisible in the two docs that enumerate the list; fix: name three in both places — `claude` · `opencode` · `pi` in task-model.md's harness rule, one clause for pi's `pi --list-models` table and its thinking levels beside claude's and opencode's, and `--harness claude|opencode|pi` in mux.md's row (crates/talita/skills/orchestrator.md:98's comment, 'ses_<uuid> on opencode, <uuid> on claude', is the same class).",
+        "created": "2026-12-12T19:55:20Z",
+        "resolved": "2026-12-12T20:11:59Z",
+        "resolution": "task-model.md's harness rule names `claude` · `opencode` · `pi` and its listing paragraph adds pi's `pi --list-models` table (ids `provider/model`, the `thinking` column: pi's levels `off` through `max`, or `off` alone); mux.md's agent start row gives `--harness claude|opencode|pi`; the orchestrator skill's native-id comment reads `<uuid> on claude and pi`. make check exit 0 on the final tree.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T20:12:00Z",
+        "after_round": 1,
+        "by": "enuusz-b-tsk05-1",
+        "session": "ses-builder-enuusz-b-tsk05-1-alcki2etuz2m"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -126,12 +263,32 @@
       "author": "creator",
       "body": "priority normal -> high",
       "at": "2026-11-30T16:51:43Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "enuusz-b-tsk05-0",
+      "body": "pi is the third harness: binary and herdr kind pi, models from `pi --list-models` (a table whose header names the columns; the model's name is provider/model; the thinking column says whether the model thinks, so a model that does not takes off alone), effort as --thinking (off minimal low medium high xhigh max), started unattended with --approve, native id with --session-id. The probe on this machine: rex reports pi's program status unaided (idle at the start, working while it works, done when the turn ends) and pi reports no resume record, so the native id is the minted one (ADR 0027 decision 5). pi runs its terminal UI in a pane, so the mux's prompt reaches it as it does the other two; print mode is out, a one-shot agent is gone before the reviewer is asked.",
+      "at": "2026-12-12T19:31:17Z"
     }
   ],
   "depends_on": [
     "TSK50"
   ],
   "sessions": {
+    "ses-builder-enuusz-b-tsk05-0-vkgbxum6pwz5": {
+      "actor": "enuusz-b-tsk05-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_e0867b21-cd18-4c65-bfcc-cc24fa6eb7fa"
+    },
+    "ses-builder-enuusz-b-tsk05-1-alcki2etuz2m": {
+      "actor": "enuusz-b-tsk05-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_15829964-0564-4076-9dc2-0950ae94279c"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -152,6 +309,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }

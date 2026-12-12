@@ -48,7 +48,12 @@ pub fn bounded_reason(text: &str) -> String {
 }
 
 /// The effort levels, lowest first: the order a model's levels are listed in.
-const LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const LEVELS: [&str; 8] = [
+    "none", "off", "minimal", "low", "medium", "high", "xhigh", "max",
+];
+
+/// pi's thinking levels, lowest first: what `pi --thinking` takes.
+const PI_LEVELS: [&str; 7] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 /// One model a harness lists, and the levels it takes, lowest first.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -452,6 +457,7 @@ impl Listing {
         match self {
             Listing::Lines => Ok(Catalog::from_lines(text)),
             Listing::Opencode => from_opencode(text),
+            Listing::Pi => from_pi(text),
         }
     }
 }
@@ -504,6 +510,78 @@ fn rank(level: &str) -> usize {
         .unwrap_or(usize::MAX)
 }
 
+/// The catalogue `pi --list-models` printed: a table whose columns are
+/// `provider`, `model`, `context`, `max-out`, `thinking` and `images`. The
+/// header names the columns, so the rows are read by the names and not by
+/// their places. A row is a model with its provider in the first column, so
+/// the id is `provider/model`. The `thinking` column says whether the model
+/// thinks: one that does takes pi's levels, one that does not takes `off`
+/// alone.
+fn from_pi(text: &str) -> Result<Catalog, String> {
+    let mut columns: Option<PiColumns> = None;
+    let mut catalog = Catalog::default();
+    for line in text.lines() {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if let Some(found) = PiColumns::of(&fields) {
+            columns = Some(found);
+            continue;
+        }
+        let Some(columns) = columns.as_ref() else {
+            continue;
+        };
+        let (Some(provider), Some(model)) =
+            (fields.get(columns.provider), fields.get(columns.model))
+        else {
+            continue;
+        };
+        let id = format!("{provider}/{model}");
+        if !is_model_id(&id) {
+            continue;
+        }
+        let index = catalog.add(&id, None);
+        for level in pi_levels(fields.get(columns.thinking).copied()) {
+            catalog.levels_known(index, Some(level));
+        }
+        // The listing names the model, so its levels are known: the levels it
+        // lists, and `off` alone for a model that does not think.
+        catalog.levels_known(index, None);
+    }
+    if columns.is_none() {
+        return Err("no column header in the listing".to_string());
+    }
+    catalog.sort_levels();
+    Ok(catalog)
+}
+
+/// The columns of pi's model table, in the places the header names them.
+struct PiColumns {
+    provider: usize,
+    model: usize,
+    thinking: usize,
+}
+
+impl PiColumns {
+    /// The columns of a header row: the places of `provider`, `model` and
+    /// `thinking`. `None` for a row that is not a header.
+    fn of(fields: &[&str]) -> Option<Self> {
+        let at = |name: &str| fields.iter().position(|field| *field == name);
+        Some(Self {
+            provider: at("provider")?,
+            model: at("model")?,
+            thinking: at("thinking")?,
+        })
+    }
+}
+
+/// The levels a pi model takes: pi's own thinking levels for a model that
+/// thinks, and `off` alone for one that does not.
+fn pi_levels(thinking: Option<&str>) -> Vec<&'static str> {
+    match thinking {
+        Some(column) if column.eq_ignore_ascii_case("yes") => PI_LEVELS.to_vec(),
+        _ => vec![PI_LEVELS[0]],
+    }
+}
+
 /// The model id a line of a harness's list names, when it names one.
 ///
 /// A harness prints its models one to a line, with a label after ` - ` on some
@@ -539,6 +617,8 @@ mod tests {
     use std::time::Instant;
 
     const OPENCODE_LIST: &str = include_str!("../tests/listings/opencode-model-list.json");
+    /// The listing `pi --list-models` printed, captured.
+    const PI_LIST: &str = include_str!("../tests/listings/pi-models.txt");
 
     /// A scratch folder holding an executable tool that answers with the
     /// script's own words. The folder is removed when the guard drops.
@@ -768,6 +848,53 @@ mod tests {
         assert!(catalog.takes_none("auto"));
         assert!(!catalog.takes_none("muse"));
         assert!(!catalog.takes_none("nothing"));
+    }
+
+    #[test]
+    fn pi_models_parse_from_a_captured_listing() {
+        // The listing pi prints: a table whose header names the columns, one
+        // model per row, the provider in the first column.
+        let catalog = from_pi(PI_LIST).expect("the captured list");
+        assert_eq!(catalog.models().len(), 38);
+        assert!(catalog.knows("minimax/MiniMax-M2.7"));
+        assert!(catalog.knows("minimax/MiniMax-M3.1-Flash"));
+        // The provider is part of the model's name: a bare name is not one.
+        assert!(!catalog.knows("MiniMax-M3.1-Flash"));
+        // The header is a row of the table, not a model.
+        assert!(!catalog.knows("provider"));
+        // A model that thinks takes pi's levels, lowest first.
+        assert_eq!(
+            levels(&catalog, "minimax/MiniMax-M3.1-Flash"),
+            ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
+        );
+        // The listing names the levels, so they are known.
+        assert!(catalog.takes("minimax/MiniMax-M3", "high"));
+        assert!(!catalog.takes("minimax/MiniMax-M3", "none"));
+    }
+
+    #[test]
+    fn a_pi_model_that_does_not_think_takes_off_alone() {
+        // The row's `thinking` column says it: a model that does not think
+        // has no level but `off`.
+        let listing = "provider     model      context  max-out  thinking  images\n\
+                       opencode-go  plain      1M       128K     no        no\n\
+                       opencode-go  thinker    1M       128K     yes       yes\n";
+        let catalog = from_pi(listing).expect("the listing");
+        assert_eq!(catalog.ids(), ["opencode-go/plain", "opencode-go/thinker"]);
+        assert_eq!(levels(&catalog, "opencode-go/plain"), ["off"]);
+        assert_eq!(
+            levels(&catalog, "opencode-go/thinker"),
+            ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
+        );
+    }
+
+    #[test]
+    fn a_pi_listing_without_a_header_is_an_error() {
+        // The header names the columns: a table without one says nothing of
+        // its rows, and the read fails rather than listing nothing.
+        let error = from_pi("opencode-go  plain  1M  128K  yes  no\n")
+            .expect_err("a table without a header is not a listing");
+        assert!(error.contains("no column header"), "{error}");
     }
 
     #[test]

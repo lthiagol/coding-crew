@@ -95,7 +95,7 @@ tab loses nothing (ADR 0021). Mint one per agent you start, before its tab
 opens:
 
 ```sh
-NATIVE=$(hugo --native-id --harness <harness>)    # ses_<uuid> on opencode, <uuid> on claude
+NATIVE=$(hugo --native-id --harness <harness>)    # ses_<uuid> on opencode, <uuid> on claude and pi
 ```
 
 For a harness started with a session flag, that minted id is the agent's native

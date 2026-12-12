@@ -1001,7 +1001,7 @@ Each agent table holds:
 
 | field | rule |
 |---|---|
-| `harness` | the harness it runs in: `claude` · `opencode`, the names of the harness table in `crates/core/src/harness.rs` |
+| `harness` | the harness it runs in: `claude` · `opencode` · `pi`, the names of the harness table in `crates/core/src/harness.rs` |
 | `model` | the model it runs, as its harness names it — `claude-haiku-5-5`, `opencode-go/glm-5.3` |
 | `effort` | the effort it runs at, one of its model's levels; absent, it is not yet picked and hugo will not start until it is, unless its model takes none. For a model its harness does not list, it may be any level the harness knows, a typed word, or `""` — none: started with no effort flag |
 
@@ -1010,8 +1010,11 @@ starts it as, how its models are listed, and how a model and an effort become
 the arguments that start it. The levels belong to the model, not the harness,
 and come from the same listing: `claude` holds a curated table, with five
 levels for Opus, Sonnet and Fable and three for Haiku; `opencode` reads
-`opencode api --standalone model.list`, whose variants are the levels. A model
-that lists no level takes no effort. Nothing else is a harness.
+`opencode api --standalone model.list`, whose variants are the levels; `pi`
+reads `pi --list-models`, a table whose model ids are `provider/model` and
+whose `thinking` column says whether the model thinks: a model that thinks
+takes pi's levels, `off` through `max`, and one that does not takes `off`
+alone. A model that lists no level takes no effort. Nothing else is a harness.
 
 A file written before the crew was one table per role has an `[[agents]]`
 array, each entry naming its `role`. An old role word is refused: `talita project migrate` renames it. The shape still loads.

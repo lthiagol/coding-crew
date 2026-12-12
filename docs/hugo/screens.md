@@ -313,8 +313,8 @@ absent, hugo writes the defaults — the project's own flow: the builder on
 `claude-opus-5-5` at `medium`, every agent in the `claude` harness; five
 build-and-fix cycles; and the order [roles/roles.md](../roles/roles.md#the-order)
 records. Each agent names its own harness, model and effort; the harnesses
-are the table's two, `claude` and `opencode`, and nothing else is one. The
-`[mux]` table names the multiplexer `s` starts the orchestrator through:
+are the table's three, `claude`, `opencode` and `pi`, and nothing else is one.
+The `[mux]` table names the multiplexer `s` starts the orchestrator through:
 `kind = "auto" | "herdr" | "rex"`, `auto` by default.
 
 The old `config.json` is **not read** any more, and it is never converted: the
@@ -385,7 +385,7 @@ defaults'. The crew's composition is still the one the main pane states: one
 per role · the reviewer reviews, the orchestrator reviews, or the orchestrator
 builds and reviews.
 
-**The harness choice.** The list is the table's two harnesses. A harness the
+**The harness choice.** The list is the table's three harnesses. A harness the
 machine does not have is listed dim as `not installed` and cannot be picked.
 Picking another harness reads that harness's catalogue first, bounded as below,
 and then switches the agent. The model stays only when the new harness lists
@@ -395,7 +395,8 @@ an effort is a level of a model. Nothing is carried over silently. A catalogue
 that cannot be read refuses the switch, and the choice names why.
 
 **The model choice.** The list is the harness's own list: `claude` lists its models
-from the table, and `opencode` reads its server's `model.list`. It is derived
+from the table, `opencode` reads its server's `model.list`, and `pi` reads the
+table `pi --list-models` prints. It is derived
 when the harness is first read,
 never written out by hand. A pick that takes a model the new level list lacks
 clears the effort: a model change keeps only the levels the new model takes. The last entry, `type an id…`, opens an inline
@@ -415,7 +416,9 @@ can be typed in by hand.
 **The effort choice.** The list is the levels of the agent's model, lowest
 first, with the level in force under the cursor. The levels come from the model,
 not the harness: `claude`'s Opus, Sonnet and Fable take five, Haiku three;
-`opencode`'s are its variants.
+`opencode`'s are its variants; `pi`'s are its thinking levels — `off`,
+`minimal`, `low`, `medium`, `high`, `xhigh` and `max` — and a model its row
+says does not think takes `off` alone.
 An agent with no effort says `pick an effort` on the warning slot, and `s`
 refuses until one is picked — unless the model's listing says it takes no
 level, which is read beside the window at launch and on `r` (and `s` refuses
