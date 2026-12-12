@@ -167,14 +167,17 @@ The queue's row is an id, the task's title and a status, one of four words. The
 title is talita's, from `task list`, and is the queue's label, not task content:
 notes, intent and criteria stay raul's. It follows the id, cut with `…` to the
 columns the row leaves. The title gives way first: it is the first thing a
-narrow row cuts. When the id and the status word do not fit either, the word is
-cut with `…` and the title is left out; the id is kept. A task talita names no
-title for, or a row too narrow for one, shows no title.
+narrow row cuts. A running task row takes a short form before anything is cut:
+the stage and the round, `review · 2/5` in place of `running · review · round 2
+of 5`, and its stage alone when it has no round in flight. When the id and the
+word do not fit even then, the word is cut with `…` and the title is left out;
+the id is kept. A task talita names no title for, or a row too narrow for
+one, shows no title.
 
 | status | row reads |
 |---|---|
 | queued | `queued`: approved and waiting |
-| running | `running · build`, or `running · review` in code review; with the task in flight, ` · round 2 of 5` after it. A held task is running whatever its status |
+| running | `running · build`, or `running · review` in code review; with the task in flight, ` · round 2 of 5` after it. A row too narrow for that reads the short form, `review · 2/5`. A held task is running whatever its status |
 | done | `done` |
 | stuck | `stuck · cancelled` when cancelled, else `stuck · needs-human`, or `stuck · blocked` (`deferred`) when an overlay holds it |
 

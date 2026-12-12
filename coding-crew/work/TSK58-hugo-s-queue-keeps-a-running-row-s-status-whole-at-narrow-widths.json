@@ -6,10 +6,10 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:15Z",
-  "updated": "2026-12-12T14:48:18Z",
-  "revision": 20,
-  "status": "executing",
-  "status_since": "2026-12-12T14:32:34Z",
+  "updated": "2026-12-12T15:00:42Z",
+  "revision": 27,
+  "status": "done",
+  "status_since": "2026-12-12T15:00:42Z",
   "overlays": {},
   "claim": {
     "by": "enuusz-b-tsk58-0",
@@ -78,6 +78,15 @@
           "by": "enuusz-b-tsk58-0",
           "session": "ses-builder-enuusz-b-tsk58-0-krc32ten75pl",
           "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T14:52:00Z",
+          "by": "enuusz-b-tsk58-0",
+          "session": "ses-builder-enuusz-b-tsk58-0-krc32ten75pl",
+          "manual": false
         }
       ],
       "failure_reason": ""
@@ -93,7 +102,7 @@
         "crates/hugo",
         "docs/hugo"
       ],
-      "status": "in-progress",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -104,12 +113,44 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk58-0",
+        "session": "ses-builder-enuusz-b-tsk58-0-krc32ten75pl",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T14:52:09Z",
+        "notes": "Reworded the docs sentence so the short form is scoped to task rows, not batch rows, and checked the final gate again.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T15:00:39Z",
+        "notes": "Reviewed the uncommitted diff (crates/hugo/src/app.rs, crates/hugo/tests/snapshots/screen-40.txt, docs/hugo/screens.md). The short form is taken before anything is cut: fitted_word keeps the long word while the id, the two-column gap and the word fit the pane, and otherwise a running row reads step_word plus the round ('review · 2/5'), with the title drawn in whatever columns titled() leaves. At 80 and 120 the long form is unchanged and screen-60.txt and screen-100.txt are untouched; the only snapshot that moved is screen-40.txt, which the render_plain pin compares against the built binary's output, so it is what the pane draws now. The word is still cut with the marker only when even the short form does not fit, and the title is then left out, as docs/hugo/screens.md says. Batch rows keep their own full/short rule in batch_run_line and stuck and queued rows keep their words, which the task's criteria do not cover. The new test fails at HEAD in a throwaway worktree outside the clone ('the short status is not whole: running · review · round …'), so it would fail without the change. Both criteria read passed in task show. make check exited 0. No defect found.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "enuusz-b-tsk58-0",
+      "body": "A running task row takes the short form (stage and round, 'review · 2/5') only when the id and the long word do not fit; the title keeps whatever room is left, so it is still what a narrow row cuts first. Batch rows keep their own existing short form. Only screen-40.txt moved; screen-60 and screen-100 are byte-identical. The new test fails with the fitting disabled and passes with it.",
+      "at": "2026-12-12T14:52:06Z"
+    }
+  ],
   "depends_on": [
     "TSK57"
   ],
@@ -141,6 +182,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }

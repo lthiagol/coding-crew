@@ -2989,6 +2989,7 @@ impl App {
                     ("  ".to_string(), Style::default()),
                     (item.id.clone(), id_style),
                 ];
+                let word = fitted_word(runtime, item, stage, word, spans_width(&head), width);
                 let mut tail = vec![("  ".to_string(), Style::default()), (word, word_style)];
                 if stage == Stage::Queued && batch.is_none() {
                     tail.push(("  not claimable".to_string(), self.theme.text.dim));
@@ -3017,6 +3018,7 @@ impl App {
                 (format!("{mark} "), mark_style),
                 (item.id.clone(), self.theme.text.normal),
             ];
+            let word = fitted_word(runtime, item, stage, word, spans_width(&head), width);
             let tail = vec![
                 ("  ".to_string(), Style::default()),
                 (word, stage_style(&self.theme, stage)),
@@ -3886,11 +3888,7 @@ fn stage_text(runtime: &Runtime, item: &QueueItem, stage: Stage) -> String {
         Stage::Done => "done".to_string(),
         Stage::Stuck => format!("stuck · {}", stuck_why(item).unwrap_or_default()),
         Stage::Running => {
-            let step = if item.status == Status::CodeReview {
-                "review"
-            } else {
-                "build"
-            };
+            let step = step_word(item);
             match &runtime.round {
                 Some(round) if round.task == item.id => format!(
                     "running · {step} · {}",
@@ -3900,6 +3898,45 @@ fn stage_text(runtime: &Runtime, item: &QueueItem, stage: Stage) -> String {
             }
         }
     }
+}
+
+/// The word a running row's step reads: `review` in code review, else
+/// `build`.
+fn step_word(item: &QueueItem) -> &'static str {
+    if item.status == Status::CodeReview {
+        "review"
+    } else {
+        "build"
+    }
+}
+
+/// A running row's short status: the stage and the round, `review · 2/5`, for
+/// the task in flight; its stage alone otherwise.
+fn short_stage_text(runtime: &Runtime, item: &QueueItem) -> String {
+    let step = step_word(item);
+    match &runtime.round {
+        Some(round) if round.task == item.id => {
+            format!("{step} · {}/{}", round.number, runtime.budget.total)
+        }
+        _ => step.to_string(),
+    }
+}
+
+/// A row's word at its width: the long status while the id and the word fit,
+/// else a running row's short form before anything is cut. Another stage keeps
+/// its word, and `fit` cuts it as it always has.
+fn fitted_word(
+    runtime: &Runtime,
+    item: &QueueItem,
+    stage: Stage,
+    word: String,
+    head: usize,
+    width: usize,
+) -> String {
+    if head + 2 + text_width(&word) <= width || stage != Stage::Running {
+        return word;
+    }
+    short_stage_text(runtime, item)
 }
 
 /// A batch's words before a run: its derived status and its count,
@@ -5285,6 +5322,46 @@ mod tests {
             .map(|id| queue + rows[queue..].iter().position(|r| r.contains(id)).unwrap())
             .collect();
         assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{order:?}");
+    }
+
+    #[test]
+    fn narrow_status_keeps_stage_and_round() {
+        // ACCEPT-01: at 40 columns the running row reads its short status
+        // whole, so the stage and the round stay; 80 and 120 keep the long
+        // form.
+        let mut runtime = runtime();
+        runtime.crew[1].holds = Some("TSK02".to_string());
+        runtime.round = Some(RuntimeRound {
+            task: "TSK02".to_string(),
+            stage: RoundKind::External,
+            number: 2,
+            earlier: Vec::new(),
+        });
+        runtime.budget = Budget { spent: 2, total: 5 };
+        runtime.queue = vec![queue_item("TSK02", Status::CodeReview)];
+        let queue_row = |width: u16| {
+            let (rows, _) = render_runtime(width, 40, &runtime);
+            let queue = row_of(&rows, "of 1 done");
+            rows[queue..]
+                .iter()
+                .find(|row| row.contains("TSK02"))
+                .unwrap_or_else(|| panic!("no queue row at {width}: {}", rows.join("\n")))
+                .clone()
+        };
+        let narrow = queue_row(40);
+        assert!(
+            narrow.contains("review · 2/5"),
+            "the short status is not whole: {narrow}"
+        );
+        assert!(!narrow.contains("running"), "{narrow}");
+        for width in [80u16, 120] {
+            let wide = queue_row(width);
+            assert!(
+                wide.contains("running · review · round 2 of 5"),
+                "{width}: {wide}"
+            );
+            assert!(!wide.contains("review · 2/5"), "{width}: {wide}");
+        }
     }
 
     #[test]
