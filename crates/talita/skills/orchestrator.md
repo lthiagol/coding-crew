@@ -12,12 +12,30 @@ the rest.
 
 ## Preflight
 
-1. Run `hugo mux check` once. It answers the mux the verbs talk to and
-   whether it hosts you; a refusal, or `hosted: false`: stop and say so.
-2. Read `AGENTS.md` (or `CLAUDE.md`). The tasks are the run's record:
+1. Keep a round folder outside the repository: `<round>/<TSK>/`. Every brief,
+   report and review is a file there, as are the run's tab ids —
+   `<round>/orchestrator-tab` here, each reviewer's `<round>/reviewer-tab*` in
+   § Review, and a builder's own in `<round>/<TSK>/builder-tab<k>` (§ Build) — and the
+   reviewer's record: `<round>/reviewer-name`, `<round>/reviewer-session`,
+   `<round>/reviewer-native` and `<round>/reviewer-moved`. The task's baseline is
+   not: it lives with the tree it describes (§ Build).
+2. Run `hugo mux check` once. It answers the mux the verbs talk to and
+   whether it hosts you; a refusal, or `hosted: false`: stop and say so. The
+   `data.tab` it answers is your own tab, in the form `tab close` takes, read
+   from the mux and never derived. Write it down for the stop, one line:
+
+   ```sh
+   CHECK=$(hugo mux check) || { echo "hugo mux check refused"; exit 1; }
+   TAB=$(jq -er .data.tab <<< "$CHECK") || { TAB=""; }
+   printf '%s\n' "$TAB" > <round>/orchestrator-tab
+   ```
+
+   A null tab — a pane the mux cannot name — writes an empty line and stops
+   nothing; the stop journals it and names it in the report (§ Stop).
+3. Read `AGENTS.md` (or `CLAUDE.md`). The tasks are the run's record:
    `talita task list`, and `talita batch list` for the run order.
-3. `talita project show`. Not managed: stop; the human runs `talita project init`.
-4. `talita run show`:
+4. `talita project show`. Not managed: stop; the human runs `talita project init`.
+5. `talita run show`:
    - `run.absent` (exit 3, a fresh project) or `runs: false`: go on. A record
      that does not run is never stopped, `stale: true` or not: `run start`
      replaces it whole.
@@ -30,9 +48,6 @@ the rest.
      such agent is listed: stop, touching nothing — the run is its own
      (§ Stop). No other is listed: `talita run stop --why "previous
      orchestrator gone"`.
-5. Keep a round folder outside the repository: `<round>/<TSK>/`. Every brief,
-   report and review is a file there. The task's baseline is not: it lives with
-   the tree it describes (§ Build).
 
 ## Names
 
@@ -62,7 +77,8 @@ everywhere for it: the mux label and agent name, `TALITA_ACTOR`,
 The files in the round folder are named by two counters, and they never mix:
 
 - `k` is the builder job number, per task, from 0: the build job is `0`, and each fix
-  job, retry or takeover takes the next. It names `brief<k>.md` and `report<k>.md`.
+  job, retry or takeover takes the next. It names `brief<k>.md` and `report<k>.md`,
+  and the job's tab id file `builder-tab<k>` (§ Build).
 - `r` is the external review round: the external rounds filed + 1, read from
   `talita round show <TSK>` — the rounds of kind `external`; a `self` round does not
   count. It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`.
@@ -326,6 +342,8 @@ talita task start <TSK> --as k3f9ds-b-tsk04-0 --role builder --session "$S" --mo
 talita task show <TSK>                                      # must read executing
 R=$(hugo mux tab open --label k3f9ds-b-tsk04-0 --cwd "$PWD" --env TALITA_ACTOR=k3f9ds-b-tsk04-0 --env TALITA_ROLE=builder --env TALITA_SESSION="$S" --env <each start env word>)
 PANE=$(jq -er .data.pane <<< "$R") || { echo "no builder pane"; exit 1; }   # the tab's root pane; .data.tab is the tab
+BTAB=$(jq -er .data.tab <<< "$R") || { echo "no builder tab"; exit 1; }     # the tab id, for the file below
+printf '%s\n' "$BTAB" > <round>/<TSK>/builder-tab<k>
 hugo mux agent start k3f9ds-b-tsk04-0 --harness <harness> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
 MUX=$(hugo mux agent get k3f9ds-b-tsk04-0 | jq -er '.data.agent.native | select(. != "")') || { MUX=""; }
 RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { RECORD=""; talita note add <TSK> --body "the record holds no native id for $S"; }
@@ -357,6 +375,21 @@ line. The env names the agent's model, harness and native id (`TALITA_MODEL`,
 Close its tab as soon as its job is done, by the wait rule below: the id keeps
 the transcript, not the pane.
 
+**The builder's tab id.** The file the dispatch wrote names the tab while the
+tab is up, and is emptied when the tab closes: the files still naming a tab are
+the ones the stop closes (§ Stop). Read the id from the file, never from the
+variable the dispatch held — this is how Build, Fix and § When it goes wrong
+close a tab:
+
+```sh
+BTAB=$(cat <round>/<TSK>/builder-tab<k>) || { BTAB=""; }
+if [ -n "$BTAB" ] && hugo mux tab close "$BTAB"; then
+  printf '%s\n' "" > <round>/<TSK>/builder-tab<k>    # closed: the file names no tab
+fi
+```
+
+A close that fails leaves the id in the file, and the stop tries it again.
+
 **A prompt is taken, not assumed.** `hugo mux agent prompt` answers once the agent
 is seen `working` or `blocked`. A `prompt.timeout` answer means the prompt did not
 reach it — the verb sends a prompt the agent left `idle` once more itself, while
@@ -374,8 +407,8 @@ unchanged re-arms the wait. Never end the turn while the agent is `working`.
   and ask the human. Never answer the prompt. This is the one rule for a blocked
   agent, here and in § When it goes wrong.
 - `idle` or `gone` with no REPORT: send the prompt once more. Still `idle` or
-  `gone` with no REPORT after that, the agent is dead: close its tab, escalate
-  (below), and take the dead path in § When it goes wrong.
+  `gone` with no REPORT after that, the agent is dead: close its tab (§ Build's
+  tab id), escalate (below), and take the dead path in § When it goes wrong.
 - `working`: re-arm the wait, as above.
 - Gone from `hugo mux agent list` (`hugo mux agent get <name>` answers
   `agent.not_found`): the agent is dead, with no REPORT: escalate (below), then
@@ -390,7 +423,7 @@ the cancel row of § When it goes wrong, with or without a REPORT.
 Once REPORT exists, `talita task show <TSK>`: `code-review` means
 the build is done. Any other status means the builder refused, stopped short, or
 a gate refused its finish: read REPORT and go to § When it goes wrong. Then close
-its tab by id: `hugo mux tab close <tab>`.
+its tab, read from the file the dispatch wrote (§ Build's tab id).
 
 A `changes-needed` self round the builder filed before a finish that reached
 `code-review` is normal: it found and fixed something. It is not a skipped gate
@@ -422,7 +455,8 @@ come from that one session.
   `talita crew join k3f9ds-r --role reviewer --model <m> --harness <harness> --native-session "$NATIVE"`, then a tab as Build opens one
   (`R=$(hugo mux tab open …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
   start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .data.pane <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
-  `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `printf '%s\n' "$NATIVE" > <round>/reviewer-native` (an empty id for a harness with no session flag), `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" -- <start args, @native-id@ replaced by its $NATIVE>`. Its first round's prompt is the per-round prompt below, not one sent here.
+  `RTAB=$(jq -er .data.tab <<< "$R") || { echo "no reviewer tab"; exit 1; }`,
+  `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `printf '%s\n' "$NATIVE" > <round>/reviewer-native` (an empty id for a harness with no session flag), `printf '%s\n' "$RTAB" > <round>/reviewer-tab` — the tab id the stop reads back (§ Stop); a replacement reviewer writes `<round>/reviewer-tab<suffix>`, its name's suffix (§ Review) — `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" -- <start args, @native-id@ replaced by its $NATIVE>`. Its first round's prompt is the per-round prompt below, not one sent here.
   Before each later task's first review, send it `/clear` and wait for its pane's
   new id (§ The `/clear`); its session stays, and the mux's native id for its
   pane moves.
@@ -556,8 +590,13 @@ Its skill takes `TALITA_NATIVE_SESSION` from its env, which the `/clear` may hav
 left behind, so a brief that names no id leaves the review recording the wrong
 transcript. A replacement reviewer (§ When it goes wrong) is a new session: its
 name, session and minted native id are written to `<round>/reviewer-name`,
-`<round>/reviewer-session` and `<round>/reviewer-native` as the first one's were,
-and they are read the same way before each of its reviews. A `/clear` of the
+`<round>/reviewer-session` and `<round>/reviewer-native` as the first one's
+were, and they are read the same way before each of its reviews. Its tab has a
+file of its own: the tab file takes the reviewer's name suffix, so `<tag>-r`
+writes `<round>/reviewer-tab` and `<tag>-r-2` writes `<round>/reviewer-tab-2`.
+The first reviewer's tab id is not overwritten, and the stop closes both
+(§ Stop). A dead reviewer's tab, when nothing closed it, stays in its own file,
+and the stop closes it (§ Stop). A `/clear` of the
 reviewer that is gone is not the new one's: `rm -f <round>/reviewer-moved` with
 them, so the check reads no move and compares the new reviewer's id.
 
@@ -655,7 +694,9 @@ right. With the file there, keep it: it still names what is not the task's.
 
 Fresh builder, `<tag>-b-<tsk>-<k+1>` (the same pattern in a 1-agent crew): the
 `session new`, `crew join`, tab and prompt of Build, with its own native id
-minted for it, and `brief<k+1>.md` naming `REPORT=<round>/<TSK>/report<k+1>.md`. The findings are on the task.
+minted for it, and `brief<k+1>.md` naming `REPORT=<round>/<TSK>/report<k+1>.md`.
+Its tab id goes to `<round>/<TSK>/builder-tab<k+1>`, by Build's rule. The findings
+are on the task.
 In a 1-agent crew you run the job in your own pane, under your own
 `TALITA_*`, as § Build's no-builder path says.
 
@@ -664,7 +705,8 @@ talita crew assign <fix-builder> <TSK>
 ```
 
 Wait for REPORT by § Build's rule. Status `code-review` means the fix is done; any other status
-means a refusal: read REPORT and go to § When it goes wrong. Close the tab; then
+means a refusal: read REPORT and go to § When it goes wrong. Close the tab, read
+from its file (§ Build's tab id); then
 `talita crew leave <fix-builder>`. Back to Review with the next external round, `r+1`.
 
 ### Pass and commit
@@ -846,19 +888,55 @@ git commit -m "chore: record the run's stop" -- coding-crew/activity.json coding
 ```
 
 Skip the commit when git reports nothing to commit. A stop that ran
-`talita run stop` then goes on to close every tab the
-run opened that is still up — the reviewer's, and any builder's or fix builder's
-whose job died; Build and Fix close theirs when their job ends — and to close your
-own pane last:
+`talita run stop` then goes on to close every tab the run opened that is still
+up: each reviewer's, each builder's or fix builder's whose job died, was blocked
+or refused, and your own. The stop closes them,
+reading each file, never a variable a step held earlier — each reviewer's from
+`<round>/reviewer-tab*` (the first reviewer's file, and a replacement's own,
+§ Review), a builder's from `<round>/<TSK>/builder-tab<k>`, your own
+from `<round>/orchestrator-tab`. A file still names its tab when
+nothing closed it, and an empty one names no tab (§ Build's tab id); a file
+whose tab closed is emptied. The reviewer's tabs close first, a builder's next,
+your own last. `$TSK` is the task in hand, set at the stop — the task the stop
+is about — and it is empty when the stop picked no task:
 
 ```sh
-hugo mux tab close <each tab the run opened that is still up>
-hugo mux tab close <your own tab>
+for F in <round>/reviewer-tab*; do               # each reviewer's, first
+  [ -f "$F" ] || continue
+  RTAB=$(cat "$F") || { RTAB=""; }
+  if [ -n "$RTAB" ] && hugo mux tab close "$RTAB"; then
+    printf '%s\n' "" > "$F"                      # closed: the file names no tab
+  fi
+done
+for F in <round>/*/builder-tab*; do               # a builder's, after the reviewer's
+  [ -f "$F" ] || continue
+  BTAB=$(cat "$F") || { BTAB=""; }
+  if [ -n "$BTAB" ] && hugo mux tab close "$BTAB"; then
+    printf '%s\n' "" > "$F"                      # closed: the file names no tab
+  fi
+done
+OTAB=$(cat <round>/orchestrator-tab) || { OTAB=""; }
+if [ -z "$OTAB" ]; then
+  if [ -n "$TSK" ]; then                        # a task in hand: journal it there
+    talita note add "$TSK" --body "no own tab to close: hugo mux check answered none at Preflight"
+  fi
+else
+  if hugo mux tab close "$OTAB"; then
+    printf '%s\n' "" > <round>/orchestrator-tab   # closed: the file names no tab
+  fi
+fi
 ```
 
-Every stop that ran `talita run stop`, normal or early, closes them: the report
-is given, and the native
-id keeps each transcript reachable.
+An empty file is no tab: a run with no reviewer in the crew writes no
+`reviewer-tab`, a builder's tab closed when its job ended left its file empty,
+and a null own tab — `hugo mux check` answered none at
+Preflight — cannot be closed. Journal the null one on the task in hand, as
+above, and name it in the report beside the tabs that did close; with no task in
+hand, name it in the report alone. Every stop that ran `talita run stop`, normal
+or early, closes them: the report is given, and the native id keeps each
+transcript reachable. A close refused inside the block leaves the file naming
+its tab — the stop has no way to close it — so name the refusal and the tab in
+the report.
 
 ## When it goes wrong
 
@@ -870,13 +948,15 @@ id keeps each transcript reachable.
   `talita claim show <TSK>` shows the lease has passed.
 - **Builder dead, lease passed**: `talita crew leave <dead>`; Build with a new
   session, whose claim take runs under that builder's identity; skip `task start`;
-  continue at the first step not done.
+  continue at the first step not done. The dead builder's tab, when nothing
+  closed it, stays in its file, and the stop closes it (§ Stop).
 - **Builder REPORTs while still executing** (`task finish` refused; `talita task
   show` reads `executing`): the claim is live but the build is over, so do not
   wait out the lease. Release it under the builder's identity:
   `S=$(talita claim show <TSK> | jq -er .data.claim.session) || { echo "no live claim"; exit 1; }`, then
   `talita claim release <TSK> --reason "build stopped short" --as <builder> --role builder --session "$S"`;
-  then `talita crew leave <builder>`; close its tab. Read REPORT. If it names what
+  then `talita crew leave <builder>`; close its tab, read from its file (§ Build's
+  tab id). Read REPORT. If it names what
   is left and nothing the docs leave open, take over with a new builder: the next
   job number `k` (§ Names), its own `session new`, `crew join` and `claim take`,
   its brief naming REPORT, no `task start`, continue at the first step not done.
@@ -884,7 +964,9 @@ id keeps each transcript reachable.
 - **Reviewer gone before `round file`** (gone from `hugo mux agent list`, or
   `idle`/`gone` with no OUTFILE after one re-prompt): `talita crew leave <dead>`
   first, then a new reviewer session under the next suffix (`k3f9ds-r-2`,
-  § Names), `crew join`, and Review.
+  § Names), `crew join`, and Review. The replacement's tab has a file of its own
+  (§ Review), so the dead reviewer's tab id is not overwritten and the stop
+  closes both (§ Stop).
 - **Reviewer gone after `round file`, before its verdict**: read the record
   first. When the round just filed is the budget's last and the task's open
   findings — every open finding, an earlier round's included — are low or
@@ -896,7 +978,8 @@ id keeps each transcript reachable.
   same reviewer if its pane lives. Else `talita crew leave <dead>`, a replacement
   under the next suffix, `crew join`, and Review: it files a fresh round and
   gives the verdict, and that round spends budget like any other (Q9, the ruling
-  of 2026-11-30).
+  of 2026-11-30). The replacement's tab has a file of its own (§ Review), so the
+  dead reviewer's tab id is not overwritten and the stop closes both (§ Stop).
 - **Task not claimable** (blocked, deferred, dependency not done): skip it in
   order; name it in the report.
 - **Builder refuses for a reason the docs settle**: `talita claim release <TSK> --reason "…"`
@@ -904,7 +987,7 @@ id keeps each transcript reachable.
   `talita task block <TSK> --reason "…"`; commit the task file and the two records
   and revert its code (§ Every other exit leaves the tree clean); continue.
 - **Task cancelled mid-run** (a builder's REPORT names `task.cancelled`, or `talita queue show`
-  carries `overlays.cancelled` on it): `talita crew leave` each builder the orchestrator started for it, and close their tabs. The cancel already
+  carries `overlays.cancelled` on it): `talita crew leave` each builder the orchestrator started for it, and close their tabs, each read from its file (§ Build's tab id). The cancel already
   cleared the holds; the run's reviewer and the orchestrator's own row stay. Commit
   the task file and the two records and revert its code (§ Every other exit leaves the
   tree clean), then `talita queue drop <TSK>`; go on to the next task.

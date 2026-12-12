@@ -1186,25 +1186,380 @@ fn the_orchestrator_mints_a_native_id_per_agent_and_its_calls_carry_that_agents_
 }
 
 #[test]
-fn the_orchestrator_closes_every_tab_at_stop_including_its_own_pane() {
-    let (_scratch, home) = fresh_home("native-stop");
+fn the_orchestrator_records_the_reviewer_tab_and_its_own_and_closes_them_from_the_files() {
+    // TSK122, ITM46: the round folder holds the reviewer's tab from the moment
+    // its tab opens, and the orchestrator's own from `hugo mux check` at
+    // Preflight. The stop closes both by reading those files — the reviewer's
+    // first, its own last — never from what a step remembered. A null own tab
+    // is journalled and named in the report.
+    let (_scratch, home) = fresh_home("tabs-recorded");
     let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
-    let stop = section(&text, "## Stop", "## When it goes wrong");
-    let flat = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    let preflight = section(&text, "## Preflight", "## Names");
+    let flat = preflight.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
-        "close every tab the run opened that is still up",
-        "the reviewer's",
-        "hugo mux tab close <each tab the run opened that is still up>",
-        "hugo mux tab close <your own tab>",
+        "The `data.tab` it answers is your own tab",
+        "printf '%s\\n' \"$TAB\" > <round>/orchestrator-tab",
+        "A null tab — a pane the mux cannot name — writes an empty line and stops nothing",
+        "the stop journals it and names it in the report",
     ] {
-        assert!(flat.contains(expected), "{expected} is missing:\n{stop}");
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{preflight}"
+        );
     }
-    // The own pane goes after the stop record's commit, not before it.
+    let read = preflight
+        .find("TAB=$(jq -er .data.tab <<< \"$CHECK\")")
+        .expect("the own tab's read");
+    let write = preflight
+        .find("> <round>/orchestrator-tab")
+        .expect("the own tab's write");
+    assert!(
+        read < write,
+        "the own tab is written before it is read:\n{preflight}"
+    );
+
+    // The reviewer's tab is written where its tab opens, from the tab open
+    // answer, beside the name, the session and the minted id.
+    let review = section(&text, "### Review", "### Fix");
+    let flat_review = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "RTAB=$(jq -er .data.tab <<< \"$R\")",
+        "printf '%s\\n' \"$RTAB\" > <round>/reviewer-tab",
+        "its name, session and minted native id are written to `<round>/reviewer-name`, `<round>/reviewer-session` and `<round>/reviewer-native`",
+    ] {
+        assert!(
+            flat_review.contains(expected),
+            "{expected} is missing:\n{review}"
+        );
+    }
+    let open = review
+        .find("hugo mux tab open")
+        .expect("the reviewer's tab");
+    let tab = review
+        .find("> <round>/reviewer-tab")
+        .expect("the reviewer tab's write");
+    assert!(
+        open < tab,
+        "the reviewer's tab is written before it opens:\n{review}"
+    );
+
+    // The stop reads both files, and closes the reviewer's first and its own
+    // last; an empty file is no tab, and a null own tab is journalled.
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    for expected in [
+        "for F in <round>/reviewer-tab*",
+        "RTAB=$(cat \"$F\")",
+        "OTAB=$(cat <round>/orchestrator-tab)",
+        "reading each file, never a variable a step held earlier",
+        "talita note add \"$TSK\" --body \"no own tab to close: hugo mux check answered none at Preflight\"",
+        "name it in the report beside the tabs that did close",
+    ] {
+        assert!(stop.contains(expected), "{expected} is missing:\n{stop}");
+    }
+    let reviewer_close = stop
+        .find("hugo mux tab close \"$RTAB\"")
+        .expect("the reviewer's close");
+    let own_close = stop
+        .find("hugo mux tab close \"$OTAB\"")
+        .expect("the own close");
+    assert!(
+        reviewer_close < own_close,
+        "the reviewer's tab does not close first:\n{stop}"
+    );
+    // The ids are the files', not a placeholder a step fills in.
+    for gone in [
+        "<each tab the run opened that is still up>",
+        "<your own tab>",
+    ] {
+        assert!(!stop.contains(gone), "the stop still names {gone}:\n{stop}");
+    }
+    // The own tab closes after the stop record's commit, not before it.
     let commit = stop
         .find("git commit -m \"chore: record the run's stop\"")
         .expect("the stop commit");
-    let own = stop.find("<your own tab>").expect("the own pane");
-    assert!(commit < own, "the pane closes before the commit:\n{stop}");
+    assert!(
+        commit < own_close,
+        "the own tab closes before the commit:\n{stop}"
+    );
+
+    // The doc restates the closing with the same two files and the null rule.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let path = docs.join("hugo/orchestrator.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let s9 = section(&body, "### S9 Stop", "## When it goes wrong");
+    let stopping = body
+        .split("## Stopping")
+        .nth(1)
+        .expect("a Stopping section");
+    for (name, part) in [("S9", s9), ("Stopping", stopping)] {
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        for expected in [
+            "`<round>/reviewer-tab`",
+            "`<round>/orchestrator-tab`",
+            "null own tab is journalled on the task in hand and named in the report",
+            "a stop that picked no task has no note to write, and names the null tab in the report alone",
+        ] {
+            assert!(
+                flat.contains(expected),
+                "{name} does not carry {expected}:\n{part}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_orchestrator_records_the_builder_tabs_and_closes_what_remains_at_the_stop() {
+    // TSK122 FIND-01: the stop's closing block closed only the two tabs the
+    // round folder named, so a builder or fix-builder tab still up at the stop
+    // could be closed only from an id held in memory. Each builder job writes
+    // its tab id where its tab opens, the file names the tab while the tab is
+    // up, and the stop closes what the files still name — the reviewer's first,
+    // the orchestrator's own last.
+    let (_scratch, home) = fresh_home("builder-tabs");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    // § Build writes the builder's tab id where the tab opens.
+    let build = section(&text, "### Build", "### Review");
+    let flat = build.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "BTAB=$(jq -er .data.tab <<< \"$R\")",
+        "printf '%s\\n' \"$BTAB\" > <round>/<TSK>/builder-tab<k>",
+        "The file the dispatch wrote names the tab while the tab is up, and is emptied when the tab closes",
+        "Read the id from the file, never from the variable the dispatch held",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{build}");
+    }
+    let open = build.find("hugo mux tab open").expect("the builder's tab");
+    let write = build
+        .find("> <round>/<TSK>/builder-tab<k>")
+        .expect("the builder tab's write");
+    assert!(
+        open < write,
+        "the builder's tab is written before it opens:\n{build}"
+    );
+    // The close empties the file, so a closed tab names no tab any more.
+    let read = build
+        .find("BTAB=$(cat <round>/<TSK>/builder-tab<k>)")
+        .expect("the file's read");
+    let empty = build
+        .find("printf '%s\\n' \"\" > <round>/<TSK>/builder-tab<k>")
+        .expect("the file's empty write");
+    assert!(
+        read < empty,
+        "the file is emptied before it is read:\n{build}"
+    );
+
+    // § Stop closes what the files still name, between the reviewer's and its
+    // own, and never from an id a step held in memory.
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat_stop = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "for F in <round>/*/builder-tab*",
+        "BTAB=$(cat \"$F\")",
+        "if [ -n \"$BTAB\" ] && hugo mux tab close \"$BTAB\"; then",
+    ] {
+        assert!(stop.contains(expected), "{expected} is missing:\n{stop}");
+    }
+    for expected in [
+        "a builder's from `<round>/<TSK>/builder-tab<k>`",
+        "reading each file, never a variable a step held earlier",
+    ] {
+        assert!(
+            flat_stop.contains(expected),
+            "{expected} is missing:\n{stop}"
+        );
+    }
+    let reviewer = stop
+        .find("hugo mux tab close \"$RTAB\"")
+        .expect("the reviewer's close");
+    let builder = stop
+        .find("hugo mux tab close \"$BTAB\"")
+        .expect("the builder's close");
+    let own = stop
+        .find("hugo mux tab close \"$OTAB\"")
+        .expect("the own close");
+    assert!(
+        reviewer < builder && builder < own,
+        "the closing is not in order:\n{stop}"
+    );
+
+    // The doc says the same: where the id is written, and what the stop closes.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let path = docs.join("hugo/orchestrator.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let s4 = section(&body, "### S4 Build", "### S5 Review");
+    let flat = s4.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "in `<round>/TSK04/builder-tab<k>`",
+        "Close the builder's tab, read from its file `<round>/TSK04/builder-tab<k>`",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "S4 does not carry {expected}:\n{s4}"
+        );
+    }
+    let s9 = section(&body, "### S9 Stop", "## When it goes wrong");
+    let stopping = body
+        .split("## Stopping")
+        .nth(1)
+        .expect("a Stopping section");
+    for (name, part) in [("S9", s9), ("Stopping", stopping)] {
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        for expected in [
+            "`<round>/TSK04/builder-tab<k>`",
+            "each reviewer's, from `<round>/reviewer-tab`",
+            "Each id is read back from its file, never a variable a step held earlier",
+        ] {
+            assert!(
+                flat.contains(expected),
+                "{name} does not carry {expected}:\n{part}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_replacement_reviewer_writes_its_tab_to_a_file_of_its_own() {
+    // TSK122 FIND-02: a replacement reviewer wrote `<round>/reviewer-tab` as
+    // the first one did, overwriting the dead reviewer's tab id, and no row
+    // closed that tab: it was left up with no file naming it. The tab file
+    // takes the reviewer's name suffix, so the first reviewer's id stays in
+    // its own file, and the stop closes every reviewer tab file that still
+    // names a tab — the first reviewer's and the replacement's, before the
+    // builders'.
+    let (_scratch, home) = fresh_home("replacement-reviewer-tab");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    // § Review: the replacement's tab file is its own, and the first
+    // reviewer's id is not overwritten.
+    let review = section(&text, "### Review", "### Fix");
+    let flat_review = review.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "Its tab has a file of its own: the tab file takes the reviewer's name suffix",
+        "`<tag>-r` writes `<round>/reviewer-tab` and `<tag>-r-2` writes `<round>/reviewer-tab-2`",
+        "The first reviewer's tab id is not overwritten, and the stop closes both",
+        "A dead reviewer's tab, when nothing closed it, stays in its own file",
+    ] {
+        assert!(
+            flat_review.contains(expected),
+            "{expected} is missing:\n{review}"
+        );
+    }
+
+    // § Stop: the block reads every reviewer tab file, so each file that still
+    // names a tab is closed, and the reviewer's close comes before the
+    // builder's.
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat_stop = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "for F in <round>/reviewer-tab*",
+        "RTAB=$(cat \"$F\") || { RTAB=\"\"; }",
+        "if [ -n \"$RTAB\" ] && hugo mux tab close \"$RTAB\"; then",
+        "printf '%s\\n' \"\" > \"$F\"",
+    ] {
+        assert!(stop.contains(expected), "{expected} is missing:\n{stop}");
+    }
+    assert!(
+        flat_stop.contains("each reviewer's from `<round>/reviewer-tab*`"),
+        "the stop does not read every reviewer tab file:\n{stop}"
+    );
+    let reviewer = stop
+        .find("hugo mux tab close \"$RTAB\"")
+        .expect("the reviewer's close");
+    let builder = stop
+        .find("hugo mux tab close \"$BTAB\"")
+        .expect("the builder's close");
+    assert!(
+        reviewer < builder,
+        "the reviewer's tab does not close first:\n{stop}"
+    );
+
+    // The doc says the same: the replacement's own file, and both closed.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let path = docs.join("hugo/orchestrator.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let s5 = section(&body, "### S5 Review", "### S6 Fix");
+    let flat = s5.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "goes in `<round>/reviewer-tab`, written where the tab opens",
+        "writes `<round>/reviewer-tab-2`, so the first reviewer's tab id is not overwritten and S9 closes both",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "S5 does not carry {expected}:\n{s5}"
+        );
+    }
+    let s9 = section(&body, "### S9 Stop", "## When it goes wrong");
+    let stopping = body
+        .split("## Stopping")
+        .nth(1)
+        .expect("a Stopping section");
+    for (name, part) in [("S9", s9), ("Stopping", stopping)] {
+        let flat = part.split_whitespace().collect::<Vec<_>>().join(" ");
+        for expected in [
+            "each reviewer's, from `<round>/reviewer-tab`",
+            "`<round>/reviewer-tab-2`",
+        ] {
+            assert!(
+                flat.contains(expected),
+                "{name} does not carry {expected}:\n{part}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_stop_journals_a_null_own_tab_only_with_a_task_in_hand() {
+    // TSK122 FIND-03: the block ran `talita note add <TSK>` for a null own tab
+    // unconditionally, while the prose under it says that a stop with no task
+    // in hand names the null tab in the report alone. A stop that never picked
+    // a task — `talita project show` finds no project, or the queue is empty —
+    // has no `<TSK>` to substitute, and the note is refused. The block now
+    // journals the note only with a task in hand.
+    let (_scratch, home) = fresh_home("null-own-tab");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+
+    let stop = section(&text, "## Stop", "## When it goes wrong");
+    let flat_stop = stop.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "if [ -n \"$TSK\" ]; then",
+        "talita note add \"$TSK\" --body \"no own tab to close: hugo mux check answered none at Preflight\"",
+    ] {
+        assert!(stop.contains(expected), "{expected} is missing:\n{stop}");
+    }
+    assert!(
+        flat_stop.contains("with no task in hand, name it in the report alone"),
+        "the block and the prose disagree about a stop with no task:\n{stop}"
+    );
+    // The note is inside the guard, and the block no longer notes it
+    // unconditionally.
+    let guard = stop
+        .find("if [ -n \"$TSK\" ]; then")
+        .expect("the task in hand guard");
+    let note = stop
+        .find("talita note add \"$TSK\"")
+        .expect("the null own tab's note");
+    assert!(
+        guard < note,
+        "the note is not inside the task in hand guard:\n{stop}"
+    );
+    assert!(
+        !stop.contains("talita note add <TSK> --body \"no own tab to close"),
+        "the block still notes the null own tab without a task:\n{stop}"
+    );
 }
 
 #[test]

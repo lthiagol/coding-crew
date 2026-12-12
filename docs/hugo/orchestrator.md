@@ -330,6 +330,9 @@ Orchestrator:
   answer means the prompt did not reach it: send the same prompt once more.
   Left `idle` again, or a refusal `agent.blocked`, means the agent never took
   the job and is dead (§ When it goes wrong).
+  The tab's id — the one `tab open` answers as `.data.tab` — is written where
+  the tab opens, one line, in `<round>/TSK04/builder-tab<k>`: the file names
+  the tab while the tab is up, and is emptied when the tab closes.
 - The mux check, after the start and before the prompt: `$NATIVE`, the id hugo
   minted for the builder before its tab opened, is the builder's native id for a
   harness started with a session flag, and it is authoritative (ADR 0027 decision
@@ -361,7 +364,9 @@ expiry while the agent is `working`; an agent gone from `hugo mux agent list`, o
 `idle`/`gone` with no REPORT after one re-prompt, is dead: journal it and ask the
 human, then take § When it goes wrong. Each poll also reads `talita queue show`: an
 `overlays.cancelled` on the task is the cancel row, with or without a REPORT.
-Close the builder's tab by id: `hugo mux tab close <tab>`.
+Close the builder's tab, read from its file `<round>/TSK04/builder-tab<k>`:
+`hugo mux tab close <tab>`. The file is emptied when the close succeeds, so
+the files that still name a tab at S9 are the tabs that are still up.
 
 Pane: building, `crew` builder executing with TSK04 held, round self `0`, budget `0 of 5`.
 After finish: builder idle, still holding.
@@ -377,7 +382,11 @@ Orchestrator:
   start it (`hugo mux agent start k3f9ds-r --harness <h> --pane <p> -- <args>`); its first round's prompt is the per-round prompt below.
   Its name goes in `<round>/reviewer-name`, its session in `<round>/reviewer-session`
   and its minted native id in `<round>/reviewer-native` (an empty id for a harness
-  with no session flag).
+  with no session flag). Its tab id — the one `tab open` answers as `.data.tab` —
+  goes in `<round>/reviewer-tab`, written where the tab opens; a replacement
+  reviewer, under the next suffix (`k3f9ds-r-2`, § Names), writes
+  `<round>/reviewer-tab-2`, so the first reviewer's tab id is not overwritten and
+  S9 closes both.
   Between tasks, `/clear` the reviewer, as herdr-crew does; its session stays.
   The `/clear` is sent with `--until idle`, then the orchestrator waits (about 30 s)
   for the pane's native id to move: under rex it moves a few seconds later. The
@@ -519,7 +528,8 @@ Mint the fix builder's own native id
 `talita session new --as k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew join k3f9ds-b-tsk04-1 --role builder --model <m> --harness <h> --native-session "$NATIVE"`,
 `talita crew assign k3f9ds-b-tsk04-1 TSK04`, the tab with env (`@native-id@` replaced by `$NATIVE`), and the prompt
-`Run talita --skill builder and follow it. Brief: <path>.` with `brief<k+1>.md` (`REPORT=<round>/TSK04/report<k+1>.md`). The findings are on the task: `talita task show TSK04`.
+`Run talita --skill builder and follow it. Brief: <path>.` with `brief<k+1>.md` (`REPORT=<round>/TSK04/report<k+1>.md`). The fix builder's tab id goes to
+`<round>/TSK04/builder-tab<k+1>`, as S4's does. The findings are on the task: `talita task show TSK04`.
 A fix job takes no claim: it stays with the execution session, and `claim take`
 refuses a `remediating` task (`claim.status`). So `talita task show TSK04` must read
 `remediating` before the tab opens.
@@ -532,7 +542,8 @@ Builder:
 - `talita task re-review TSK04` (refused if the session is the claim's)
 - REPORT, one reply line.
 
-Orchestrator: wait for REPORT and status `code-review` by S4's wait rule; close the tab; `talita crew leave k3f9ds-b-tsk04-1`;
+Orchestrator: wait for REPORT and status `code-review` by S4's wait rule; close the tab, read from its file
+`<round>/TSK04/builder-tab<k+1>` (S4); `talita crew leave k3f9ds-b-tsk04-1`;
 back to S5 with the next external round, `r+1` (the review row is assigned there).
 
 Pane: `remediating` shows the external stage, numbered for the next round; the
@@ -646,9 +657,18 @@ Pane: the done count rises.
 - Report to the human; for a run opened with `--batch`, each batch and `<n> of
   <m> done`. Commit the record the stop wrote, by name, as its own
   `chore:` commit (see § Stopping). Then `hugo mux tab close` closes every tab the
-  run opened that is still up — the reviewer's, and any builder's or fix builder's
-  whose job died — and its own pane last (Q11, amended by TSK33): the native id keeps each
-  transcript reachable.
+  run opened that is still up — each reviewer's, from `<round>/reviewer-tab` (the
+  first reviewer's) and `<round>/reviewer-tab-2` (a replacement's own file),
+  written where its tab opened (S5), first; a builder's or fix builder's, from
+  `<round>/TSK04/builder-tab<k>` written where its tab opened (S4) and emptied
+  when its tab closed, so the files still naming a tab are the ones whose job
+  died, was blocked or refused; and its own, from `<round>/orchestrator-tab`
+  written at S0 from `hugo mux check`'s `data.tab`, last (Q11, amended by
+  TSK33). Each id is read back from its file, never a variable a step held
+  earlier, and a file whose tab closed is emptied. A null own tab is journalled
+  on the task in hand and named in the report; a stop that picked no task has no
+  note to write, and names the null tab in the report alone. The native id
+  keeps each transcript reachable.
 
 ## When it goes wrong
 
@@ -658,14 +678,14 @@ Pane: the done count rises.
 | builder dies, lease live | gone from `hugo mux agent list`, or `idle`/`gone` with no REPORT after one re-prompt | wait for `talita claim show TSK04` to pass `lease_expires_at`; then the next row | executing, claim held |
 | builder dies, lease passed | `claim show` not live | `talita crew leave <dead>`; S4 with a new session: `talita claim take TSK04 --lease 2h` under that builder's identity, and no `task start` (it is executing). Continue at the first step not done | executing; takeover moves the execution session |
 | reviewer blocks | `hugo mux agent get` says `blocked` | the one rule, as for the builder: `talita crew stall <r>`; `talita run stop --why "<r> blocked"`; ask the human. Never answer the prompt | no round filed |
-| reviewer gone before `round file` | gone from `hugo mux agent list`, or `idle`/`gone` with no OUTFILE after one re-prompt | `talita crew leave <dead>` first, then a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5 | no round filed; re-filing is allowed |
-| reviewer gone after `round file`, before its verdict | gone from `hugo mux agent list` | read the record: if that round is the budget's last, the task's open findings (an earlier round's included) all low or medium (at least one), the orchestrator settles it (S5) and no replacement is sent; a high finding open there, or left by an earlier round, goes to the replacement's escalation and S8. Otherwise re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows | code-review; the old round is replaced by the replacement's |
+| reviewer gone before `round file` | gone from `hugo mux agent list`, or `idle`/`gone` with no OUTFILE after one re-prompt | `talita crew leave <dead>` first, then a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5; the replacement writes its own tab file (`<round>/reviewer-tab-2`), so the dead reviewer's tab id is not overwritten and S9 closes both | no round filed; re-filing is allowed |
+| reviewer gone after `round file`, before its verdict | gone from `hugo mux agent list` | read the record: if that round is the budget's last, the task's open findings (an earlier round's included) all low or medium (at least one), the orchestrator settles it (S5) and no replacement is sent; a high finding open there, or left by an earlier round, goes to the replacement's escalation and S8. Otherwise re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows; the replacement writes its own tab file, so the dead reviewer's tab id is not overwritten and S9 closes both | code-review; the old round is replaced by the replacement's |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
-| builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab. If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
+| builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab, read from its file (S4). If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
 | reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. After the budget's last round file a refusal of the verdict call itself — `request-changes`, `pass-review` — is the last round: with no high finding open, settle it (S5); with a high finding open, leave it to the replacement's escalation (S8). An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
 | orchestrator died: `runs: true`, `stale: false`, no agent named `orchestrator` in a pane other than the caller's own | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
-| task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs; the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
+| task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs, each read from its file (S4); the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |
 
 ## Stopping
@@ -695,9 +715,18 @@ members not done. The report names each batch and `<n> of <m> done`.
 Every stop that ran `talita run stop` ends by committing the record it wrote, in a final
 `chore:` commit, by name: `coding-crew/activity.json` and `coding-crew/runtime.json`
 (ruling, 2026-11-24). Skip it when git reports nothing to commit. Then every tab
-the run opened that is still up is closed (`hugo mux tab close`) — the
-reviewer's, and any builder's or fix builder's whose job died — and the
-orchestrator's own pane last (TSK33, amending Q11).
+the run opened that is still up is closed (`hugo mux tab close`) — each
+reviewer's, from `<round>/reviewer-tab` (the first reviewer's) and
+`<round>/reviewer-tab-2` (a replacement's own file), written where its tab
+opened, first; a builder's or fix builder's, from `<round>/TSK04/builder-tab<k>`
+written where its tab opened (S4) and emptied when its tab closed, so the files
+still naming a tab are the ones whose job died, was blocked or refused; and the
+orchestrator's own, from `<round>/orchestrator-tab` written at S0 from `hugo mux
+check`'s `data.tab`, last. Each id is read back from its file, never a variable a
+step held earlier, and a file whose tab closed is emptied. A null own tab is
+journalled on the task in hand and named in the report; a stop that picked no
+task has no note to write, and names the null tab in the report alone (TSK33,
+amending Q11).
 
 ## From herdr-crew to O2
 

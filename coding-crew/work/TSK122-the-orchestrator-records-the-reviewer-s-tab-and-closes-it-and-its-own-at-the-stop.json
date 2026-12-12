@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-12T01:24:16Z",
-  "updated": "2026-12-12T02:32:58Z",
-  "revision": 21,
-  "status": "approved",
-  "status_since": "2026-12-12T02:32:58Z",
+  "updated": "2026-12-12T04:39:07Z",
+  "revision": 50,
+  "status": "done",
+  "status_since": "2026-12-12T04:39:07Z",
   "overlays": {},
+  "claim": {
+    "by": "ncvskh-b-tsk122-0",
+    "session": "ses-builder-ncvskh-b-tsk122-0-37nguraqwq3n",
+    "at": "2026-12-12T03:19:15Z",
+    "lease_expires_at": "2026-12-12T05:19:15Z"
+  },
   "planned_by": "ses-planner-planner-yo23cnlkfoqe",
   "meta": {
     "priority": "normal",
@@ -40,24 +46,108 @@
       "id": "ACCEPT-01",
       "description": "The skill records and closes both tabs from files",
       "verification": "grep -n 'reviewer-tab' crates/talita/skills/orchestrator.md && grep -n 'orchestrator-tab' crates/talita/skills/orchestrator.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -n 'reviewer-tab' crates/talita/skills/orchestrator.md && grep -n 'orchestrator-tab' crates/talita/skills/orchestrator.md",
+          "exit_code": 0,
+          "summary": "873:OTAB=$(cat <round>/orchestrator-tab) || { OTAB=\"\"; }",
+          "at": "2026-12-12T03:33:06Z",
+          "by": "ncvskh-b-tsk122-0",
+          "session": "ses-builder-ncvskh-b-tsk122-0-37nguraqwq3n",
+          "manual": false
+        },
+        {
+          "command": "grep -n 'reviewer-tab' crates/talita/skills/orchestrator.md && grep -n 'orchestrator-tab' crates/talita/skills/orchestrator.md",
+          "exit_code": 0,
+          "summary": "904:OTAB=$(cat <round>/orchestrator-tab) || { OTAB=\"\"; }",
+          "at": "2026-12-12T04:06:52Z",
+          "by": "ncvskh-b-tsk122-1",
+          "session": "ses-builder-ncvskh-b-tsk122-1-dwig27vrotgq",
+          "manual": false
+        },
+        {
+          "command": "grep -n 'reviewer-tab' crates/talita/skills/orchestrator.md && grep -n 'orchestrator-tab' crates/talita/skills/orchestrator.md",
+          "exit_code": 0,
+          "summary": "925:    printf '%s\\n' \"\" > <round>/orchestrator-tab   # closed: the file names no tab",
+          "at": "2026-12-12T04:28:59Z",
+          "by": "ncvskh-b-tsk122-2",
+          "session": "ses-builder-ncvskh-b-tsk122-2-wdwgwcxlzwih",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The skill tests pin it",
       "verification": "cargo test -p coding-crew-talita --test skill",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+          "at": "2026-12-12T03:33:07Z",
+          "by": "ncvskh-b-tsk122-0",
+          "session": "ses-builder-ncvskh-b-tsk122-0-37nguraqwq3n",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+          "at": "2026-12-12T04:06:56Z",
+          "by": "ncvskh-b-tsk122-1",
+          "session": "ses-builder-ncvskh-b-tsk122-1-dwig27vrotgq",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill",
+          "exit_code": 0,
+          "summary": "test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+          "at": "2026-12-12T04:29:03Z",
+          "by": "ncvskh-b-tsk122-2",
+          "session": "ses-builder-ncvskh-b-tsk122-2-wdwgwcxlzwih",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK122 && TMPDIR=/tmp/gate-TSK122 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK122 && TMPDIR=/tmp/gate-TSK122 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T03:36:51Z",
+          "by": "ncvskh-b-tsk122-0",
+          "session": "ses-builder-ncvskh-b-tsk122-0-37nguraqwq3n",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK122 && TMPDIR=/tmp/gate-TSK122 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T04:10:34Z",
+          "by": "ncvskh-b-tsk122-1",
+          "session": "ses-builder-ncvskh-b-tsk122-1-dwig27vrotgq",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK122 && TMPDIR=/tmp/gate-TSK122 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T04:32:43Z",
+          "by": "ncvskh-b-tsk122-2",
+          "session": "ses-builder-ncvskh-b-tsk122-2-wdwgwcxlzwih",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -72,7 +162,7 @@
         "crates/talita/tests/skill.rs",
         "docs/hugo/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -84,16 +174,152 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-b-tsk122-0",
+        "session": "ses-builder-ncvskh-b-tsk122-0-37nguraqwq3n",
+        "verdict": "ok",
+        "at": "2026-12-12T03:37:11Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T03:51:38Z",
+        "notes": "Both recorded tabs are done as the intent names them: Preflight step 2 writes <round>/orchestrator-tab from hugo mux check's data.tab (a null writes an empty line and stops nothing), the 3-agent Review block writes <round>/reviewer-tab from the tab open answer beside the name, session and minted id, and the replacement reviewer writes it as the first one did. The stop's closing block reads both files and closes the reviewer's first and its own last, after the stop record's commit; a null own tab is journalled with talita note add and named in the report. The test pins the writes, the order and the removal of the old placeholders, and it would fail on the old skill (HEAD's skill and docs name neither file). Gate: TMPDIR=/tmp/g122 make check exits 0; a longer TMPDIR turns raul's a_missing_path_is_refused_by_name red, which the Makefile's test-ceiling comment names as that test's sensitivity and which this change does not touch. One gap against the intent's literal closing sentence: a builder tab still up at the stop is not closed by the block and has no id on disk.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T04:16:24Z",
+        "notes": "FIND-01's fix is real: each builder job writes <round>/<TSK>/builder-tab<k> where its tab open answers, the close block reads the id from the file and empties it only when the close succeeds, a takeover takes the next k so the dead builder's id is not overwritten, and the stop's loop over <round>/*/builder-tab* closes what the files still name between the reviewer's close and its own, with [ -f \"$F\" ] || continue covering the glob that does not expand. Gate: TMPDIR=/tmp/g122b make check exits 0; cargo test -p coding-crew-talita --test skill passes and the new test's assertions are absent from the pre-fix skill. Two edge cases hold: a replacement reviewer overwrites the first reviewer's tab id, and the stop's own-tab note names a task the stop may not have. A close refused inside the stop's loop leaves the file naming the tab and nothing tells the agent to name the refusal in the report; the file is also not emptied there, which is harmless at a terminal stop but is worth a sentence if the block is ever reused.",
+        "findings": [
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "ok",
+        "at": "2026-12-12T04:38:59Z",
+        "notes": "Security: every value that reaches a command in the blocks this task added is quoted — \"$RTAB\", \"$BTAB\", \"$OTAB\", \"$F\" and \"$TSK\" in the stop's closing block, \"$TAB\" and \"$BTAB\" in the Preflight and Build writes, \"$RTAB\" in the reviewer's — so a tab id carrying a space, a quote or a $( is one argument and is never evaluated; there is no eval, no sh -c and no unquoted expansion of a file's content anywhere in the change. The ids come from hugo mux tab open's .data.tab and hugo mux check's data.tab and are written with printf '%s\\n' \"$X\", never interpreted. The loops take their file names from a glob over the round folder and test each with [ -f \"$F\" ] || continue, so an unexpanded glob or a name with a space is handled, and every write in the change lands inside the round folder; nothing rm's a path it read from a file. Coherence: read the whole skill once — Preflight 1, Names, Build's tab id paragraph, Review's reviewer bullet and replacement paragraph, Fix, Stop and the two reviewer-gone rows now say the same thing, and no section contradicts another about where a tab id lives or who closes it. FIND-01, FIND-02 and FIND-03 are really fixed, not reworded: a builder job writes <round>/<TSK>/builder-tab<k> where its tab opens, a replacement reviewer writes reviewer-tab<suffix> so the first reviewer's id survives, the close reads the id from the file and empties it only on success, and the stop closes each reviewer's tabs, then each builder's, then its own. Tests: cargo test -p coding-crew-talita --test skill 78 passed; the new tests' assertions are absent from the pre-fix text, so they fail without the fixes. Gate: TMPDIR=/tmp/g122c make check exits 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:864-880 (the stop's closing block), with docs/hugo/orchestrator.md:649-653 and :702-707; defect: the block closes only the two tabs the round folder names, so a builder or fix-builder tab still up at the stop can be closed only from an id held in memory, which the intent forbids; scenario: a builder dies with its tab open (the 'Builder dead, lease passed' and 'Agent blocked' rows close no tab) and the orchestrator takes over with a new builder, or a builder is blocked and the run stops early: at the stop, <round>/reviewer-tab and <round>/orchestrator-tab are the only ids on disk, the block closes those two alone, and the dead builder's tab stays up — the BAT14 leftover this task exists to remove — while the prose above the block still claims the stop 'goes on to close every tab the run opened that is still up' and both doc sections still say it closes \"any builder's or fix builder's whose job died\"; fix: either write each builder and fix-builder tab id to a file in the round folder where its tab open answers and have the closing block read those files and close what remains, after the reviewer's and before its own, or drop the 'every tab still up' claim from the stop prose and from docs/hugo/orchestrator.md's S9 and Stopping so skill and docs describe the closing the block performs.",
+        "created": "2026-12-12T03:51:38Z",
+        "resolved": "2026-12-12T04:10:39Z",
+        "resolution": "Each builder job's tab id is written where its tab opens, to <round>/<TSK>/builder-tab<k>, read from the tab open answer's .data.tab; the file names the tab while it is up and is emptied when the tab closes. The stop's closing block reads the reviewer's file, then every builder-tab file that still names a tab, then its own, so a builder or fix-builder tab still up at the stop is closed from disk and no tab id is held only in memory. The skill, docs/hugo/orchestrator.md's S4, S6, S9 and Stopping, and skill.rs say the same.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:589-597 (§ Review, the replacement reviewer) with :944-959 (§ When it goes wrong, the two reviewer-gone rows); defect: a replacement reviewer writes <round>/reviewer-tab as the first one did, overwriting the dead reviewer's tab id, and no row closes the dead reviewer's tab, so that tab is left up with no file naming it; scenario: the reviewer goes idle/gone with no OUTFILE, the orchestrator runs the 'Reviewer gone before round file' row (crew leave, a new reviewer under the next suffix, Review), the replacement's tab open writes its own id over the first reviewer's, and at the stop the closing block reads one reviewer-tab and closes one tab — the first reviewer's tab stays up, which is the BAT14 leftover this task exists to remove and an id no file holds; fix: close the dead reviewer's tab from <round>/reviewer-tab and empty the file before the replacement writes it (as § Build's tab id does for a builder), or give the replacement its own file (reviewer-tab<suffix>) and have the stop's block close every reviewer tab file that still names a tab, before the builders'.",
+        "created": "2026-12-12T04:16:24Z",
+        "resolved": "2026-12-12T04:32:51Z",
+        "resolution": "A replacement reviewer writes its own tab file, <round>/reviewer-tab<suffix> (the reviewer's name suffix: <tag>-r-2 writes <round>/reviewer-tab-2), so the dead reviewer's tab id stays in its own file and is not overwritten. The stop's closing block reads every reviewer tab file (<round>/reviewer-tab*), closes each tab a file still names — the reviewer's, before the builders' — and empties the file when the close succeeds; a refused close leaves the file naming the tab and is named in the report. The skill, docs/hugo/orchestrator.md (S5, S9, Stopping) and skill.rs say the same.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:904-916 (the stop's closing block and the paragraph under it); defect: the block runs talita note add <TSK> for a null own tab unconditionally, while the prose under it says that with no task in hand the null tab is named in the report alone, so the block and the prose disagree about a stop that has no task; scenario: the run stops early at Preflight because talita project show finds no project, or stops with 'queue done' on an empty queue — a stop that ran talita run stop with no task ever picked — and hugo mux check answered no tab: the agent following the block has no <TSK> to substitute and the note is refused, where the prose tells it to skip the note and name the null tab in the report; fix: make the block say what the prose says — journal the note only when a task is in hand, otherwise name the null own tab in the report alone — so the block an agent runs carries the same rule as the paragraph that explains it.",
+        "created": "2026-12-12T04:16:24Z",
+        "resolved": "2026-12-12T04:32:55Z",
+        "resolution": "The stop's closing block now journals the null own tab only when a task is in hand: 'if [ -n \"$TSK\"]' guards 'talita note add \"$TSK\"', and $TSK is set at the stop — the task the stop is about — and is empty when the stop picked no task, so a stop that never picked a task has no note to write and names the null tab in the report alone. The prose under the block already said that; block and prose now agree, and skill.rs pins both.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T04:10:49Z",
+        "after_round": 1,
+        "by": "ncvskh-b-tsk122-1",
+        "session": "ses-builder-ncvskh-b-tsk122-1-dwig27vrotgq"
+      },
+      {
+        "at": "2026-12-12T04:33:02Z",
+        "after_round": 2,
+        "by": "ncvskh-b-tsk122-2",
+        "session": "ses-builder-ncvskh-b-tsk122-2-wdwgwcxlzwih"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ncvskh-b-tsk122-0",
+      "body": "The round folder now leads Preflight so orchestrator-tab is written from hugo mux check's data.tab; Review writes reviewer-tab where the reviewer's tab opens; the stop reads both files, closes the reviewer's first and its own last, and journals a null own tab on the task in hand. skill.rs pins the names and the order, and the doc's S9 and Stopping restate it.",
+      "at": "2026-12-12T03:37:05Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ncvskh-b-tsk122-1",
+      "body": "FIND-01 fixed by recording each builder's tab id where its tab opens: <round>/<TSK>/builder-tab<k>, written from the tab open answer's .data.tab. The file names the tab while the tab is up and is emptied when the tab closes, so the stop's closing block reads the files that still name a tab and closes them, after the reviewer's and before its own; no tab id is held only in memory.",
+      "at": "2026-12-12T04:10:37Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "ncvskh-b-tsk122-2",
+      "body": "FIND-02 fixed by giving each reviewer its own tab file: the tab file takes the reviewer's name suffix (<tag>-r writes <round>/reviewer-tab, <tag>-r-2 writes <round>/reviewer-tab-2), so a replacement no longer overwrites the dead reviewer's tab id. The stop's closing block reads every reviewer tab file (<round>/reviewer-tab*), closes what each file still names — the reviewer's, before the builders', its own last — and empties a file whose tab closed; a refused close leaves the file naming the tab and is named in the report. FIND-03 fixed by guarding the null own tab's note with the task in hand: the block journals it only when there is a task, as the prose under it says.",
+      "at": "2026-12-12T04:32:59Z"
+    }
+  ],
   "depends_on": [
     "TSK121"
   ],
   "sessions": {
+    "ses-builder-ncvskh-b-tsk122-0-37nguraqwq3n": {
+      "actor": "ncvskh-b-tsk122-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_19f7278f-444d-45a3-88cc-38297e93937c"
+    },
+    "ses-builder-ncvskh-b-tsk122-1-dwig27vrotgq": {
+      "actor": "ncvskh-b-tsk122-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_974267c2-b9da-4db6-a45a-41a19d4818c1"
+    },
+    "ses-builder-ncvskh-b-tsk122-2-wdwgwcxlzwih": {
+      "actor": "ncvskh-b-tsk122-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_19445b62-6896-47f8-a06e-ce25ef70d6a9"
+    },
     "ses-planner-planner-e56vedpwcfcg": {
       "actor": "planner",
       "role": "planner",
@@ -114,6 +340,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ncvskh-r-etl6j3zfyt7w": {
+      "actor": "ncvskh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_c7261bd2-f07c-4625-8383-84903a98965b"
     }
   }
 }
