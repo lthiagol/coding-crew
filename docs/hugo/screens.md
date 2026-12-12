@@ -147,17 +147,27 @@ count:
 | `findings` | the task in flight's open findings, by severity |
 
 **The round is a timeline.** It names the task in flight and its stage, then
-each round in order: `✓ build` and `✓ review` with the findings the review
-raised, the review still under way as the spinner (`⠋ review`) or waiting as
-`○ review`. The icons are the theme's table. The timeline is one line while it
-fits, and one round to a line once it does not, a round after the first led by
-`›`:
+each round in order: its build and its review, and the findings each review
+raised. The build is under way, the spinner (`⠋ build`), until the task
+reaches `code-review` — the builder executing, a fix remediating, or the
+task still to be built — and done, `✓ build`, from `code-review` on: in
+`code-review`, in `needs-human` and in `done`. A task the queue holds no row
+for keeps the built glyph, `✓ build`: there is no row to read the build from.
+The review is `✓ review` with the findings it raised when it is finished, the
+spinner (`⠋ review`) while it is under way once the build is done, and
+waiting as `○ review` before that. The icons are the theme's table. The
+timeline is one line while it fits, and one round to a line once it does not,
+a round after the first led by `›`:
 
 ```text
 TSK14 · external
 round 1 ✓ build · ✓ review 3 findings
-› round 2 ✓ build · ⠋ review
+› round 2 ⠋ build · ○ review
 ```
+
+Once the task is in `code-review`, the same round reads
+`✓ build · ⠋ review`, or `✓ build · ○ review` while the reviewer waits; a
+task in `needs-human` or in `done` reads `✓ build · ○ review`.
 
 **The same fact is painted once.** A count appears once: the queue's tally is
 the run's tasks, and the round's task is named as the review, not counted
@@ -716,17 +726,31 @@ the runtime record are machine-written, so they stay JSON.
 ## The render mode
 
 ```sh
-hugo --render --plain [--width N] [--height N]
+hugo --render --plain [--width N] [--height N] [--icons nerd|unicode]
 ```
 
 prints the screen as plain UTF-8 and exits 0, the same contract raul has, so
-the screens can be pinned byte for byte. The output is deterministic: the
-same bytes on every run. A render draws at the fixed instant
+the screens can be pinned byte for byte. A render draws at the fixed instant
 `2026-11-19T09:00:00Z`, not the wall clock, so a pinned screen never moves
-with the day. `--width` and `--height` are bounded to 1 up to 1000 and default
-to 100 by 40. `--theme` chooses one of the shared presets —
-`dark`, `nord`, `catppuccin`, `dracula`, `terminal` — and changes the paint,
-never the words.
+with the day. It reads the project as the window does — the runtime record,
+and `talita` on `PATH` for the queue, the titles, the waits and the batches,
+the same bounded calls ([the runtime record](#the-runtime-record)) — the
+configuration home it was launched under, which it reads at launch as the
+window does ([the configuration home](#the-configuration-home)), the working
+directory it is launched from, which names the project on the title line as the
+window's does, and the icon set it draws with, `--icons nerd|unicode` or
+`CODING_CREW_ICONS` — so its bytes are the project's, the configuration's,
+talita's answer's, the working directory's and the icon set's: the same bytes
+on every run of the same project, from the same working directory, under the
+same configuration, with the same answer and the same icon set. Run from a
+subfolder, the title line names the project by its whole path rather than by
+the folder's name, and another icon set draws other glyphs: both change the
+bytes. A talita that cannot answer is named on the note, as it is in the
+window.
+`--width` and `--height` are bounded to 1 up to 1000 and default to
+100 by 40. `--theme` chooses one of the shared presets — `dark`, `nord`,
+`catppuccin`, `dracula`, `terminal` — and changes the paint, never the
+words.
 
 The pinned screens are `crates/hugo/tests/snapshots/screen-40.txt`,
 `screen-60.txt` and `screen-100.txt`. They are rendered from `mock-data/`,

@@ -34,7 +34,7 @@
 │   code-review → done         ││                                              │
 │                              ││                                              │
 │                              ││                                              │
-│                              ││󰏤 not running: no run is open; the queue is t…│
+│                              ││󰏤 not running: no run is open                 │
 ╰──────────────────────────────╯╰──────────────────────────────────────────────╯
 ────────────────────────────────────────────────────────────────────────────────
        enter choose · r reload · c crew size · tab queue · ? help · q quit

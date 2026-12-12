@@ -33,7 +33,7 @@
 ││no open findings                    ││
 │╰────────────────────────────────────╯│
 │                                      │
-│󰏤 not running: no run is open; the qu…│
+│󰏤 not running: no run is open         │
 ╰──────────────────────────────────────╯
 ────────────────────────────────────────
    r reload · c crew size · tab queue

@@ -614,19 +614,53 @@ fn project_with(name: &str, record: Option<&str>) -> (tempfile::TempDir, PathBuf
     (guard, dir)
 }
 
-/// A plain render in `dir`, with `fake` as the talita on PATH.
+/// A plain render in `dir`, with `fake` as the talita on PATH, under a
+/// scratch home of its own.
 fn render_with_talita(dir: &Path, fake: &Path) -> String {
     let (_scratch, home) = scratch_home();
-    let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
+    render_under(dir, fake, &home)
+}
+
+/// A plain render in `dir`, under `home`, with `fake` as the talita on PATH.
+fn render_under(dir: &Path, fake: &Path, home: &Path) -> String {
+    render_under_icons(dir, fake, home, None)
+}
+
+/// A plain render in `dir`, under `home`, with `fake` as the talita on PATH
+/// and, when `icons` names a set, that set in the environment. `None` leaves
+/// the set to the default, whatever the developer's shell holds.
+fn render_under_icons(dir: &Path, fake: &Path, home: &Path, icons: Option<&str>) -> String {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_hugo"));
+    command
         .current_dir(dir)
-        .env("HOME", &home)
+        .env("HOME", home)
         .env("PATH", fake_talita::path(fake))
-        .env_remove("CODING_CREW_ICONS")
-        .args(["--render", "--plain", "--width", "100", "--height", "40"])
-        .output()
-        .expect("running hugo");
+        .args(["--render", "--plain", "--width", "100", "--height", "40"]);
+    let output = match icons {
+        Some(icons) => command.env(coding_crew_theme::icons::ENV, icons),
+        None => command.env_remove(coding_crew_theme::icons::ENV),
+    }
+    .output()
+    .expect("running hugo");
     assert!(output.status.success(), "hugo failed: {output:?}");
     String::from_utf8(output.stdout).expect("the plain render is UTF-8")
+}
+
+/// A scratch home whose configuration holds a model and a round limit: the
+/// home hugo reads at launch, whatever the project is.
+fn home_with(name: &str, model: &str, rounds: u32) -> (tempfile::TempDir, PathBuf) {
+    let (guard, home) = scratch(&format!("hugo-home-{name}-"));
+    let dir = home.join(".config").join("coding-crew");
+    fs::create_dir_all(&dir).expect("the configuration home");
+    fs::write(
+        dir.join("config.toml"),
+        format!(
+            "round_limit = {rounds}\norder = []\n\n\
+             [agents.orchestrator]\nharness = \"claude\"\nmodel = \"{model}\"\n"
+        ),
+    )
+    .expect("the configuration");
+    (guard, home)
 }
 
 /// talita's `task list`: an approved claimable task, a draft, an approved
@@ -768,16 +802,27 @@ fn a_live_run_keeps_its_record_as_the_queue() {
 
 /// A plain render of `width` by 40 in `dir`, with `fake` as the talita on PATH.
 fn render_sized(dir: &Path, fake: &Path, width: u16) -> String {
+    render_sized_icons(dir, fake, width, None)
+}
+
+/// A plain render of `width` by 40 in `dir`, with `fake` as the talita on PATH
+/// and, when `icons` names a set, that set in the environment. `None` leaves
+/// the set to the default, whatever the developer's shell holds.
+fn render_sized_icons(dir: &Path, fake: &Path, width: u16, icons: Option<&str>) -> String {
     let width = width.to_string();
     let (_scratch, home) = scratch_home();
-    let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_hugo"));
+    command
         .current_dir(dir)
         .env("HOME", &home)
         .env("PATH", fake_talita::path(fake))
-        .env_remove("CODING_CREW_ICONS")
-        .args(["--render", "--plain", "--width", &width, "--height", "40"])
-        .output()
-        .expect("running hugo");
+        .args(["--render", "--plain", "--width", &width, "--height", "40"]);
+    let output = match icons {
+        Some(icons) => command.env(coding_crew_theme::icons::ENV, icons),
+        None => command.env_remove("CODING_CREW_ICONS"),
+    }
+    .output()
+    .expect("running hugo");
     assert!(output.status.success(), "hugo failed: {output:?}");
     String::from_utf8(output.stdout).expect("the plain render is UTF-8")
 }
@@ -879,4 +924,238 @@ fn the_screens_doc_window_is_the_pinned_screen() {
         trim(snapshot.trim_end_matches('\n')),
         "docs/hugo/screens.md's window sketch differs from tests/snapshots/screen-100.txt"
     );
+}
+
+/// One section of `docs/hugo/screens.md`, from its heading to the next.
+fn doc_section<'a>(doc: &'a str, heading: &str) -> &'a str {
+    let start = doc
+        .find(heading)
+        .unwrap_or_else(|| panic!("{heading} is not in the doc"));
+    let after = &doc[start..];
+    match after[heading.len()..].find("\n## ") {
+        Some(end) => &after[..heading.len() + end + 1],
+        None => after,
+    }
+}
+
+/// The render's dependency is the doc's, and the doc says it: a render is
+/// not the record alone. It asks talita on PATH for the queue, the titles,
+/// the waits and the batches, as the window does, reads the configuration
+/// home it was launched under, names the project from the working directory it
+/// runs in, draws in the icon set it was launched with, and draws at the fixed
+/// instant; the same project from the same working directory, under the same
+/// configuration, with the same answer and the same icon set prints the same
+/// bytes.
+#[test]
+fn plain_render_matches_its_doc() {
+    let doc = fs::read_to_string(repo_root().join("docs/hugo/screens.md")).expect("the doc");
+    let section = doc_section(&doc, "## The render mode");
+    for fact in [
+        "talita",
+        "PATH",
+        "runtime record",
+        "configuration home",
+        "working directory",
+        "icon set",
+        "2026-11-19T09:00:00Z",
+    ] {
+        assert!(
+            section.contains(fact),
+            "the render mode does not name {fact}: {section}"
+        );
+    }
+    // The code does ask talita: a project with no record queues the list
+    // talita answers, and the same answer renders the same bytes.
+    let (_project, dir) = project_with("render-doc", None);
+    let (_fake, fake) = fake_talita::folder("render-doc");
+    answer_listed(&fake);
+    let text = render_with_talita(&dir, &fake);
+    assert!(
+        text.contains("TSK01"),
+        "the render does not draw talita's queue: {text}"
+    );
+    assert_eq!(
+        text,
+        render_with_talita(&dir, &fake),
+        "two renders of one project and one answer differ"
+    );
+    // The configuration home is a source of the bytes too: two homes whose
+    // configurations differ print different screens, so the doc scopes its
+    // claim to the configuration as well.
+    let (_one, one) = home_with("render-doc", "claude-haiku-5-5", 5);
+    let (_same, same) = home_with("render-doc-same", "claude-haiku-5-5", 5);
+    let (_two, two) = home_with("render-doc-other", "some-other-model", 9);
+    let first = render_under(&dir, &fake, &one);
+    assert_eq!(
+        first,
+        render_under(&dir, &fake, &same),
+        "two homes of one configuration print different bytes"
+    );
+    assert_ne!(
+        first,
+        render_under(&dir, &fake, &two),
+        "two configurations print the same bytes: {first}"
+    );
+    // The working directory is a source of the bytes too: the same project,
+    // home and answer, launched from a subfolder, print the project's whole
+    // path on the title line instead of the folder's name. A pinned screen
+    // from a subfolder would carry the machine's own path, so the doc names
+    // the working directory as well.
+    let (_home_guard, home) = scratch_home();
+    let from_root = render_under(&dir, &fake, &home);
+    assert_eq!(
+        from_root,
+        render_under(&dir, &fake, &home),
+        "two runs of one project, one folder and one icon set differ"
+    );
+    let leaf = dir
+        .file_name()
+        .expect("the project's folder name")
+        .to_string_lossy();
+    assert!(
+        from_root.contains(&format!("hugo · {leaf}")),
+        "the title line does not name the project from its root: {from_root}"
+    );
+    let from_subfolder = render_under(&dir.join("coding-crew"), &fake, &home);
+    assert!(
+        from_subfolder.contains(&format!("hugo · {}", dir.display())),
+        "the title line does not carry the whole path from a subfolder: {from_subfolder}"
+    );
+    assert_ne!(
+        from_root, from_subfolder,
+        "the working directory does not change the bytes: {from_root}"
+    );
+    // The icon set is a source of the bytes too: the same run under the other
+    // set draws other glyphs, as `--icons unicode` does.
+    let unicode = render_under_icons(&dir, &fake, &home, Some("unicode"));
+    assert!(
+        unicode.contains("◇ hugo") && unicode.contains("■ not running"),
+        "the unicode set does not draw its own glyphs: {unicode}"
+    );
+    assert_ne!(
+        from_root, unicode,
+        "the icon set does not change the bytes: {from_root}"
+    );
+}
+
+/// The round's timeline is the doc's: the prose names the glyph the build
+/// carries in each state, and the mock's rows are the rows a render of the
+/// state it shows prints.
+#[test]
+fn round_timeline_matches_its_doc() {
+    let doc = fs::read_to_string(repo_root().join("docs/hugo/screens.md")).expect("the doc");
+    let section = doc_section(&doc, "**The round is a timeline.**");
+    let (prose, mock) = section
+        .split_once("```text\n")
+        .expect("the timeline's mock");
+    let mock = mock.split_once("\n```").expect("a closed text block").0;
+    // The prose's rule: the build is the spinner until the task reaches
+    // code-review, and the built glyph from code-review on.
+    let spinning = prose
+        .find("⠋ build")
+        .expect("the timeline does not say the build spins");
+    let code_review = prose
+        .find("code-review")
+        .expect("the timeline does not name code-review");
+    let built = prose
+        .find("✓ build")
+        .expect("the timeline does not say the build is done");
+    assert!(
+        spinning < code_review && code_review < built,
+        "the timeline does not read the build spinning until code-review and built from it on: {prose}"
+    );
+    for fact in ["⠋ review", "✓ review", "○ review"] {
+        assert!(
+            prose.contains(fact),
+            "the timeline does not name {fact}: {prose}"
+        );
+    }
+    // The mock's rows are rows the pane prints: its second round is the fix
+    // remediating, which draws the build's spinner and a review still to come.
+    let rows: Vec<&str> = mock.lines().filter(|row| !row.trim().is_empty()).collect();
+    assert_eq!(rows.len(), 3, "the mock is not the timeline's rows: {mock}");
+    let (_project, dir) = project_with(
+        "round-timeline",
+        Some(&timeline_record("remediating", "idle")),
+    );
+    let (_fake, fake) = fake_talita::folder("round-timeline");
+    answer_listed(&fake);
+    fake_talita::answer(&fake, "run-show", r#"{"ok":true,"data":{"stale":false}}"#);
+    // The mock is drawn in the unicode set's glyphs, so the render is too.
+    let text = render_sized_icons(&dir, &fake, 40, Some("unicode"));
+    for row in rows {
+        assert!(
+            text.contains(row),
+            "the mock row {row:?} is not a row the pane prints: {text}"
+        );
+    }
+    // Once the task reaches code-review, the same round is built and the
+    // review is the turning thing, as the section says.
+    let (_project, dir) = project_with(
+        "round-timeline-review",
+        Some(&timeline_record("code-review", "reviewing")),
+    );
+    let (_fake, fake) = fake_talita::folder("round-timeline-review");
+    answer_listed(&fake);
+    fake_talita::answer(&fake, "run-show", r#"{"ok":true,"data":{"stale":false}}"#);
+    let text = render_sized_icons(&dir, &fake, 40, Some("unicode"));
+    assert!(
+        text.contains("› round 2 ✓ build · ⠋ review"),
+        "the code-review round is not built with its review turning: {text}"
+    );
+}
+
+/// The record the timeline's mock draws: TSK14's second round with its first
+/// round's review behind it, the round's task in `status` and the reviewer in
+/// `reviewer`'s state.
+fn timeline_record(status: &str, reviewer: &str) -> String {
+    format!(
+        r#"{{"started_at":"2026-11-19T09:00:00Z","crew":[
+            {{"role":"orchestrator","model":"claude-opus-5-5","state":"idle"}},
+            {{"role":"builder","model":"claude-haiku-5-5","state":"idle"}},
+            {{"role":"reviewer","model":"claude-opus-5-5","state":"{reviewer}"}}],
+            "queue":[{{"id":"TSK22","status":"done","claimable":false}},
+                {{"id":"TSK25","status":"done","claimable":false}},
+                {{"id":"TSK14","status":"{status}","claimable":false}},
+                {{"id":"TSK29","status":"approved","claimable":false}},
+                {{"id":"TSK07","status":"approved","claimable":false}}],
+            "round":{{"task":"TSK14","stage":"external","number":2,
+                "earlier":[{{"number":1,"raised":3}}]}},
+            "stamp":{{"runs":true}}}}"#
+    )
+}
+
+/// The no-run stamp is one sentence, the same in the doc and in the code,
+/// and the render draws it whole at 40 and at 80 columns.
+#[test]
+fn no_run_stamp_matches_the_docs_uncut() {
+    let doc = fs::read_to_string(repo_root().join("docs/hugo/screens.md")).expect("the doc");
+    let stamp = "not running: no run is open";
+    assert!(
+        doc.contains("no run is open"),
+        "the doc does not name the no-run stamp"
+    );
+    assert!(
+        !doc.contains("no run is open;"),
+        "the doc still says two things in one stamp"
+    );
+    let (_project, dir) = project_with("no-run-stamp", None);
+    let (_fake, fake) = fake_talita::folder("no-run-stamp");
+    answer_listed(&fake);
+    for width in [40u16, 80] {
+        let text = render_sized(&dir, &fake, width);
+        let line = text
+            .lines()
+            .find(|line| line.contains("not running:"))
+            .unwrap_or_else(|| panic!("{width}: no stamp: {text}"));
+        assert!(
+            line.contains(stamp),
+            "{width}: the stamp is not whole: {line:?}"
+        );
+        assert!(!line.contains('…'), "{width}: the stamp is cut: {line:?}");
+        assert!(
+            !text.contains("no run is open;"),
+            "{width}: the stamp says two things: {text}"
+        );
+    }
 }

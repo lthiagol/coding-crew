@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:26Z",
-  "updated": "2026-12-12T02:33:39Z",
-  "revision": 28,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:39Z",
+  "updated": "2026-12-12T17:22:27Z",
+  "revision": 69,
+  "status": "done",
+  "status_since": "2026-12-12T17:22:27Z",
   "overlays": {},
+  "claim": {
+    "by": "enuusz-b-tsk31-0",
+    "session": "ses-builder-enuusz-b-tsk31-0-mnlgrgngwbcv",
+    "at": "2026-12-12T15:10:53Z",
+    "lease_expires_at": "2026-12-12T17:10:53Z"
+  },
   "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "low",
@@ -37,16 +43,126 @@
       "id": "ACCEPT-01",
       "description": "C-F4, C-F6, C-F13: the timeline, the render's dependency and the stamp match the docs and fixtures",
       "verification": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
+          "exit_code": 0,
+          "summary": "round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed",
+          "at": "2026-12-12T15:21:49Z",
+          "by": "enuusz-b-tsk31-0",
+          "session": "ses-builder-enuusz-b-tsk31-0-mnlgrgngwbcv",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
+          "exit_code": 0,
+          "summary": "round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed",
+          "at": "2026-12-12T15:33:08Z",
+          "by": "enuusz-b-tsk31-0",
+          "session": "ses-builder-enuusz-b-tsk31-0-mnlgrgngwbcv",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
+          "exit_code": 0,
+          "summary": "round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed",
+          "at": "2026-12-12T16:06:25Z",
+          "by": "enuusz-b-tsk31-1",
+          "session": "ses-builder-enuusz-b-tsk31-1-muwpr6i5b6lj",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
+          "exit_code": 0,
+          "summary": "round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed",
+          "at": "2026-12-12T16:28:42Z",
+          "by": "enuusz-b-tsk31-2",
+          "session": "ses-builder-enuusz-b-tsk31-2-dwrhgjg77xll",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
+          "exit_code": 0,
+          "summary": "round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed",
+          "at": "2026-12-12T16:46:53Z",
+          "by": "enuusz-b-tsk31-3",
+          "session": "ses-builder-enuusz-b-tsk31-3-4t5g7zhkenph",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
+          "exit_code": 0,
+          "summary": "round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed",
+          "at": "2026-12-12T17:10:35Z",
+          "by": "enuusz-b-tsk31-4",
+          "session": "ses-builder-enuusz-b-tsk31-4-ufghgtcglaqb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T15:29:06Z",
+          "by": "enuusz-b-tsk31-0",
+          "session": "ses-builder-enuusz-b-tsk31-0-mnlgrgngwbcv",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T15:36:47Z",
+          "by": "enuusz-b-tsk31-0",
+          "session": "ses-builder-enuusz-b-tsk31-0-mnlgrgngwbcv",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T16:10:04Z",
+          "by": "enuusz-b-tsk31-1",
+          "session": "ses-builder-enuusz-b-tsk31-1-muwpr6i5b6lj",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T16:32:24Z",
+          "by": "enuusz-b-tsk31-2",
+          "session": "ses-builder-enuusz-b-tsk31-2-dwrhgjg77xll",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T16:50:33Z",
+          "by": "enuusz-b-tsk31-3",
+          "session": "ses-builder-enuusz-b-tsk31-3-4t5g7zhkenph",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T17:14:15Z",
+          "by": "enuusz-b-tsk31-4",
+          "session": "ses-builder-enuusz-b-tsk31-4-ufghgtcglaqb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -63,7 +179,7 @@
         "crates/hugo/tests/snapshots",
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -76,7 +192,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -88,14 +204,216 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk31-0",
+        "session": "ses-builder-enuusz-b-tsk31-0-mnlgrgngwbcv",
+        "verdict": "ok",
+        "at": "2026-12-12T15:36:58Z",
+        "notes": "Self-review against the brief, the criteria and AGENTS.md: the timeline and its mock, the render's doc, and the stamp agree with the code; the three named tests and the gate pass.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T15:52:12Z",
+        "notes": "The three named tests fail at HEAD (throwaway worktree, source change reverted) and pass with the change; make check exits 0; the pinned renders that moved carry only the stamp line and the others did not move; both criteria are passed. Two defects: the render-mode doc still claims more determinism than the code has, and the build glyph reads under way when the queue holds no row for the round's task.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T16:20:02Z",
+        "notes": "Both round 1 findings are fixed and their new cases fail without the fix (is_none_or reverted to round 1's is_some_and; the doc reverted). make check exits 0. Edge cases tried and holding: no configuration home, a home with no config.toml, a broken config.toml, no talita on PATH (exit 0, the note names it, two runs identical), a differing talita answer; the stamp is whole at 40, 60, 80, 100 and 120 columns and beside other text in a wide pane; the timeline cuts nothing at 40 and 60; a queue row with a status the pane does not know makes the record unreadable rather than a wrong timeline; the review spinner cannot turn while the build is under way. One defect: the build reads under way for every status that is not exactly code-review.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T16:39:00Z",
+        "notes": "All three findings are fixed and their cases fail without the fix (round 2's read restored in a throwaway worktree: the needs-human and done cases fail). make check exits 0. Trust boundary: the change adds no command, no file read and no path taken from the record — the new read is an id comparison and a typed status match, and it draws no new text from the record; a hostile record (a 300-character task id, a round number of u32::MAX, 59 earlier rounds) renders at 40 and at 100 columns with exit 0, no panic and every line inside its width. The no-run stamp is the same string in crates/hugo/src/tasks.rs and in the doc, pinned by no_run_stamp_matches_the_docs_uncut. The open point on the review glyph: judged against the doc it is not a defect — the doc now says a task in needs-human or in done reads `✓ build · ○ review`, the code draws that, and `✓ review` belongs to a finished round with the findings it raised, which the round in flight is not. One defect: the render mode's claim still names fewer inputs than the code has.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T17:00:14Z",
+        "notes": "Probed, not argued. The pane was run in nine states against crafted records (a fresh record, so the queue is the record's): executing, remediating and approved with the reviewer reviewing draw `⠋ build · ○ review`; code-review with the reviewer reviewing draws `✓ build · ⠋ review`; code-review, needs-human and done with an idle reviewer draw `✓ build · ○ review`; the round's task out of the queue draws `✓ build · ⠋ review` and `✓ build · ○ review`. At 40 columns the remediating case draws the doc's mock row for row: `TSK14 · external`, `round 1 ✓ build · ✓ review 3 findings`, `› round 2 ⠋ build · ○ review`. The gate exits 0 and ACCEPT-01's own command exits 0, both read in the foreground; the pinned renders match the pane through the snapshot tests. The determinism claim was checked by rendering: two runs of one project, folder, home, answer and icon set are byte-identical, and each of the working directory, the configuration, the icon set and talita's answer changed on its own changes the bytes. Mutations in a throwaway worktree at HEAD with the changed files copied in: built=true (HEAD), is_some_and (round 1), ==CodeReview (round 2), the review gate dropped, NO_RUN back to its old string and the doc back at HEAD are each caught (round_timeline_builds_until_code_review, no_run_stamp_matches_the_docs_uncut with a_batch_is_one_queue_row_before_a_run_at_every_canonical_width, plain_render_matches_its_doc). Two escaped: the doc's timeline mock line and the doc's timeline prose, reverted to HEAD, leave the whole hugo suite green.",
+        "findings": [
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T17:22:23Z",
+        "notes": "Design, against the docs' model. The build's glyph rule sits in the pane, and that is where the docs put it: ADR 0018 lists the record's derived fields (queue[].status, claimable, round, earlier, budget, findings, severities) and none of them is the build's state; the pane already derives what it paints from record facts (a held task reads `running` whatever its status, the queue's tallies, the timeline's one line or one round to a line), and a derived field would be a talita change and a TM § 11.2 schema change outside this task's scope. The determinism claim's scope is the code's: probed again this round — the project, the working directory, the configuration home, talita's answer and the icon set each change the bytes on their own, `--theme` changes none (the doc says it changes the paint, never the words), the clock is the fixed instant and a plain render has no terminal; nothing the pane reads is unnamed, and no named input is treated as free. The code reads as one rule: a match on the three statuses from code-review on, worded in the doc as the same three. The helpers grew by one variant each (render_under_icons, render_sized_icons) and the doc tests assert the pane's rows as well as the doc's words. The no-run stamp's home is right: one constant in tasks.rs, the same sentence in the doc, both held by no_run_stamp_matches_the_docs_uncut. FIND-05's fix holds: in a worktree at HEAD with the change copied in, reverting the doc's mock line and reverting the timeline prose are both now caught by round_timeline_matches_its_doc, and the earlier rounds' mutations (built=true, NO_RUN's old string, the doc at HEAD, the review gate dropped) are still caught. make check exits 0 and ACCEPT-01's own command exits 0, read in the foreground. No finding.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:732-736; defect: the doc scopes the render's bytes to \"the same project and the same answer\", but the render also reads the configuration home at launch (crates/hugo/src/main.rs:103-112, before the render branch), so its bytes depend on that home too; scenario: one project (mock-data) and one talita answer, rendered under two homes whose config.toml differ (`model = \"claude-haiku-5-5\"` vs `model = \"some-other-model\"`, `round_limit = 5` vs `round_limit = 9`) print different bytes — the sidebar's model and rounds rows differ — while the doc says the same project and the same answer print the same bytes; fix: name the configuration home beside the record and talita in the render mode's source list and scope the claim to the same project, the same configuration and the same talita answer, and have plain_render_matches_its_doc hold the doc to it (the section names the home, or two homes are rendered and their difference pinned).",
+        "created": "2026-12-12T15:52:12Z",
+        "resolved": "2026-12-12T16:06:19Z",
+        "resolution": "The render mode's section of docs/hugo/screens.md now names the configuration home beside the runtime record and talita in its source list, and scopes the claim to the same project, the same configuration and the same talita answer. plain_render_matches_its_doc holds the doc to it: the section must name the configuration home, and the test renders one project under two homes whose config.toml differ (model and round_limit) and under two homes with one configuration, pinning that the home's configuration is a source of the render's bytes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:3170-3174; defect: when runtime.queue holds no item with id == round.task, is_some_and yields false, so the timeline asserts a build under way and a review waiting on no evidence; scenario: a builder holds TSK14, so the record's round names it, and the orchestrator runs `talita queue drop TSK14`, which has no gate — derived keeps round from the crew's holds while the queue loses the row, and a running, non-stale record then draws `› round 2 ⠋ build · ○ review` while the task is in code-review with the reviewer reviewing, where before the change it drew `✓ build · ⠋ review` (a task claimed outside the run's queue reaches the same state, since claim take does not require queue membership); fix: read under way only from a row that is there — a missing row keeps the built glyph, or the code reads the round task's state from a source that always has it — and add a case to round_timeline_builds_until_code_review with the round's task absent from the queue.",
+        "created": "2026-12-12T15:52:12Z",
+        "resolved": "2026-12-12T16:06:22Z",
+        "resolution": "crates/hugo/src/app.rs reads the round's build from the queue row only: the build is under way while the row is there and the task has not reached code-review, and a task the queue holds no row for keeps the built glyph, as before the change, because there is no row to read the build from. round_timeline_builds_until_code_review gained the cases 'no row' and 'no row, waiting', where the round's task is absent from the queue and the round reads '✓ build · ⠋ review' or '✓ build · ○ review'; both fail before the fix. docs/hugo/screens.md's timeline says so.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:3170-3176; defect: the build is under way for every queue row whose status is not exactly `code-review`, so a round's task that reads `done` or `needs-human` draws `⠋ build · ○ review`, against docs/hugo/screens.md's \"done, `✓ build`, from `code-review` on\"; scenario: a record whose `round` names TSK14 (round 2, external) while the task file reads `done` — the state hugo's stale path builds, since with_talitas_offer refreshes every stack row's status from `task list` and keeps the record's `round` — renders `› round 2 ⠋ build · ○ review` beside a queue row reading `done`, so the pane spins a build for a finished task and never turns the review (talita's own verbs release the holds when a task passes review or escalates, so the state needs the record and the task files out of step: a reverted or hand-edited task file, an old record); fix: read under way only from the statuses before code-review, and treat `code-review`, `needs-human` and `done` as built, as the doc says, or narrow the doc's sentence to the statuses the code reads; add the `done` and `needs-human` cases to round_timeline_builds_until_code_review.",
+        "created": "2026-12-12T16:20:02Z",
+        "resolved": "2026-12-12T16:28:37Z",
+        "resolution": "crates/hugo/src/app.rs reads the round's build as done from code-review on: in code-review, in needs-human and in done. Every status before code-review reads the build under way - the builder executing, a fix remediating, or the task still to be built - so a round's task that reads done or needs-human draws the built glyph and the pane never spins a build for a finished task. A task the queue holds no row for keeps the built glyph, as before. docs/hugo/screens.md's timeline section names the built statuses, so the doc and the code agree on which statuses read as built. round_timeline_builds_until_code_review gained the done and the needs-human cases (and the draft, groomed and approved cases, so every status the queue can hold for the round's task is drawn); the done and the needs-human cases fail with the old read (item.status == Status::CodeReview) and pass with the fix. make check exits 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:730-741; defect: the claim \"the same bytes on every run of the same project, the same configuration and the same answer\" still names fewer inputs than the code has — the working directory hugo is launched from and the icon set (`--icons`, `CODING_CREW_ICONS`) both change the render's bytes; scenario: one project (mock-data), one home and one talita answer, launched from the project root, print the title line `hugo · mock-data`, and launched from `mock-data/coding-crew` print `hugo · /coding/coding-crew/mock-data`, so a screen pinned from a subfolder carries the machine's own path; the same three sources with `CODING_CREW_ICONS=unicode` in the environment print the unicode glyphs (`◇ hugo`, `■ not running`) instead of the nerd ones, as `--icons unicode` does; fix: name the invocation's working directory and the icon set in the claim, or scope the claim to the same invocation, and have plain_render_matches_its_doc pin them — render the same project from a subfolder and under the other icon set, and assert the bytes differ.",
+        "created": "2026-12-12T16:39:00Z",
+        "resolved": "2026-12-12T16:46:47Z",
+        "resolution": "The render mode's section of docs/hugo/screens.md names the working directory hugo is launched from and the icon set (`--icons nerd|unicode` or `CODING_CREW_ICONS`) beside the project, the configuration and talita's answer, and scopes the claim to the same project from the same working directory, under the same configuration, with the same answer and the same icon set; it also states that a subfolder names the project by its whole path and another icon set draws other glyphs, both changing the bytes. plain_render_matches_its_doc holds the doc to it: the section must name the working directory and the icon set, which the old section does not (the test fails on it), and the test renders one project from its root and from its coding-crew subfolder under one home, pinning that the title line carries the whole path and the bytes differ, then renders the same project and home under CODING_CREW_ICONS=unicode, pinning the unicode glyphs and different bytes again.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:149-172; defect: nothing holds the doc's timeline section to the pane, so the two statements this task's C-F4 changed there — the mock's `› round 2 ⠋ build · ○ review` and the prose's rule for the build glyph — can be put back and no test fails, while the render mode's section and the no-run stamp are each held by a test; scenario: in a worktree at HEAD with the change copied in, reverting the mock line to `› round 2 ✓ build · ⠋ review` (M6) and reverting the timeline paragraph to HEAD's `✓ build` and `✓ review` text (M7) each leave `cargo test -p coding-crew-hugo` at exit 0 with 442 unit and 31 render tests passing, so the doc can drift from what the pane draws with the suite green; fix: hold the section the way the others are held — a test that reads `docs/hugo/screens.md`'s timeline section and asserts it names what the pane draws (`⠋ build` until `code-review`, `✓ build` from `code-review` on, `○ review` while the build is under way) and that its mock rows are rows a render of the matching state prints.",
+        "created": "2026-12-12T17:00:14Z",
+        "resolved": "2026-12-12T17:10:19Z",
+        "resolution": "crates/hugo/tests/render_plain.rs's round_timeline_matches_its_doc reads docs/hugo/screens.md's timeline paragraph and holds it to the pane. The prose must name the build spinning (⠋ build) until the task reaches code-review and built (✓ build) from code-review on, and the review's ✓/⠋/○ states. The mock's three rows must be rows a 40-column unicode render of the matching record prints: TSK14's second round with its first round's review behind it (3 findings), the round's task remediating, the reviewer idle; the test renders that record and asserts every mock row appears. It then renders the same round in code-review with the reviewer reviewing and asserts the pane draws , the section's own rule. Checked in the working tree: reverting the mock line to HEAD's  fails the test, and reverting the timeline prose to HEAD's / text fails it; both pass with the doc as it is. make check exits 0.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T16:10:35Z",
+        "after_round": 1,
+        "by": "enuusz-b-tsk31-1",
+        "session": "ses-builder-enuusz-b-tsk31-1-muwpr6i5b6lj"
+      },
+      {
+        "at": "2026-12-12T16:32:28Z",
+        "after_round": 2,
+        "by": "enuusz-b-tsk31-2",
+        "session": "ses-builder-enuusz-b-tsk31-2-dwrhgjg77xll"
+      },
+      {
+        "at": "2026-12-12T16:50:51Z",
+        "after_round": 3,
+        "by": "enuusz-b-tsk31-3",
+        "session": "ses-builder-enuusz-b-tsk31-3-4t5g7zhkenph"
+      },
+      {
+        "at": "2026-12-12T17:14:22Z",
+        "after_round": 4,
+        "by": "enuusz-b-tsk31-4",
+        "session": "ses-builder-enuusz-b-tsk31-4-ufghgtcglaqb"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "enuusz-b-tsk31-0",
+      "body": "C-F4: current_round reads the round task's status in the queue; the build is the spinner while executing or remediating and done only from code-review. C-F6: kept the talita read in render_plain (removing it would drop the talita-owned queue, titles, waits and batches the pinned screens are made of) and made the render-mode doc name it and bound the determinism claim. C-F13: NO_RUN is 'no run is open' with the code and doc agreeing; batches-40/80/120 moved to the uncut stamp. Tests added: round_timeline_builds_until_code_review, plain_render_matches_its_doc, no_run_stamp_matches_the_docs_uncut.",
+      "at": "2026-12-12T15:36:56Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "enuusz-b-tsk31-3",
+      "body": "FIND-04: the render mode's section now names the working directory it is launched from and the icon set (`--icons nerd|unicode`, `CODING_CREW_ICONS`) beside the project, the configuration and talita's answer, and scopes the claim to the same project from the same working directory, under the same configuration, with the same answer and the same icon set; it also says a subfolder names the project by its whole path and another icon set draws other glyphs. plain_render_matches_its_doc holds the doc to it: the section must name the working directory and the icon set (it fails on the old section), and the test renders one project from its root and from coding-crew under one home and pins that the bytes differ and the title line carries the whole path, then renders under CODING_CREW_ICONS=unicode and pins the unicode glyphs and different bytes. make check exits 0.",
+      "at": "2026-12-12T16:46:42Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-enuusz-b-tsk31-0-mnlgrgngwbcv": {
+      "actor": "enuusz-b-tsk31-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_f9aace98-321d-435b-982a-16bf7b6de613"
+    },
+    "ses-builder-enuusz-b-tsk31-1-muwpr6i5b6lj": {
+      "actor": "enuusz-b-tsk31-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_def1caa0-c3d0-4594-868a-0a1ccea39d7c"
+    },
+    "ses-builder-enuusz-b-tsk31-2-dwrhgjg77xll": {
+      "actor": "enuusz-b-tsk31-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_a489c5d3-8043-4391-b919-74bd03983cae"
+    },
+    "ses-builder-enuusz-b-tsk31-3-4t5g7zhkenph": {
+      "actor": "enuusz-b-tsk31-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_0bdb9986-7d95-4e8f-83ed-3bca245af763"
+    },
+    "ses-builder-enuusz-b-tsk31-4-ufghgtcglaqb": {
+      "actor": "enuusz-b-tsk31-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7869e879-083c-41d6-92d2-baa69bef8335"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -116,6 +434,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }

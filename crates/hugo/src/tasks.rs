@@ -25,7 +25,7 @@ pub const TALITA: &str = "talita";
 const BOUND: Duration = Duration::from_secs(3);
 
 /// The stamp's why on a queue talita listed: no run is open.
-pub const NO_RUN: &str = "no run is open; the queue is talita's";
+pub const NO_RUN: &str = "no run is open";
 
 /// The stamp's why on a record talita calls stale.
 pub const STALE: &str = "the run's record is stale";

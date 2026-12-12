@@ -3164,12 +3164,28 @@ impl App {
                 self.theme.text.dim,
             ),
         ];
+        // The round names its task; the queue holds that task's status. The
+        // build is done from code-review on: in code-review, in needs-human
+        // and in done. Every status before code-review reads the build under
+        // way: the builder executing, a fix remediating, or the task still
+        // to be built. A task the queue holds no row for keeps the built
+        // glyph: there is no row to read the build from.
+        let built = runtime
+            .queue
+            .iter()
+            .find(|item| item.id == round.task)
+            .is_none_or(|item| {
+                matches!(
+                    item.status,
+                    Status::CodeReview | Status::NeedsHuman | Status::Done
+                )
+            });
         let mut rounds: Vec<Vec<(String, Style)>> = round
             .earlier
             .iter()
             .map(|earlier| self.finished_round(earlier.number, earlier.raised))
             .collect();
-        rounds.push(self.current_round(round.number, reviewing, tick));
+        rounds.push(self.current_round(round.number, built, reviewing, tick));
         self.timeline(head, &rounds, width)
     }
 
@@ -3198,10 +3214,30 @@ impl App {
         ]
     }
 
-    /// The round in flight: its build is done, and its review is under way
-    /// when the crew's reviewer reviews, else it waits.
-    fn current_round(&self, number: u32, reviewing: bool, tick: usize) -> Vec<(String, Style)> {
-        let (review, review_style, word_style) = if reviewing {
+    /// The round in flight: its build is done from code-review on, and under
+    /// way before that; its review is under way when the crew's reviewer
+    /// reviews, and waits until the build is done and the reviewer takes it.
+    fn current_round(
+        &self,
+        number: u32,
+        built: bool,
+        reviewing: bool,
+        tick: usize,
+    ) -> Vec<(String, Style)> {
+        let (build, build_style, build_word) = if built {
+            (
+                Icon::StatusDone.glyph(self.icons).to_string(),
+                self.theme.semantic.ok,
+                self.theme.text.normal,
+            )
+        } else {
+            (
+                chrome::spinner_frame(tick).to_string(),
+                self.theme.semantic.agent,
+                self.theme.text.normal,
+            )
+        };
+        let (review, review_style, word_style) = if built && reviewing {
             (
                 chrome::spinner_frame(tick).to_string(),
                 self.theme.semantic.agent,
@@ -3216,11 +3252,8 @@ impl App {
         };
         vec![
             (format!("round {number} "), self.theme.text.dim),
-            (
-                Icon::StatusDone.glyph(self.icons).to_string(),
-                self.theme.semantic.ok,
-            ),
-            (" build".to_string(), self.theme.text.normal),
+            (build, build_style),
+            (" build".to_string(), build_word),
             (" · ".to_string(), self.theme.text.dim),
             (review, review_style),
             (" review".to_string(), word_style),
@@ -5417,7 +5450,8 @@ mod tests {
 
     #[test]
     fn the_round_the_budget_and_the_findings_are_one_fact_each() {
-        let runtime = runtime();
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
         let (rows, _) = render_runtime(100, 40, &runtime);
         let text = rows.join("\n");
         // The timeline: the task and its stage, then each round's build and
@@ -8653,7 +8687,8 @@ mod tests {
 
     #[test]
     fn the_round_is_a_timeline_of_the_task_in_flight() {
-        let runtime = runtime();
+        let mut runtime = runtime();
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
         let done = Icon::StatusDone.glyph(IconSet::Nerd);
         let spinner = coding_crew_theme::chrome::spinner_frame(0);
         // At 100 columns the timeline's second round does not share the line
@@ -8678,6 +8713,147 @@ mod tests {
     }
 
     #[test]
+    fn round_timeline_builds_until_code_review() {
+        // The round in flight draws its build under way, with the spinner,
+        // until its task reaches code-review: only then is the build done and
+        // the turning thing the review. Every status the queue can hold for
+        // the round's task is drawn: the task still to be built, the builder
+        // executing the first build, a fix remediating an external round, and
+        // the task in code-review, in needs-human and in done. The review is
+        // under way or waiting once the build is done. A task the queue
+        // holds no row for keeps the built glyph: there is no row to read
+        // the build from.
+        let done = Icon::StatusDone.glyph(IconSet::Nerd);
+        let open = Icon::TaskOpen.glyph(IconSet::Nerd);
+        let spinner = coding_crew_theme::chrome::spinner_frame(0);
+        let states = [
+            (
+                "draft",
+                vec![queue_item("TSK13", Status::Draft)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Reviewing,
+                format!("› round 2 {spinner} build · {open} review"),
+            ),
+            (
+                "groomed",
+                vec![queue_item("TSK13", Status::Groomed)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Reviewing,
+                format!("› round 2 {spinner} build · {open} review"),
+            ),
+            (
+                "approved",
+                vec![queue_item("TSK13", Status::Approved)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Reviewing,
+                format!("› round 2 {spinner} build · {open} review"),
+            ),
+            (
+                "executing",
+                vec![queue_item("TSK13", Status::Executing)],
+                RoundKind::SelfReview,
+                0,
+                false,
+                AgentState::Reviewing,
+                format!("round 0 {spinner} build · {open} review"),
+            ),
+            (
+                "remediating",
+                vec![queue_item("TSK13", Status::Remediating)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Reviewing,
+                format!("› round 2 {spinner} build · {open} review"),
+            ),
+            (
+                "code-review",
+                vec![queue_item("TSK13", Status::CodeReview)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Reviewing,
+                format!("› round 2 {done} build · {spinner} review"),
+            ),
+            (
+                "waiting",
+                vec![queue_item("TSK13", Status::CodeReview)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Idle,
+                format!("› round 2 {done} build · {open} review"),
+            ),
+            (
+                "needs-human",
+                vec![queue_item("TSK13", Status::NeedsHuman)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Idle,
+                format!("› round 2 {done} build · {open} review"),
+            ),
+            (
+                "done",
+                vec![queue_item("TSK13", Status::Done)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Idle,
+                format!("› round 2 {done} build · {open} review"),
+            ),
+            (
+                "no row",
+                vec![queue_item("TSK29", Status::Approved)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Reviewing,
+                format!("› round 2 {done} build · {spinner} review"),
+            ),
+            (
+                "no row, waiting",
+                vec![queue_item("TSK29", Status::Approved)],
+                RoundKind::External,
+                2,
+                true,
+                AgentState::Idle,
+                format!("› round 2 {done} build · {open} review"),
+            ),
+        ];
+        for (name, queue, stage, number, earlier, reviewer, round_line) in states {
+            let mut runtime = runtime();
+            runtime.crew[2].state = reviewer;
+            runtime.queue = queue;
+            runtime.round = Some(RuntimeRound {
+                task: "TSK13".to_string(),
+                stage,
+                number,
+                earlier: if earlier {
+                    vec![EarlierRound {
+                        number: 1,
+                        raised: 3,
+                    }]
+                } else {
+                    Vec::new()
+                },
+            });
+            let (rows, _) = render_runtime(100, 40, &runtime);
+            assert!(
+                rows.iter().any(|row| row.contains(&round_line)),
+                "{name}: the round does not read {round_line:?}: {}",
+                rows.join("\n")
+            );
+        }
+    }
+
+    #[test]
     fn the_orchestrator_that_reviews_carries_the_review_spinner() {
         // In a crew with no reviewer row the orchestrator reviews: its
         // review is the round's review, so the spinner turns.
@@ -8686,6 +8862,7 @@ mod tests {
             member(Role::Orchestrator, "m", None, None, AgentState::Reviewing),
             member(Role::Builder, "m", None, None, AgentState::Idle),
         ];
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
         let done = Icon::StatusDone.glyph(IconSet::Nerd);
         let spinner = coding_crew_theme::chrome::spinner_frame(0);
         let (rows, _) = render_runtime(100, 40, &runtime);
@@ -8701,6 +8878,7 @@ mod tests {
     fn a_review_that_waits_is_drawn_open_and_a_first_round_has_no_arrow() {
         let mut runtime = runtime();
         runtime.crew[2].state = AgentState::Idle;
+        runtime.queue = vec![queue_item("TSK13", Status::CodeReview)];
         if let Some(round) = runtime.round.as_mut() {
             round.earlier.clear();
         }
