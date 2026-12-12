@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "TSK124",
+  "title": "hugo's tests pass on a machine with no harness on PATH",
+  "slug": "hugo-s-tests-pass-on-a-machine-with-no-harness-on-path",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-12T11:28:09Z",
+  "updated": "2026-12-12T11:28:32Z",
+  "revision": 9,
+  "status": "approved",
+  "status_since": "2026-12-12T11:28:32Z",
+  "overlays": {},
+  "planned_by": "ses-planner-planner-v7brifepfx5n",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo's test suite passes on a machine where neither claude nor opencode is on PATH, as on CI, because every test that presses s fakes the installed check.",
+    "problem": "Since TSK28 (8a785ca) s refuses a crew whose harness is not installed; each_crew_size_sets_the_roles_the_sidebar_draws_and_the_roles_s_starts and s_under_rex_starts_through_the_rex_backend do not set the window's present seam, so they pass only where opencode is installed, and main's CI is red."
+  },
+  "scope": {
+    "in_scope": [
+      "The two named tests in crates/hugo/src/app.rs set the window's present seam, as missing_harness_is_a_gap does",
+      "Any other hugo test that fails with no harness on PATH gets the same seam"
+    ],
+    "out_of_scope": [
+      "The installed check itself (App::installed, Harness::on_path) and its refusal text"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "hugo's tests pass with no harness on PATH",
+      "verification": "env PATH=\"$HOME/.cargo/bin:/usr/bin:/bin\" cargo test -q -p coding-crew-hugo && echo \"hugo's tests pass with no harness on PATH\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Set window.present = Some(|_| true) in the two failing tests in crates/hugo/src/app.rs, and in any other test the criterion's command shows failing; leave the installed check unchanged",
+      "done_when": "The criterion's command exits 0 and make check passes",
+      "files": [
+        "crates/hugo/src/app.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-v7brifepfx5n": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
