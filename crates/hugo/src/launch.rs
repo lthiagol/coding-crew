@@ -16,6 +16,7 @@ use std::time::Duration;
 use anyhow::Result;
 
 use coding_crew_core::actor::{Role, mint_session};
+use coding_crew_core::catalog::bounded_reason;
 use coding_crew_core::config::MuxKind;
 
 use crate::mux::{AgentState, ENV_MUX, Herdr, Mux, PromptAnswer, Rex, Unchosen, configured};
@@ -35,6 +36,9 @@ const ENV_SESSION: &str = "TALITA_SESSION";
 /// The harness's own session id, minted here so the orchestrator's first write
 /// records it (ADR 0021).
 const ENV_NATIVE: &str = "TALITA_NATIVE_SESSION";
+/// The variable a tab's commands look their tools up in: the tab is opened
+/// with hugo's own PATH, the one `s` checked `hugo` and `talita` on.
+pub const ENV_PATH: &str = "PATH";
 
 /// What a start needs: the agent kind, the invocation that starts the agent
 /// in its harness, the project's root, and the queue's task ids in order.
@@ -191,10 +195,19 @@ fn choose(kind: MuxKind, rex: bool, herdr: bool) -> Result<Arc<dyn Mux>, Unchose
 /// window's thread runs: the check and the start are both the mux's, so both
 /// run off the window's thread.
 pub fn start(mux: &dyn Mux, req: &LaunchRequest) -> Result<Start> {
-    if mux.agent_named(ORCHESTRATOR)? {
+    if mux.agent_named(ORCHESTRATOR).map_err(bounded)? {
         return Ok(Start::AlreadyRunning);
     }
     start_orchestrator(mux, req).map(Start::Started)
+}
+
+/// The mux's own words for a failure, held to the size a window can draw: its
+/// first line, cut to [`REASON_LIMIT`] characters with an ellipsis, as a failed
+/// catalogue read's reason is. A mux that fails with a command's whole stderr
+/// or stdout is the same kind of text from the same kind of source, and the
+/// note wraps it on every frame.
+fn bounded(error: anyhow::Error) -> anyhow::Error {
+    anyhow::anyhow!("{}", bounded_reason(&format!("{error:#}")))
 }
 
 /// Open the orchestrator's tab, start its agent in it, and prompt it.
@@ -224,7 +237,7 @@ fn start_orchestrator(mux: &dyn Mux, req: &LaunchRequest) -> Result<Launched> {
         .tab_open(ORCHESTRATOR, &req.project, &env)
         .map_err(|failure| match failure.tab {
             Some(tab) => after(&tab, failure.error),
-            None => failure.error,
+            None => bounded(failure.error),
         })?;
     mux.agent_start(ORCHESTRATOR, &req.kind, &tab.pane, &req.args)
         .map_err(|error| after(&tab.tab, error))?;
@@ -237,11 +250,13 @@ fn start_orchestrator(mux: &dyn Mux, req: &LaunchRequest) -> Result<Launched> {
 
 /// The error for a prompt that stands typed in the orchestrator's pane,
 /// unsubmitted. The prompt by hand would type it a second time, so the error
-/// names the tab and says what is left to do: send enter.
+/// names the tab and says what is left to do: send enter. The reason leads,
+/// bounded as a failed catalogue read's is.
 fn typed_after_tab(tab: &str, error: anyhow::Error) -> anyhow::Error {
-    error.context(format!(
-        "tab {tab} is open; the prompt is typed in {ORCHESTRATOR}'s pane, so send it only enter: typing it again would leave it there twice"
-    ))
+    anyhow::anyhow!(
+        "{}; tab {tab} is open; the prompt is typed in {ORCHESTRATOR}'s pane, so send it only enter: typing it again would leave it there twice",
+        bounded_reason(&format!("{error:#}"))
+    )
 }
 
 /// Prompt the orchestrator to run the skill, and confirm it took the prompt.
@@ -289,10 +304,12 @@ enum PromptFailure {
     Typed(anyhow::Error),
 }
 
-/// The error for a start that failed once its tab was open. When the mux may
-/// name the orchestrator, the error carries the prompt, since `s` will refuse
-/// to start a second one. `named` is true when the check failed too: it is
-/// not known that nothing is named.
+/// The error for a start that failed once its tab was open. The reason leads,
+/// so the mux's own words are read first — its first line, cut to
+/// [`REASON_LIMIT`] characters, as a failed catalogue read's reason is; then the
+/// tab is named, and, when the mux may name the orchestrator, the prompt to
+/// send by hand — `s` will refuse to start a second one. `named` is true when
+/// the check failed too: it is not known that nothing is named.
 fn after_tab(
     mux: &dyn Mux,
     tab: &str,
@@ -300,14 +317,15 @@ fn after_tab(
     text: &str,
     error: anyhow::Error,
 ) -> anyhow::Error {
+    let reason = bounded_reason(&format!("{error:#}"));
     if named {
-        error.context(format!(
-            "tab {tab} is open; if the orchestrator is named in {}, send it the prompt by hand: {}",
+        anyhow::anyhow!(
+            "{reason}; tab {tab} is open; if the orchestrator is named in {}, send it the prompt by hand: {}",
             mux.name(),
             mux.prompt_by_hand(ORCHESTRATOR, text)
-        ))
+        )
     } else {
-        error.context(format!("tab {tab} is open"))
+        anyhow::anyhow!("{reason}; tab {tab} is open")
     }
 }
 
@@ -346,6 +364,42 @@ mod tests {
             project: PathBuf::from("/work/project"),
             tasks: vec!["TSK10".to_string(), "TSK29".to_string()],
         }
+    }
+
+    #[test]
+    fn a_mux_that_fails_with_a_log_is_named_by_its_first_line() {
+        // The mux fails with a command's whole stderr: the start's error names
+        // its first line, cut short as a failed read's reason is, so the note
+        // that wraps it does not carry the log — and the tab and prompt by hand
+        // still follow it.
+        let log = "x".repeat(200_000);
+        let fake = FakeMux {
+            error: Some(format!("the agent is gone\n{log}")),
+            named_after_start: true,
+            ..Default::default()
+        };
+        let error = start(&fake, &request()).expect_err("the start fails");
+        let message = format!("{error:#}");
+        assert!(message.contains("the agent is gone"), "{message}");
+        assert!(!message.contains("xxxx"), "the error carried the log");
+        assert!(
+            message.chars().count() < 800,
+            "the error took {} characters",
+            message.chars().count()
+        );
+        assert!(message.contains("tab w1:t3 is open"), "{message}");
+        assert!(message.contains("send it the prompt by hand"), "{message}");
+    }
+
+    #[test]
+    fn a_check_that_fails_with_a_log_is_named_by_its_first_line() {
+        let log = "x".repeat(200_000);
+        let fake = FakeMux {
+            check_error: Some(format!("the mux cannot say\n{log}")),
+            ..Default::default()
+        };
+        let error = start(&fake, &request()).expect_err("the check fails");
+        assert_eq!(format!("{error}"), "the mux cannot say");
     }
 
     #[test]
@@ -501,8 +555,10 @@ mod tests {
         let req = request();
         let error = start(&fake, &req).expect_err("the prompt is refused");
         let text = format!("{error:#}");
-        assert!(text.contains("is working"), "{text}");
-        assert!(text.starts_with("tab w1:t3 is open; "), "{text}");
+        assert!(
+            text.starts_with("orchestrator is working, and rex cannot queue a prompt behind the one it runs; tab w1:t3 is open; "),
+            "{text}"
+        );
         assert!(text.contains(&shell_word(&prompt(&req))), "{text}");
         let prompts = fake.prompts();
         assert_eq!(prompts.len(), 1, "{prompts:?}");
@@ -713,8 +769,7 @@ mod tests {
         };
         let error = start(&fake, &request()).expect_err("the start fails");
         let text = format!("{error:#}");
-        assert!(text.starts_with("tab w1:t3 is open: "), "{text}");
-        assert!(text.contains("no pane"), "{text}");
+        assert_eq!(text, "no pane; tab w1:t3 is open");
     }
 
     #[test]
@@ -742,10 +797,12 @@ mod tests {
             anyhow::anyhow!("the agent start timed out"),
         );
         let text = format!("{error:#}");
-        assert!(text.starts_with("tab w1:t3 is open; "), "{text}");
+        assert!(
+            text.starts_with("the agent start timed out; tab w1:t3 is open; "),
+            "{text}"
+        );
         assert!(text.contains("named in fake"), "{text}");
         assert!(text.contains(&shell_word(&prompt(&request()))), "{text}");
-        assert!(text.contains("the agent start timed out"), "{text}");
     }
 
     #[test]
@@ -758,7 +815,7 @@ mod tests {
             anyhow::anyhow!("no pane"),
         );
         let text = format!("{error:#}");
-        assert!(text.starts_with("tab w1:t3 is open: "), "{text}");
+        assert_eq!(text, "no pane; tab w1:t3 is open");
         assert!(!text.contains("prompt"), "{text}");
     }
 
@@ -857,9 +914,11 @@ mod tests {
         );
         let error = start(&herdr.herdr(), &request()).expect_err("the prompt is refused");
         let text = format!("{error:#}");
-        assert!(text.starts_with("tab w1:t3 is open; "), "{text}");
-        assert!(text.contains("agent_prompt_stalled"), "{text}");
-        assert!(text.contains("herdr agent prompt orchestrator"), "{text}");
+        let (reason, rest) = text
+            .split_once("; tab w1:t3 is open; ")
+            .unwrap_or_else(|| panic!("{text}"));
+        assert!(reason.contains("agent_prompt_stalled"), "{text}");
+        assert!(rest.contains("herdr agent prompt orchestrator"), "{text}");
         assert_eq!(herdr.calls().len(), 8, "{:?}", herdr.calls());
     }
 
@@ -918,11 +977,12 @@ mod tests {
         );
         let error = start(&herdr.herdr(), &request()).expect_err("the start fails");
         let text = format!("{error:#}");
-        assert!(
-            text.starts_with("tab w1:t3 is open: herdr agent start"),
-            "{text}"
-        );
-        assert!(text.contains("no_pane"), "{text}");
+        let (reason, rest) = text
+            .split_once("; tab w1:t3 is open")
+            .unwrap_or_else(|| panic!("{text}"));
+        assert!(reason.starts_with("herdr agent start"), "{text}");
+        assert!(reason.contains("no_pane"), "{text}");
+        assert!(rest.is_empty(), "{text}");
         assert!(
             herdr.calls().iter().all(|c| !c.starts_with("agent prompt")),
             "{:?}",
@@ -944,7 +1004,7 @@ mod tests {
         let error = start(&herdr.herdr(), &request()).expect_err("no pane");
         assert_eq!(
             format!("{error:#}"),
-            "tab w1:t3 is open: herdr answered without result.root_pane.pane_id"
+            "herdr answered without result.root_pane.pane_id; tab w1:t3 is open"
         );
         let calls = herdr.calls();
         assert_eq!(calls.len(), 3, "{calls:?}");
@@ -969,14 +1029,13 @@ mod tests {
         );
         let error = start(&herdr.herdr(), &request()).expect_err("no pane");
         let text = format!("{error:#}");
-        assert!(text.starts_with("tab w1:t3 is open; "), "{text}");
-        assert!(text.contains("named in herdr"), "{text}");
-        assert!(text.contains("herdr agent prompt orchestrator"), "{text}");
-        assert!(text.contains(&shell_word(&prompt(&request()))), "{text}");
-        assert!(
-            text.contains("herdr answered without result.root_pane.pane_id"),
-            "{text}"
-        );
+        let (reason, rest) = text
+            .split_once("; tab w1:t3 is open; ")
+            .unwrap_or_else(|| panic!("{text}"));
+        assert!(reason.contains("result.root_pane.pane_id"), "{text}");
+        assert!(rest.contains("named in herdr"), "{text}");
+        assert!(rest.contains("herdr agent prompt orchestrator"), "{text}");
+        assert!(rest.contains(&shell_word(&prompt(&request()))), "{text}");
     }
 
     #[test]
@@ -996,8 +1055,11 @@ mod tests {
         );
         let error = start(&herdr.herdr(), &request()).expect_err("no pane");
         let text = format!("{error:#}");
-        assert!(text.starts_with("tab w1:t3 is open; "), "{text}");
-        assert!(text.contains("herdr agent prompt orchestrator"), "{text}");
+        let (reason, rest) = text
+            .split_once("; tab w1:t3 is open; ")
+            .unwrap_or_else(|| panic!("{text}"));
+        assert!(reason.contains("result.root_pane.pane_id"), "{text}");
+        assert!(rest.contains("herdr agent prompt orchestrator"), "{text}");
         assert_eq!(herdr.calls().len(), 3, "{:?}", herdr.calls());
     }
 }

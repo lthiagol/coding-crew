@@ -6,7 +6,7 @@
 //! here reads a tool or a file, so each rule is tested on its own.
 
 use coding_crew_core::config::{Agent, Config};
-use coding_crew_core::harness;
+use coding_crew_core::harness::{self, Harness};
 
 use crate::catalog;
 
@@ -24,13 +24,27 @@ pub fn is_typed_id(text: &str) -> bool {
 
 /// What the configuration lacks before the flow can start, one phrase per gap,
 /// named by the agent it is missing from. Empty when every agent has a harness
-/// the table holds, a model, and an effort its model takes — or a model that
-/// takes none. An effort is checked only where its model's levels are known.
-pub fn gaps(config: &Config, levels: &Levels) -> Vec<String> {
+/// the table holds and the machine has, a model, and an effort its model takes
+/// — or a model that takes none. An effort is checked only where its model's
+/// levels are known. `installed` says whether the machine has a harness: the
+/// run would fail after it claimed and started if one were missing. A
+/// catalogue read that failed is a gap too, and names its reason.
+pub fn gaps(config: &Config, levels: &Levels, installed: &dyn Fn(&Harness) -> bool) -> Vec<String> {
     let mut gaps = Vec::new();
     for agent in &config.agents {
-        if harness::find(&agent.harness).is_none() {
-            gaps.push(format!("{} has no harness", agent.role.as_str()));
+        match harness::find(&agent.harness) {
+            None => gaps.push(format!("{} has no harness", agent.role.as_str())),
+            Some(harness) if !installed(harness) => gaps.push(format!(
+                "{}'s harness is not installed",
+                agent.role.as_str()
+            )),
+            Some(_) => {}
+        }
+        if let Some(why) = levels.failure(&agent.harness) {
+            gaps.push(format!(
+                "{}'s harness catalog cannot be read: {why}",
+                agent.role.as_str()
+            ));
         }
         if agent.model.is_empty() {
             gaps.push(format!("{} has no model", agent.role.as_str()));
@@ -85,6 +99,12 @@ mod tests {
 
     fn claude() -> &'static Harness {
         harness::find("claude").expect("claude")
+    }
+
+    /// The machine has every harness: the checks below are the
+    /// configuration's, not this test machine's.
+    fn all_installed(_harness: &Harness) -> bool {
+        true
     }
 
     fn opencode() -> &'static Harness {
@@ -208,7 +228,7 @@ mod tests {
 
     #[test]
     fn the_default_configuration_has_nothing_missing() {
-        assert!(gaps(&Config::default(), &Levels::new()).is_empty());
+        assert!(gaps(&Config::default(), &Levels::new(), &all_installed).is_empty());
     }
 
     #[test]
@@ -217,7 +237,7 @@ mod tests {
         config.agents[1].model.clear();
         config.agents[2].effort = None;
         assert_eq!(
-            gaps(&config, &Levels::new()),
+            gaps(&config, &Levels::new(), &all_installed),
             ["builder has no model", "reviewer has no effort"]
         );
     }
@@ -226,7 +246,24 @@ mod tests {
     fn a_harness_the_table_does_not_hold_is_a_gap() {
         let mut config = Config::default();
         config.agents[1].harness = "aider".to_string();
-        assert_eq!(gaps(&config, &Levels::new()), ["builder has no harness"]);
+        assert_eq!(
+            gaps(&config, &Levels::new(), &all_installed),
+            ["builder has no harness"]
+        );
+    }
+
+    #[test]
+    fn a_harness_the_machine_lacks_is_a_gap() {
+        // The table holds opencode, and this machine does not: the run would
+        // fail after the claim and the start, so the gap says so.
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        let without_opencode = |harness: &Harness| harness.name != "opencode";
+        assert_eq!(
+            gaps(&config, &Levels::default(), &without_opencode),
+            ["builder's harness is not installed"]
+        );
     }
 
     #[test]
@@ -235,11 +272,27 @@ mod tests {
         let mut config = Config::default();
         config.agents[1].effort = Some("max".to_string());
         assert_eq!(
-            gaps(&config, &Levels::new()),
+            gaps(&config, &Levels::new(), &all_installed),
             ["builder has an effort its model does not take"]
         );
         config.agents[1].effort = Some("high".to_string());
-        assert!(gaps(&config, &Levels::new()).is_empty());
+        assert!(gaps(&config, &Levels::new(), &all_installed).is_empty());
+    }
+
+    #[test]
+    fn a_catalog_that_could_not_be_read_is_a_gap_naming_the_reason() {
+        // The read failed, so the model's levels are unknown: a start on
+        // them would guess. The gap says why, not just that they are missing.
+        let mut levels = Levels::default();
+        levels.fail("opencode", "opencode models failed: no answer".to_string());
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        config.agents[1].effort = Some("max".to_string());
+        assert_eq!(
+            gaps(&config, &levels, &all_installed),
+            ["builder's harness catalog cannot be read: opencode models failed: no answer"]
+        );
     }
 
     #[test]
@@ -251,14 +304,14 @@ mod tests {
         config.agents[1].harness = "opencode".to_string();
         config.agents[1].model = "opencode-go/new-model".to_string();
         config.agents[1].effort = Some("max".to_string());
-        assert!(gaps(&config, &Levels::default()).is_empty());
+        assert!(gaps(&config, &Levels::default(), &all_installed).is_empty());
         config.agents[1].effort = Some(String::new());
-        assert!(gaps(&config, &Levels::default()).is_empty());
+        assert!(gaps(&config, &Levels::default(), &all_installed).is_empty());
         config.agents[1].harness = "claude".to_string();
         config.agents[1].model = "claude-haiku-5-5".to_string();
         config.agents[1].effort = Some(String::new());
         assert_eq!(
-            gaps(&config, &Levels::new()),
+            gaps(&config, &Levels::new(), &all_installed),
             ["builder has an effort its model does not take"]
         );
     }
@@ -273,7 +326,7 @@ mod tests {
         config.agents[1].harness = "opencode".to_string();
         config.agents[1].model = "opencode-go/kimi-k3".to_string();
         config.agents[1].effort = None;
-        assert!(gaps(&config, &levels).is_empty());
+        assert!(gaps(&config, &levels, &all_installed).is_empty());
     }
 
     #[test]
@@ -284,12 +337,15 @@ mod tests {
         config.agents[1].harness = "opencode".to_string();
         config.agents[1].model = "opencode-go/new-model".to_string();
         config.agents[1].effort = None;
-        assert_eq!(gaps(&config, &Levels::default()), ["builder has no effort"]);
+        assert_eq!(
+            gaps(&config, &Levels::default(), &all_installed),
+            ["builder has no effort"]
+        );
         config.agents[1].effort = Some(stored_effort(NONE_ENTRY, false));
-        assert!(gaps(&config, &Levels::default()).is_empty());
+        assert!(gaps(&config, &Levels::default(), &all_installed).is_empty());
         // A typed level completes it the same way.
         config.agents[1].effort = Some("high".to_string());
-        assert!(gaps(&config, &Levels::default()).is_empty());
+        assert!(gaps(&config, &Levels::default(), &all_installed).is_empty());
     }
 
     #[test]
@@ -298,9 +354,15 @@ mod tests {
         config.agents[1].harness = "opencode".to_string();
         config.agents[1].model = "opencode-go/glm-5.3".to_string();
         config.agents[1].effort = None;
-        assert_eq!(gaps(&config, &Levels::default()), ["builder has no effort"]);
+        assert_eq!(
+            gaps(&config, &Levels::default(), &all_installed),
+            ["builder has no effort"]
+        );
         let mut levels = Levels::default();
         levels.insert("opencode", listing());
-        assert_eq!(gaps(&config, &levels), ["builder has no effort"]);
+        assert_eq!(
+            gaps(&config, &levels, &all_installed),
+            ["builder has no effort"]
+        );
     }
 }

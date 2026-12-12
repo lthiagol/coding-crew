@@ -1,7 +1,9 @@
 //! Whether the tools agents run resolve on PATH. Agents run `hugo --native-id`,
 //! so `s` starts the orchestrator only when `hugo` resolves to this binary; they
 //! run `talita --skill <role>`, so `talita` must resolve at all. A refusal names
-//! the folder holding the running hugo, to add to PATH.
+//! the folder holding the running hugo, to add to PATH. A hugo the disk no
+//! longer has is named as what it is: replaced by another on PATH — restart
+//! it — or removed with none to restart — install it again.
 
 use std::ffi::OsStr;
 use std::path::Path;
@@ -17,6 +19,15 @@ pub const MISSING: &str = "hugo is not on PATH";
 
 /// The refusal when another `hugo` comes first on PATH.
 pub const SHADOWED: &str = "another hugo comes first on PATH";
+
+/// The refusal when this hugo was replaced on disk while it runs: a
+/// `brew upgrade` deletes the folder it was started from, so naming that
+/// folder would name one that is gone.
+pub const UPGRADED: &str = "hugo was upgraded: restart it";
+
+/// The refusal when this hugo was removed on disk and no other `hugo` is on
+/// PATH: there is none to restart, so hugo must be installed again.
+pub const REMOVED: &str = "hugo was removed: install it again";
 
 /// The refusal when no `talita` is on PATH.
 pub const TALITA_MISSING: &str = "talita is not on PATH";
@@ -48,15 +59,32 @@ pub fn check_talita(path: &OsStr) -> Result<(), String> {
 }
 
 /// `Ok` when the first executable `hugo` on `path` is `exe`, by file or by
-/// symlink. Otherwise the refusal names the folder holding `exe`.
+/// symlink. Otherwise the refusal names the folder holding `exe`, unless the
+/// running `hugo` was replaced on disk: its folder is gone, so the refusal
+/// says it was upgraded and must be restarted — or, with no `hugo` on PATH,
+/// that it was removed and must be installed again.
 pub fn check(path: &OsStr, exe: &Path) -> Result<(), String> {
     let folder = exe.parent().unwrap_or(exe).display();
     let found = std::env::split_paths(path)
         .map(|dir| dir.join(NAME))
         .find(|candidate| is_executable(candidate));
+    if let Some(found) = &found
+        && same_file(found, exe)
+    {
+        return Ok(());
+    }
+    // Linux names a binary replaced on disk `<path> (deleted)`, and a
+    // `brew upgrade` removes the folder of the binary that runs on: either
+    // way, no PATH leads back to it. Another hugo on PATH is its replacement;
+    // none is no hugo at all.
+    if started_from(exe) != exe || !exe.exists() {
+        return Err(match found {
+            None => REMOVED.to_string(),
+            Some(_) => UPGRADED.to_string(),
+        });
+    }
     match found {
         None => Err(format!("{MISSING}: add {folder} to PATH")),
-        Some(found) if same_file(&found, exe) => Ok(()),
         Some(found) => Err(format!(
             "{SHADOWED} ({}): put {folder} ahead of it",
             found.display()
@@ -189,6 +217,40 @@ mod tests {
         // Linux reports the old file of a running binary with this suffix.
         let exe = bin.join(format!("{NAME} (deleted)"));
         assert_eq!(check(&path_of(&[&bin]), &exe), Ok(()));
+    }
+
+    #[test]
+    fn upgraded_hugo_says_restart() {
+        // A `brew upgrade` replaces the folder the running hugo was started
+        // from: Linux names the old binary `<path> (deleted)`, and the PATH
+        // holds the new one. The refusal says to restart rather than naming
+        // the folder that is gone.
+        let (_scratch, root) = scratch("upgraded");
+        let old = root.join("old/bin");
+        binary(&old);
+        let exe = old.join(format!("{NAME} (deleted)"));
+        let new = binary(&root.join("new/bin"));
+        assert_eq!(
+            check(&path_of(&[new.parent().unwrap()]), &exe),
+            Err(UPGRADED.to_string())
+        );
+    }
+
+    #[test]
+    fn a_removed_hugo_says_to_install_it_again() {
+        // The running hugo is gone, and no hugo is on PATH: there is none to
+        // restart, so the refusal names the real cause.
+        let (_scratch, root) = scratch("removed");
+        let old = root.join("old/bin");
+        binary(&old);
+        let exe = old.join(format!("{NAME} (deleted)"));
+        let empty = root.join("empty");
+        fs::create_dir_all(&empty).expect("a folder");
+        assert_eq!(check(&path_of(&[&empty]), &exe), Err(REMOVED.to_string()));
+        // A binary that vanished without Linux's `(deleted)` marker is gone
+        // the same way.
+        let gone = root.join("gone/bin").join(NAME);
+        assert_eq!(check(&path_of(&[&empty]), &gone), Err(REMOVED.to_string()));
     }
 
     #[test]

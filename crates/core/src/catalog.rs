@@ -24,6 +24,29 @@ use crate::harness::{self, Command, CuratedModel, HARNESSES, Harness, Listing, M
 /// answering, and the human is not left waiting on it.
 pub const READ_BOUND: Duration = Duration::from_secs(5);
 
+/// How many characters of a failed read's reason are kept: enough for a human
+/// to read, not the tool's log.
+pub const REASON_LIMIT: usize = 240;
+
+/// The reason a failed read is named by: its first line that says something,
+/// cut to [`REASON_LIMIT`] characters with an ellipsis. A tool that fails with
+/// a crash dump or a proxy's error page on stderr names what went wrong on its
+/// first line; the rest is the tool's log, not something the window wraps on
+/// every frame.
+pub fn bounded_reason(text: &str) -> String {
+    let line = text
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or_default();
+    if line.chars().count() <= REASON_LIMIT {
+        return line.to_string();
+    }
+    let mut cut: String = line.chars().take(REASON_LIMIT).collect();
+    cut.push('…');
+    cut
+}
+
 /// The effort levels, lowest first: the order a model's levels are listed in.
 const LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
@@ -147,8 +170,7 @@ impl Catalog {
         let answer =
             bounded::run(tool, args, bound).map_err(|error| format!("{command}: {error}"))?;
         if !answer.status.success() {
-            let why = String::from_utf8_lossy(&answer.stderr);
-            let why = why.trim();
+            let why = bounded_reason(&String::from_utf8_lossy(&answer.stderr));
             return Err(if why.is_empty() {
                 format!("{command} failed")
             } else {
@@ -337,10 +359,12 @@ pub fn is_typed_level(text: &str) -> bool {
 /// A harness the table holds with its models in it has them from the start;
 /// a command harness's models are known once its listing has been read. A
 /// model the levels are not known for is one its agent cannot be checked
-/// against, so its effort is a gap.
+/// against, so its effort is a gap. A read that failed keeps its reason here,
+/// so a gap can name it rather than leaving the levels silently unknown.
 #[derive(Debug, Default)]
 pub struct Levels {
     catalogs: BTreeMap<String, Catalog>,
+    failures: BTreeMap<String, String>,
 }
 
 impl Levels {
@@ -359,12 +383,27 @@ impl Levels {
 
     /// Keep the catalogue a harness's listing has answered with.
     pub fn insert(&mut self, harness: &str, catalog: Catalog) {
+        self.failures.remove(harness);
         self.catalogs.insert(harness.to_string(), catalog);
+    }
+
+    /// Keep the reason a harness's catalogue could not be read, so a gap can
+    /// name it: its first line, bounded by [`bounded_reason`], wherever the
+    /// text came from.
+    pub fn fail(&mut self, harness: &str, error: String) {
+        self.catalogs.remove(harness);
+        self.failures
+            .insert(harness.to_string(), bounded_reason(&error));
     }
 
     /// The catalogue a harness has answered with, when it has.
     pub fn catalog(&self, harness: &str) -> Option<&Catalog> {
         self.catalogs.get(harness)
+    }
+
+    /// The reason a harness's catalogue could not be read, when it could not.
+    pub fn failure(&self, harness: &str) -> Option<&str> {
+        self.failures.get(harness).map(String::as_str)
     }
 
     /// The levels an agent's model takes, when they are known.
@@ -867,6 +906,56 @@ esac
             Catalog::read(&opencode_tool(&tool)).expect_err("a failing models command is an error");
         assert!(error.contains("models failed"), "{error}");
         assert!(error.contains("the models are not configured"), "{error}");
+    }
+
+    #[test]
+    fn a_failed_reads_reason_is_its_first_line_cut_short() {
+        // A tool that fails with a log on stderr names the failure on its
+        // first line: the log is not carried into every gap of every frame.
+        let (_dir, logger) = scratch_tool(
+            "opencode-models-logs",
+            r#"#!/bin/sh
+case "$1" in
+models) echo 'the models are not configured' >&2; head -c 200000 /dev/zero | tr '\0' x >&2; exit 3 ;;
+api) echo '{"data":[]}' ;;
+esac
+"#,
+        );
+        let error = Catalog::read(&opencode_tool(&logger)).expect_err("a failing read");
+        assert!(error.contains("the models are not configured"), "{error}");
+        assert!(!error.contains("xxxx"), "the log was carried: {error}");
+        assert_eq!(error.lines().count(), 1, "{error}");
+
+        // A reason that is one huge line is cut with an ellipsis.
+        let (_dir, wall) = scratch_tool(
+            "opencode-models-one-line",
+            r#"#!/bin/sh
+case "$1" in
+models) head -c 200000 /dev/zero | tr '\0' x >&2; exit 3 ;;
+api) echo '{"data":[]}' ;;
+esac
+"#,
+        );
+        let error = Catalog::read(&opencode_tool(&wall)).expect_err("a failing read");
+        assert!(
+            !error.contains(&"x".repeat(REASON_LIMIT + 2)),
+            "the reason was not cut: {} chars",
+            error.chars().count()
+        );
+        assert!(error.ends_with('…'), "{error}");
+    }
+
+    #[test]
+    fn the_kept_failure_is_bounded_however_it_arrived() {
+        // `fail` is where the levels keep a reason: a caller that hands it a
+        // whole log does not put the log in the gap.
+        let mut levels = Levels::default();
+        levels.fail("opencode", format!("no answer\n{}", "x".repeat(10_000)));
+        assert_eq!(levels.failure("opencode"), Some("no answer"));
+        levels.fail("opencode", "x".repeat(10_000));
+        let why = levels.failure("opencode").expect("the reason");
+        assert_eq!(why.chars().count(), REASON_LIMIT + 1, "{why}");
+        assert!(why.ends_with('…'), "{why}");
     }
 
     #[test]

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM50",
+  "title": "where: crates/hugo/src/main.rs:1177, crates/hugo/src/main.rs:1291 and crates/hugo/src/tasks.rs:36; defect: three doc comments still call the note a row, after this change made the note as many rows as its words need — the same drift round 3's review named in app.rs, which was corrected there; scenario: a reader of `batches_of` or `BATCH_CALL` is told the refusal goes on the note row, and looks for a rule that cuts the note to one row that no longer exists; fix: say note, as the app.rs comments now do.",
+  "slug": "where-crates-hugo-src-main-rs-1177-crates-hugo-src-main-rs-1291-and-crates-hugo-src-tasks-rs-36-defect-three-doc-comments-still-call-the-note-a-row-after-this-change-made-the-note-as-many-rows-as-its-",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK28, finding FIND-11 (low), at the last review round.\n\nwhere: crates/hugo/src/main.rs:1177, crates/hugo/src/main.rs:1291 and crates/hugo/src/tasks.rs:36; defect: three doc comments still call the note a row, after this change made the note as many rows as its words need — the same drift round 3's review named in app.rs, which was corrected there; scenario: a reader of `batches_of` or `BATCH_CALL` is told the refusal goes on the note row, and looks for a rule that cuts the note to one row that no longer exists; fix: say note, as the app.rs comments now do.",
+  "scope": [
+    "crates/hugo/src/main.rs:1177, crates/hugo/src/main.rs:1291 and crates/hugo/src/tasks.rs:36; defect: three doc comments still call the note a row, after this change made the note as many rows as its words need — the same drift round 3's review named in app.rs, which was corrected there; scenario: a reader of `batches_of` or `BATCH_CALL` is told the refusal goes on the note row, and looks for a rule that cuts the note to one row that no longer exists; fix: say note, as the app.rs comments now do."
+  ],
+  "tags": [],
+  "created": "2026-12-12T10:07:20Z",
+  "updated": "2026-12-12T10:07:20Z",
+  "dismissed_reason": ""
+}

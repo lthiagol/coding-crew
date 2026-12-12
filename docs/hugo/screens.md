@@ -234,11 +234,22 @@ ignoring it silently.
 The sidebar acts in two small ways. `r` reloads the configuration: the file is
 read again, the session starts over from it — the picks made this session are
 dropped — and the sidebar shows it at once, so a hand-edited file takes effect
-without a restart. Reloading is not starting the tool: the runtime record is
-already read on every redraw, so the reload touches the configuration only. A
-file that does not parse after a reload is handled as it is at startup — the
-file and the error are named, the file is left alone, and the defaults are
-shown beside it — and a reload with no configuration file writes the defaults.
+without a restart. A command harness's catalogue is read beside the window at
+launch and again on `r`, so its models' levels are known before `s` is asked: a
+model its listing says takes no level is no false effort gap. Until the read
+answers — it is bounded, as the choice's is — `s` refuses with `reading the
+crew's catalogs: try s again`; a read that fails is named in the refusal that
+follows, `builder's harness catalog cannot be read:` and the tool's reason —
+its first line, cut to a few hundred characters — rather than leaving the
+levels silently unknown. That refusal also says `reading the crew's catalogs
+again: try s again`: `s` reads the failed catalogues again, so the retry is
+where the keys already are, with no `r`, which would drop the picks and marks
+of this session. Reloading is not
+starting the tool: the runtime record is already read on every redraw, so the
+reload touches the configuration only. A file that does not parse after a
+reload is handled as it is at startup — the file and the error are named, the
+file is left alone, and the defaults are shown beside it — and a reload with no
+configuration file writes the defaults.
 
 Every agent is configured from hugo. The cursor moves over each agent's
 harness, model and effort, and `enter` opens that row's choice: the builder's
@@ -314,7 +325,10 @@ first, with the level in force under the cursor. The levels come from the model,
 not the harness: `claude`'s Opus, Sonnet and Fable take five, Haiku three;
 `opencode`'s are its variants.
 An agent with no effort says `pick an effort` on the warning slot, and `s`
-refuses until one is picked. An effort its model does not take shows in the
+refuses until one is picked — unless the model's listing says it takes no
+level, which is read beside the window at launch and on `r` (and `s` refuses
+while that read is in flight), so a no-level model is no gap. An effort its
+model does not take shows in the
 warning colour, and `s` refuses it too. A model that takes no level shows `—`
 and needs none. With no model the choice says `pick a model first`. A model the catalogue
 does not list has no levels of its own, so its list is the harness's levels, then
@@ -408,8 +422,8 @@ still reading `running`: `s` starts the run over its members not done, so the
 member left in flight resumes, and talita's claim gates refuse a member
 another session holds live. A `draft` or `stuck` batch is drawn dim, with its
 status, and takes no mark and no cursor. A batch list talita refuses or cannot give leaves the batches out and
-says so on the note row: `talita batch list:` and the error. The tasks are
-still queued.
+says so on the note: `talita batch list:` and the error's first line, cut to a
+few hundred characters. The tasks are still queued.
 
 | key | on a batch row |
 |---|---|
@@ -519,10 +533,11 @@ row's harness and model, and prompts it to run `talita --skill orchestrator`
 over the queue's tasks, in order. The tab's environment carries the session's
 crew, in `HUGO_CREW`, so the skill prints the crew the session runs, the
 orchestrator's talita identity: `TALITA_ACTOR`, `TALITA_ROLE` and a
-`TALITA_SESSION` hugo mints at each `s` (ADR 0015) — and `HUGO_MUX`, the name
-of the mux hugo chose. One mux per run: the verbs read `HUGO_MUX`, so a
-setting changed mid-run does not move the run. The loop is the orchestrator's:
-hugo starts it and does not run it.
+`TALITA_SESSION` hugo mints at each `s` (ADR 0015) — `HUGO_MUX`, the name
+of the mux hugo chose — and hugo's own `PATH`, whichever mux opens the tab, so
+the agents' `hugo` and `talita` resolve as they did for hugo. One mux per run:
+the verbs read `HUGO_MUX`, so a setting changed mid-run does not move the run.
+The loop is the orchestrator's: hugo starts it and does not run it.
 
 `HUGO_CREW` is one line of JSON: an object with `agents` (the crew's agents,
 in order), `round_limit`, `order` (the steps, in order) and `raul`, each as the
@@ -541,9 +556,9 @@ When some of it is marked, `s` hands over the marked tasks alone, in the same
 order; otherwise the whole queue. A task an agent holds is that agent's, so no
 second orchestrator is given it. The footer names `s start`
 only when it can act: the session's kind chooses a mux that hosts hugo, the
-queue has work, the configuration can be read, every agent has its harness,
-model and effort, no start is in flight, `hugo` on PATH is this hugo, and
-`talita` is on PATH.
+queue has work, the configuration can be read, every agent has a harness the
+machine has, model and effort, the crew's catalogues have answered, no start is
+in flight, `hugo` on PATH is this hugo, and `talita` is on PATH.
 
 | state | what `s` does |
 |---|---|
@@ -553,13 +568,18 @@ model and effort, no start is in flight, `hugo` on PATH is this hugo, and
 | the queue is empty | starts nothing: `the queue is empty` |
 | tasks wait, none claimable | starts nothing: `no waiting task is claimable` |
 | an agent has no harness, model or effort | starts nothing: `the orchestrator did not start:` and the gaps, named — `builder has no model` — on the failure slot |
+| an agent's harness is not installed | starts nothing: `the orchestrator did not start:` and `builder's harness is not installed`, on the failure slot. The machine is asked before anything is claimed or started |
+| a command harness's catalogue is being read | starts nothing: `reading the crew's catalogs: try s again`. The read is bounded, so the notice is too |
+| a command harness's catalogue could not be read | starts nothing: `the orchestrator did not start:` and `builder's harness catalog cannot be read: <reason>`, on the failure slot, then `reading the crew's catalogs again: try s again`. The reason is the tool's first line, cut to a few hundred characters. `s` reads the failed catalogues again beside the window, so the retry does not need `r`, which would drop this session's picks and marks |
 | the mux already names an orchestrator | starts nothing: `an orchestrator is already running in <mux>` |
 | `hugo` is not on PATH | starts nothing: `the orchestrator did not start:` and `hugo is not on PATH: add <folder> to PATH`, on the failure slot. `<folder>` is the one holding the running hugo |
 | another `hugo` comes first on PATH | starts nothing: `the orchestrator did not start:` and `another hugo comes first on PATH (<path>): put <folder> ahead of it`, on the failure slot |
+| the running `hugo` was replaced on disk and another `hugo` is on PATH (a `brew upgrade`) | starts nothing: `the orchestrator did not start:` and `hugo was upgraded: restart it`, on the failure slot. The folder the old binary ran in is gone, so none is named |
+| the running `hugo` is gone and no `hugo` is on PATH | starts nothing: `the orchestrator did not start:` and `hugo was removed: install it again`, on the failure slot. There is none to restart |
 | `talita` is not on PATH | starts nothing: `the orchestrator did not start:` and `talita is not on PATH: add the folder holding talita to PATH`, on the failure slot |
 | starting | `starting the orchestrator…`, dim. The mux's calls run beside the window, which keeps drawing and taking keys |
 | started | `orchestrator started in tab <id>`, on `semantic.ok` |
-| failed | `the orchestrator did not start:` and the error, on the failure slot. When the tab was already open, the error names it |
+| failed | `the orchestrator did not start:`, the mux's reason, then the tab and, when it may name the orchestrator, the prompt to send by hand, on the failure slot. It reads reason first, is wrapped whole, and the reason is the mux's first line, cut to a few hundred characters, as a failed read's is |
 
 A start confirms the prompt: the mux returns once the orchestrator is seen
 working or blocked. A prompt that fails for any reason other than `agent_blocked` (a
@@ -570,8 +590,24 @@ orchestrator is blocked: the start fails. A prompt the orchestrator left idle is
 sent once more; a prompt still not taken fails the start, and the error names the
 tab and carries the prompt to send by hand.
 
-The note sits on its own row above the footer's rule while a start has
-something to say. The last thing a start said stays until the next start.
+The note takes as many rows as its words need, above the footer's rule, while a
+start has something to say; the panes give up their rows before the note does.
+A failed start reads the mux's reason first, then the tab it left open and the
+prompt to send by hand — and the note is wrapped whole rather than cut at the
+window's edge, so the prompt can be read and sent. The reason is the mux's own
+words only as far as its first line, cut to a few hundred characters with `…`,
+as a failed catalogue read's is: a mux that fails with a command's log names what
+went wrong, not the log, so the note stays a few rows however much the command
+printed. A window too short even for that keeps the note's last rows, under a
+dim line that says its start is cut, so the prompt by hand is the rows that
+stay. The last thing a start said stays until the next start.
+
+`q` and `ctrl-c` quit from anywhere. While a start is in flight, `q` says
+`waiting for the start to finish: hugo quits after it` and the window quits
+when the start answers: a start that named an orchestrator and has not prompted
+it is not left behind. A start that fails is not quitted: the note is drawn, and
+the window waits for the user's own `q`, so the reason and the prompt by hand are
+read before it goes.
 
 ## Mouse
 

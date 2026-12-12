@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM49",
+  "title": "where: crates/hugo/src/launch.rs:205 (bounded) and crates/hugo/src/launch.rs:311 (after_tab); defect: the two new doc comments link [`REASON_LIMIT`], which launch.rs does not import, so the links do not resolve; scenario (measured): `cargo doc -p coding-crew-hugo --no-deps` warns `unresolved link to `REASON_LIMIT`` twice, the only new rustdoc warnings in the crate — `make check` does not run rustdoc, so the gate passes with them; fix: import the constant beside bounded_reason, or write the limit as plain text in the comment.",
+  "slug": "where-crates-hugo-src-launch-rs-205-bounded-and-crates-hugo-src-launch-rs-311-after-tab-defect-the-two-new-doc-comments-link-reason-limit-which-launch-rs-does-not-import-so-the-links-do-not-resolve-sc",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK28, finding FIND-10 (low), at the last review round.\n\nwhere: crates/hugo/src/launch.rs:205 (bounded) and crates/hugo/src/launch.rs:311 (after_tab); defect: the two new doc comments link [`REASON_LIMIT`], which launch.rs does not import, so the links do not resolve; scenario (measured): `cargo doc -p coding-crew-hugo --no-deps` warns `unresolved link to `REASON_LIMIT`` twice, the only new rustdoc warnings in the crate — `make check` does not run rustdoc, so the gate passes with them; fix: import the constant beside bounded_reason, or write the limit as plain text in the comment.",
+  "scope": [
+    "crates/hugo/src/launch.rs:205 (bounded) and crates/hugo/src/launch.rs:311 (after_tab); defect: the two new doc comments link [`REASON_LIMIT`], which launch.rs does not import, so the links do not resolve; scenario (measured): `cargo doc -p coding-crew-hugo --no-deps` warns `unresolved link to `REASON_LIMIT`` twice, the only new rustdoc warnings in the crate — `make check` does not run rustdoc, so the gate passes with them; fix: import the constant beside bounded_reason, or write the limit as plain text in the comment."
+  ],
+  "tags": [],
+  "created": "2026-12-12T10:07:20Z",
+  "updated": "2026-12-12T10:07:20Z",
+  "dismissed_reason": ""
+}

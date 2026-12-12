@@ -26,6 +26,7 @@ use ratatui::backend::{CrosstermBackend, TestBackend};
 use serde_json::Value;
 
 use app::{Action, App, RENDER_NOW, ReadError, RuntimeRead};
+use coding_crew_core::catalog::bounded_reason;
 use coding_crew_core::harness;
 use coding_crew_core::runtime::{Runtime, RuntimeError};
 use coding_crew_core::screen::{plain_text, restore, setup};
@@ -905,6 +906,9 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
     let mut located = locate_runtime();
     app.project = located.label(std::env::current_dir().ok().as_deref());
     app.root = located.root();
+    // The crew's command harnesses' catalogues are read beside the window at
+    // launch: a model that takes no level is no false effort gap (C-F8).
+    app.read_levels();
     // The frame counter drives the spinner: every redraw is the next frame.
     let mut tick: usize = 0;
     let mut talita = Talita::new(tasks::TALITA);
@@ -939,11 +943,20 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
         if app.catalog_pending() && app.poll_choice() {
             continue;
         }
+        // The crew's catalogues are read beside the window too.
+        if app.levels_pending() && app.poll_levels() {
+            continue;
+        }
         if app.start_pending() && app.poll_start() {
+            // A quit asked for during the start waits for it: the start has
+            // answered, so nothing is left named and unprompted.
+            if app.quit_due() {
+                return Ok(());
+            }
             continue;
         }
         // A wait that ends with no event redraws: the record is read again.
-        let busy = app.catalog_pending() || app.start_pending();
+        let busy = app.catalog_pending() || app.levels_pending() || app.start_pending();
         let deadline = Instant::now() + next_wait(busy, someone_works(&runtime));
         // The wait ends at the tick or at an event that changes the screen. An
         // event that changes nothing, as a pointer moving over the window does,
@@ -1290,7 +1303,7 @@ fn batches_of(
         ),
         Err(error) => (
             HashMap::new(),
-            Some(format!("{}: {error}", tasks::BATCH_CALL)),
+            Some(format!("{}: {}", tasks::BATCH_CALL, bounded_reason(&error))),
         ),
     }
 }

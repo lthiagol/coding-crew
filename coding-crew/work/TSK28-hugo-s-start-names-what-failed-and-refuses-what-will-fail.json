@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-12T02:33:38Z",
-  "revision": 28,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:38Z",
+  "updated": "2026-12-12T10:07:20Z",
+  "revision": 72,
+  "status": "done",
+  "status_since": "2026-12-12T10:07:20Z",
   "overlays": {},
+  "claim": {
+    "by": "ncvskh-b-tsk28-0",
+    "session": "ses-builder-ncvskh-b-tsk28-0-gckbvepze5rk",
+    "at": "2026-12-12T07:26:39Z",
+    "lease_expires_at": "2026-12-12T09:26:39Z"
+  },
   "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
@@ -39,16 +45,108 @@
       "id": "ACCEPT-01",
       "description": "C-F3, C-F7, C-F8, C-F9, C-F10, C-F11: each start case behaves as stated",
       "verification": "cargo test -p coding-crew-hugo failed_start_shows_the_reason_first 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo missing_harness_is_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_level_model_is_not_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo quit_waits_for_a_pending_start 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo upgraded_hugo_says_restart 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo start_tab_gets_hugos_path 2>&1 | grep -q 'ok. 1 passed' && echo \"failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo failed_start_shows_the_reason_first 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo missing_harness_is_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_level_model_is_not_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo quit_waits_for_a_pending_start 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo upgraded_hugo_says_restart 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo start_tab_gets_hugos_path 2>&1 | grep -q 'ok. 1 passed' && echo \"failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed\"",
+          "exit_code": 0,
+          "summary": "failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed",
+          "at": "2026-12-12T07:47:59Z",
+          "by": "ncvskh-b-tsk28-0",
+          "session": "ses-builder-ncvskh-b-tsk28-0-gckbvepze5rk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo failed_start_shows_the_reason_first 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo missing_harness_is_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_level_model_is_not_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo quit_waits_for_a_pending_start 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo upgraded_hugo_says_restart 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo start_tab_gets_hugos_path 2>&1 | grep -q 'ok. 1 passed' && echo \"failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed\"",
+          "exit_code": 0,
+          "summary": "failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed",
+          "at": "2026-12-12T08:14:39Z",
+          "by": "ncvskh-b-tsk28-1",
+          "session": "ses-builder-ncvskh-b-tsk28-1-7ei5mkhervam",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo failed_start_shows_the_reason_first 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo missing_harness_is_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_level_model_is_not_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo quit_waits_for_a_pending_start 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo upgraded_hugo_says_restart 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo start_tab_gets_hugos_path 2>&1 | grep -q 'ok. 1 passed' && echo \"failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed\"",
+          "exit_code": 0,
+          "summary": "failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed",
+          "at": "2026-12-12T08:40:39Z",
+          "by": "ncvskh-b-tsk28-2",
+          "session": "ses-builder-ncvskh-b-tsk28-2-ffc6zccwpnde",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo failed_start_shows_the_reason_first 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo missing_harness_is_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_level_model_is_not_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo quit_waits_for_a_pending_start 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo upgraded_hugo_says_restart 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo start_tab_gets_hugos_path 2>&1 | grep -q 'ok. 1 passed' && echo \"failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed\"",
+          "exit_code": 0,
+          "summary": "failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed",
+          "at": "2026-12-12T09:04:26Z",
+          "by": "ncvskh-b-tsk28-3",
+          "session": "ses-builder-ncvskh-b-tsk28-3-kg2a46lgrse7",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo failed_start_shows_the_reason_first 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo missing_harness_is_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_level_model_is_not_a_gap 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo quit_waits_for_a_pending_start 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo upgraded_hugo_says_restart 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo start_tab_gets_hugos_path 2>&1 | grep -q 'ok. 1 passed' && echo \"failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed\"",
+          "exit_code": 0,
+          "summary": "failed_start_shows_the_reason_first missing_harness_is_a_gap no_level_model_is_not_a_gap quit_waits_for_a_pending_start upgraded_hugo_says_restart start_tab_gets_hugos_path passed",
+          "at": "2026-12-12T09:32:22Z",
+          "by": "ncvskh-b-tsk28-4",
+          "session": "ses-builder-ncvskh-b-tsk28-4-5uqwctwwytkx",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T07:51:38Z",
+          "by": "ncvskh-b-tsk28-0",
+          "session": "ses-builder-ncvskh-b-tsk28-0-gckbvepze5rk",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T08:18:18Z",
+          "by": "ncvskh-b-tsk28-1",
+          "session": "ses-builder-ncvskh-b-tsk28-1-7ei5mkhervam",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T08:44:15Z",
+          "by": "ncvskh-b-tsk28-2",
+          "session": "ses-builder-ncvskh-b-tsk28-2-ffc6zccwpnde",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T09:08:01Z",
+          "by": "ncvskh-b-tsk28-3",
+          "session": "ses-builder-ncvskh-b-tsk28-3-kg2a46lgrse7",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T09:35:56Z",
+          "by": "ncvskh-b-tsk28-4",
+          "session": "ses-builder-ncvskh-b-tsk28-4-5uqwctwwytkx",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -66,7 +164,7 @@
         "crates/core/src/catalog.rs",
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -79,7 +177,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -91,16 +189,308 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-b-tsk28-0",
+        "session": "ses-builder-ncvskh-b-tsk28-0-gckbvepze5rk",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T07:52:03Z",
+        "notes": "self-review: the upgrade refusal also covers an exe folder removed without Linux's '(deleted)' marker; tidied the pick test's predicate.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T08:00:51Z",
+        "notes": "Read the task, the builder's report and the diff of app.rs, launch.rs, main.rs, on_path.rs, pick.rs and docs/hugo/screens.md. The six named tests pass by name and `make check` exits 0. ACCEPT-01 and ACCEPT-02 are both passed; no failed criterion. C-F3 (reason first, wrapped), C-F7 (refused before claim and start, no tab), C-F8 (command harnesses read on threads at launch and on r, bounded by READ_BOUND, merged by poll_levels), C-F10 (UPGRADED, same-file check first so an in-place replacement still starts) and C-F11 (PATH reaches the tab through the single env both herdr's tab_create_args and rex's window_new_args forward) hold as stated. crates/hugo/src/main.rs: the two edits are justified, not a finding: poll_choice and poll_start are already driven from that loop and App has no hook through which a finished read or start can act, so the at-launch read and the deferred quit have no other home. Two defects found: the deferred quit never says what was left when the start fails, and the wrapped note is still cut by the layout in a short window.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T08:26:21Z",
+        "notes": "Round 1's FIND-01 and FIND-02 are fixed and tested honestly: poll_start clears quit_after_start on Err (quit_waits_for_a_failed_start draws the note with the prompt whole, then the user's own q quits), screen() gives the note its rows before the body (no body minimum while a note is present) and draw() keeps the note's last rows under NOTE_CUT. The six named tests pass by name and `make check` exits 0; ACCEPT-01 and ACCEPT-02 are both passed. The edges probed and found sound: the pending quit on a start that succeeds quits without drawing the success note, which the outcome allows (the user asked to quit and nothing is left named and unprompted); a note longer than any window keeps its tail, and where even the cut line leaves no room the cut line itself says the note is cut, which is honest for a window that could not hold the command anyway; `r` during a read drops the old JoinHandles, so the old answers are discarded and only the new read merges — no overwrite race; the tab env carries no other PATH (harness invocations give claude none and opencode only OPENCODE_CONFIG_CONTENT), so no duplicate reaches the mux; a directory named as a harness binary is correctly a gap. Three defects: `s` decides on levels the background read has not answered, the installed check accepts a file that is not executable, and a removed hugo is reported as an upgrade.",
+        "findings": [
+          "FIND-03",
+          "FIND-04",
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T08:52:06Z",
+        "notes": "Round 2's three findings are fixed and tested honestly: s refuses with LEVELS_READING while the crew's read is in flight and can_start() stops offering s in the footer (s_refuses_while_the_crews_catalogs_are_read), a failed read is kept in Levels::fail and named in the gap (a_failed_catalog_read_is_named_in_the_start_refusal, a_catalog_that_could_not_be_read_is_a_gap_naming_the_reason), on_path_of tests is_file && mode & 0o111 as hugo's own check does (a_program_that_is_not_executable_is_not_on_the_path), and a gone binary with no hugo on PATH says REMOVED (a_removed_hugo_says_to_install_it_again). The six named tests pass by name and `make check` exits 0; ACCEPT-01 and ACCEPT-02 are both passed. Security probes that came out clean, not findings: control characters in the note and in the gap cannot reach the terminal — ratatui's Span::styled_graphemes and Buffer::set_stringn both drop char::is_control, and Paragraph renders through styled_graphemes, so an escape sequence or a carriage return in a reason or in a read's stderr is skipped, and text_width counts it as zero, so the wrap agrees with the draw; the background read runs the harness's own command and args from the table (harness::find matches the name exactly, so a config string only selects a table entry) with stdin null, in its own process group, bounded by READ_BOUND; nothing in the change runs, evals or re-quotes the prompt by hand — it is only formatted into the error; the tab's PATH is std::env::var_os(\"PATH\") and nothing from the crew's configuration or the task's text reaches it; on_path_of only stats through symlinks and writes nothing. Coherence read of app.rs: can_start, start_orchestrator and docs/hugo/screens.md agree on the new states; only three doc comments still call the note a row (app.rs:319, 474, 492). Two defects: a failed read's stderr is kept whole and re-formatted and re-wrapped on every frame, and the only way to retry a failed read is r, which drops the session's picks and is not named in the refusal.",
+        "findings": [
+          "FIND-06",
+          "FIND-07"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T09:18:08Z",
+        "notes": "Measured in the repo under review (gate and tests) and in a scratch copy at /tmp/opencode/probe-repo, where probe tests were added against the same sources; the repo under review was not edited. Gate: `make check` in the foreground, exit 0. The six named tests pass by name, as do s_refuses_while_the_crews_catalogs_are_read, a_failed_catalog_read_is_named_in_the_start_refusal, s_retries_a_failed_catalog_read_and_names_the_retry, a_failed_reads_reason_is_its_first_line_cut_short, the_kept_failure_is_bounded_however_it_arrived, a_failed_reads_log_is_cut_short_in_the_gap_and_the_note, a_removed_hugo_says_to_install_it_again and a_program_that_is_not_executable_is_not_on_the_path. FIND-06 measured: a tool failing with 200 KB on stderr gives a gap of 127 characters, a note of 207 characters and 7 rows at 40 columns, and a frame in 12.6 ms — bounded. FIND-07 measured: with a failed read the note is `the orchestrator did not start: builder's harness catalog cannot be read: … the catalog is down. reading the crew's catalogs again: try s again`, the retry is in flight, the mark TSK07 survives and no tab is opened; the caveat reproduces — can_start is false and the footer does not show `s start` — but the note names the key and `s` works, so it is a measurement, not a finding. The six cases measured: a failed start at 100 columns (the named test) and at 40 columns in a 40-row window — 12 note rows, the whole 276-character hand prompt on screen, no cut line, the reason leads, a frame in 5.6 ms; the installed check on a real PATH — a 0644 opencode is not found and a 0755 one is, and with the inert one alone `s` refuses with `builder's harness is not installed`, starts nothing and opens no tab; a no-level model — no gap once the catalogue is read, and `s` refuses with `reading the crew's catalogs: try s again` while the read is in flight; `q` during a start that fails — the note is drawn with the prompt whole and the quit waits for the user's own `q`; upgraded and removed hugo — two different messages; the tab's env — exactly one PATH entry, equal to hugo's. One defect measured: a start that fails with a large reason is not bounded, and the window pays for it on every frame.",
+        "findings": [
+          "FIND-08"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T09:43:49Z",
+        "notes": "Gate `make check` in the foreground, exit 0; the six named tests pass by name, as do the round 4 tests a_start_that_fails_with_a_large_reason_is_bounded, a_mux_that_fails_with_a_log_is_named_by_its_first_line and a_check_that_fails_with_a_log_is_named_by_its_first_line. FIND-08 measured fixed in a scratch copy: a start failing on a 200 KB reason now leaves a note of 292 characters and 9 rows at 40 columns, no cut line, a frame in 5.9 ms — before it was 200070 characters, 5131 rows and 164 ms. On the brief's design questions, judged and not filed: the bound is one rule, not three — bounded_reason is implemented once in core and called from launch.rs's bounded(), from after_tab and typed_after_tab, and from main.rs's batches_of, and REASON_LIMIT is written down once; its home in core is right (hugo's launch, hugo's main and core's catalogue all need it, and core must not name the theme crate), though `catalog` is now a historical module name rather than a description — core has no module for text the user reads and theme::text is paint and width, so moving it would be a rename with no behaviour in it. The new notices and gap phrases are each named once (LEVELS_READING, LEVELS_RETRYING, the two gap formats in pick::gaps). Four low findings: the rule's first line can be a bare `{`, two new doc links do not resolve, three comments outside app.rs still call the note a row, and the footer and the key handler answer 'may the user press s' differently while a read has failed.",
+        "findings": [
+          "FIND-09",
+          "FIND-10",
+          "FIND-11",
+          "FIND-12"
+        ]
+      }
+    ],
+    "verdict": "changes-needed",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/main.rs:952 (with crates/hugo/src/app.rs:573-586); defect: a quit asked for during a start returns as soon as the start answers, whatever it answered, so a failed start's note is never drawn and hugo exits without a word; scenario: `s` starts, the tab opens and the mux names the orchestrator but does not take the prompt, `q` is pressed while the start is in flight, poll_start answers Err with `after_tab`'s error naming the tab and carrying the prompt by hand, quit_due is true and run returns Ok(()) before the next draw -> the user sees `waiting for the start to finish: hugo quits after it`, then hugo is gone, the orchestrator is left named and unprompted, and the prompt to send by hand was on no frame; fix: quit only when the start succeeded, and when it failed draw the failure note and wait for the user's own `q`, or print the note's text to the terminal after restore before exiting.",
+        "created": "2026-12-12T08:00:51Z",
+        "resolved": "2026-12-12T08:14:36Z",
+        "resolution": "quit_due is false once a start fails: poll_start clears quit_after_start on Err, so the loop draws the failure note (reason, tab, prompt by hand) and quits on the user's own q. Test quit_waits_for_a_failed_start fails without it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:3939 (screen) with app.rs:1076 and 1104; defect: the note's rows are clamped to the window and the layout's Min(3) for the body outranks the note's Length, so a note longer than the window is short silently drops its last rows, which are the ones carrying the prompt by hand; scenario: a failed start whose note wraps to 18 rows at 40 columns in a 24-row window -> the note's rect is 17 rows high (13 rows at height 20), Paragraph draws the first rows only, and the tail of `herdr agent prompt orchestrator '...'` is never on screen although screen()'s comment claims a short window keeps the note and gives up the rest; fix: give the note the rows it needs before the body's Min (or drop the body's minimum while a note is present) and, when it still cannot fit, draw the note's last rows or say that it is cut, so no word of the hand prompt is lost.",
+        "created": "2026-12-12T08:00:51Z",
+        "resolved": "2026-12-12T08:14:36Z",
+        "resolution": "screen() drops the body's Min(3) while a note is present and reserves the footer, so a long note gets its rows first; draw() keeps the note's last rows under NOTE_CUT when the window is shorter still. Tests a_long_note_keeps_its_rows_before_the_panes_least_height and a_short_window_keeps_the_notes_last_rows fail without it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:1920 (gaps/can_start) with app.rs:1494 read_levels and app.rs:1554 poll_levels; defect: nothing makes `s` wait for the crew's background catalogue read, so until it answers — and for good when it fails, since poll_levels drops the Err — the gaps are computed on levels hugo does not have; scenario: a hand-edited crew gives the builder opencode with model opencode-go/glm-5.3 and effort max, hugo starts or `r` reloads and `s` is pressed inside the read's window: levels.of is None so effort_not_taken is false, no gap is raised, and the start goes ahead to claim and launch with an effort the model does not take — the same crew a second later is refused; and the other way, a no-level model with no effort is refused with `builder has no effort` although docs/hugo/screens.md says its levels 'are known before `s` is asked'; fix: refuse `s` with a notice while levels_pending() (the read is bounded by READ_BOUND), and keep a failed read's error to name in the gap instead of leaving the levels silently unknown.",
+        "created": "2026-12-12T08:26:21Z",
+        "resolved": "2026-12-12T08:40:36Z",
+        "resolution": "s refuses with the LEVELS_READING notice while levels_pending() and can_start is false then; poll_levels keeps a failed read's error in Levels::fail and pick::gaps names it as \"<role>'s harness catalog cannot be read: <reason>\". Tests: s_refuses_while_the_crews_catalogs_are_read, a_failed_catalog_read_is_named_in_the_start_refusal, a_catalog_that_could_not_be_read_is_a_gap_naming_the_reason.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:1425 installed, through crates/core/src/harness.rs:281; defect: the new C-F7 check asks only `dir.join(program).is_file()`, so a file named as the harness's binary without the executable bit counts as installed and the gap is not raised; scenario: a stale non-executable ~/.local/bin/opencode (a half-finished install, a restored backup) is on PATH and the crew names opencode: `s` claims the task and opens the tab, and the agent cannot be launched — the failure the gap exists to refuse; hugo's own check for `hugo` and `talita` (on_path::is_executable) does test the mode, so the two checks disagree; fix: test executability for the harness too, or reuse on_path::is_executable.",
+        "created": "2026-12-12T08:26:21Z",
+        "resolved": "2026-12-12T08:40:36Z",
+        "resolution": "core harness::on_path now resolves through on_path_of, which requires is_file and the executable bit on unix, matching on_path::is_executable for hugo and talita. Test a_program_that_is_not_executable_is_not_on_the_path fails without it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/on_path.rs:66-70; defect: the UPGRADED refusal fires whenever the running binary is gone, whether or not any hugo is on PATH, so a hugo that was removed is reported as an upgrade; scenario: the user removes hugo while it runs and no hugo is on PATH: check answers `hugo was upgraded: restart it`, and there is nothing to restart — the shell answers command not found, and the real cause (hugo is gone) is never named; fix: when the running binary is gone and `found` is None, say hugo was removed and must be installed again; keep UPGRADED for the case where another hugo is on PATH.",
+        "created": "2026-12-12T08:26:21Z",
+        "resolved": "2026-12-12T08:40:36Z",
+        "resolution": "on_path::check returns the new REMOVED refusal (hugo was removed: install it again) when the running binary is gone and no hugo is on PATH; UPGRADED stays for a gone binary with another hugo on PATH. Tests a_removed_hugo_says_to_install_it_again and the narrowed upgraded_hugo_says_restart.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/pick.rs:45 with crates/hugo/src/app.rs:1937 gaps, app.rs:2135 note_lines and app.rs:3922 wrap_to; defect: a failed read's stderr is carried whole into the gap, and gaps() clones it into a String for every agent on every frame while note_lines re-wraps the whole note into rows on every draw, with no bound on its size; scenario: `opencode models` exits non-zero after printing a large log to stderr (a crash dump, a proxy's error page): bounded::run gathers the whole stderr — it bounds the run in time, not in size — Levels::fail keeps it, and each frame formats it into the note and wrap_to builds every row of it, so a multi-megabyte reason freezes the window for as long as the note stands, and the note stands until the next start; fix: bound the reason where it is kept — first line, or a few hundred characters with an ellipsis — in Catalog::read_command or in Levels::fail and the gap's format.",
+        "created": "2026-12-12T08:52:06Z",
+        "resolved": "2026-12-12T09:08:07Z",
+        "resolution": "A failed read's reason is kept as its first non-blank line, cut to REASON_LIMIT (240) characters with an ellipsis: Catalog::read_command bounds the stderr it names, and Levels::fail bounds whatever it keeps, so the gap, the note and the choice's error carry at most that. Tests: a_failed_reads_reason_is_its_first_line_cut_short (200 KB stderr: the log is not carried, a one-line reason is cut with an ellipsis), the_kept_failure_is_bounded_however_it_arrived, and a_failed_reads_log_is_cut_short_in_the_gap_and_the_note (the gap and the wrapped note stay under ten rows at 40 columns).",
+        "comments": []
+      },
+      {
+        "id": "FIND-07",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:1253 reload with crates/hugo/src/pick.rs:45; defect: a failed catalogue read is retried only by `r`, which clears the session's parked, marked and ordered tasks, and the refusal that names the failure does not say how to retry; scenario: the builder's catalogue read fails once (the harness tool was busy), the user is told `builder's harness catalog cannot be read: opencode models failed: …` and has no way to retry but `r`, which silently discards the marks and picks they made this session; the LEVELS_READING notice says `try s again` but the failure gap says nothing; fix: re-read the failed harness when `s` is pressed and a failure is recorded, or name `r` and what it drops in the gap.",
+        "created": "2026-12-12T08:52:06Z",
+        "resolved": "2026-12-12T09:08:07Z",
+        "resolution": "s retries: when a catalogue read has failed, a press reads the failed harnesses again beside the window and says so on the failure slot — the orchestrator did not start: <gap>. reading the crew's catalogs again: try s again — so the reason is still named and the retry needs no r, which would drop the session's picks and marks. Test s_retries_a_failed_catalog_read_and_names_the_retry: the refusal names the reason and the retry, the retry is in flight, the marks survive, and the next s starts once the read answers. The footer still hides s while the gap stands (can_start is false); the note names the key. docs/hugo/screens.md states both.",
+        "comments": []
+      },
+      {
+        "id": "FIND-08",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/mux/herdr.rs:457 and crates/hugo/src/mux/rex.rs:770 (refused), through crates/hugo/src/app.rs:2070, app.rs:2168, app.rs:2179 and app.rs:3966; defect: the mux's failure text is carried whole into the note — refused() takes the command's whole stderr or stdout — and note_lines re-wraps all of it into rows on every draw, while only the catalogue read's reason was bounded; scenario (measured with a start failing on a 200 KB reason): the note is 200070 characters, note_lines builds 5131 rows at 40 columns, one frame takes 164 ms and the next 162 ms, so the window is unresponsive for as long as the note stands, and the reason is not on screen at all — the tail kept under the cut line is the prompt by hand; fix: bound the reason the way the catalogue's is — apply bounded_reason where the start's error becomes the note, or in refused() — so no frame wraps more than a line or two of it.",
+        "created": "2026-12-12T09:18:08Z",
+        "resolved": "2026-12-12T09:36:02Z",
+        "resolution": "The mux's failure text is bounded where the start's error is composed: launch.rs's bounded() names the mux's first line, cut to REASON_LIMIT (240) with an ellipsis, on the check (agent_named), the tab open with no tab, and after_tab/typed_after_tab's reason, so the note keeps the tab and the prompt by hand but never the command's log. The note's other source, main.rs's batches_of, bounds talita's batch list refusal the same way. The mux's refused() stays untouched, as it is outside the task's scope. Tests: a_start_that_fails_with_a_large_reason_is_bounded (200 KB reason: note 420 characters, 12 rows at 40 columns, prompt by hand whole), a_mux_that_fails_with_a_log_is_named_by_its_first_line, a_check_that_fails_with_a_log_is_named_by_its_first_line — all three fail without the bound.",
+        "comments": []
+      },
+      {
+        "id": "FIND-09",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/core/src/catalog.rs:36 bounded_reason, through crates/hugo/src/launch.rs:311 after_tab; defect: the bound keeps a failure's first line, so a mux that answers a failure with pretty-printed JSON is named by its opening brace — the note's promise is the reason first, and `{` is not a reason; scenario (measured): a start failing with `herdr agent start: {\\n  \"error\": {\\n    \"code\": \"pane_not_found\",\\n    \"message\": \"pane w1:p9 not found\"\\n  }\\n}` draws `the orchestrator did not start: herdr agent start: {; tab w1:t3 is open` — the code and the message are in the note's text but not on its first line, so they are dropped; herdr's own fixtures in crates/hugo/src/mux/herdr.rs are compact one-line JSON, so this does not reproduce against what the repo knows of herdr today — it reproduces as a property of the rule; fix: one rule that satisfies both a log and a JSON answer — when the text parses as JSON, name its error.code and error.message, which mux::herdr::error_code already reads, and otherwise keep the first line cut short.",
+        "created": "2026-12-12T09:43:49Z",
+        "resolved": "2026-12-12T10:07:20Z",
+        "resolution": "item ITM48",
+        "comments": []
+      },
+      {
+        "id": "FIND-10",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/launch.rs:205 (bounded) and crates/hugo/src/launch.rs:311 (after_tab); defect: the two new doc comments link [`REASON_LIMIT`], which launch.rs does not import, so the links do not resolve; scenario (measured): `cargo doc -p coding-crew-hugo --no-deps` warns `unresolved link to `REASON_LIMIT`` twice, the only new rustdoc warnings in the crate — `make check` does not run rustdoc, so the gate passes with them; fix: import the constant beside bounded_reason, or write the limit as plain text in the comment.",
+        "created": "2026-12-12T09:43:49Z",
+        "resolved": "2026-12-12T10:07:20Z",
+        "resolution": "item ITM49",
+        "comments": []
+      },
+      {
+        "id": "FIND-11",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/main.rs:1177, crates/hugo/src/main.rs:1291 and crates/hugo/src/tasks.rs:36; defect: three doc comments still call the note a row, after this change made the note as many rows as its words need — the same drift round 3's review named in app.rs, which was corrected there; scenario: a reader of `batches_of` or `BATCH_CALL` is told the refusal goes on the note row, and looks for a rule that cuts the note to one row that no longer exists; fix: say note, as the app.rs comments now do.",
+        "created": "2026-12-12T09:43:49Z",
+        "resolved": "2026-12-12T10:07:20Z",
+        "resolution": "item ITM50",
+        "comments": []
+      },
+      {
+        "id": "FIND-12",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:1986 can_start with crates/hugo/src/app.rs:2032 start_orchestrator; defect: the window has two answers to what the user may press, and they disagree in one state: while a catalogue read has failed, can_start() is false so the footer hides `s start`, and start_orchestrator() still acts on `s` by reading the failed harness again; scenario (measured in round 4): a failed read leaves can_start false and no `s start` in the footer, the note says `reading the crew's catalogs again: try s again`, and `s` does start the retry; nothing in the footer names that state, so the window's own indicator of what can act says the opposite of what the key does; fix: one predicate both read, or a footer that offers the retry in that state.",
+        "created": "2026-12-12T09:43:49Z",
+        "resolved": "2026-12-12T10:07:20Z",
+        "resolution": "item ITM51",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T08:18:24Z",
+        "after_round": 1,
+        "by": "ncvskh-b-tsk28-1",
+        "session": "ses-builder-ncvskh-b-tsk28-1-7ei5mkhervam"
+      },
+      {
+        "at": "2026-12-12T08:44:18Z",
+        "after_round": 2,
+        "by": "ncvskh-b-tsk28-2",
+        "session": "ses-builder-ncvskh-b-tsk28-2-ffc6zccwpnde"
+      },
+      {
+        "at": "2026-12-12T09:08:19Z",
+        "after_round": 3,
+        "by": "ncvskh-b-tsk28-3",
+        "session": "ses-builder-ncvskh-b-tsk28-3-kg2a46lgrse7"
+      },
+      {
+        "at": "2026-12-12T09:36:05Z",
+        "after_round": 4,
+        "by": "ncvskh-b-tsk28-4",
+        "session": "ses-builder-ncvskh-b-tsk28-4-5uqwctwwytkx"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ncvskh-b-tsk28-0",
+      "body": "C-F8's at-launch read lives in main.rs's loop; the polling has no other hook. main.rs was not in the step's file list and holds two small edits: read_levels at launch and poll_levels/quit_due in the loop.",
+      "at": "2026-12-12T07:47:56Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "ncvskh-b-tsk28-0",
+      "body": "C-F3: the note now wraps whole over as many rows as it needs; the row count is computed from the note text and the window width, and screen() takes that count instead of a flag.",
+      "at": "2026-12-12T07:47:56Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "ncvskh-b-tsk28-1",
+      "body": "FIND-01 needed no change in main.rs: poll_start clears quit_after_start on Err, so quit_due is false and the loop's next pass draws the failure note; the user's own q then quits. FIND-02: screen() gives the note its rows first (no body minimum while a note is present, footer reserved) and draw() keeps the note's last rows under NOTE_CUT when the window is shorter still.",
+      "at": "2026-12-12T08:18:22Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "ncvskh-b-tsk28-4",
+      "body": "FIND-08: bounded_reason is applied where the start's error is composed (launch.rs: the check, the no-tab open, after_tab and typed_after_tab), and to the batch list's refusal in main.rs's batches_of — the note's two sources. The mux's refused() is left as it is: its files are outside the task's scope. The success note's tab id is the only other mux-derived string, an id rather than a log.",
+      "at": "2026-12-12T09:36:05Z"
+    }
+  ],
   "depends_on": [
     "TSK35"
   ],
   "sessions": {
+    "ses-builder-ncvskh-b-tsk28-0-gckbvepze5rk": {
+      "actor": "ncvskh-b-tsk28-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_4d7b77a7-9043-46a2-9db4-4f5823c75aab"
+    },
+    "ses-builder-ncvskh-b-tsk28-1-7ei5mkhervam": {
+      "actor": "ncvskh-b-tsk28-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_b503d9bc-ec94-485e-8b92-daacb1361a84"
+    },
+    "ses-builder-ncvskh-b-tsk28-2-ffc6zccwpnde": {
+      "actor": "ncvskh-b-tsk28-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_97b12c74-4817-4b7a-8d03-69209321c4ef"
+    },
+    "ses-builder-ncvskh-b-tsk28-3-kg2a46lgrse7": {
+      "actor": "ncvskh-b-tsk28-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_d2e36d64-d7db-4280-b441-b2895d4ebea7"
+    },
+    "ses-builder-ncvskh-b-tsk28-4-5uqwctwwytkx": {
+      "actor": "ncvskh-b-tsk28-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_fea79bee-524f-49f0-9311-a066cf853ec5"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -115,12 +505,26 @@
       "model": "",
       "native": ""
     },
+    "ses-orchestrator-orchestrator-pfuadncvskhc": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
+      "native": "ses_f14602ff-08e3-4249-965a-991610c17742"
+    },
     "ses-planner-planner-xh3lbswrjnk3": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ncvskh-r-etl6j3zfyt7w": {
+      "actor": "ncvskh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_c7261bd2-f07c-4625-8383-84903a98965b"
     }
   }
 }

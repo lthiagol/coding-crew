@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM51",
+  "title": "where: crates/hugo/src/app.rs:1986 can_start with crates/hugo/src/app.rs:2032 start_orchestrator; defect: the window has two answers to what the user may press, and they disagree in one state: while a catalogue read has failed, can_start() is false so the footer hides `s start`, and start_orchestrator() still acts on `s` by reading the failed harness again; scenario (measured in round 4): a failed read leaves can_start false and no `s start` in the footer, the note says `reading the crew's catalogs again: try s again`, and `s` does start the retry; nothing in the footer names that state, so the window's own indicator of what can act says the opposite of what the key does; fix: one predicate both read, or a footer that offers the retry in that state.",
+  "slug": "where-crates-hugo-src-app-rs-1986-can-start-with-crates-hugo-src-app-rs-2032-start-orchestrator-defect-the-window-has-two-answers-to-what-the-user-may-press-and-they-disagree-in-one-state-while-a-cata",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK28, finding FIND-12 (low), at the last review round.\n\nwhere: crates/hugo/src/app.rs:1986 can_start with crates/hugo/src/app.rs:2032 start_orchestrator; defect: the window has two answers to what the user may press, and they disagree in one state: while a catalogue read has failed, can_start() is false so the footer hides `s start`, and start_orchestrator() still acts on `s` by reading the failed harness again; scenario (measured in round 4): a failed read leaves can_start false and no `s start` in the footer, the note says `reading the crew's catalogs again: try s again`, and `s` does start the retry; nothing in the footer names that state, so the window's own indicator of what can act says the opposite of what the key does; fix: one predicate both read, or a footer that offers the retry in that state.",
+  "scope": [
+    "crates/hugo/src/app.rs:1986 can_start with crates/hugo/src/app.rs:2032 start_orchestrator; defect: the window has two answers to what the user may press, and they disagree in one state: while a catalogue read has failed, can_start() is false so the footer hides `s start`, and start_orchestrator() still acts on `s` by reading the failed harness again; scenario (measured in round 4): a failed read leaves can_start false and no `s start` in the footer, the note says `reading the crew's catalogs again: try s again`, and `s` does start the retry; nothing in the footer names that state, so the window's own indicator of what can act says the opposite of what the key does; fix: one predicate both read, or a footer that offers the retry in that state."
+  ],
+  "tags": [],
+  "created": "2026-12-12T10:07:20Z",
+  "updated": "2026-12-12T10:07:20Z",
+  "dismissed_reason": ""
+}

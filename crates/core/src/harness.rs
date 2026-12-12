@@ -10,7 +10,9 @@
 //! read by [`crate::catalog`].
 
 use std::env;
+use std::ffi::OsStr;
 use std::io;
+use std::path::Path;
 
 use serde_json::json;
 
@@ -277,10 +279,29 @@ impl Harness {
     }
 }
 
-/// Whether `program` is on `PATH`, so a harness's tool can be run at all.
+/// Whether `program` is on `PATH` as an executable, so a harness's tool can be
+/// run at all. A file without the executable bit is not a tool: it would fail
+/// once a start had claimed and opened its tab.
 pub fn on_path(program: &str) -> bool {
-    env::var_os("PATH")
-        .is_some_and(|path| env::split_paths(&path).any(|dir| dir.join(program).is_file()))
+    env::var_os("PATH").is_some_and(|path| on_path_of(&path, program))
+}
+
+/// Whether `program` resolves to an executable on `path`, as hugo's own PATH
+/// check asks for `hugo` and `talita`.
+fn on_path_of(path: &OsStr, program: &str) -> bool {
+    env::split_paths(path).any(|dir| is_executable(&dir.join(program)))
+}
+
+#[cfg(unix)]
+fn is_executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.metadata()
+        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+}
+
+#[cfg(not(unix))]
+fn is_executable(path: &Path) -> bool {
+    path.is_file()
 }
 
 #[cfg(test)]
@@ -587,5 +608,39 @@ mod tests {
             start: claude_start,
         };
         assert!(!missing.on_path());
+    }
+
+    #[cfg(unix)]
+    fn set_mode(file: &Path, mode: u32) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(file, std::fs::Permissions::from_mode(mode)).expect("a mode");
+    }
+
+    #[test]
+    fn a_program_that_is_not_executable_is_not_on_the_path() {
+        // A stale file named as the harness's binary — a half-finished
+        // install, a restored backup — is not a tool: it would fail after the
+        // start claimed and opened its tab.
+        let scratch = tempfile::Builder::new()
+            .prefix("hugo-harness-path-")
+            .tempdir()
+            .expect("a scratch folder");
+        let bin = scratch.path().join("bin");
+        std::fs::create_dir_all(&bin).expect("a folder");
+        let program = "coding-crew-inert-harness";
+        let file = bin.join(program);
+        std::fs::write(&file, "").expect("a file");
+        #[cfg(unix)]
+        set_mode(&file, 0o644);
+        let path = env::join_paths([&bin]).expect("a PATH");
+        assert!(
+            !on_path_of(&path, program),
+            "a file without the executable bit counted as installed"
+        );
+        #[cfg(unix)]
+        {
+            set_mode(&file, 0o755);
+            assert!(on_path_of(&path, program), "an executable is not found");
+        }
     }
 }

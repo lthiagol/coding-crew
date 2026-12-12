@@ -89,6 +89,19 @@ pub const QUEUE_EMPTY: &str = "the queue is empty";
 pub const NONE_CLAIMABLE: &str = "no waiting task is claimable";
 /// The note while the orchestrator's start runs.
 pub const STARTING: &str = "starting the orchestrator…";
+/// The note when `q` is pressed while a start is in flight: the window quits
+/// when the start answers, so no orchestrator is left named and unprompted.
+pub const QUIT_WAITING: &str = "waiting for the start to finish: hugo quits after it";
+/// The notice when `s` is pressed while the crew's catalogues are being read:
+/// the levels are not known yet, so a start would decide on a guess.
+pub const LEVELS_READING: &str = "reading the crew's catalogs: try s again";
+/// What a failed read's refusal adds: `s` reads the failed catalogues again,
+/// where the user already is, rather than `r`, which drops the session's
+/// picks and marks.
+pub const LEVELS_RETRYING: &str = "reading the crew's catalogs again: try s again";
+/// The first row of a note too long for the window: its start is cut, and its
+/// last rows, the prompt to send by hand among them, are what is kept.
+pub const NOTE_CUT: &str = "… cut: the note's start does not fit";
 /// The notice when the mux already names an orchestrator: the mux's name
 /// follows it.
 pub const ALREADY_RUNNING: &str = "an orchestrator is already running in";
@@ -307,7 +320,7 @@ impl Choice {
     }
 }
 
-/// What the note row says about a start: a notice, a success, or a failure.
+/// What the note says about a start: a notice, a success, or a failure.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Note {
     /// Nothing started, or a start is running: dim.
@@ -411,6 +424,9 @@ pub struct App {
     /// The catalogue read in flight, when the choice waits on one. It runs
     /// off the window's thread, so no key handling waits on a harness tool.
     reading: Option<JoinHandle<Result<Catalog, String>>>,
+    /// The crew's command harnesses' catalogues, read beside the window: the
+    /// levels a no-level model is known to take, before `s` is asked.
+    levels_reading: Vec<(&'static str, JoinHandle<Result<Catalog, String>>)>,
     /// The levels each harness's models take, as the reads so far have said.
     levels: pick::Levels,
     /// The help overlay is open.
@@ -436,6 +452,9 @@ pub struct App {
     /// The orchestrator's start in flight. It runs off the window's thread,
     /// as the catalogue read does, so no key handling waits on herdr.
     starting: Option<JoinHandle<Result<Start, String>>>,
+    /// A quit was asked for while a start was in flight: the window quits
+    /// when the start answers.
+    quit_after_start: bool,
     /// The claimable waiting tasks' ids, as the last frame drew them: the work
     /// `s` hands the orchestrator, in queue order. A waiting task that is not
     /// claimable is drawn and not picked.
@@ -456,7 +475,7 @@ pub struct App {
     /// The open batches talita's batch list last named, by id: a batch is
     /// one queue row, its title, status and count from here.
     pub batches: HashMap<String, BatchRow>,
-    /// talita's refusal of the batch list, in the note row's words.
+    /// talita's refusal of the batch list, in the note's words.
     pub batch_error: Option<String>,
     /// How many tasks wait, claimable or not, as the last frame drew them.
     waiting: usize,
@@ -474,7 +493,7 @@ pub struct App {
     runs: bool,
     /// The regions the last frame drew, that a mouse event is answered from.
     hits: Hits,
-    /// The line the start last said, on the note row.
+    /// The line the start last said, in the note.
     note: Option<Note>,
     /// The project's folder as the title line names it, when one is found.
     pub project: Option<String>,
@@ -516,6 +535,7 @@ impl App {
             mux_drawn: true,
             choice: None,
             reading: None,
+            levels_reading: Vec::new(),
             levels: pick::Levels::new(),
             help: false,
             crew_cursor: None,
@@ -525,6 +545,7 @@ impl App {
             hugo_on_path: on_path::check_current,
             talita_on_path: on_path::check_talita_current,
             starting: None,
+            quit_after_start: false,
             queued: Vec::new(),
             in_flight: Vec::new(),
             offer: Vec::new(),
@@ -556,6 +577,29 @@ impl App {
         self
     }
 
+    /// `q` and `ctrl-c`: quit, or, while a start is in flight, say so and quit
+    /// when it answers. A start names an orchestrator and prompts it, so a
+    /// quit that left it in flight would leave one named and unprompted. A
+    /// start that fails answers with a note, and that note is read before the
+    /// window goes (see `quit_due`).
+    fn quit(&mut self) -> Action {
+        if self.start_pending() {
+            self.quit_after_start = true;
+            self.note = Some(Note::Notice(QUIT_WAITING.to_string()));
+            return Action::Redraw;
+        }
+        Action::Quit
+    }
+
+    /// Whether a quit asked for during a start is due: the start answered
+    /// without failing, so nothing is left named and unprompted. A start that
+    /// failed has a note to read first, and `poll_start` gives the quit back to
+    /// the user, who presses `q` again once the reason and the prompt by hand
+    /// are read.
+    pub fn quit_due(&self) -> bool {
+        self.quit_after_start && !self.start_pending()
+    }
+
     /// Handle a key. The window shows; it acts on its configuration, and `s`
     /// starts the orchestrator over the queue.
     ///
@@ -572,7 +616,7 @@ impl App {
         // is text, not the window's `q`.
         if self.typing() {
             if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
-                return Action::Quit;
+                return self.quit();
             }
             self.typing_key(key);
             return Action::Redraw;
@@ -581,7 +625,7 @@ impl App {
         if key.code == KeyCode::Char('q')
             || (key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
         {
-            return Action::Quit;
+            return self.quit();
         }
         if self.help {
             // The help is a dismissal: any key closes it, and the choice it
@@ -1043,11 +1087,9 @@ impl App {
             self.mux_drawn = false;
         }
         let footer_rows = self.footer_lines(area.width, 2).len();
-        let screen = screen(
-            area,
-            self.note.is_some() || self.batch_error.is_some(),
-            u16::try_from(footer_rows).unwrap_or(2),
-        );
+        let mut note = self.note_lines(area.width);
+        let note_rows = u16::try_from(note.len()).unwrap_or(u16::MAX);
+        let screen = screen(area, note_rows, u16::try_from(footer_rows).unwrap_or(2));
         frame.render_widget(self.title_line(screen.title.width, runtime), screen.title);
         if let Some(area) = screen.announcement {
             frame.render_widget(self.hidden_line(area.width), area);
@@ -1074,7 +1116,18 @@ impl App {
             }
         }
         if let Some(area) = screen.note {
-            frame.render_widget(self.note_line(area.width), area);
+            // A note longer than the window keeps its last rows under a line
+            // that says the rest is cut: the prompt to send by hand is the last
+            // thing the note says, so that is what a short window must keep.
+            let room = usize::from(area.height);
+            if note.len() > room {
+                note.drain(..note.len() - room.saturating_sub(1));
+                note.insert(
+                    0,
+                    Line::from(Span::styled(format!(" {NOTE_CUT}"), self.theme.text.dim)),
+                );
+            }
+            frame.render_widget(Paragraph::new(note), area);
         }
         frame.render_widget(
             Line::from(chrome::rule(screen.rule.width, &self.theme)),
@@ -1213,6 +1266,9 @@ impl App {
                 .min(sidebar::pick_rows(config).saturating_sub(1)),
             None => 0,
         };
+        // The reloaded crew's command harnesses are read again, as at launch:
+        // a hand-edited harness brings its own models' levels.
+        self.read_levels();
     }
 
     /// Open the choice of the cursor's row.
@@ -1459,6 +1515,97 @@ impl App {
             }
         }
         std::thread::spawn(move || Catalog::read(harness))
+    }
+
+    /// Read the crew's command harnesses' catalogues beside the window.
+    ///
+    /// The table curates some harnesses' models, and those are known from the
+    /// start; a command harness's models are known only once its own command
+    /// answers. The read is beside the window, so no key waits on a tool, and
+    /// it runs at launch and on `r`: a model that takes no level is then no
+    /// false effort gap.
+    pub fn read_levels(&mut self) {
+        self.read_levels_of(|_| true);
+    }
+
+    /// Read beside the window the catalogue of each command harness the crew
+    /// names that `want` takes, each harness once.
+    fn read_levels_of(&mut self, want: impl Fn(&str) -> bool) {
+        let Some(config) = self.session() else {
+            return;
+        };
+        let mut harnesses: Vec<&'static Harness> = Vec::new();
+        for agent in &config.agents {
+            let Some(harness) = harness::find(&agent.harness) else {
+                continue;
+            };
+            if !matches!(harness.models, harness::Models::Command { .. }) {
+                continue;
+            }
+            if !want(harness.name) {
+                continue;
+            }
+            if harnesses.iter().any(|read| read.name == harness.name) {
+                continue;
+            }
+            harnesses.push(harness);
+        }
+        self.levels_reading = harnesses
+            .into_iter()
+            .map(|harness| (harness.name, self.read_catalog(harness)))
+            .collect();
+    }
+
+    /// Read again the catalogues whose read failed, and say whether any is
+    /// being read. `s` is where the user already is, so the retry is there:
+    /// `r` would drop the picks and marks they made this session.
+    fn retry_failed_levels(&mut self) -> bool {
+        let Some(config) = self.session() else {
+            return false;
+        };
+        let failed: Vec<String> = config
+            .agents
+            .iter()
+            .map(|agent| agent.harness.clone())
+            .filter(|harness| self.levels.failure(harness.as_str()).is_some())
+            .collect();
+        if failed.is_empty() {
+            return false;
+        }
+        self.read_levels_of(move |harness| failed.iter().any(|name| name.as_str() == harness));
+        true
+    }
+
+    /// Whether the crew's catalogues are being read.
+    pub fn levels_pending(&self) -> bool {
+        !self.levels_reading.is_empty()
+    }
+
+    /// Keep the catalogues that have answered, without waiting on a tool: one
+    /// that failed keeps its reason, so the next refusal names it. Returns
+    /// whether any answered, so the caller can draw at once.
+    pub fn poll_levels(&mut self) -> bool {
+        if self.levels_reading.is_empty() {
+            return false;
+        }
+        let mut waiting = Vec::new();
+        let mut answered = false;
+        for (harness, reading) in std::mem::take(&mut self.levels_reading) {
+            if !reading.is_finished() {
+                waiting.push((harness, reading));
+                continue;
+            }
+            answered = true;
+            match reading.join() {
+                Ok(Ok(catalog)) => self.levels.insert(harness, catalog),
+                Ok(Err(why)) => self.levels.fail(harness, why),
+                Err(_) => self
+                    .levels
+                    .fail(harness, "the catalog reader stopped".to_string()),
+            }
+        }
+        self.levels_reading = waiting;
+        answered
     }
 
     /// Whether a choice is waiting on a catalogue.
@@ -1822,17 +1969,19 @@ impl App {
     /// What the configuration lacks before the flow can start.
     fn gaps(&self) -> Vec<String> {
         self.session()
-            .map(|config| pick::gaps(config, &self.levels))
+            .map(|config| pick::gaps(config, &self.levels, &|harness| self.installed(harness)))
             .unwrap_or_default()
     }
 
     /// Whether `s` can act: the session's `[mux] kind` chooses a mux that
-    /// hosts hugo, the queue has work, the configuration can be read, every
-    /// agent has its harness, model and effort, and no start is in flight.
+    /// hosts hugo, the queue has work, the configuration can be read, the
+    /// crew's catalogues have answered, every agent has its harness, model and
+    /// effort, and no start is in flight.
     fn can_start(&self) -> bool {
         self.mux.chosen(self.mux_kind()).is_ok()
             && !self.queued.is_empty()
             && self.starting.is_none()
+            && !self.levels_pending()
             && self.session().is_some()
             && self.gaps().is_empty()
             && (self.hugo_on_path)().is_ok()
@@ -1874,9 +2023,26 @@ impl App {
             self.note = Some(Note::Notice(notice.to_string()));
             return;
         }
+        // The crew's catalogues are read beside the window: until they answer,
+        // a start would decide on levels hugo does not have.
+        if self.levels_pending() {
+            self.note = Some(Note::Notice(LEVELS_READING.to_string()));
+            return;
+        }
+        // A read that failed is retried where the user already is: `s` reads
+        // the failed harnesses again, so the refusal is not a dead end and no
+        // reload — which would drop the picks and marks of this session — is
+        // needed.
+        let retried = self.retry_failed_levels();
         let gaps = self.gaps();
         if !gaps.is_empty() {
-            self.note = Some(Note::Failed(format!("{START_FAILED}: {}", gaps.join(", "))));
+            let gaps = gaps.join(", ");
+            let note = if retried {
+                format!("{START_FAILED}: {gaps}. {LEVELS_RETRYING}")
+            } else {
+                format!("{START_FAILED}: {gaps}")
+            };
+            self.note = Some(Note::Failed(note));
             return;
         }
         if let Some(notice) = self.missing_dependency() {
@@ -1947,6 +2113,15 @@ impl App {
         // The orchestrator's talita identity: a session minted now, for this
         // start (ADR 0015, Q7), and the native id minted above (ADR 0021).
         env.extend(launch::orchestrator_identity(native.as_deref()));
+        // The agents run `hugo --native-id` and `talita --skill <role>`: the
+        // tab carries the PATH the window checked them on, or the mux's own
+        // PATH would start them with tools hugo does not know.
+        if let Some(path) = std::env::var_os(launch::ENV_PATH) {
+            env.push((
+                launch::ENV_PATH.to_string(),
+                path.to_string_lossy().into_owned(),
+            ));
+        }
         Ok(LaunchRequest {
             kind: harness.herdr_kind.to_string(),
             args: start.args,
@@ -1984,13 +2159,24 @@ impl App {
             Ok(Start::AlreadyRunning) => {
                 Note::Notice(format!("{ALREADY_RUNNING} {}", self.starting_in))
             }
-            Err(error) => Note::Failed(format!("{START_FAILED}: {error}")),
+            Err(error) => {
+                // A failed start has a note to read — the reason, the tab, and
+                // the prompt to send by hand. A quit asked for during the start
+                // is not taken now: the window draws the note and quits on the
+                // user's own `q`, so the failure is not swallowed.
+                self.quit_after_start = false;
+                Note::Failed(format!("{START_FAILED}: {error}"))
+            }
         });
         true
     }
 
-    /// The note row: what the last start said, in one line.
-    fn note_line(&self, width: u16) -> Line<'static> {
+    /// The note: what the last start said, or the batch list's refusal,
+    /// wrapped whole to the window's width. A failed start carries the mux's
+    /// reason and the prompt to send by hand, so the note takes as many rows
+    /// as they need rather than cutting them at the window's edge; a window
+    /// still too short keeps its last rows under `NOTE_CUT`.
+    fn note_lines(&self, width: u16) -> Vec<Line<'static>> {
         let failed;
         let note = match (&self.note, &self.batch_error) {
             (Some(note), _) => note,
@@ -1998,17 +2184,17 @@ impl App {
                 failed = Note::Failed(error.clone());
                 &failed
             }
-            (None, None) => return Line::from(""),
+            (None, None) => return Vec::new(),
         };
         let (text, style) = match note {
             Note::Notice(text) => (text, self.theme.text.dim),
             Note::Done(text) => (text, self.theme.semantic.ok),
             Note::Failed(text) => (text, self.theme.semantic.error),
         };
-        Line::from(Span::styled(
-            cut_to(&format!(" {text}"), usize::from(width)),
-            style,
-        ))
+        wrap_to(text, usize::from(width).saturating_sub(1))
+            .into_iter()
+            .map(|row| Line::from(Span::styled(format!(" {row}"), style)))
+            .collect()
     }
 
     /// A block of the main pane: its title on the accent.
@@ -3766,12 +3952,57 @@ pub struct Screen {
     pub sidebar: Option<Rect>,
     /// What is running.
     pub flow: Rect,
-    /// The note row, above the rule, when there is a note to say.
+    /// The note's rows, above the rule, when there is a note to say.
     pub note: Option<Rect>,
     /// The thin rule over the footer.
     pub rule: Rect,
     /// The footer: one row, or two when its keys do not fit on one.
     pub footer: Rect,
+}
+
+/// Break `text` into rows no wider than `width`, at spaces where it can: a
+/// word wider than the row is cut at the width, so no row overruns the
+/// window. Nothing is dropped, so the text reads whole.
+fn wrap_to(text: &str, width: usize) -> Vec<String> {
+    if width == 0 {
+        return Vec::new();
+    }
+    let mut rows: Vec<String> = Vec::new();
+    let mut row = String::new();
+    let mut row_width = 0;
+    let push = |rows: &mut Vec<String>, row: &mut String, row_width: &mut usize| {
+        rows.push(std::mem::take(row));
+        *row_width = 0;
+    };
+    for word in text.split_whitespace() {
+        let word_width = text_width(word);
+        if row_width > 0 && row_width + 1 + word_width <= width {
+            row.push(' ');
+            row.push_str(word);
+            row_width += 1 + word_width;
+            continue;
+        }
+        if row_width > 0 {
+            push(&mut rows, &mut row, &mut row_width);
+        }
+        if word_width <= width {
+            row.push_str(word);
+            row_width = word_width;
+            continue;
+        }
+        for character in word.chars() {
+            let character_width = text_width(&character.to_string());
+            if row_width + character_width > width && row_width > 0 {
+                push(&mut rows, &mut row, &mut row_width);
+            }
+            row.push(character);
+            row_width += character_width;
+        }
+    }
+    if !row.is_empty() || rows.is_empty() {
+        rows.push(row);
+    }
+    rows
 }
 
 /// The layout of a window: the title, the panes, and the footer.
@@ -3784,14 +4015,20 @@ pub struct Screen {
 /// The announcement of a dropped sidebar is charged to the body, not to the
 /// chrome: a screen too short for everything loses its title and its footer
 /// first, and the fact that the configuration is not shown is the last line
-/// to give way. The footer takes `footer` rows, and its rule one more.
-pub fn screen(area: Rect, noted: bool, footer: u16) -> Screen {
+/// to give way. The note takes `note` rows, and the footer `footer`.
+pub fn screen(area: Rect, note: u16, footer: u16) -> Screen {
     let sidebar_shown = area.width >= SIDEBAR_MIN_WIDTH;
-    // The note row is there only while a start has something to say: a window
-    // without one keeps the rows it always had.
-    let mut constraints = vec![Constraint::Length(1), Constraint::Min(3)];
-    if noted {
-        constraints.push(Constraint::Length(1));
+    // The note is there only while a start has something to say: a window
+    // without one keeps the rows it always had. While a note is present the
+    // body has no least height: the note's rows come first, and a short window
+    // gives up the panes rather than a word of the note. What still does not
+    // fit is dropped by the caller from the top, so the rows kept are the
+    // note's last ones.
+    let note = note.min(area.height.saturating_sub(2).saturating_sub(footer));
+    let body_min = if note > 0 { 0 } else { 3 };
+    let mut constraints = vec![Constraint::Length(1), Constraint::Min(body_min)];
+    if note > 0 {
+        constraints.push(Constraint::Length(note));
     }
     constraints.push(Constraint::Length(1));
     constraints.push(Constraint::Length(footer));
@@ -3799,7 +4036,7 @@ pub fn screen(area: Rect, noted: bool, footer: u16) -> Screen {
     let last = rows.len() - 1;
     let footer = rows[last];
     let rule = rows[last - 1];
-    let note = noted.then(|| rows[2]);
+    let note = (note > 0).then(|| rows[2]);
     let (announcement, body) = if sidebar_shown {
         (None, rows[1])
     } else {
@@ -4131,7 +4368,7 @@ mod tests {
 
     #[test]
     fn the_sidebar_is_on_the_left_and_the_main_pane_takes_the_rest() {
-        let screen = screen(Rect::new(0, 0, 100, 40), false, 1);
+        let screen = screen(Rect::new(0, 0, 100, 40), 0, 1);
         let sidebar = screen.sidebar.expect("the sidebar");
         assert_eq!(sidebar.x, 0);
         assert_eq!(sidebar.width, SIDEBAR_WIDTH);
@@ -4147,12 +4384,12 @@ mod tests {
         // The sidebar is shown while the main pane keeps its own least
         // width: at the boundary both are there, one column narrower the
         // sidebar is gone and the main pane takes the window.
-        let both = screen(Rect::new(0, 0, SIDEBAR_MIN_WIDTH, 40), false, 1);
+        let both = screen(Rect::new(0, 0, SIDEBAR_MIN_WIDTH, 40), 0, 1);
         let sidebar = both.sidebar.expect("the sidebar at the boundary");
         assert_eq!(sidebar.width, SIDEBAR_WIDTH);
         assert_eq!(both.flow.width, MAIN_MIN_WIDTH);
 
-        let narrow = screen(Rect::new(0, 0, SIDEBAR_MIN_WIDTH - 1, 40), false, 1);
+        let narrow = screen(Rect::new(0, 0, SIDEBAR_MIN_WIDTH - 1, 40), 0, 1);
         assert_eq!(narrow.sidebar, None, "the sidebar is still drawn");
         assert_eq!(narrow.flow.width, SIDEBAR_MIN_WIDTH - 1);
         assert!(narrow.flow.width > both.flow.width, "the main pane shrank");
@@ -4165,7 +4402,7 @@ mod tests {
         // Narrowing past the boundary never squeezes the main pane: it grows
         // by the sidebar's width.
         for width in 1..SIDEBAR_MIN_WIDTH {
-            let screen = screen(Rect::new(0, 0, width, 40), false, 1);
+            let screen = screen(Rect::new(0, 0, width, 40), 0, 1);
             assert_eq!(screen.sidebar, None, "{width}");
             assert_eq!(screen.flow.width, width, "{width}");
             assert!(screen.announcement.is_some(), "{width}: silent drop");
@@ -6807,6 +7044,20 @@ mod tests {
         }
     }
 
+    /// Wait for the crew's catalogues the way the loop does: by polling them,
+    /// never by waiting on a tool.
+    fn wait_for_levels(window: &mut App) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while window.levels_pending() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the crew's catalogues never answered"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            window.poll_levels();
+        }
+    }
+
     /// The muxes a test window finds: which ones host hugo, and the backend
     /// the mux module's own rule chooses stood in, so a start can be watched.
     fn muxes(
@@ -6828,12 +7079,15 @@ mod tests {
     }
 
     /// A window inside herdr: herdr hosts hugo, the backend is the fake, and
-    /// the project is at a root of its own.
+    /// the project is at a root of its own. Every harness is on the machine,
+    /// so `s` is refused for the configuration's reasons and not this test
+    /// machine's.
     fn in_herdr(fake: &Arc<FakeMux>) -> App {
         let mut window = app().with_mux(muxes(|| (false, true), fake_herdr(fake)));
         window.root = Some(PathBuf::from("/work/project"));
         window.hugo_on_path = || Ok(());
         window.talita_on_path = || Ok(());
+        window.present = Some(all_present);
         window
     }
 
@@ -7163,13 +7417,14 @@ mod tests {
         assert_eq!(args[6], "--session-id");
         assert!(is_uuid_v4(&args[7]), "{}", args[7]);
         // The environment the start carries is the session's crew, the
-        // orchestrator's talita identity and the mux hugo chose (ADR 0027),
-        // and nothing else.
+        // orchestrator's talita identity, the mux hugo chose (ADR 0027) and
+        // hugo's PATH (C-F11), and nothing else.
         assert_eq!(tabs.len(), 1, "{tabs:?}");
         assert_eq!(tabs[0].label, "orchestrator");
         assert!(
             tabs[0].env.iter().all(|(key, _)| key == config::CREW_ENV
                 || key == crate::mux::ENV_MUX
+                || key == launch::ENV_PATH
                 || key.starts_with("TALITA_")),
             "{:?}",
             tabs[0].env
@@ -7281,14 +7536,504 @@ mod tests {
         let (rows, paint) = render_app(&mut window, 100, 40, &runtime);
         let text = text_of(&rows);
         assert!(
-            text.contains(
-                "the orchestrator did not start: tab w1:t3 is open: herdr agent start: no pane"
-            ),
+            text.contains("the orchestrator did not start: herdr agent start: no pane"),
             "{text}"
         );
+        assert!(text.contains("tab w1:t3 is open"), "{text}");
         assert_eq!(
             colour_of(&rows, &paint, "did not start"),
             theme().semantic.error.fg.expect("the error colour")
+        );
+    }
+
+    #[test]
+    fn failed_start_shows_the_reason_first() {
+        // The orchestrator started but the prompt was not taken, and the mux
+        // names it: the note says why first, then the tab, and the prompt to
+        // send by hand is on screen whole — not cut at the window's edge.
+        let fake = Arc::new(FakeMux {
+            prompt_error: Some("the orchestrator is working".to_string()),
+            busy: true,
+            state: Some(crate::mux::AgentState::Idle),
+            named_after_start: true,
+            ..Default::default()
+        });
+        let mut window = in_herdr(&fake);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        wait_for_start(&mut window);
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let first = row_of(&rows, START_FAILED);
+        let note = rows[first..]
+            .iter()
+            .map(|row| row.trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let reason = note.find("is working").unwrap_or_else(|| panic!("{note}"));
+        let tab = note
+            .find("tab w1:t3 is open")
+            .unwrap_or_else(|| panic!("{note}"));
+        assert!(reason < tab, "the reason does not lead: {note}");
+        let sent = fake.prompts()[0].text.clone();
+        let by_hand = fake.prompt_by_hand(launch::ORCHESTRATOR, &sent);
+        assert!(note.contains(&by_hand), "the prompt is not whole: {note}");
+    }
+
+    #[test]
+    fn a_start_that_fails_with_a_large_reason_is_bounded() {
+        // The mux fails with a command's whole log on stderr: the note names
+        // its first line, cut short as a failed read's reason is, so it stays a
+        // few hundred characters and a few rows at 40 columns — and the prompt
+        // to send by hand is still whole on screen.
+        let log = "x".repeat(200_000);
+        let fake = Arc::new(FakeMux {
+            error: Some(format!("the agent could not start\n{log}")),
+            named_after_start: true,
+            ..Default::default()
+        });
+        let mut window = in_herdr(&fake);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 40, 40, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        wait_for_start(&mut window);
+        let Some(Note::Failed(note)) = &window.note else {
+            panic!("the start did not fail: {:?}", window.note);
+        };
+        assert!(note.contains("the agent could not start"), "{note}");
+        assert!(!note.contains("xxxx"), "the note carried the log");
+        assert!(
+            note.chars().count() < 800,
+            "the note took {} characters",
+            note.chars().count()
+        );
+        let rows = window.note_lines(40);
+        assert!(rows.len() < 25, "the note took {} rows", rows.len());
+        let text = launch::prompt(&window.launch_request().expect("the request"));
+        let by_hand = fake.prompt_by_hand(launch::ORCHESTRATOR, &text);
+        assert!(note.contains(&by_hand), "the prompt is not whole: {note}");
+    }
+
+    #[test]
+    fn missing_harness_is_a_gap() {
+        // The crew names opencode, and this machine has no such harness: `s`
+        // must refuse before anything is claimed or started.
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.present = Some(|harness| harness.name != "opencode");
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(!window.start_pending(), "s started with no harness");
+        assert_eq!(
+            window.note,
+            Some(Note::Failed(format!(
+                "{START_FAILED}: builder's harness is not installed"
+            )))
+        );
+        assert!(fake.tabs().is_empty(), "a tab was opened");
+    }
+
+    #[test]
+    fn no_level_model_is_not_a_gap() {
+        // opencode's list names a model that takes no level. Until its
+        // catalogue is read the model is a false effort gap; the crew's read,
+        // beside the window, makes it none and `s` starts.
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "no-level",
+            "#!/bin/sh\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/kimi-k3 ;;\n\
+             *) echo '{\"data\":[{\"providerID\":\"opencode-go\",\"id\":\"kimi-k3\",\"variants\":[]}]}' ;;\n\
+             esac\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool);
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/kimi-k3".to_string();
+        config.agents[1].effort = None;
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        assert_eq!(
+            window.note,
+            Some(Note::Failed(format!(
+                "{START_FAILED}: builder has no effort"
+            )))
+        );
+        // The crew's catalogues are read beside the window, at launch and on
+        // `r`; the model then reads as one that takes no level.
+        window.read_levels();
+        assert!(
+            window.levels_pending(),
+            "the crew's catalogues were not read"
+        );
+        wait_for_levels(&mut window);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            window.start_pending(),
+            "s refused a model that takes no level"
+        );
+        wait_for_start(&mut window);
+        assert_eq!(
+            window.note,
+            Some(Note::Done("orchestrator started in tab w1:t3".to_string()))
+        );
+    }
+
+    #[test]
+    fn s_refuses_while_the_crews_catalogs_are_read() {
+        // `s` inside the read's window must not decide on levels hugo does
+        // not have: `max` is not a level glm-5.3 takes, and the same crew is
+        // refused once the read lands. Before the read is answered there is
+        // nothing to check against, so `s` says so and starts nothing.
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "levels-pending",
+            "#!/bin/sh\n\
+             dir=$(dirname \"$0\")\n\
+             while [ ! -e \"$dir/release\" ]; do sleep 0.01; done\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/glm-5.3 ;;\n\
+             *) echo '{\"data\":[{\"providerID\":\"opencode-go\",\"id\":\"glm-5.3\",\"variants\":[\"low\",\"high\"]}]}' ;;\n\
+             esac\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool.clone());
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        config.agents[1].effort = Some("max".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        assert!(window.levels_pending(), "the crew's catalogs were not read");
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            !window.start_pending(),
+            "s started on levels it does not have"
+        );
+        assert_eq!(window.note, Some(Note::Notice(LEVELS_READING.to_string())));
+        assert!(fake.tabs().is_empty(), "a tab was opened during the read");
+        // The read lands: `max` is an effort the model does not take.
+        release(&tool);
+        wait_for_levels(&mut window);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(!window.start_pending(), "s started on a wrong effort");
+        assert_eq!(
+            window.note,
+            Some(Note::Failed(format!(
+                "{START_FAILED}: builder has an effort its model does not take"
+            )))
+        );
+    }
+
+    #[test]
+    fn a_failed_catalog_read_is_named_in_the_start_refusal() {
+        // The read failed, so the levels are unknown. The refusal names the
+        // reason rather than leaving the user with silence or a guess.
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "levels-failed",
+            "#!/bin/sh\necho 'the catalog is down' >&2\nexit 1\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool);
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        config.agents[1].effort = Some("max".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        window.on_key(press(KeyCode::Char('s')));
+        let Some(Note::Failed(note)) = &window.note else {
+            panic!("s did not refuse the failed read: {:?}", window.note);
+        };
+        assert!(
+            note.contains("builder's harness catalog cannot be read"),
+            "{note}"
+        );
+        assert!(note.contains("the catalog is down"), "{note}");
+        assert!(
+            !window.start_pending(),
+            "s started with levels it does not have"
+        );
+        assert!(fake.tabs().is_empty(), "a tab was opened");
+    }
+
+    #[test]
+    fn s_retries_a_failed_catalog_read_and_names_the_retry() {
+        // The read fails once — the harness's tool was busy — and the user is
+        // told so. `s` reads it again from where the user already is: no `r`,
+        // which would drop the picks and marks of this session, and the
+        // refusal still names the reason.
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "levels-failed-then-fine",
+            "#!/bin/sh\n\
+             dir=$(dirname \"$0\")\n\
+             if [ ! -e \"$dir/tried\" ]; then\n\
+             : > \"$dir/tried\"\n\
+             echo 'the catalog is down' >&2\n\
+             exit 1\n\
+             fi\n\
+             while [ ! -e \"$dir/release\" ]; do sleep 0.01; done\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/glm-5.3 ;;\n\
+             *) echo '{\"data\":[{\"providerID\":\"opencode-go\",\"id\":\"glm-5.3\",\"variants\":[{\"id\":\"low\"},{\"id\":\"high\"}]}]}' ;;\n\
+             esac\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool.clone());
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        config.agents[1].effort = Some("high".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        window.marked = vec!["TSK07".to_string()];
+        window.on_key(press(KeyCode::Char('s')));
+        let Some(Note::Failed(note)) = &window.note else {
+            panic!("s did not refuse the failed read: {:?}", window.note);
+        };
+        assert!(
+            note.contains("builder's harness catalog cannot be read"),
+            "{note}"
+        );
+        assert!(note.contains("the catalog is down"), "{note}");
+        assert!(note.contains(LEVELS_RETRYING), "{note}");
+        assert!(!window.start_pending(), "s started on a read that failed");
+        assert!(fake.tabs().is_empty(), "a tab was opened");
+        assert!(
+            window.levels_pending(),
+            "s did not read the failed catalog again"
+        );
+        assert_eq!(window.marked, ["TSK07"], "the retry dropped the marks");
+        // The harness answers this time: `s` starts.
+        release(&tool);
+        wait_for_levels(&mut window);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            window.start_pending(),
+            "s did not start after the catalog answered: {:?} / {:?}",
+            window.gaps(),
+            window.note
+        );
+        wait_for_start(&mut window);
+        assert!(
+            matches!(window.note, Some(Note::Done(_))),
+            "the start did not finish: {:?}",
+            window.note
+        );
+    }
+
+    #[test]
+    fn a_failed_reads_log_is_cut_short_in_the_gap_and_the_note() {
+        // A tool that fails with a log on stderr: the gap and the note name
+        // its first line, not the log, so no frame wraps it whole.
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "levels-huge-failure",
+            "#!/bin/sh\n\
+             echo 'the catalog is down' >&2\n\
+             head -c 200000 /dev/zero | tr '\\0' x >&2\n\
+             exit 1\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool);
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        config.agents[1].effort = Some("high".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        let gaps = window.gaps().join(", ");
+        assert!(gaps.contains("the catalog is down"), "{gaps}");
+        assert!(!gaps.contains("xxxx"), "the gap carried the log: {gaps}");
+        window.on_key(press(KeyCode::Char('s')));
+        let Some(Note::Failed(note)) = &window.note else {
+            panic!("s did not refuse the failed read: {:?}", window.note);
+        };
+        assert!(!note.contains("xxxx"), "the note carried the log: {note}");
+        let rows = window.note_lines(40);
+        assert!(rows.len() < 10, "the note took {} rows", rows.len());
+    }
+
+    #[test]
+    fn quit_waits_for_a_pending_start() {
+        // `q` during a start must not leave a named, unprompted orchestrator:
+        // the window says it waits, and quits when the start answers.
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(window.start_pending(), "the start did not run");
+        assert_eq!(
+            window.on_key(press(KeyCode::Char('q'))),
+            Action::Redraw,
+            "q quit while the start was in flight"
+        );
+        assert_eq!(window.note, Some(Note::Notice(QUIT_WAITING.to_string())));
+        assert!(
+            !window.quit_due(),
+            "the window quit before the start answered"
+        );
+        wait_for_start(&mut window);
+        assert!(window.quit_due(), "the quit did not follow the start");
+        assert_eq!(fake.starts().len(), 1, "a start was left behind");
+        assert_eq!(fake.prompts().len(), 1, "a prompt was left behind");
+        // With no start in flight, q is the window's at once.
+        assert_eq!(window.on_key(press(KeyCode::Char('q'))), Action::Quit);
+    }
+
+    /// The mux of a start that names the orchestrator in its tab and does not
+    /// take the prompt: the failure carries the reason, the tab and the prompt
+    /// to send by hand.
+    fn failed_start_mux() -> Arc<FakeMux> {
+        Arc::new(FakeMux {
+            prompt_error: Some("the orchestrator is working".to_string()),
+            busy: true,
+            state: Some(crate::mux::AgentState::Idle),
+            named_after_start: true,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn quit_waits_for_a_failed_start() {
+        // `q` during a start that fails must not swallow the failure: the
+        // window draws the note, with the prompt by hand, and the quit is the
+        // user's own `q`, pressed once it is read.
+        let fake = failed_start_mux();
+        let mut window = in_herdr(&fake);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(window.start_pending(), "the start did not run");
+        assert_eq!(
+            window.on_key(press(KeyCode::Char('q'))),
+            Action::Redraw,
+            "q quit while the start was in flight"
+        );
+        wait_for_start(&mut window);
+        assert!(
+            !window.quit_due(),
+            "the quit followed a failed start, before its note was read"
+        );
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let first = row_of(&rows, START_FAILED);
+        let note = rows[first..]
+            .iter()
+            .map(|row| row.trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let sent = fake.prompts()[0].text.clone();
+        let by_hand = fake.prompt_by_hand(launch::ORCHESTRATOR, &sent);
+        assert!(note.contains(&by_hand), "the failure was not drawn: {note}");
+        // The user's own q, after reading it, quits.
+        assert_eq!(window.on_key(press(KeyCode::Char('q'))), Action::Quit);
+    }
+
+    #[test]
+    fn a_long_note_keeps_its_rows_before_the_panes_least_height() {
+        // The review's case: an 18-row note in a 24-row window. The note's
+        // rows come before the body's least height, so the note is whole and
+        // the panes take what is left.
+        let screen = screen(Rect::new(0, 0, 100, 24), 18, 2);
+        assert_eq!(
+            screen.note.map(|area| area.height),
+            Some(18),
+            "the note was cut to fit the panes"
+        );
+        assert_eq!(screen.flow.height, 2, "the panes kept more than the rest");
+    }
+
+    #[test]
+    fn a_short_window_keeps_the_notes_last_rows() {
+        // A note longer than the window keeps its last rows, under a line that
+        // says its start is cut: the prompt by hand, the note's tail, is never
+        // lost silently.
+        let fake = failed_start_mux();
+        let mut window = in_herdr(&fake);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 40, 12, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        wait_for_start(&mut window);
+        let (rows, _) = render_app(&mut window, 40, 12, &runtime);
+        let cut = row_of(&rows, NOTE_CUT);
+        let screen = rows
+            .iter()
+            .map(|row| row.trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let sent = fake.prompts()[0].text.clone();
+        let by_hand = fake.prompt_by_hand(launch::ORCHESTRATOR, &sent);
+        let tail: String = by_hand
+            .split_whitespace()
+            .rev()
+            .take(4)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            screen.contains(&tail),
+            "the prompt by hand is cut: {screen}\ntail: {tail}"
+        );
+        assert!(
+            !screen.contains("is working"),
+            "the note was not cut at all: {screen}"
+        );
+        assert!(cut > 0, "the cut line is not under the title");
+    }
+
+    #[test]
+    fn start_tab_gets_hugos_path() {
+        // The agents run `hugo --native-id` and `talita --skill <role>`: the
+        // tab is opened with the PATH the window checks them on, and both
+        // backends open it with the same environment.
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.on_key(press(KeyCode::Char('s')));
+        wait_for_start(&mut window);
+        let tabs = fake.tabs();
+        assert_eq!(tabs.len(), 1, "{tabs:?}");
+        let path = tabs[0]
+            .env
+            .iter()
+            .find(|(key, _)| key == launch::ENV_PATH)
+            .map(|(_, value)| value.clone());
+        assert_eq!(
+            path,
+            std::env::var(launch::ENV_PATH).ok(),
+            "the tab does not see hugo's PATH"
         );
     }
 
@@ -8658,7 +9403,14 @@ esac
             .expect("the builder");
         assert_eq!(builder.effort.as_deref(), Some(""));
         // The effort is set, so the flow has no gap on it.
-        assert!(pick::gaps(window.session().expect("the session"), &window.levels).is_empty());
+        assert!(
+            pick::gaps(
+                window.session().expect("the session"),
+                &window.levels,
+                &|_| true
+            )
+            .is_empty()
+        );
         let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
         assert!(
             text_of(&rows).contains("effort  none"),
