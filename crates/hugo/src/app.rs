@@ -6836,6 +6836,7 @@ mod tests {
             window.root = Some(PathBuf::from("/work/project"));
             window.hugo_on_path = || Ok(());
             window.talita_on_path = || Ok(());
+            window.present = Some(all_present);
 
             window.on_key(press(KeyCode::Char('c')));
             for _ in CREW_ORDER {
@@ -7160,6 +7161,7 @@ mod tests {
         window.root = Some(PathBuf::from("/work/project"));
         window.hugo_on_path = || Ok(());
         window.talita_on_path = || Ok(());
+        window.present = Some(all_present);
 
         render_app(&mut window, 100, 40, &RuntimeRead::Record(runtime()));
         window.on_key(press(KeyCode::Char('s')));

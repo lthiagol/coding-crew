@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-12T11:28:09Z",
-  "updated": "2026-12-12T11:28:32Z",
-  "revision": 9,
-  "status": "approved",
-  "status_since": "2026-12-12T11:28:32Z",
+  "updated": "2026-12-12T11:44:05Z",
+  "revision": 19,
+  "status": "done",
+  "status_since": "2026-12-12T11:44:05Z",
   "overlays": {},
+  "claim": {
+    "by": "enuusz-b-tsk124-0",
+    "session": "ses-builder-enuusz-b-tsk124-0-oqxbhoq34fcr",
+    "at": "2026-12-12T11:30:29Z",
+    "lease_expires_at": "2026-12-12T13:30:29Z"
+  },
   "planned_by": "ses-planner-planner-v7brifepfx5n",
   "meta": {
     "priority": "normal",
@@ -35,8 +41,18 @@
       "id": "ACCEPT-01",
       "description": "hugo's tests pass with no harness on PATH",
       "verification": "env PATH=\"$HOME/.cargo/bin:/usr/bin:/bin\" cargo test -q -p coding-crew-hugo && echo \"hugo's tests pass with no harness on PATH\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "env PATH=\"$HOME/.cargo/bin:/usr/bin:/bin\" cargo test -q -p coding-crew-hugo && echo \"hugo's tests pass with no harness on PATH\"",
+          "exit_code": 0,
+          "summary": "hugo's tests pass with no harness on PATH",
+          "at": "2026-12-12T11:37:32Z",
+          "by": "enuusz-b-tsk124-0",
+          "session": "ses-builder-enuusz-b-tsk124-0-oqxbhoq34fcr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -49,7 +65,7 @@
       "files": [
         "crates/hugo/src/app.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -59,20 +75,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk124-0",
+        "session": "ses-builder-enuusz-b-tsk124-0-oqxbhoq34fcr",
+        "verdict": "ok",
+        "at": "2026-12-12T11:37:35Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T11:44:02Z",
+        "notes": "The change is two test lines in crates/hugo/src/app.rs setting the window's present seam, the same seam in_herdr and missing_harness_is_a_gap use; App::installed and Harness::on_path are untouched. In a throwaway clone at HEAD with no harness on PATH the criterion command fails exactly the two named tests (429 passed, 2 failed); with the change the same command passes 431/431, so no other hugo test needs the seam. make check exits 0. ACCEPT-01 is passed with real evidence.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "enuusz-b-tsk124-0",
+      "body": "Both failing tests build their window inline instead of going through in_herdr, which is why they missed the present seam. Each now sets window.present = Some(all_present) before pressing s; the no-harness run of the criterion command shows no other hugo test fails.",
+      "at": "2026-12-12T11:37:35Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-enuusz-b-tsk124-0-oqxbhoq34fcr": {
+      "actor": "enuusz-b-tsk124-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_56ca34c4-6d68-4729-8f6f-c389af1ff2b6"
+    },
     "ses-planner-planner-v7brifepfx5n": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }

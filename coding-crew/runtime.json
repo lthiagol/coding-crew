@@ -1,45 +1,23 @@
 {
-  "started_at": "2026-12-12T02:41:26Z",
-  "updated_at": "2026-12-12T11:28:32Z",
+  "started_at": "2026-12-12T11:29:59Z",
+  "updated_at": "2026-12-12T11:44:05Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
       "actor": "orchestrator",
       "state": "idle"
+    },
+    {
+      "role": "reviewer",
+      "model": "minimax-coding-plan/m4-builder",
+      "actor": "enuusz-r",
+      "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK121",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT15"
-    },
-    {
-      "id": "TSK122",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT15"
-    },
-    {
-      "id": "TSK123",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT15"
-    },
-    {
-      "id": "TSK35",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT02"
-    },
-    {
-      "id": "TSK28",
+      "id": "TSK124",
       "status": "done",
       "claimable": false,
       "overlays": {},
@@ -101,7 +79,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "CI red after TSK28"
+    "runs": true
   }
 }
