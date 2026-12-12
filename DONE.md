@@ -2594,6 +2594,46 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-12 · BAT15, run end: tabs closed and a gate read by its own exit (ITM46, ITM47)
+
+The fourth crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
+medium) in a rex pane, every builder and reviewer tab, start, prompt, state read
+and native-id check through `hugo mux` on rex. Builder deepseek-v4.1-flash
+(medium), reviewer m4-builder (medium). Three tasks, no escalation: `ab333a8`
+TSK121, `3ee4445` TSK122, `b02f218` TSK123.
+- TSK121 (clean at round 1): `hugo mux check` answers `data.tab` beside
+  `data.pane` — the id of the tab holding the caller's pane, in the form
+  `hugo mux tab close` takes. Under herdr it is read from `herdr pane get`'s
+  `result.pane.tab_id`, under rex from the backend's `window_of` on
+  `REX_BLOCK`; pane and tab ids differ (w1:p9 against w1:t3), so the tab is
+  read and never derived. Null when the mux cannot say, and the answer stays
+  ok. Three named tests in `crates/hugo/tests/mux.rs`.
+- TSK122 (rounds 1–3: spec-compliance, edge-cases, security; three findings
+  fixed): the orchestrator skill writes the tab ids to the round folder — the
+  reviewer's, a replacement reviewer's own file, each builder's
+  (`<round>/<TSK>/builder-tab<k>`) and its own (`data.tab` from
+  `hugo mux check`) — and the stop's closing block reads those files and
+  closes what they still name, the reviewer's first, a builder's next, its own
+  last. No tab id is held only in memory. That was the point of the task: at
+  the end of BAT14 both the reviewer's and the orchestrator's tabs stayed up,
+  and the next run reported an orchestrator already running.
+- TSK123 (rounds 1–4: spec-compliance, edge-cases, security, empirical; nine
+  findings fixed, two of them high): the orchestrator skill's Pass and commit
+  and gate-on-HEAD blocks carry the gate — the project's gate, as `AGENTS.md`
+  names it, in the foreground and never in a pipeline, with a clean TMPDIR of
+  its own, its output to a log in the round folder, `rc=$?` read right after
+  the gate and the log's tail shown only after. The skill still names no gate
+  command (D-F16). The reviews caught the whole chain: the gate was piped and
+  `$?` was `tail`'s (the incident of 2026-12-11), then the TMPDIR's length
+  reddened the gate for a cause outside the task, then the block could print an
+  exit it never got from the gate, and a guard left a worktree registered in
+  `.git/worktrees`.
+- Open for the human: raul's `a_missing_path_is_refused_by_name` is sensitive
+  to the path it looks in — the path wraps at 100 columns — so a long TMPDIR
+  turns the gate red for a cause outside the task. It wants its own task on
+  `crates/raul/tests/render_plain.rs`; both the builder and the reviewer named
+  it.
+
 ### 2026-11-29 · Code review before DF, and its fixes
 
 Whole-crate review, Opus high, one reviewer per crate; `crates/engine`
