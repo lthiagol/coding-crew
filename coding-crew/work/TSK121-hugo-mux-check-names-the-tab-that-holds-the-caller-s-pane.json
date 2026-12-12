@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-12T01:24:15Z",
-  "updated": "2026-12-12T02:32:58Z",
-  "revision": 30,
-  "status": "approved",
-  "status_since": "2026-12-12T02:32:58Z",
+  "updated": "2026-12-12T03:11:07Z",
+  "revision": 46,
+  "status": "done",
+  "status_since": "2026-12-12T03:11:07Z",
   "overlays": {},
+  "claim": {
+    "by": "ncvskh-b-tsk121-0",
+    "session": "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb",
+    "at": "2026-12-12T02:41:50Z",
+    "lease_expires_at": "2026-12-12T04:41:50Z"
+  },
   "planned_by": "ses-planner-planner-yo23cnlkfoqe",
   "meta": {
     "priority": "normal",
@@ -42,32 +48,81 @@
       "id": "ACCEPT-01",
       "description": "Under herdr, mux check answers the tab herdr pane get names for the caller's pane",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_check_answers_the_callers_tab_under_herdr -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_the_callers_tab_under_herdr passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_check_answers_the_callers_tab_under_herdr -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_the_callers_tab_under_herdr passed'",
+          "exit_code": 0,
+          "summary": "mux_check_answers_the_callers_tab_under_herdr passed",
+          "at": "2026-12-12T02:52:53Z",
+          "by": "ncvskh-b-tsk121-0",
+          "session": "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "Under rex, mux check answers the window rex names for REX_BLOCK",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_check_answers_the_callers_tab_under_rex -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_the_callers_tab_under_rex passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_check_answers_the_callers_tab_under_rex -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_the_callers_tab_under_rex passed'",
+          "exit_code": 0,
+          "summary": "mux_check_answers_the_callers_tab_under_rex passed",
+          "at": "2026-12-12T02:52:53Z",
+          "by": "ncvskh-b-tsk121-0",
+          "session": "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "The gate passes",
       "verification": "mkdir -p /tmp/gate-TSK121 && TMPDIR=/tmp/gate-TSK121 make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-TSK121 && TMPDIR=/tmp/gate-TSK121 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T02:56:31Z",
+          "by": "ncvskh-b-tsk121-0",
+          "session": "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-TSK121 && TMPDIR=/tmp/gate-TSK121 make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T03:00:43Z",
+          "by": "ncvskh-b-tsk121-0",
+          "session": "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "When the mux cannot name the caller's tab, mux check answers tab null and still answers ok",
       "verification": "cargo test -p coding-crew-hugo --test mux mux_check_answers_tab_null_when_the_mux_cannot_say -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_tab_null_when_the_mux_cannot_say passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo --test mux mux_check_answers_tab_null_when_the_mux_cannot_say -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_tab_null_when_the_mux_cannot_say passed'",
+          "exit_code": 0,
+          "summary": "mux_check_answers_tab_null_when_the_mux_cannot_say passed",
+          "at": "2026-12-12T02:52:53Z",
+          "by": "ncvskh-b-tsk121-0",
+          "session": "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -80,7 +135,7 @@
       "files": [
         "crates/hugo/src/mux/herdr.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -100,7 +155,7 @@
         "crates/hugo/tests/mux.rs",
         "docs/hugo/mux.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -115,14 +170,53 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-b-tsk121-0",
+        "session": "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T03:00:48Z",
+        "notes": "tightened the Mux::tab doc so it claims only what both backends promise: no tab when the caller's pane is unnamed or the mux cannot say",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "ncvskh-r",
+        "session": "ses-reviewer-ncvskh-r-etl6j3zfyt7w",
+        "verdict": "ok",
+        "at": "2026-12-12T03:11:05Z",
+        "notes": "Read the task record, the builder's report and the diff of the six scoped files. data.tab is answered beside data.pane in mux_check (main.rs), the trait's tab() is implemented for herdr (result.pane.tab_id from `herdr pane get <pane>`, read not derived), rex (window_of on REX_BLOCK) and FakeMux; the three named tests exist and pass by name, and would fail without the change; docs/hugo/mux.md's verbs row names tab and each backend's read, and rex's check row now names `rex block ls --json`. The null case stays ok under both backends (ACCEPT-04). STP-01's done-when holds: the report names result.pane.tab_id with a sample answer and the code reads that field. All four criteria are passed in the record; none failed. Gate: `TMPDIR=/tmp/g121 make check` exit 0 (two earlier runs failed on untouched code - a core lock test that passes alone and raul's render_plain missing-path test, which fails only under a long TMPDIR because the looked-in path wraps; neither is in this change's files).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "ncvskh-b-tsk121-0",
+      "body": "STP-01 probe: on the live herdr 0.9.5 server, `herdr pane get wA:p1` answers {\"id\":\"cli:pane:get\",\"result\":{\"pane\":{\"agent_status\":\"unknown\",\"focused\":true,\"pane_id\":\"wA:p1\",\"tab_id\":\"wA:t1\",\"workspace_id\":\"wA\"},\"type\":\"pane_info\"}} — the tab id is at result.pane.tab_id, and a pane herdr does not know answers {\"error\":{\"code\":\"pane_not_found\",...}}. Mux gains tab(); herdr reads result.pane.tab_id, rex reuses window_of on REX_BLOCK; mux check answers data.tab, null when the pane or block is unnamed or the mux call fails.",
+      "at": "2026-12-12T02:57:05Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-ncvskh-b-tsk121-0-l53arzq2twyb": {
+      "actor": "ncvskh-b-tsk121-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_8bd7ada7-edd5-43d5-8e66-563ae921b426"
+    },
     "ses-planner-planner-e56vedpwcfcg": {
       "actor": "planner",
       "role": "planner",
@@ -143,6 +237,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-ncvskh-r-etl6j3zfyt7w": {
+      "actor": "ncvskh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_c7261bd2-f07c-4625-8383-84903a98965b"
     }
   }
 }

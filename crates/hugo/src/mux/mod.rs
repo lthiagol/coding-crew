@@ -158,6 +158,12 @@ pub trait Mux: Send + Sync {
     /// `HERDR_PANE_ID`, rex's `REX_BLOCK`. An empty value is none.
     fn pane(&self) -> Option<String>;
 
+    /// The tab the caller's pane holds, when the mux names one, in the form
+    /// [`Mux::tab_close`] takes. A mux with no pane to ask about names no tab,
+    /// and so does a mux that cannot say which tab holds it: a pane id is not
+    /// a tab id, so the tab is never derived from the pane.
+    fn tab(&self) -> Option<String>;
+
     /// Whether the mux already names an agent. An error is the mux failing to
     /// say, not an answer: it is not read as "not named".
     fn agent_named(&self, name: &str) -> Result<bool>;
@@ -392,6 +398,8 @@ pub(crate) struct FakeMux {
     pub(crate) closed: Mutex<Vec<String>>,
     /// The pane the caller runs in, when the mux names one.
     pub(crate) pane: Option<String>,
+    /// The tab the caller's pane holds, when the mux names one.
+    pub(crate) tab: Option<String>,
     /// The agents the mux lists, in order.
     pub(crate) agents: Vec<Agent>,
     /// The states `agent get` answers in turn, before the agents' own; empty
@@ -434,6 +442,10 @@ impl Mux for FakeMux {
 
     fn pane(&self) -> Option<String> {
         self.pane.clone()
+    }
+
+    fn tab(&self) -> Option<String> {
+        self.tab.clone()
     }
 
     fn agent_named(&self, _name: &str) -> Result<bool> {

@@ -165,6 +165,10 @@ impl Mux for Herdr {
             .filter(|pane| !pane.is_empty())
     }
 
+    fn tab(&self) -> Option<String> {
+        tab_of(&self.program, &self.pane()?)
+    }
+
     fn agent_named(&self, name: &str) -> Result<bool> {
         let args = words(&["agent", "get", name]);
         let answer = herdr_answer(&self.program, &args)?;
@@ -494,6 +498,14 @@ fn text_at(value: &Value, path: &[&str]) -> Result<String> {
         .with_context(|| format!("herdr answered without {}", path.join(".")))
 }
 
+/// The tab `pane` holds, from herdr's own answer to `pane get`: the pane's
+/// `tab_id`. A pane herdr does not know, and a call that fails, is no tab:
+/// the pane id is not the tab id, so nothing is derived from it.
+fn tab_of(program: &str, pane: &str) -> Option<String> {
+    let answer = herdr_json(program, &words(&["pane", "get", pane])).ok()?;
+    text_at(&answer, &["result", "pane", "tab_id"]).ok()
+}
+
 fn words(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|part| part.to_string()).collect()
 }
@@ -594,6 +606,9 @@ pub(crate) const TAB: &str =
 /// A tab answer that names no pane.
 #[cfg(test)]
 pub(crate) const TAB_WITHOUT_PANE: &str = r#"{"result":{"tab":{"tab_id":"w1:t3"}}}"#;
+/// herdr's answer to `pane get`: the pane, and the tab that holds it.
+#[cfg(test)]
+const PANE: &str = r#"{"result":{"pane":{"pane_id":"w1:p9","tab_id":"w1:t3","workspace_id":"w1"}},"type":"pane_info"}"#;
 #[cfg(test)]
 pub(crate) const STALLED: &str =
     r#"{"error":{"code":"agent_prompt_stalled","message":"no activity"},"id":"cli:agent:prompt"}"#;
@@ -870,6 +885,27 @@ mod tests {
             error.to_string().contains("result.workspace.workspace_id"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn the_callers_tab_is_read_from_herdrs_pane_answer() {
+        // `herdr pane get <pane>` answers the tab at `result.pane.tab_id`; the
+        // pane id is not the tab id, so it is read, not derived.
+        let scripted = Scripted::new("pane-tab", &[answered(PANE)]);
+        assert_eq!(
+            tab_of(&scripted.program, "w1:p9"),
+            Some("w1:t3".to_string())
+        );
+        assert_eq!(scripted.calls(), vec!["pane get w1:p9"]);
+        // A pane herdr does not know is no tab, not a failed check.
+        let scripted = Scripted::new(
+            "pane-missing",
+            &[refusing(
+                "",
+                r#"{"error":{"code":"pane_not_found","message":"pane w1:p9 not found"}}"#,
+            )],
+        );
+        assert_eq!(tab_of(&scripted.program, "w1:p9"), None);
     }
 
     #[test]

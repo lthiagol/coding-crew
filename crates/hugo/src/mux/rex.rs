@@ -111,6 +111,16 @@ impl Mux for Rex {
             .filter(|block| !block.is_empty())
     }
 
+    fn tab(&self) -> Option<String> {
+        // A tab is a window: the one `block ls --json` puts the caller's block
+        // in, as a start reads the window of the block it is given. Without
+        // the caller's block there is no session to read, and rex is not run.
+        if self.block.is_empty() {
+            return None;
+        }
+        window_of(&self.program, &self.block).ok()
+    }
+
     fn agent_named(&self, name: &str) -> Result<bool> {
         if self.block.is_empty() {
             return Err(anyhow!(
@@ -1103,6 +1113,19 @@ mod tests {
             "window:3"
         );
         assert_eq!(block_of(&answer).expect("the block"), "block:9");
+    }
+
+    #[test]
+    fn the_callers_tab_is_the_window_rex_puts_its_block_in() {
+        // The caller's tab is its block's window, read from rex's own
+        // `block ls --json`: the same reading a start does for the tab's
+        // block.
+        let scripted = Scripted::new("caller-tab", &[answered(BLOCKS)]);
+        assert_eq!(scripted.rex().tab(), Some("window:1".to_string()));
+        assert_eq!(scripted.calls(), vec!["block ls --json"]);
+        // A block rex holds in no window is no tab.
+        let scripted = Scripted::new("caller-no-window", &[answered(BLOCK_WITHOUT_WINDOW)]);
+        assert_eq!(scripted.rex().tab(), None);
     }
 
     #[test]

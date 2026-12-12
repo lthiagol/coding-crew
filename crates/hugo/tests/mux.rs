@@ -24,6 +24,8 @@ const BUILDER: &str = r#"{"result":{"agent":{"name":"builder","agent_status":"wo
 const TAB: &str = r#"{"result":{"tab":{"tab_id":"w1:t3"},"root_pane":{"pane_id":"w1:p9"}}}"#;
 /// herdr's answer to `tab create` that names no pane.
 const TAB_WITHOUT_PANE: &str = r#"{"result":{"tab":{"tab_id":"w1:t3"}}}"#;
+/// herdr's answer to `pane get`: the pane, and the tab that holds it.
+const PANE: &str = r#"{"result":{"pane":{"pane_id":"w1:p2","tab_id":"w1:t1"}},"type":"pane_info"}"#;
 /// herdr's refusal of `agent get builder`: no agent has that name.
 const NOT_FOUND: &str = r#"{"error":{"code":"agent_not_found","message":"agent target builder not found"},"id":"cli:agent:get"}"#;
 /// herdr's answer to `agent get builder`: an agent that took no prompt.
@@ -191,9 +193,11 @@ fn mux_check_answers_the_callers_own_pane() {
     // `hugo mux check` names the caller's own pane (TSK101 FIND-02): the
     // orchestrator's Preflight tells itself apart by pane, as the old
     // HERDR_PANE_ID rule did, never by native id. herdr names the caller's
-    // pane in HERDR_PANE_ID, and the check answers it without a herdr call.
+    // pane in HERDR_PANE_ID, and the check answers it. Its tab is read from
+    // herdr itself, so that is the one call the check makes.
     let (_scratch, home) = scratch("check-pane");
     let (_fake, fake) = fake_herdr::folder("check-pane");
+    fake_herdr::answers(&fake, "pane get", PANE);
     let hosted = run(
         &home,
         &fake,
@@ -209,8 +213,8 @@ fn mux_check_answers_the_callers_own_pane() {
     assert_eq!(hosted_envelope["data"]["hosted"], true);
     assert_eq!(hosted_envelope["data"]["pane"], "w1:p2");
     assert!(hosted.stderr.is_empty(), "{hosted:?}");
-    // A mux that names no pane answers null, not an empty string, and
-    // neither answer ran a herdr call.
+    // A mux that names no pane answers null, not an empty string, and runs no
+    // herdr call: there is no pane to ask about.
     let bare = run(&home, &fake, Some("herdr"), &[], &["mux", "check"]);
     assert_eq!(bare.status.code(), Some(0), "{bare:?}");
     let bare_envelope = envelope(&bare);
@@ -220,7 +224,109 @@ fn mux_check_answers_the_callers_own_pane() {
         Value::Null,
         "{bare_envelope}"
     );
-    assert_eq!(fake_herdr::calls(&fake), Vec::<String>::new());
+    assert_eq!(fake_herdr::calls(&fake), vec!["pane get w1:p2"]);
+}
+
+#[test]
+fn mux_check_answers_the_callers_tab_under_herdr() {
+    // The caller's tab is the one `herdr pane get <pane>` names, at
+    // `result.pane.tab_id`: the id `tab close` takes, and not the pane id,
+    // which differs from it.
+    let (_scratch, home) = scratch("check-tab-herdr");
+    let (_fake, fake) = fake_herdr::folder("check-tab-herdr");
+    fake_herdr::answers(&fake, "pane get", PANE);
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[("HERDR_ENV", "1"), ("HERDR_PANE_ID", "w1:p2")],
+        &["mux", "check"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true, "{envelope}");
+    assert_eq!(envelope["data"]["pane"], "w1:p2", "{envelope}");
+    assert_eq!(envelope["data"]["tab"], "w1:t1", "{envelope}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(fake_herdr::calls(&fake), vec!["pane get w1:p2"]);
+}
+
+#[test]
+fn mux_check_answers_the_callers_tab_under_rex() {
+    // In rex a tab is a window: the caller's tab is the window
+    // `rex block ls --json` puts REX_BLOCK's block in.
+    let (_scratch, home) = scratch("check-tab-rex");
+    let (_fake, fake) = fake_rex::folder("check-tab-rex");
+    fake_rex::answers(
+        &fake,
+        "block ls",
+        r#"{"blocks":[{"block_id":"block:1","label":"shell","window_id":"window:1"}]}"#,
+    );
+    let output = run_rex(
+        &home,
+        &fake,
+        None,
+        &[("REX_BLOCK", "block:1")],
+        &["mux", "check"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], true, "{envelope}");
+    assert_eq!(envelope["data"]["mux"], "rex", "{envelope}");
+    assert_eq!(envelope["data"]["pane"], "block:1", "{envelope}");
+    assert_eq!(envelope["data"]["tab"], "window:1", "{envelope}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(fake_rex::calls(&fake), vec!["block ls --json"]);
+}
+
+#[test]
+fn mux_check_answers_tab_null_when_the_mux_cannot_say() {
+    // The pane is named and the mux cannot say which tab holds it: the check
+    // answers tab null and still answers ok — the pane it names is a true
+    // answer, and the caller can open a tab of its own.
+    let (_scratch, home) = scratch("check-tab-unsaid");
+    let (_fake, fake) = fake_herdr::folder("check-tab-unsaid");
+    fake_herdr::refuses(
+        &fake,
+        "pane get",
+        r#"{"error":{"code":"pane_not_found","message":"pane w1:p2 not found"}}"#,
+    );
+    let output = run(
+        &home,
+        &fake,
+        Some("herdr"),
+        &[("HERDR_ENV", "1"), ("HERDR_PANE_ID", "w1:p2")],
+        &["mux", "check"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let herdr_envelope = envelope(&output);
+    assert_eq!(herdr_envelope["ok"], true, "{herdr_envelope}");
+    assert_eq!(herdr_envelope["data"]["pane"], "w1:p2", "{herdr_envelope}");
+    assert_eq!(
+        herdr_envelope["data"]["tab"],
+        Value::Null,
+        "{herdr_envelope}"
+    );
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(fake_herdr::calls(&fake), vec!["pane get w1:p2"]);
+    // Under rex the block names no window when rex cannot answer for it.
+    let (_rex_scratch, rex_home) = scratch("check-tab-unsaid-rex");
+    let (_rex_fake, rex) = fake_rex::folder("check-tab-unsaid-rex");
+    fake_rex::refuses(&rex, "block ls", "Error: no server");
+    let rex_output = run_rex(
+        &rex_home,
+        &rex,
+        None,
+        &[("REX_BLOCK", "block:1")],
+        &["mux", "check"],
+    );
+    assert_eq!(rex_output.status.code(), Some(0), "{rex_output:?}");
+    let rex_envelope = envelope(&rex_output);
+    assert_eq!(rex_envelope["ok"], true, "{rex_envelope}");
+    assert_eq!(rex_envelope["data"]["pane"], "block:1", "{rex_envelope}");
+    assert_eq!(rex_envelope["data"]["tab"], Value::Null, "{rex_envelope}");
+    assert!(rex_output.stderr.is_empty(), "{rex_output:?}");
+    assert_eq!(fake_rex::calls(&rex), vec!["block ls --json"]);
 }
 
 #[test]
@@ -828,10 +934,16 @@ fn rex_check_answers_rex_under_rex_block() {
     // `REX_BLOCK` names the caller's block, and the session that holds it:
     // hosted, with no HUGO_MUX, the verbs talk to rex, and the check answers
     // the block as the caller's pane — the Preflight tells itself apart by
-    // pane on rex too (TSK101 FIND-02). Named, outside rex, it answers hosted
-    // false and no pane. Neither answer runs a rex command.
+    // pane on rex too (TSK101 FIND-02) — and its window as the caller's tab.
+    // Named, outside rex, it answers hosted false, no pane and no tab, and
+    // runs no rex command.
     let (_scratch, home) = scratch("rex-check");
     let (_fake, fake) = fake_rex::folder("rex-check");
+    fake_rex::answers(
+        &fake,
+        "block ls",
+        r#"{"blocks":[{"block_id":"block:1","label":"shell","window_id":"window:1"}]}"#,
+    );
     let hosted = run_rex(
         &home,
         &fake,
@@ -846,9 +958,13 @@ fn rex_check_answers_rex_under_rex_block() {
     assert_eq!(hosted_envelope["data"]["mux"], "rex");
     assert_eq!(hosted_envelope["data"]["hosted"], true);
     assert_eq!(hosted_envelope["data"]["pane"], "block:1");
+    assert_eq!(
+        hosted_envelope["data"]["tab"], "window:1",
+        "{hosted_envelope}"
+    );
     assert!(hosted.stderr.is_empty(), "{hosted:?}");
     // Named, with rex hosting nothing: the same mux, honestly unhosted, and
-    // no pane.
+    // no pane or tab.
     let named = run_rex(&home, &fake, Some("rex"), &[], &["mux", "check"]);
     assert_eq!(named.status.code(), Some(0), "{named:?}");
     let named_envelope = envelope(&named);
@@ -859,8 +975,13 @@ fn rex_check_answers_rex_under_rex_block() {
         Value::Null,
         "{named_envelope}"
     );
+    assert_eq!(
+        named_envelope["data"]["tab"],
+        Value::Null,
+        "{named_envelope}"
+    );
     assert!(named.stderr.is_empty(), "{named:?}");
-    assert_eq!(fake_rex::calls(&fake), Vec::<String>::new());
+    assert_eq!(fake_rex::calls(&fake), vec!["block ls --json"]);
 }
 
 #[test]

@@ -39,7 +39,7 @@ tab, so a setting changed mid-run does not move the run (decision 3). With
 
 | verb | arguments | `data` |
 |---|---|---|
-| `hugo mux check` | none | `{ "mux": "herdr", "hosted": true, "pane": "w1:p2" }` — the mux the verbs talk to, whether it hosts the caller, and the caller's own pane, `null` when the mux names none. herdr names it `HERDR_PANE_ID`; rex names it `REX_BLOCK` |
+| `hugo mux check` | none | `{ "mux": "herdr", "hosted": true, "pane": "w1:p2", "tab": "w1:t3" }` — the mux the verbs talk to, whether it hosts the caller, the caller's own pane, `null` when the mux names none, and the tab that holds it, in the form `tab close` takes, `null` when the mux cannot say. herdr names the pane `HERDR_PANE_ID` and reads the tab from `herdr pane get <pane>`, at `result.pane.tab_id`; rex names the pane `REX_BLOCK` and reads the tab from `rex block ls --json`. A pane id is not a tab id, so the tab is read, never derived |
 | `hugo mux tab open` | `--label <l>` and `--cwd <dir>`, which it must have, and `--env K=V` for each pair | `{ "tab": "w1:t3", "pane": "w1:p9" }` — the tab, and the pane an agent starts in |
 | `hugo mux agent start <name>` | `<name>`: the name the mux starts the agent under; `--harness claude\|opencode`; `--pane <p>`: the pane `tab open` answered; `-- <args>`: the arguments that start the agent in its harness | `{ "name": "builder", "pane": "w1:p9", "harness": "opencode" }` |
 | `hugo mux agent list` | none | `{ "agents": [ … ] }` — every agent the mux names, in the mux's own order; an agent it cannot name is not listed, because hugo addresses agents by name |
@@ -143,7 +143,7 @@ How each verb maps:
 
 | verb | what rex runs |
 |---|---|
-| `check` | nothing: `REX_BLOCK` is the caller's own block, set when rex hosts the caller |
+| `check` | `rex block ls --json`, for the window the caller's block stands in — the caller's tab; the pane is `REX_BLOCK`, named without a call |
 | `tab open` | `rex window new <label> -c <dir> --env K=V … --focus=false --json`, which answers `.window_id` — the tab — and `.block_ids[0]` — its pane |
 | `agent start` | the name check below, then `rex block ls --json` for the window the tab's block stands in, `rex api call -s <REX_BLOCK> session.set_block_label` to label that block with the agent's name, `rex api call -s <REX_BLOCK> session.set_window_label` to mark its window with `hugo:<name>`, `rex send -b <pane> '<program> <args…>'` to type the harness's line into the pane's shell, and `rex send-key -b <pane> enter` to run it |
 | `agent list` | `rex block ls --json` and `rex window ls --json`, then on each block hugo marked as an agent `rex block call -b <block> process`, `rex block call -b <block> program_resume_records` and — for a pane whose process runs — `rex block call -b <block> program_status` |
@@ -222,7 +222,7 @@ taken on a read that failed, which the verb would send again. Every state
 `idle` among them confirms a prompt that never makes the agent work, and the
 read before anything was typed answers nothing.
 
-`HUGO_MUX=rex` outside rex: `check` answers hosted false and no pane;
+`HUGO_MUX=rex` outside rex: `check` answers hosted false, no pane and no tab;
 `tab open`, `agent start`, `agent list`, `agent get` and `agent prompt` refuse
 with `internal` — without `REX_BLOCK` hugo cannot say which rex session to act
 in — and `tab close` hands the tab's own id to rex.

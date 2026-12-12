@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-11T14:46:49Z",
-  "updated_at": "2026-12-12T02:33:39Z",
+  "started_at": "2026-12-12T02:41:26Z",
+  "updated_at": "2026-12-12T03:11:07Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -10,39 +10,95 @@
     },
     {
       "role": "reviewer",
-      "model": "opencode-go/glm-5.3",
-      "actor": "h3e5tm-r",
+      "model": "minimax-coding-plan/m4-builder",
+      "actor": "ncvskh-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK117",
+      "id": "TSK121",
       "status": "done",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT14"
+      "batch": "BAT15"
     },
     {
-      "id": "TSK118",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK122",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT14"
+      "batch": "BAT15"
     },
     {
-      "id": "TSK119",
-      "status": "done",
+      "id": "TSK123",
+      "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT14"
+      "batch": "BAT15"
     },
     {
-      "id": "TSK120",
-      "status": "done",
+      "id": "TSK35",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK28",
+      "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT14"
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK36",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK57",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK58",
+      "status": "approved",
+      "claimable": false,
+      "overlays": {},
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK31",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK37",
+      "status": "approved",
+      "claimable": false,
+      "overlays": {},
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK05",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT02"
+    },
+    {
+      "id": "TSK15",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {},
+      "batch": "BAT02"
     }
   ],
   "budget": {
@@ -51,7 +107,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }

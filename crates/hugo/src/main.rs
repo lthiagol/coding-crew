@@ -537,13 +537,15 @@ fn mux_of() -> Result<Box<dyn Mux>, Refusal> {
     })
 }
 
-/// `hugo mux check`: the mux, whether it hosts the caller, and the pane it
-/// runs in.
+/// `hugo mux check`: the mux, whether it hosts the caller, and the pane and
+/// tab it runs in. The tab is the one `tab close` takes, and null when the
+/// mux cannot say which tab holds the caller's pane.
 fn mux_check(mux: &dyn Mux) -> Result<Value, Refusal> {
     Ok(serde_json::json!({
         "mux": mux.name(),
         "hosted": mux.hosted(),
         "pane": mux.pane(),
+        "tab": mux.tab(),
     }))
 }
 
@@ -1556,9 +1558,10 @@ mod tests {
     }
 
     #[test]
-    fn the_mux_check_answers_the_mux_the_callers_pane_and_whether_it_hosts_the_caller() {
+    fn the_mux_check_answers_the_mux_the_callers_pane_and_tab_and_whether_it_hosts_the_caller() {
         let fake = mux::FakeMux {
             pane: Some("w1:p2".to_string()),
+            tab: Some("w1:t1".to_string()),
             ..Default::default()
         };
         let (check, code) = envelope("mux check", mux_check(&fake));
@@ -1568,14 +1571,18 @@ mod tests {
         assert_eq!(check["data"]["mux"], "fake");
         assert_eq!(check["data"]["hosted"], true);
         // The caller's own pane, the one the orchestrator's Preflight tells
-        // itself apart by (TSK101 FIND-02).
+        // itself apart by (TSK101 FIND-02), and the tab that holds it — the id
+        // `mux tab close` takes.
         assert_eq!(check["data"]["pane"], "w1:p2");
+        assert_eq!(check["data"]["tab"], "w1:t1");
         // A mux verb reads: it writes nothing.
         assert_eq!(check["wrote"], serde_json::json!([]));
         assert_eq!(check["journal"], serde_json::json!([]));
-        // A mux that names no pane answers null, not an empty string.
+        // A mux that names no pane, or no tab, answers null, not an empty
+        // string.
         let (bare, _) = envelope("mux check", mux_check(&mux::FakeMux::default()));
         assert_eq!(bare["data"]["pane"], Value::Null);
+        assert_eq!(bare["data"]["tab"], Value::Null);
     }
 
     #[test]
