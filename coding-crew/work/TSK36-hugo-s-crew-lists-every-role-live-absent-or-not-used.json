@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T17:48:15Z",
-  "updated": "2026-12-12T02:33:38Z",
-  "revision": 28,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:38Z",
+  "updated": "2026-12-12T13:26:11Z",
+  "revision": 66,
+  "status": "done",
+  "status_since": "2026-12-12T13:26:11Z",
   "overlays": {},
+  "claim": {
+    "by": "enuusz-b-tsk36-0",
+    "session": "ses-builder-enuusz-b-tsk36-0-5lo7vecs3lfz",
+    "at": "2026-12-12T11:54:19Z",
+    "lease_expires_at": "2026-12-12T13:54:19Z"
+  },
   "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
@@ -38,24 +44,135 @@
       "id": "ACCEPT-01",
       "description": "with a 3-role crew and only the builder joined, the pane shows orchestrator driving, builder with its state and task, reviewer absent, and 'one per role · the reviewer reviews'",
       "verification": "cargo test -p coding-crew-hugo crew_lists_every_role_with_only_builder_joined 2>&1 | grep -q 'ok. 1 passed' && echo \"crew_lists_every_role_with_only_builder_joined passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo crew_lists_every_role_with_only_builder_joined 2>&1 | grep -q 'ok. 1 passed' && echo \"crew_lists_every_role_with_only_builder_joined passed\"",
+          "exit_code": 0,
+          "summary": "crew_lists_every_role_with_only_builder_joined passed",
+          "at": "2026-12-12T12:11:22Z",
+          "by": "enuusz-b-tsk36-0",
+          "session": "ses-builder-enuusz-b-tsk36-0-5lo7vecs3lfz",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo crew_lists_every_role_with_only_builder_joined 2>&1 | grep -q 'ok. 1 passed' && echo \"crew_lists_every_role_with_only_builder_joined passed\"",
+          "exit_code": 0,
+          "summary": "crew_lists_every_role_with_only_builder_joined passed",
+          "at": "2026-12-12T12:30:49Z",
+          "by": "enuusz-b-tsk36-1",
+          "session": "ses-builder-enuusz-b-tsk36-1-y5oja2fu2pla",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo crew_lists_every_role_with_only_builder_joined 2>&1 | grep -q 'ok. 1 passed' && echo \"crew_lists_every_role_with_only_builder_joined passed\"",
+          "exit_code": 0,
+          "summary": "crew_lists_every_role_with_only_builder_joined passed",
+          "at": "2026-12-12T13:01:11Z",
+          "by": "enuusz-b-tsk36-2",
+          "session": "ses-builder-enuusz-b-tsk36-2-hlczygkjj3nt",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo crew_lists_every_role_with_only_builder_joined 2>&1 | grep -q 'ok. 1 passed' && echo \"crew_lists_every_role_with_only_builder_joined passed\"",
+          "exit_code": 0,
+          "summary": "crew_lists_every_role_with_only_builder_joined passed",
+          "at": "2026-12-12T13:15:56Z",
+          "by": "enuusz-b-tsk36-3",
+          "session": "ses-builder-enuusz-b-tsk36-3-62nnvevzyca5",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "with the 2-agent size the reviewer row reads 'not used' and the label 'the orchestrator reviews'; with no run on, no row reads driving; docs match; the gate passes",
       "verification": "cargo test -p coding-crew-hugo two_agent_crew_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_no_row_reads_driving 2>&1 | grep -q 'ok. 1 passed' && echo \"two_agent_crew_reviewer_not_used no_run_no_row_reads_driving passed\" && make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo two_agent_crew_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_no_row_reads_driving 2>&1 | grep -q 'ok. 1 passed' && echo \"two_agent_crew_reviewer_not_used no_run_no_row_reads_driving passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T12:14:59Z",
+          "by": "enuusz-b-tsk36-0",
+          "session": "ses-builder-enuusz-b-tsk36-0-5lo7vecs3lfz",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo two_agent_crew_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_no_row_reads_driving 2>&1 | grep -q 'ok. 1 passed' && echo \"two_agent_crew_reviewer_not_used no_run_no_row_reads_driving passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T12:34:28Z",
+          "by": "enuusz-b-tsk36-1",
+          "session": "ses-builder-enuusz-b-tsk36-1-y5oja2fu2pla",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo two_agent_crew_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_no_row_reads_driving 2>&1 | grep -q 'ok. 1 passed' && echo \"two_agent_crew_reviewer_not_used no_run_no_row_reads_driving passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T13:04:49Z",
+          "by": "enuusz-b-tsk36-2",
+          "session": "ses-builder-enuusz-b-tsk36-2-hlczygkjj3nt",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo two_agent_crew_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_no_row_reads_driving 2>&1 | grep -q 'ok. 1 passed' && echo \"two_agent_crew_reviewer_not_used no_run_no_row_reads_driving passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T13:19:33Z",
+          "by": "enuusz-b-tsk36-3",
+          "session": "ses-builder-enuusz-b-tsk36-3-62nnvevzyca5",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "with the orchestrator-alone crew the builder and reviewer rows read 'not used' and the label says the orchestrator builds and reviews",
       "verification": "cargo test -p coding-crew-hugo orchestrator_alone_crew_builder_and_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && echo 'orchestrator_alone_crew_builder_and_reviewer_not_used passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo orchestrator_alone_crew_builder_and_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && echo 'orchestrator_alone_crew_builder_and_reviewer_not_used passed'",
+          "exit_code": 0,
+          "summary": "orchestrator_alone_crew_builder_and_reviewer_not_used passed",
+          "at": "2026-12-12T12:15:02Z",
+          "by": "enuusz-b-tsk36-0",
+          "session": "ses-builder-enuusz-b-tsk36-0-5lo7vecs3lfz",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo orchestrator_alone_crew_builder_and_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && echo 'orchestrator_alone_crew_builder_and_reviewer_not_used passed'",
+          "exit_code": 0,
+          "summary": "orchestrator_alone_crew_builder_and_reviewer_not_used passed",
+          "at": "2026-12-12T12:34:29Z",
+          "by": "enuusz-b-tsk36-1",
+          "session": "ses-builder-enuusz-b-tsk36-1-y5oja2fu2pla",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo orchestrator_alone_crew_builder_and_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && echo 'orchestrator_alone_crew_builder_and_reviewer_not_used passed'",
+          "exit_code": 0,
+          "summary": "orchestrator_alone_crew_builder_and_reviewer_not_used passed",
+          "at": "2026-12-12T13:04:52Z",
+          "by": "enuusz-b-tsk36-2",
+          "session": "ses-builder-enuusz-b-tsk36-2-hlczygkjj3nt",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo orchestrator_alone_crew_builder_and_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && echo 'orchestrator_alone_crew_builder_and_reviewer_not_used passed'",
+          "exit_code": 0,
+          "summary": "orchestrator_alone_crew_builder_and_reviewer_not_used passed",
+          "at": "2026-12-12T13:15:54Z",
+          "by": "enuusz-b-tsk36-3",
+          "session": "ses-builder-enuusz-b-tsk36-3-62nnvevzyca5",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -70,7 +187,7 @@
         "crates/core/src/runtime.rs",
         "crates/core/src/config.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -87,7 +204,7 @@
       "files": [
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -99,14 +216,186 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk36-0",
+        "session": "ses-builder-enuusz-b-tsk36-0-5lo7vecs3lfz",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T12:15:11Z",
+        "notes": "Rewrote the crew rows around the configured crew, updated the orchestrator-state tests and pinned screens for 'driving', and the batch screens for the always-listed roles.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T12:24:02Z",
+        "notes": "The change is the task: the rows come from the session's configured crew (CREW_ORDER), a role the size leaves out reads 'not used', a role in use with no agent reads 'absent', the composition is Composition::of_roles on the configured roles with the new orchestrator-alone variant, and after run stop the composition line is not drawn while the rows stay. ACCEPT-01, ACCEPT-02 and ACCEPT-03 are passed with real evidence and no criterion is failed. make check exits 0. The four new hugo tests would each fail at HEAD (the pane drew one row per agent in runtime.crew and read runtime.composition()); the snapshots and the talita_run.rs assertion are correct re-records, not papering over. Two observations that are not findings: no_run_no_row_reads_driving passes at HEAD too (it guards the runs gate rather than witnessing the change, so the report's 'each would have failed before' overstates it), and a record agent whose role the session's crew leaves out is now hidden behind 'not used', which is the ruling's own wording. One defect filed: driving masks a working orchestrator's live state.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T12:45:48Z",
+        "notes": "FIND-01's fix is right: crew_row now substitutes driving only for an idle orchestrator (or one with no agent in the record, empty_row unchanged), the doc comments and docs/hugo/screens.md:93-96 say where driving applies, and a_working_orchestrator_keeps_its_live_state (orchestrator-alone crew, orchestrator reviewing TSK13) fails before the fix and passes after it. ACCEPT-01, ACCEPT-02 and ACCEPT-03 are passed with fresh evidence from the fix job and no criterion is failed. make check exits 0. The edge cases that hold: a record with no orchestrator (driving while the run is on, absent after it), a configured role the record never had (absent with the configured model), a stopped or stale stamp (no composition line, rows stay, a role with no agent reads absent), an agent gone rather than idle (absent), and a record read with no configuration (the record's own rows and composition). Two edge cases do not hold, both from the pane reading the record's members only through the session's configured roles; each was reproduced in a throwaway worktree outside the clone, which has been removed.",
+        "findings": [
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T13:11:03Z",
+        "notes": "FIND-01, FIND-02 and FIND-03 are fixed and nothing an earlier round accepted moved: crew_row reads driving only for an idle orchestrator, crew_entries draws the three configured roles and then a row for every record member they do not cover, and composition_with counts a role once per agent the record holds in it. Both round-2 probes now pass in a throwaway worktree at HEAD outside the clone (removed): a record with two builders draws both rows, the second naming TSK29, with the line reading 'more than one agent per role'; and with the orchestrator-alone session the not-used rows stay while the record's builder and reviewer are drawn with their state and held task. ACCEPT-01, ACCEPT-02 and ACCEPT-03 are passed with evidence from the last fix job and no criterion is failed; make check exits 0. On the focus: a record holding an escape sequence, a bell, a tab, a zero-width space and a NUL in a model and in a held task id renders without panic at 40, 60, 100 and 120 columns with every row keeping its width and no control character reaching the drawn row; a record with 500 extra agents draws what fits and names what is hidden; nothing in the change reads a path, runs a command, reads an env var or opens a file; and what the pane draws that the record does not hold is the configured model of an absent role and the driving state of an orchestrator with no agent, both documented. One mismatch between the docs and the code.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T13:26:07Z",
+        "notes": "Probed, not argued. The pane was rendered for nine cases in a throwaway worktree at HEAD outside the clone (the changed files copied in; the worktree is removed) and every crew block is what docs/hugo/screens.md says: three roles one agent each (orchestrator driving, one per role); only the builder joined (orchestrator driving, reviewer absent with its configured model, one per role); the two-agent crew (reviewer 'not used' plus the record's reviewer drawn after it, the orchestrator reviews); the orchestrator-alone crew (builder and reviewer 'not used' plus the record's two agents drawn with their state and task, the orchestrator builds and reviews); two builders (both rows, the second naming TSK29, more than one agent per role); no orchestrator in the record (driving); a stopped run (no composition line, the orchestrator idle, the rows stay); a stopped run with only the builder (orchestrator and reviewer absent, no line); and a record read with no configuration (the record's own rows and composition). FIND-01, FIND-02, FIND-03 and FIND-04 are each fixed and none broke what an earlier round accepted; FIND-04's doc now says a role the crew leaves out is drawn but does not compose, which is what the pane does. The gate ran in the foreground: make check exit 0; the three criteria's verification commands ran in the foreground: ACCEPT-01 exit 0, ACCEPT-02's two hugo tests exit 0 (its make check is the gate run), ACCEPT-03 exit 0. Ten mutations of the change were applied one at a time in the worktree and every one is caught: rows from the record only (4 tests), composition from the record only (4), driving for every non-blocked orchestrator (1, round 1's defect), an absent orchestrator never drives (1), no rows for the record's other agents (2, round 2's defects), the record's agents do not compose (3, one in core), the composition line after run stop (1), not used and absent swapped (4), every absent role drives (5), and the orchestrator alone reading 'the orchestrator reviews' (5). None escaped. The pinned snapshots are compared by the gate against the pane as it draws now and it is green, so the rows they show are the pane's.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:2757-2791 (crew_row) and docs/hugo/screens.md:92-93, 189-190; defect: while a run is on, every orchestrator row that is not blocked reads 'driving', so the orchestrator's own live state and its spinner are never drawn; scenario: an orchestrator-alone crew (ACCEPT-03's size) with the record's orchestrator in Reviewing holding TSK13 draws 'driving' with no spinner, so the pane cannot say whether the only worker is building or reviewing, and docs/hugo/screens.md's 'otherwise the row shows the agent's live state' and 'a working agent carries the spinner's frame before its state' are false for it; fix: substitute 'driving' only where the orchestrator has no live state of its own (no agent in the record, or AgentState::Idle), keep executing/reviewing/blocked as they are, and say so in docs/hugo/screens.md; add a test with a working orchestrator.",
+        "created": "2026-12-12T12:24:02Z",
+        "resolved": "2026-12-12T12:34:38Z",
+        "resolution": "The orchestrator row substitutes 'driving' only where the orchestrator has no live state of its own: no agent in the record (empty_row, unchanged) or AgentState::Idle. crates/hugo/src/app.rs crew_row now reads driving only for an idle orchestrator; executing, reviewing and blocked keep their own state and the spinner's frame. The new test a_working_orchestrator_keeps_its_live_state (an orchestrator-alone crew whose orchestrator reviews TSK13) fails before the fix and passes after it. docs/hugo/screens.md says where driving applies and where the live state wins.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:2673-2690 (crew_entries) and :2726-2744 (composition), against docs/hugo/screens.md:107-109 and :123-124; defect: with a session configuration the pane draws one row per configured role and reads the composition from the configured roles alone, so a record holding two agents in one role loses the second agent's row and its held task, and the composition line claims a rule the docs say such a crew does not have; scenario: talita crew join refuses only a repeated actor (crates/talita/src/runtime.rs:477-486), so a stale builder row plus a fresh builder join is a record a run can really hold: with the default three-role configuration the pane draws one builder row (the first, the stale one), the second builder's held task TSK29 is in no crew row while the queue shows it running, and the line reads 'one per role · the reviewer reviews' instead of 'more than one agent per role' — reproduced in a throwaway worktree; fix: draw a row for every record member beyond the first of a role (the configured roles still lead) and read the composition from the configured roles together with the record's, so a doubled role reads 'more than one agent per role'; the doubling test should build the doubling in the record, since a configuration file cannot hold two agents in one role.",
+        "created": "2026-12-12T12:45:48Z",
+        "resolved": "2026-12-12T13:00:49Z",
+        "resolution": "crates/hugo/src/app.rs crew_entries now draws the configured roles first, one row each, and then a row for every record member they do not cover: a second agent in a role gets a row of its own, so the task it holds is named. The composition is read from the configured roles together with the record's agents (crates/core/src/runtime.rs composition_with): a role the record holds more agents in than the crew has agents for reads 'more than one agent per role'. The new test a_doubled_role_draws_a_row_for_every_agent builds the doubling in the record, since a configuration file holds one agent per role; it fails before the fix (one builder row, and the line read 'one per role - the reviewer reviews').",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:2673-2690 (crew_entries, the (None, _) arm), against docs/hugo/screens.md:123-124; defect: a role the session's crew leaves out is drawn 'not used' with an em dash for model, task and hold even when the record holds a joined agent in that role, so a live agent and the task it holds vanish from the crew pane while the queue still shows that task running; scenario: a three-role run is on, the human presses c and picks the orchestrator alone (a session-only pick that does not touch the running run): the builder executing TSK10 and the reviewer reviewing TSK13 both read 'not used' with an em dash, and the composition line reads 'the orchestrator builds and reviews' — reproduced in a throwaway worktree, the render holds no TSK10 crew row; fix: keep the 'not used' row for a role the crew leaves out, but where the record holds a member in that role draw that member's own state, task and hold (or say on the row that the agent is there), so every task the queue shows running has a crew row naming it, as docs/hugo/screens.md:123-124 promises.",
+        "created": "2026-12-12T12:45:48Z",
+        "resolved": "2026-12-12T13:00:53Z",
+        "resolution": "crates/hugo/src/app.rs crew_entries keeps the 'not used' row for a role the crew leaves out and then draws every record member the configured roles do not cover, so an agent the record holds in that role is drawn with its own state, task and hold: the task it holds is named by a crew row, so every task the queue shows running has one. The new test an_agent_in_a_role_the_crew_leaves_out_is_drawn fails before the fix (the render held no TSK10 crew row); the label still reads 'the orchestrator builds and reviews', as docs/hugo/screens.md says for the orchestrator-alone crew.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:118-120, against crates/core/src/runtime.rs (composition_with) and crates/hugo/src/app.rs:2762-2770; defect: the sentence 'a role the record holds more agents in than the crew has agents for has more than one agent in it' also covers a role the crew leaves out, where the crew has no agent for it and the record holds one, but composition_with counts only the configured roles, so such a role never composes; scenario: the session's crew is the orchestrator alone and the record holds a builder executing TSK10 and a reviewer reviewing TSK13 — the case an_agent_in_a_role_the_crew_leaves_out_is_drawn covers — the doc read literally predicts 'more than one agent per role' while the pane reads 'the orchestrator builds and reviews' (reproduced in a throwaway worktree), and no sentence in screens.md says that a role the crew leaves out is not in the crew, only composition_with's own doc comment does; fix: say in docs/hugo/screens.md what composition_with says — a role the crew leaves out is not in the crew and the agents the record holds in it do not compose — and keep the doubling sentence for the roles the crew has.",
+        "created": "2026-12-12T13:11:03Z",
+        "resolved": "2026-12-12T13:19:36Z",
+        "resolution": "docs/hugo/screens.md now says what composition_with says: the record's agents compose with the configured roles in the roles the crew has (the doubling sentence, kept for the roles the crew has), and a role the crew leaves out is not in the crew - the agent the record holds in it does not make it one: it is drawn, but it does not compose, so the crew keeps the size it has. The orchestrator-alone crew therefore reads 'the orchestrator builds and reviews', as the pane does. Prose only: no code changed and no snapshot moved (the render does not change).",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T12:38:32Z",
+        "after_round": 1,
+        "by": "enuusz-b-tsk36-1",
+        "session": "ses-builder-enuusz-b-tsk36-1-y5oja2fu2pla"
+      },
+      {
+        "at": "2026-12-12T13:05:28Z",
+        "after_round": 2,
+        "by": "enuusz-b-tsk36-2",
+        "session": "ses-builder-enuusz-b-tsk36-2-hlczygkjj3nt"
+      },
+      {
+        "at": "2026-12-12T13:19:39Z",
+        "after_round": 3,
+        "by": "enuusz-b-tsk36-3",
+        "session": "ses-builder-enuusz-b-tsk36-3-62nnvevzyca5"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "enuusz-b-tsk36-0",
+      "body": "The crew's rows come from the session's configured crew (CREW_ORDER) and the record only says who is present: a role left out is 'not used', one with no agent now is 'absent', and the orchestrator reads 'driving' while the run is on. The composition is Composition::of_roles on the configured roles; the record's own Runtime::composition remains for the no-configuration fallback and for core's fixture test. The gate needed files outside the brief's list: crates/hugo/tests/snapshots/* (the pinned screens gain the absent rows and the driving state) and one assertion in crates/hugo/tests/talita_run.rs (the orchestrator row now reads driving, not idle).",
+      "at": "2026-12-12T12:15:09Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "enuusz-b-tsk36-1",
+      "body": "FIND-01 fixed: the orchestrator's row substitutes 'driving' only where it has no live state of its own (no agent in the record, or AgentState::Idle); a working orchestrator keeps its own state and the spinner's frame, so the pane can say whether the only worker is building or reviewing. The empty_row path is unchanged, so ACCEPT-01's 'driving' for an orchestrator that has not joined still holds. The pinned screens and the talita_run.rs assertion did not move: the mock's orchestrator is idle, so it still reads 'driving'.",
+      "at": "2026-12-12T12:34:40Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "enuusz-b-tsk36-2",
+      "body": "FIND-02 and FIND-03 fixed with one rule: the configured roles lead, one row each, and every agent of the record the configured roles do not cover gets a row of its own after them - a second agent in a role, and an agent in a role the crew leaves out. So every task the queue shows running is named by a crew row, and the 'not used' row of a role the crew leaves out stays. The composition reads the configured roles together with the record's agents (crates/core/src/runtime.rs composition_with): a role the record holds more agents in than the crew has agents for reads 'more than one agent per role'. An agent in a role the configuration leaves out is not in the crew, so the orchestrator-alone session still reads 'the orchestrator builds and reviews' (ACCEPT-03), while the agents the record holds there are drawn. docs/hugo/screens.md says both: the three roles lead, the other agents follow, and the record's agents compose with the configured roles.",
+      "at": "2026-12-12T13:04:58Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-enuusz-b-tsk36-0-5lo7vecs3lfz": {
+      "actor": "enuusz-b-tsk36-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_365422e0-9c2b-4a90-9a24-d194523b25a7"
+    },
+    "ses-builder-enuusz-b-tsk36-1-y5oja2fu2pla": {
+      "actor": "enuusz-b-tsk36-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_5c2ba7df-4508-4b47-8fa3-b22b6cf525d7"
+    },
+    "ses-builder-enuusz-b-tsk36-2-hlczygkjj3nt": {
+      "actor": "enuusz-b-tsk36-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_e1f3dc7d-2acf-40e1-b4af-d3f1c683a1e5"
+    },
+    "ses-builder-enuusz-b-tsk36-3-62nnvevzyca5": {
+      "actor": "enuusz-b-tsk36-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_98e192fa-3a98-4066-86d6-e9272df0a2e3"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -127,6 +416,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }

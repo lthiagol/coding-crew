@@ -3,7 +3,15 @@
 ╭─ 󰏤 flow ─────────────────────────────╮
 │╭─ 󰚩 crew ───────────────────────────╮│
 ││the session's crew, and what each a…││
-││role model task held state          ││
+││󰚩 orchestrator absent               ││
+││  claude-opus-5-5                   ││
+││  holds nothing                     ││
+││󰖷 builder absent                    ││
+││  claude-haiku-5-5                  ││
+││  holds nothing                     ││
+││󰈈 reviewer absent                   ││
+││  claude-opus-5-5                   ││
+││  holds nothing                     ││
 │╰────────────────────────────────────╯│
 │╭─ 󰚇 queue ──────────────────────────╮│
 ││the run's tasks, in order           ││
@@ -24,14 +32,6 @@
 ││the task in flight's open findings,…││
 ││no open findings                    ││
 │╰────────────────────────────────────╯│
-│                                      │
-│                                      │
-│                                      │
-│                                      │
-│                                      │
-│                                      │
-│                                      │
-│                                      │
 │                                      │
 │󰏤 not running: no run is open; the qu…│
 ╰──────────────────────────────────────╯

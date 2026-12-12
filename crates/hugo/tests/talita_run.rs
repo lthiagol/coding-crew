@@ -286,8 +286,9 @@ fn the_pane_shows_the_crew_round_budget_and_findings_talita_wrote() {
     assert!(record.is_file(), "talita wrote no runtime record");
 
     let text = render(&project, &home);
-    // The crew: one row per agent, with its model, its hold and its state.
-    let orchestrator = row(&text, &["orchestrator", "claude-opus-5-5", "idle"]);
+    // The crew: one row per role, with its model, its hold and its state.
+    // The orchestrator drives the live run.
+    let orchestrator = row(&text, &["orchestrator", "claude-opus-5-5", "driving"]);
     assert!(orchestrator.contains("—"), "{orchestrator}");
     let builder = row(&text, &["builder", "deepseek-v4.1-flash", "TSK01", "idle"]);
     assert!(builder.contains("under a minute"), "{builder}");

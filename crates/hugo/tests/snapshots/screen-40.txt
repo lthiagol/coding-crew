@@ -3,7 +3,7 @@
 ╭─ 󰑮 flow ─────────────────────────────╮
 │󰚩 crew                                │
 │the session's crew, and what each age…│
-│󰚩 orchestrator claude-opus-5-5 idle   │
+│󰚩 orchestrator claude-opus-5-5 driving│
 │  holds nothing                       │
 │󰖷 builder claude-haiku-5-5 idle       │
 │  holds TSK14 · held 8d               │

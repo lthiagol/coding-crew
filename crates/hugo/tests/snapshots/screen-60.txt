@@ -4,7 +4,7 @@
 │╭─ 󰚩 crew ───────────────────────────────────────────────╮│
 ││the session's crew, and what each agent holds           ││
 ││role           model            task  held state        ││
-││󰚩 orchestrator claude-opus-5-5  —     —    idle         ││
+││󰚩 orchestrator claude-opus-5-5  —     —    driving      ││
 ││󰖷 builder      claude-haiku-5-5 TSK14 󰥔 8d idle         ││
 ││󰈈 reviewer     claude-opus-5-5  TSK14 󰥔 7d ⠋ reviewing  ││
 ││one per role · the reviewer reviews                     ││

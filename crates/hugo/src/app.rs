@@ -21,7 +21,9 @@ use ratatui::widgets::{Block, Clear, Paragraph};
 
 use coding_crew_core::config::{Agent, Config, MuxKind};
 use coding_crew_core::harness::{self, HARNESSES, Harness};
-use coding_crew_core::runtime::{AgentState, CrewMember, QueueItem, Runtime};
+use coding_crew_core::runtime::{
+    AgentState, Composition, CrewMember, QueueItem, Runtime, composition_with,
+};
 use coding_crew_core::{Role, Status, age_text, parse_rfc3339};
 use coding_crew_theme::picker::Picked;
 use coding_crew_theme::text::{cut_to, head_to, tail_to, text_width};
@@ -189,6 +191,13 @@ pub const QUEUE_TITLE: &str = "queue";
 pub const ROUND_TITLE: &str = "round";
 pub const BUDGET_TITLE: &str = "budget";
 pub const FINDINGS_TITLE: &str = "findings";
+/// A role the configured crew leaves out: it is listed and not used.
+pub const NOT_USED: &str = "not used";
+/// A role the configured crew has, with no agent now: it is listed and absent.
+pub const ABSENT: &str = "absent";
+/// The orchestrator's state while the run is on: it drives the run even when
+/// it does nothing the record can call executing or reviewing.
+pub const DRIVING: &str = "driving";
 
 /// The narrowest the main pane draws its blocks with boxes. Under it the
 /// words matter more than the chrome.
@@ -2606,8 +2615,14 @@ impl App {
         (out, picks)
     }
 
-    /// The crew: a table with one row per agent, and the composition that says
-    /// who reviews.
+    /// The crew: every role the session's crew is made of, a table with one
+    /// row per role, and the composition that says who reviews.
+    ///
+    /// The session's configured crew names the roles and their models; the
+    /// record says what each agent does now. A role the crew leaves out is
+    /// `not used`; one it has with no agent now is `absent`. The orchestrator
+    /// reads `driving` while the run is on, when it has no live state of its
+    /// own.
     ///
     /// The columns line up while the table fits the pane, under a dim header
     /// that names them. Where it does not, every row is drawn alone, with its
@@ -2620,11 +2635,7 @@ impl App {
         now: &str,
         tick: usize,
     ) -> Vec<Line<'static>> {
-        let rows: Vec<CrewRow> = runtime
-            .crew
-            .iter()
-            .map(|member| self.crew_row(member, now, tick))
-            .collect();
+        let rows = self.crew_entries(runtime, now, tick);
         let header = self.crew_header();
         let columns: Vec<[(String, Style); CREW_COLUMNS]> =
             rows.iter().map(CrewRow::columns).collect();
@@ -2649,13 +2660,113 @@ impl App {
         if runtime.stamp.runs {
             lines.push(self.fit(
                 vec![(
-                    runtime.composition().says().to_string(),
+                    self.composition(runtime).says().to_string(),
                     self.theme.text.dim,
                 )],
                 width,
             ));
         }
         lines
+    }
+
+    /// The crew's rows: every role, always, in the crew's order. The session's
+    /// crew names the roles; the record says which of them has an agent now.
+    /// With no configuration to name a crew, the record's own crew is drawn.
+    ///
+    /// The configured roles lead, one row each. Every agent the record holds
+    /// that they do not cover gets a row of its own: a second agent in a
+    /// role, and an agent in a role the crew leaves out. A held task is named
+    /// by the row of the agent that holds it, whatever the crew's roles are.
+    fn crew_entries(&self, runtime: &Runtime, now: &str, tick: usize) -> Vec<CrewRow> {
+        let Some(config) = self.session() else {
+            return runtime
+                .crew
+                .iter()
+                .map(|member| self.crew_row(member, runtime.stamp.runs, now, tick))
+                .collect();
+        };
+        let mut drawn = vec![false; runtime.crew.len()];
+        let mut rows = Vec::new();
+        for role in CREW_ORDER {
+            let agent = agent_of(&config.agents, role);
+            let member = runtime
+                .crew
+                .iter()
+                .enumerate()
+                .find(|(at, member)| !drawn[*at] && member.role == role);
+            match (agent, member) {
+                // A role the crew size leaves out is not used, whatever the
+                // record holds: the session's crew is the pane's. The agents
+                // the record holds in that role are drawn after these rows.
+                (None, _) => rows.push(self.empty_row(role, None, runtime.stamp.runs)),
+                (Some(_), Some((at, member))) => {
+                    drawn[at] = true;
+                    rows.push(self.crew_row(member, runtime.stamp.runs, now, tick));
+                }
+                (Some(agent), None) => {
+                    rows.push(self.empty_row(role, Some(&agent), runtime.stamp.runs))
+                }
+            }
+        }
+        // The agents the configured roles do not cover: a second agent in a
+        // role, and an agent in a role the crew leaves out.
+        for (at, member) in runtime.crew.iter().enumerate() {
+            if !drawn[at] {
+                rows.push(self.crew_row(member, runtime.stamp.runs, now, tick));
+            }
+        }
+        rows
+    }
+
+    /// A role with no agent now: a role the crew leaves out is `not used`;
+    /// one it has is `absent`, with the model the configuration gives it. The
+    /// orchestrator drives a live run even when no agent has joined it.
+    fn empty_row(&self, role: Role, agent: Option<&Agent>, runs: bool) -> CrewRow {
+        let driving = role == Role::Orchestrator && runs;
+        let state = match (driving, agent.is_some()) {
+            (true, _) => DRIVING,
+            (false, true) => ABSENT,
+            (false, false) => NOT_USED,
+        };
+        let model = agent
+            .map(|agent| short_model(&agent.model))
+            .filter(|model| !model.is_empty())
+            .unwrap_or("—");
+        let state_style = if driving {
+            self.theme.semantic.agent
+        } else {
+            self.theme.text.dim
+        };
+        CrewRow {
+            role: (
+                format!("{} {}", role_icon(role).glyph(self.icons), role.as_str()),
+                if driving || agent.is_some() {
+                    role_style(&self.theme, role)
+                } else {
+                    self.theme.text.dim
+                },
+            ),
+            model: (model.to_string(), self.theme.text.dim),
+            holds: ("—".to_string(), self.theme.text.dim),
+            hold: ("—".to_string(), self.theme.text.dim),
+            state: (state.to_string(), state_style),
+            phrase: ("holds nothing".to_string(), self.theme.text.dim),
+        }
+    }
+
+    /// Who reviews, from the session's crew size: the roles the configuration
+    /// gives it, not the agents present. A role the record holds more agents
+    /// in than the crew has agents for has more than one agent in it, and no
+    /// rule for who reviews. With no configuration to name a crew, the
+    /// record's own crew is read.
+    fn composition(&self, runtime: &Runtime) -> Composition {
+        match self.session() {
+            Some(config) => {
+                let roles: Vec<Role> = config.agents.iter().map(|agent| agent.role).collect();
+                composition_with(&roles, &runtime.crew)
+            }
+            None => runtime.composition(),
+        }
     }
 
     /// The crew table's header: the name of each column, dim.
@@ -2668,29 +2779,45 @@ impl App {
     ///
     /// A working agent carries the spinner's frame before its state; an idle
     /// one is dim, the row and its state alike. A blocked agent is drawn on
-    /// the warning slot, under the theme's blocked icon.
-    fn crew_row(&self, member: &CrewMember, now: &str, tick: usize) -> CrewRow {
+    /// the warning slot, under the theme's blocked icon. The orchestrator
+    /// reads `driving` while the run is on, but only when it has no live
+    /// state of its own: a working orchestrator shows what it is doing.
+    fn crew_row(&self, member: &CrewMember, runs: bool, now: &str, tick: usize) -> CrewRow {
+        // `driving` stands in for an orchestrator that is not doing anything
+        // of its own. One that is executing, reviewing or blocked keeps its
+        // live state, and the spinner with it.
+        let driving = member.role == Role::Orchestrator && runs && member.state == AgentState::Idle;
         let working = member.state.is_working();
         let blocked = member.state == AgentState::Blocked;
-        let normal = if working || blocked {
+        let normal = if working || blocked || driving {
             self.theme.text.normal
         } else {
             self.theme.text.dim
         };
         // A blocked agent names itself on the warning slot, with its own icon.
-        let state = match member.state {
-            AgentState::Blocked => format!(
-                "{} {}",
-                Icon::Blocked.glyph(self.icons),
-                member.state.as_str()
-            ),
-            _ if working => format!("{} {}", chrome::spinner_frame(tick), member.state.as_str()),
-            _ => member.state.as_str().to_string(),
+        let state = if driving {
+            DRIVING.to_string()
+        } else {
+            match member.state {
+                AgentState::Blocked => format!(
+                    "{} {}",
+                    Icon::Blocked.glyph(self.icons),
+                    member.state.as_str()
+                ),
+                _ if working => {
+                    format!("{} {}", chrome::spinner_frame(tick), member.state.as_str())
+                }
+                _ => member.state.as_str().to_string(),
+            }
         };
-        let state_style = match member.state {
-            AgentState::Blocked => self.theme.semantic.warn,
-            _ if working => self.theme.semantic.agent,
-            _ => self.theme.text.dim,
+        let state_style = if driving {
+            self.theme.semantic.agent
+        } else {
+            match member.state {
+                AgentState::Blocked => self.theme.semantic.warn,
+                _ if working => self.theme.semantic.agent,
+                _ => self.theme.text.dim,
+            }
         };
         let held = held_length(member.since.as_deref(), now);
         let phrase = match &member.holds {
@@ -4722,7 +4849,7 @@ mod tests {
             "TSK13",
             "executing",
             "reviewing",
-            "idle",
+            "driving",
         ] {
             assert!(text.contains(fact), "{fact} is not on screen: {text}");
         }
@@ -4751,21 +4878,53 @@ mod tests {
             assert!(!text.contains(bare), "{bare}: {text}");
         }
 
-        let mut two = runtime.clone();
-        two.crew.retain(|member| member.role != Role::Reviewer);
-        let (rows, _) = render_runtime(100, 40, &two);
+        // The composition is the configured crew's, not the record's: a record
+        // that holds only the builder still runs a three-role crew.
+        let mut one_present = runtime.clone();
+        one_present
+            .crew
+            .retain(|member| member.role == Role::Builder);
+        let (rows, _) = render_runtime(100, 40, &one_present);
+        let text = rows.join("\n");
+        assert!(
+            text.contains("one per role · the reviewer reviews"),
+            "{text}"
+        );
+
+        // A two-role crew is the orchestrator's to review.
+        let mut config = Config::default();
+        config.agents.retain(|agent| agent.role != Role::Reviewer);
+        let (rows, _) = render_all(
+            100,
+            40,
+            &RuntimeRead::Record(runtime.clone()),
+            &ConfigRead::of(ConfigState::Config(config)),
+        );
         let text = rows.join("\n");
         assert!(text.contains("the orchestrator reviews"), "{text}");
         assert!(!text.contains("the human reviews"), "{text}");
 
-        let mut one = two.clone();
-        one.crew.retain(|member| member.role != Role::Orchestrator);
-        let (rows, _) = render_runtime(100, 40, &one);
+        // The orchestrator alone builds and reviews.
+        let mut config = Config::default();
+        config
+            .agents
+            .retain(|agent| agent.role == Role::Orchestrator);
+        let (rows, _) = render_all(
+            100,
+            40,
+            &RuntimeRead::Record(runtime.clone()),
+            &ConfigRead::of(ConfigState::Config(config)),
+        );
         let text = rows.join("\n");
-        assert!(text.contains("the human reviews"), "{text}");
+        assert!(
+            text.contains("the orchestrator builds and reviews"),
+            "{text}"
+        );
 
         // A role filled twice is not one per role, and the pane says what
-        // the crew is rather than claiming a rule it does not follow.
+        // the crew is rather than claiming a rule it does not follow. The
+        // doubling is in the record: a configuration file holds one agent per
+        // role.
         let mut four = runtime.clone();
         four.crew.push(member(
             Role::Builder,
@@ -4774,11 +4933,269 @@ mod tests {
             Some("2026-11-10T09:00Z"),
             AgentState::Executing,
         ));
-        let (rows, _) = render_runtime(100, 40, &four);
+        let (rows, _) = render_all(
+            100,
+            40,
+            &RuntimeRead::Record(four),
+            &ConfigRead::of(ConfigState::Config(Config::default())),
+        );
         let text = rows.join("\n");
         assert!(text.contains("more than one agent per role"), "{text}");
         assert!(
             !text.contains("one per role · the reviewer reviews"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn crew_lists_every_role_with_only_builder_joined() {
+        // ACCEPT-01: a three-role crew with only the builder in the record.
+        // The orchestrator drives the run, the builder holds its task, and the
+        // reviewer is absent; the composition is still one per role.
+        let mut runtime = runtime();
+        runtime.crew.retain(|member| member.role == Role::Builder);
+        runtime.stamp = Stamp {
+            runs: true,
+            why: None,
+        };
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let text = rows.join("\n");
+        let crew = row_of(&rows, CREW_CAPTION);
+        let end = row_of(&rows, "queue ─");
+        // The main pane's half of each line: the sidebar shares the rows, and
+        // it names the roles too.
+        let pane: Vec<String> = rows[crew..end]
+            .iter()
+            .map(|row| row.chars().skip(usize::from(SIDEBAR_WIDTH)).collect())
+            .collect();
+        let row = |role: &str| {
+            pane.iter()
+                .find(|row| row.contains(role))
+                .unwrap_or_else(|| panic!("{role} has no crew row: {text}"))
+                .clone()
+        };
+        assert!(
+            row("orchestrator").contains("driving"),
+            "{}",
+            row("orchestrator")
+        );
+        let builder = row("builder");
+        assert!(builder.contains("executing"), "{builder}");
+        assert!(builder.contains("TSK10"), "{builder}");
+        assert!(row("reviewer").contains("absent"), "{}", row("reviewer"));
+        assert!(
+            text.contains("one per role · the reviewer reviews"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_working_orchestrator_keeps_its_live_state() {
+        // `driving` stands in for an orchestrator with no live state of its
+        // own. A working one shows what it is doing, with the spinner's frame
+        // before its state, so the pane can say whether the only worker is
+        // building or reviewing.
+        let mut config = Config::default();
+        config
+            .agents
+            .retain(|agent| agent.role == Role::Orchestrator);
+        let mut runtime = runtime();
+        runtime.crew[0] = member(
+            Role::Orchestrator,
+            "opencode-go/glm-5.3#high",
+            Some("TSK13"),
+            Some("2026-11-10T16:00Z"),
+            AgentState::Reviewing,
+        );
+        let (rows, _) = render_all(
+            100,
+            40,
+            &RuntimeRead::Record(runtime),
+            &ConfigRead::of(ConfigState::Config(config)),
+        );
+        let text = rows.join("\n");
+        let crew = row_of(&rows, CREW_CAPTION);
+        let end = row_of(&rows, "queue ─");
+        // The main pane's half of each line: the sidebar shares the rows, and
+        // it names the roles too.
+        let pane: Vec<String> = rows[crew..end]
+            .iter()
+            .map(|row| row.chars().skip(usize::from(SIDEBAR_WIDTH)).collect())
+            .collect();
+        let orchestrator = pane
+            .iter()
+            .find(|row| row.contains("orchestrator"))
+            .unwrap_or_else(|| panic!("the orchestrator has no crew row: {text}"));
+        let spinner = chrome::spinner_frame(0);
+        assert!(
+            orchestrator.contains(&format!("{spinner} reviewing")),
+            "{orchestrator}"
+        );
+        assert!(!orchestrator.contains(DRIVING), "{orchestrator}");
+        assert!(!text.contains(DRIVING), "{text}");
+    }
+
+    #[test]
+    fn two_agent_crew_reviewer_not_used() {
+        // ACCEPT-02: the two-agent size leaves the reviewer out, and the
+        // orchestrator reviews.
+        let mut config = Config::default();
+        config.agents.retain(|agent| agent.role != Role::Reviewer);
+        let (rows, _) = render_all(
+            100,
+            40,
+            &RuntimeRead::Record(runtime()),
+            &ConfigRead::of(ConfigState::Config(config)),
+        );
+        let text = rows.join("\n");
+        let crew = row_of(&rows, CREW_CAPTION);
+        let end = row_of(&rows, "queue ─");
+        // The main pane's half of each line: the sidebar shares the rows.
+        let pane: Vec<String> = rows[crew..end]
+            .iter()
+            .map(|row| row.chars().skip(usize::from(SIDEBAR_WIDTH)).collect())
+            .collect();
+        let reviewer = pane
+            .iter()
+            .find(|row| row.contains("reviewer"))
+            .unwrap_or_else(|| panic!("the reviewer has no crew row: {text}"));
+        assert!(reviewer.contains(NOT_USED), "{reviewer}");
+        assert!(text.contains("the orchestrator reviews"), "{text}");
+    }
+
+    #[test]
+    fn no_run_no_row_reads_driving() {
+        // ACCEPT-02: with no run on, the orchestrator does not drive.
+        let mut runtime = runtime();
+        runtime.stamp = Stamp {
+            runs: false,
+            why: Some("the human stopped it".to_string()),
+        };
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let text = rows.join("\n");
+        assert!(!text.contains(DRIVING), "{text}");
+        let orchestrator = rows
+            .iter()
+            .find(|row| row.contains("orchestrator") && row.contains("idle"))
+            .unwrap_or_else(|| panic!("the orchestrator has no idle row: {text}"));
+        assert!(orchestrator.contains("idle"), "{orchestrator}");
+    }
+
+    #[test]
+    fn orchestrator_alone_crew_builder_and_reviewer_not_used() {
+        // ACCEPT-03: the orchestrator-alone size leaves the other two roles
+        // out, and the orchestrator builds and reviews.
+        let mut config = Config::default();
+        config
+            .agents
+            .retain(|agent| agent.role == Role::Orchestrator);
+        let (rows, _) = render_all(
+            100,
+            40,
+            &RuntimeRead::Record(runtime()),
+            &ConfigRead::of(ConfigState::Config(config)),
+        );
+        let text = rows.join("\n");
+        let crew = row_of(&rows, CREW_CAPTION);
+        let end = row_of(&rows, "queue ─");
+        // The main pane's half of each line: the sidebar shares the rows, and
+        // it names the roles too.
+        let pane: Vec<String> = rows[crew..end]
+            .iter()
+            .map(|row| row.chars().skip(usize::from(SIDEBAR_WIDTH)).collect())
+            .collect();
+        let row = |role: &str| {
+            pane.iter()
+                .find(|row| row.contains(role))
+                .unwrap_or_else(|| panic!("{role} has no crew row: {text}"))
+                .clone()
+        };
+        assert!(row("builder").contains(NOT_USED), "{}", row("builder"));
+        assert!(row("reviewer").contains(NOT_USED), "{}", row("reviewer"));
+        assert!(
+            text.contains("the orchestrator builds and reviews"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_doubled_role_draws_a_row_for_every_agent() {
+        // A record can hold two agents in one role: `crew join` refuses only
+        // a repeated actor, so a stale row and a fresh join leave two
+        // builders in the crew. Every agent of the record gets a row of its
+        // own, so the task the second one holds is named, and a crew with
+        // more than one agent in a role has no rule for who reviews.
+        let mut runtime = runtime();
+        runtime.crew.push(member(
+            Role::Builder,
+            "opencode-go/deepseek-v4.1-flash#high",
+            Some("TSK29"),
+            Some("2026-11-11T09:00Z"),
+            AgentState::Executing,
+        ));
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let text = rows.join("\n");
+        let crew = row_of(&rows, CREW_CAPTION);
+        let end = row_of(&rows, "queue ─");
+        // The main pane's half of each line: the sidebar shares the rows, and
+        // it names the roles too.
+        let pane: Vec<String> = rows[crew..end]
+            .iter()
+            .map(|row| row.chars().skip(usize::from(SIDEBAR_WIDTH)).collect())
+            .collect();
+        let builders: Vec<&String> = pane.iter().filter(|row| row.contains("builder")).collect();
+        assert_eq!(builders.len(), 2, "{text}");
+        assert!(builders[0].contains("TSK10"), "{}", builders[0]);
+        assert!(builders[1].contains("TSK29"), "{}", builders[1]);
+        assert!(text.contains("more than one agent per role"), "{text}");
+        assert!(
+            !text.contains("one per role · the reviewer reviews"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn an_agent_in_a_role_the_crew_leaves_out_is_drawn() {
+        // The session's crew leaves the builder out, but the record holds a
+        // builder that works: the role keeps its `not used` row, and the agent
+        // the record holds in it is drawn with its own state and task, so the
+        // task the queue shows running is named by a crew row.
+        let mut config = Config::default();
+        config
+            .agents
+            .retain(|agent| agent.role == Role::Orchestrator);
+        let mut runtime = runtime();
+        runtime.queue.push(queue_item("TSK10", Status::Approved));
+        let (rows, _) = render_all(
+            100,
+            40,
+            &RuntimeRead::Record(runtime),
+            &ConfigRead::of(ConfigState::Config(config)),
+        );
+        let text = rows.join("\n");
+        let crew = row_of(&rows, CREW_CAPTION);
+        let end = row_of(&rows, "queue ─");
+        // The main pane's half of each line: the sidebar shares the rows, and
+        // it names the roles too.
+        let pane: Vec<String> = rows[crew..end]
+            .iter()
+            .map(|row| row.chars().skip(usize::from(SIDEBAR_WIDTH)).collect())
+            .collect();
+        assert!(
+            pane.iter()
+                .any(|row| row.contains("builder") && row.contains(NOT_USED)),
+            "{text}"
+        );
+        let builder = pane
+            .iter()
+            .find(|row| row.contains("builder") && row.contains("TSK10"))
+            .unwrap_or_else(|| panic!("the builder has no crew row: {text}"));
+        assert!(builder.contains("executing"), "{builder}");
+        assert!(builder.contains("TSK10"), "{builder}");
+        // The reviewer the record holds is drawn as well.
+        assert!(
+            pane.iter()
+                .any(|row| row.contains("reviewer") && row.contains("TSK13")),
             "{text}"
         );
     }
@@ -5259,6 +5676,18 @@ mod tests {
             colour_of(&rows, &paint, "executing"),
             theme().semantic.agent.fg.expect("the agent colour")
         );
+        // The orchestrator drives a live run, on the agent slot.
+        assert_eq!(
+            colour_of(&rows, &paint, DRIVING),
+            theme().semantic.agent.fg.expect("the agent colour")
+        );
+        // With the run over it is idle, and an idle row is dim.
+        let mut stopped = runtime;
+        stopped.stamp = Stamp {
+            runs: false,
+            why: None,
+        };
+        let (rows, paint) = render_runtime(100, 40, &stopped);
         assert_eq!(
             colour_of(&rows, &paint, "idle"),
             theme().text.dim.fg.expect("the dim colour")
@@ -5272,7 +5701,7 @@ mod tests {
         // Each role's crew row is found by a word of its own, and the name is
         // the rightmost one on it: the sidebar draws the same name on the left.
         let roles = [
-            ("idle", "orchestrator", theme().roles.orchestrator),
+            ("driving", "orchestrator", theme().roles.orchestrator),
             ("TSK10", "builder", theme().roles.runner),
             ("TSK13 ", "reviewer", theme().roles.reviewer),
         ];
@@ -5749,7 +6178,11 @@ mod tests {
             "the automation's queue".to_string(),
             "one per role".to_string(),
             "the orchestrator reviews".to_string(),
+            "the orchestrator builds and reviews".to_string(),
             "the human reviews".to_string(),
+            NOT_USED.to_string(),
+            ABSENT.to_string(),
+            DRIVING.to_string(),
             "more than one agent per role".to_string(),
             "runtime.json".to_string(),
             "ctrl-c".to_string(),
@@ -5778,59 +6211,31 @@ mod tests {
         // The doc's sizes match the code's composition, including the crew
         // it has no rule for.
         let doc = include_str!("../../../docs/hugo/screens.md");
-        for (crew, says) in [
+        for (roles, says) in [
             (
-                vec![
-                    member(Role::Orchestrator, "m", None, None, AgentState::Idle),
-                    member(Role::Builder, "m", None, None, AgentState::Executing),
-                    member(Role::Reviewer, "m", None, None, AgentState::Reviewing),
-                ],
+                vec![Role::Orchestrator, Role::Builder, Role::Reviewer],
                 Composition::OnePerRole,
             ),
             (
-                vec![
-                    member(Role::Orchestrator, "m", None, None, AgentState::Idle),
-                    member(Role::Builder, "m", None, None, AgentState::Executing),
-                ],
+                vec![Role::Orchestrator, Role::Builder],
                 Composition::OrchestratorReviews,
             ),
             (
-                vec![member(
-                    Role::Builder,
-                    "m",
-                    None,
-                    None,
-                    AgentState::Executing,
-                )],
-                Composition::HumanReviews,
+                vec![Role::Orchestrator],
+                Composition::OrchestratorBuildsAndReviews,
             ),
+            (vec![Role::Builder], Composition::HumanReviews),
             (
                 vec![
-                    member(Role::Orchestrator, "m", None, None, AgentState::Idle),
-                    member(Role::Builder, "m", None, None, AgentState::Executing),
-                    member(Role::Builder, "m", None, None, AgentState::Executing),
-                    member(Role::Reviewer, "m", None, None, AgentState::Reviewing),
+                    Role::Orchestrator,
+                    Role::Builder,
+                    Role::Builder,
+                    Role::Reviewer,
                 ],
                 Composition::MoreThanOnePerRole,
             ),
         ] {
-            let runtime = Runtime {
-                extra: Default::default(),
-                schema_version: None,
-                started_at: "2026-11-09T08:30Z".to_string(),
-                updated_at: None,
-                crew,
-                queue: Vec::new(),
-                round: None,
-                budget: Budget::default(),
-                findings: 0,
-                severities: None,
-                stamp: Stamp {
-                    runs: true,
-                    why: None,
-                },
-            };
-            assert_eq!(runtime.composition(), says);
+            assert_eq!(Composition::of_roles(&roles), says);
             assert!(doc.contains(says.says()), "the doc does not say {says:?}");
         }
     }

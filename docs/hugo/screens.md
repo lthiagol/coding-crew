@@ -20,7 +20,7 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │ AGENTS ──────────────────────││╭─ 󰚩 crew ───────────────────────────────────────────────────────╮│
 │ 󰚩 orchestrator               │││the session's crew, and what each agent holds                   ││
 │   harness claude             │││role           model            task  held state                ││
-│   model   claude-opus-5-5    │││󰚩 orchestrator claude-opus-5-5  —     —    idle                 ││
+│   model   claude-opus-5-5    │││󰚩 orchestrator claude-opus-5-5  —     —    driving              ││
 │   effort  medium             │││󰖷 builder      claude-haiku-5-5 TSK14 󰥔 8d idle                 ││
 │ 󰖷 builder                    │││󰈈 reviewer     claude-opus-5-5  TSK14 󰥔 7d ⠋ reviewing          ││
 │▌  harness claude             │││one per role · the reviewer reviews                             ││
@@ -79,27 +79,53 @@ The blocks are read in this order; the crew leads.
 
 | order | block | shows |
 |---|---|---|
-| 1 | `crew` | a table under a header, one row per agent: its role's icon and role, the model it runs, the task it holds (or `—`), the hold, and its state; then the composition, in words while the run runs. Drawn alone, a row says `holds …` in words instead |
+| 1 | `crew` | a table under a header, one row per role and one per other agent of the record: its icon and role, the model it runs, the task it holds (or `—`), the hold, and its state; then the composition, in words while the run runs. Drawn alone, a row says `holds …` in words instead |
 | 2 | `queue` | **the automation's queue**: the run's tasks, in order, an id, a title and a status each — never a note or an intent. A batch is one row ([batches in the queue](#batches-in-the-queue)). A tally line counts the run: `2 of 5 done · 1 running`. The stack stays until a new run starts |
 | 3 | `round` | **a timeline** of the task in flight: each round's build and review, and the findings each review raised; `no review in flight` when there is none |
 | 4 | `budget` | the rounds the task in flight has used, of its limit, as a bar and the numbers. With no task in flight the record holds no limit: the budget reads the configured review-round limit, `0 of 5`, never `0 of 0` |
 | 5 | `findings` | the task in flight's open findings, as a count, and by severity when the record holds them |
 | 6 | stamp | at the foot: whether the automation runs, **and why** when it does not |
 
-**The crew's size is a composition, not a number.** The crew is the roles
-present. Three agents are one per role and the reviewer reviews; an
-orchestrator and a builder, and the orchestrator reviews; the orchestrator
-alone builds and reviews, and the orchestrator reviews. A record with no
-orchestrator has the human reviewing, a crew the configuration cannot produce.
-The pane says who reviews in words — one per role · the
-reviewer reviews; the orchestrator reviews; the human reviews — and never
-prints a bare count of agents. A crew with more than one agent in a role has
-no such rule: the pane says `more than one agent per role` rather than
-claiming a rule the crew does not follow.
+**The crew lists every role, and its size is a composition, not a number.**
+The pane lists the three roles, always, in the crew's order: the orchestrator,
+the builder and the reviewer. A role the crew size leaves out is `not used`; a
+role the crew has with no agent now is `absent`; otherwise the row shows the
+agent's live state and the task it holds. The orchestrator reads `driving`
+while the run is on, but only where it has no live state of its own: no agent
+in the record, or an idle one. A working orchestrator keeps its own state —
+`executing`, `reviewing` or `blocked` — and the spinner with it.
+
+The three roles lead, one row each. Every other agent the record holds gets a
+row of its own after them: a second agent in a role, and an agent in a role the
+crew leaves out. So every task the queue shows running has a crew row that
+names it, whatever the session's crew is.
+
+Who reviews comes from the session's crew size, not from the agents present:
+all three roles, and it is one per role and the reviewer reviews; the
+orchestrator and the builder, and the orchestrator reviews; the orchestrator
+alone, and the orchestrator builds and reviews. The pane says who reviews in
+words, one form to a size:
+
+- all three roles: `one per role · the reviewer reviews`
+- the orchestrator and the builder: `the orchestrator reviews`
+- the orchestrator alone: `the orchestrator builds and reviews`
+- a record with neither an orchestrator nor a reviewer: `the human reviews`
+
+It never prints a bare count of agents. A crew with more than one agent in a
+role has no such rule: the pane says `more than one agent per role` rather than
+claiming a rule the crew does not follow. The roles are the configuration's: a
+role between tasks is still part of the crew, so a three-role run reads one per
+role while only the builder works. The record's agents compose with them, in
+the roles the crew has: a role the record holds more agents in than the crew
+has agents for has more than one agent in it. A role the crew leaves out is not
+in the crew, and the agent the record holds in it does not make it one: it is
+drawn, but it does not compose, so the crew keeps the size it has. A record
+read with no configuration to name a crew reads its own roles.
 
 **A run that is over claims no crew size.** After `run stop` the composition
 line is not drawn: the crew it left is not a size the run has now. The rows stay,
-each as the record holds it, and the stamp says `not running: <why>`.
+each as the record holds it: a role with no agent now reads `absent`, and the
+stamp says `not running: <why>`.
 
 **A blocked agent is named on the warning slot.** Its state is `blocked` on
 `semantic.warn`, under the theme's blocked icon. It holds its task and is not
@@ -173,7 +199,11 @@ not. A stop with no reason still says a word: `not running: no reason given`.
 held state` — and the columns are as wide as their widest cell, so the rows
 line up under it while the table fits the pane. A working agent carries the
 spinner's frame before its state; an idle one is dim, the row and its state
-alike. The spinner turns on the loop's tick: every 120 milliseconds while an
+alike, and so are a row that is `absent` and one that is `not used`. The
+orchestrator's `driving` is the agent slot's, like a working agent's state; it
+stands in only for an orchestrator with no live state of its own, so a working
+one carries the spinner's frame before its own state. The spinner turns on the
+loop's tick: every 120 milliseconds while an
 agent works, once a second otherwise. A render shows the first frame, so a
 pinned screen does not move. Where the table does not fit, the header goes and
 each row is drawn alone, with its task and hold in words: `holds TSK10 · held
@@ -181,7 +211,9 @@ each row is drawn alone, with its task and hold in words: `holds TSK10 · held
 one line each, else two, else three; the cells are one space apart, and every
 line under the agent is indented two columns. No fact is dropped with the
 width. The model is the model's own name; the provider belongs to the
-configuration the sidebar shows.
+configuration the sidebar shows. An `absent` role shows the model its
+configuration gives it, and `—` for the task and the hold; a `not used` role
+shows `—` for all three.
 
 The hold is a length, not a clock reading: `󰥔 10d`, from the record's `since`
 and the frame's one instant. It is written in whole days, hours or minutes; a
@@ -291,7 +323,8 @@ A size takes the roles it has and leaves the rest off the session's crew. A
 role that is left off keeps its values, so a role the crew takes back comes
 with them; a role the session never had comes with the file's values, else the
 defaults'. The crew's composition is still the one the main pane states: one
-per role, the orchestrator reviews, or the orchestrator alone.
+per role · the reviewer reviews, the orchestrator reviews, or the orchestrator
+builds and reviews.
 
 **The harness choice.** The list is the table's two harnesses. A harness the
 machine does not have is listed dim as `not installed` and cannot be picked.

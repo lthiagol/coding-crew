@@ -106,6 +106,12 @@ impl Runtime {
     }
 
     /// How the crew's size composes into who reviews.
+    ///
+    /// A run's crew is the roles its configuration gives it, not the agents
+    /// present in the record: a role between tasks is still part of the crew.
+    /// A reader that has the configured roles names them with
+    /// [`Composition::of_roles`]; this reads the record's crew, which is all a
+    /// record alone can say.
     pub fn composition(&self) -> Composition {
         composition(&self.crew)
     }
@@ -262,11 +268,11 @@ pub struct Stamp {
 
 /// How the crew's size composes into who reviews.
 ///
-/// The size is a composition, not a number: the crew is the roles present.
-/// Three agents are one per role and the reviewer reviews; an orchestrator and
-/// a builder, or the orchestrator alone, and the orchestrator reviews. A crew
-/// with more than one agent in a role has no rule for who reviews, and is
-/// named as what it is.
+/// The size is a composition, not a number: three roles are one per role and
+/// the reviewer reviews; an orchestrator and a builder, and the orchestrator
+/// reviews; the orchestrator alone builds and reviews. A crew with more than
+/// one agent in a role has no rule for who reviews, and is named as what it
+/// is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Composition {
     /// Exactly one builder, one reviewer and one orchestrator.
@@ -274,8 +280,11 @@ pub enum Composition {
     /// A reviewer is in the crew, no role is doubled, and the three roles
     /// are not all there.
     ReviewerReviews,
-    /// No reviewer and no doubled role: the orchestrator reviews.
+    /// An orchestrator and a builder, no reviewer and no doubled role: the
+    /// orchestrator reviews.
     OrchestratorReviews,
+    /// The orchestrator alone: it builds and reviews.
+    OrchestratorBuildsAndReviews,
     /// No reviewer, no orchestrator and no doubled role: the human reviews.
     /// The configuration cannot produce this crew, since the orchestrator is
     /// always present; a runtime record with no orchestrator is named so.
@@ -285,6 +294,32 @@ pub enum Composition {
 }
 
 impl Composition {
+    /// How a crew's roles compose into who reviews.
+    ///
+    /// The rule is the roles', not the count's, and it is the configured
+    /// crew's: a role with no agent now is still part of the crew. A crew with
+    /// more than one agent in a role is not one per role, and has no rule: it
+    /// is named as what it is.
+    pub fn of_roles(roles: &[Role]) -> Composition {
+        let count = |role: Role| roles.iter().filter(|held| **held == role).count();
+        let orchestrators = count(Role::Orchestrator);
+        let builders = count(Role::Builder);
+        let reviewers = count(Role::Reviewer);
+        if orchestrators == 1 && builders == 1 && reviewers == 1 {
+            Composition::OnePerRole
+        } else if orchestrators > 1 || builders > 1 || reviewers > 1 {
+            Composition::MoreThanOnePerRole
+        } else if reviewers == 1 {
+            Composition::ReviewerReviews
+        } else if orchestrators == 1 && builders == 1 {
+            Composition::OrchestratorReviews
+        } else if orchestrators == 1 {
+            Composition::OrchestratorBuildsAndReviews
+        } else {
+            Composition::HumanReviews
+        }
+    }
+
     /// The composition in words, as the pane writes it.
     ///
     /// It names who reviews; it is never a bare count of agents.
@@ -293,35 +328,40 @@ impl Composition {
             Composition::OnePerRole => "one per role · the reviewer reviews",
             Composition::ReviewerReviews => "the reviewer reviews",
             Composition::OrchestratorReviews => "the orchestrator reviews",
+            Composition::OrchestratorBuildsAndReviews => "the orchestrator builds and reviews",
             Composition::HumanReviews => "the human reviews",
             Composition::MoreThanOnePerRole => "more than one agent per role",
         }
     }
 }
 
-/// The composition of a crew.
+/// The composition of a crew of agents, by their roles.
 ///
-/// The rule is the roles', not the count's: a reviewer reviews when there is
-/// one; without a reviewer the orchestrator does; without either, the human
-/// does. A crew with exactly one agent in each role is stated as one per
-/// role. A crew with more than one agent in a role is not one per role, and
-/// has no rule: it is named as what it is.
+/// [`Composition::of_roles`] holds the rule; a record's crew is mapped to its
+/// roles and read by it.
 pub fn composition(crew: &[CrewMember]) -> Composition {
-    let count = |role: Role| crew.iter().filter(|member| member.role == role).count();
-    let orchestrators = count(Role::Orchestrator);
-    let builders = count(Role::Builder);
-    let reviewers = count(Role::Reviewer);
-    if orchestrators == 1 && builders == 1 && reviewers == 1 {
-        Composition::OnePerRole
-    } else if orchestrators > 1 || builders > 1 || reviewers > 1 {
-        Composition::MoreThanOnePerRole
-    } else if reviewers == 1 {
-        Composition::ReviewerReviews
-    } else if orchestrators == 1 {
-        Composition::OrchestratorReviews
-    } else {
-        Composition::HumanReviews
+    let roles: Vec<Role> = crew.iter().map(|member| member.role).collect();
+    Composition::of_roles(&roles)
+}
+
+/// The composition of a crew, given the roles the session's configuration
+/// gives it and the agents the record holds.
+///
+/// The crew is the configured roles: a role the configuration leaves out is
+/// not in it, and the agent the record holds in it does not make it one. A
+/// role the record holds more agents in than the crew has agents for holds
+/// more than one agent, and has no rule for who reviews.
+pub fn composition_with(configured: &[Role], crew: &[CrewMember]) -> Composition {
+    let mut roles: Vec<Role> = Vec::new();
+    for role in configured.iter().copied() {
+        if roles.contains(&role) {
+            continue;
+        }
+        let in_crew = configured.iter().filter(|held| **held == role).count();
+        let in_record = crew.iter().filter(|member| member.role == role).count();
+        roles.extend(std::iter::repeat_n(role, in_crew.max(in_record)));
     }
+    Composition::of_roles(&roles)
 }
 
 #[derive(Debug, Error)]
@@ -564,6 +604,87 @@ mod tests {
         assert_eq!(
             Composition::OrchestratorReviews.says(),
             "the orchestrator reviews"
+        );
+    }
+
+    #[test]
+    fn the_orchestrator_alone_builds_and_reviews() {
+        // The smallest crew the configuration allows: no builder and no
+        // reviewer, so the orchestrator builds and reviews the task itself.
+        let roles = [Role::Orchestrator];
+        assert_eq!(
+            Composition::of_roles(&roles),
+            Composition::OrchestratorBuildsAndReviews
+        );
+        assert_eq!(
+            Composition::OrchestratorBuildsAndReviews.says(),
+            "the orchestrator builds and reviews"
+        );
+        let crew = vec![member(Role::Orchestrator, None, AgentState::Idle)];
+        assert_eq!(
+            composition(&crew),
+            Composition::OrchestratorBuildsAndReviews
+        );
+    }
+
+    #[test]
+    fn the_composition_follows_the_configured_roles_not_the_agents_present() {
+        // The session's crew size names the crew; a role between tasks has no
+        // agent in the record and is still part of it. This is the ruling that
+        // reverses the record's own count.
+        let configured = [Role::Orchestrator, Role::Builder, Role::Reviewer];
+        assert_eq!(
+            Composition::of_roles(&configured),
+            Composition::OnePerRole,
+            "a three-role crew is one per role while only the builder works"
+        );
+        let present = vec![member(Role::Builder, Some("TSK10"), AgentState::Executing)];
+        assert_eq!(
+            composition(&present),
+            Composition::HumanReviews,
+            "the record alone sees only the roles it holds"
+        );
+        assert_eq!(
+            Composition::of_roles(&[Role::Orchestrator, Role::Builder]),
+            Composition::OrchestratorReviews
+        );
+        assert_eq!(
+            Composition::of_roles(&[Role::Orchestrator, Role::Builder, Role::Reviewer]),
+            Composition::OnePerRole
+        );
+    }
+
+    #[test]
+    fn the_configured_crew_and_the_records_agents_compose_together() {
+        // The crew is the configured roles; a role the record holds more
+        // agents in than the crew has agents for has more than one agent in
+        // it, and no rule for who reviews. An agent in a role the
+        // configuration leaves out is not in the crew.
+        let configured = [Role::Orchestrator, Role::Builder, Role::Reviewer];
+        let one = vec![member(Role::Builder, Some("TSK10"), AgentState::Executing)];
+        assert_eq!(
+            composition_with(&configured, &one),
+            Composition::OnePerRole,
+            "a three-role crew is one per role while only the builder works"
+        );
+        let two_builders = vec![
+            member(Role::Builder, Some("TSK10"), AgentState::Executing),
+            member(Role::Builder, Some("TSK29"), AgentState::Executing),
+        ];
+        assert_eq!(
+            composition_with(&configured, &two_builders),
+            Composition::MoreThanOnePerRole
+        );
+        let alone = [Role::Orchestrator];
+        let three = vec![
+            member(Role::Orchestrator, None, AgentState::Idle),
+            member(Role::Builder, Some("TSK10"), AgentState::Executing),
+            member(Role::Reviewer, Some("TSK13"), AgentState::Reviewing),
+        ];
+        assert_eq!(
+            composition_with(&alone, &three),
+            Composition::OrchestratorBuildsAndReviews,
+            "an agent in a role the configuration leaves out is not in the crew"
         );
     }
 

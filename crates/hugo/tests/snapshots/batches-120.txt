@@ -2,30 +2,30 @@
 ╭─ 󰒓 configuration ────────────╮╭─ 󰏤 flow ─────────────────────────────────────────────────────────────────────────────╮
 │ AGENTS ──────────────────────││╭─ 󰚩 crew ───────────────────────────────────────────────────────────────────────────╮│
 │ 󰚩 orchestrator               │││the session's crew, and what each agent holds                                       ││
-│   harness claude             │││role model task held state                                                          ││
-│   model   claude-opus-5-5    ││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│   effort  medium             ││╭─ 󰚇 queue ──────────────────────────────────────────────────────────────────────────╮│
-│ 󰖷 builder                    │││the run's tasks, in order                                                           ││
-│▌  harness claude             │││0 of 6 done                                                                         ││
-│   model   claude-haiku-5-5   │││ [ ] BAT01  The Batches tab  ready · 0 of 3 done                                    ││
-│   effort  high               │││   BAT02  The batch queue row  draft · 0 of 2 done                                  ││
-│ 󰈈 reviewer                   │││ [ ] TSK29  The fixtures keep their gates  queued                                   ││
-│   harness claude             ││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│   model   claude-opus-5-5    ││╭─ 󰈈 round ──────────────────────────────────────────────────────────────────────────╮│
-│   effort  medium             │││where the task in flight is in its build/review loop                                ││
-│ MUX ─────────────────────────│││no review in flight                                                                 ││
-│   mux     auto               ││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│ ROUNDS ──────────────────────││╭─ 󰥔 budget ─────────────────────────────────────────────────────────────────────────╮│
-│ 5 build-and-fix rounds       │││build/review rounds used of the limit                                               ││
-│ ORDER ───────────────────────│││rounds ░░░░░░░░░░ 0 of 5                                                            ││
-│ 1 groom · planner            ││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│   groomed → approved         ││╭─ 󰅚 findings ───────────────────────────────────────────────────────────────────────╮│
-│ 2 build · builder            │││the task in flight's open findings, by severity                                     ││
-│   approved → executing       │││no open findings                                                                    ││
-│ 3 self-review · builder      ││╰────────────────────────────────────────────────────────────────────────────────────╯│
-│   executing → code-review    ││                                                                                      │
-│ 4 review · reviewer          ││                                                                                      │
-│   code-review → done         ││                                                                                      │
+│   harness claude             │││role           model            task held state                                     ││
+│   model   claude-opus-5-5    │││󰚩 orchestrator claude-opus-5-5  —    —    absent                                    ││
+│   effort  medium             │││󰖷 builder      claude-haiku-5-5 —    —    absent                                    ││
+│ 󰖷 builder                    │││󰈈 reviewer     claude-opus-5-5  —    —    absent                                    ││
+│▌  harness claude             ││╰────────────────────────────────────────────────────────────────────────────────────╯│
+│   model   claude-haiku-5-5   ││╭─ 󰚇 queue ──────────────────────────────────────────────────────────────────────────╮│
+│   effort  high               │││the run's tasks, in order                                                           ││
+│ 󰈈 reviewer                   │││0 of 6 done                                                                         ││
+│   harness claude             │││ [ ] BAT01  The Batches tab  ready · 0 of 3 done                                    ││
+│   model   claude-opus-5-5    │││   BAT02  The batch queue row  draft · 0 of 2 done                                  ││
+│   effort  medium             │││ [ ] TSK29  The fixtures keep their gates  queued                                   ││
+│ MUX ─────────────────────────││╰────────────────────────────────────────────────────────────────────────────────────╯│
+│   mux     auto               ││╭─ 󰈈 round ──────────────────────────────────────────────────────────────────────────╮│
+│ ROUNDS ──────────────────────│││where the task in flight is in its build/review loop                                ││
+│ 5 build-and-fix rounds       │││no review in flight                                                                 ││
+│ ORDER ───────────────────────││╰────────────────────────────────────────────────────────────────────────────────────╯│
+│ 1 groom · planner            ││╭─ 󰥔 budget ─────────────────────────────────────────────────────────────────────────╮│
+│   groomed → approved         │││build/review rounds used of the limit                                               ││
+│ 2 build · builder            │││rounds ░░░░░░░░░░ 0 of 5                                                            ││
+│   approved → executing       ││╰────────────────────────────────────────────────────────────────────────────────────╯│
+│ 3 self-review · builder      ││╭─ 󰅚 findings ───────────────────────────────────────────────────────────────────────╮│
+│   executing → code-review    │││the task in flight's open findings, by severity                                     ││
+│ 4 review · reviewer          │││no open findings                                                                    ││
+│   code-review → done         ││╰────────────────────────────────────────────────────────────────────────────────────╯│
 │   code-review → remediating  ││                                                                                      │
 │   code-review → needs-human  ││                                                                                      │
 │ 5 remediate · builder        ││                                                                                      │

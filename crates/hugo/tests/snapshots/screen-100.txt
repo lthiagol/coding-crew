@@ -3,7 +3,7 @@
 │ AGENTS ──────────────────────││╭─ 󰚩 crew ───────────────────────────────────────────────────────╮│
 │ 󰚩 orchestrator               │││the session's crew, and what each agent holds                   ││
 │   harness claude             │││role           model            task  held state                ││
-│   model   claude-opus-5-5    │││󰚩 orchestrator claude-opus-5-5  —     —    idle                 ││
+│   model   claude-opus-5-5    │││󰚩 orchestrator claude-opus-5-5  —     —    driving              ││
 │   effort  medium             │││󰖷 builder      claude-haiku-5-5 TSK14 󰥔 8d idle                 ││
 │ 󰖷 builder                    │││󰈈 reviewer     claude-opus-5-5  TSK14 󰥔 7d ⠋ reviewing          ││
 │▌  harness claude             │││one per role · the reviewer reviews                             ││
