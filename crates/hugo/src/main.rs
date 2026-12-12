@@ -1200,12 +1200,19 @@ impl Talita {
     }
 
     /// talita's queue, from the list: the resumable in-flight tasks first,
-    /// then the approved, claimable ones.
+    /// then the approved, claimable ones, and the state of every task the
+    /// same list names.
     fn queue(
         &mut self,
         root: &Path,
         now: &str,
-    ) -> Result<Vec<coding_crew_core::QueueItem>, String> {
+    ) -> Result<
+        (
+            Vec<coding_crew_core::QueueItem>,
+            HashMap<String, tasks::TaskState>,
+        ),
+        String,
+    > {
         let data = self.list(root)?;
         // A batch list talita refuses leaves the batches out; the tasks are
         // still queued.
@@ -1215,7 +1222,7 @@ impl Talita {
             Ok(queue) => queue.iter().map(|item| item.id.clone()).collect(),
             Err(_) => Vec::new(),
         };
-        queue
+        queue.map(|queue| (queue, tasks::states(&data)))
     }
 
     /// The titles talita's list names, by task id: the queue's labels. None
@@ -1275,12 +1282,12 @@ fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
             RuntimeRead::Record(record)
         }
         RuntimeRead::Record(record) => match talita.queue(&root, now) {
-            Ok(offer) => RuntimeRead::Record(with_talitas_offer(record, offer)),
+            Ok((offer, states)) => RuntimeRead::Record(with_talitas_offer(record, offer, &states)),
             Err(error) => failed(error),
         },
         RuntimeRead::Absent => match talita.queue(&root, now) {
-            Ok(queue) if queue.is_empty() => RuntimeRead::Absent,
-            Ok(queue) => RuntimeRead::Record(tasks::queue_record(queue)),
+            Ok((queue, _)) if queue.is_empty() => RuntimeRead::Absent,
+            Ok((queue, _)) => RuntimeRead::Record(tasks::queue_record(queue)),
             Err(error) => failed(error),
         },
         unreadable => unreadable,
@@ -1311,18 +1318,34 @@ fn batches_of(
 /// A record that does not run, with talita's offer for the next run after its
 /// stack.
 ///
-/// The run's tasks stay in their order until a new run starts. A task talita
-/// offers takes its row's place with talita's item; a row talita does not
-/// offer is not claimable, so a run that is over picks exactly talita's
-/// offer. The offer's other tasks follow the stack. The crew stays, and its
-/// stamp; the holds do not. A run that is over holds nothing, and a dead
-/// run's hold must not hide a task talita offers the next run.
-fn with_talitas_offer(mut record: Runtime, offer: Vec<coding_crew_core::QueueItem>) -> Runtime {
+/// The run's tasks stay in their order until a new run starts. Each of them
+/// takes its status and its overlays from talita's list: a task finished or
+/// blocked since the run stopped reads its own state, and a task talita no
+/// longer lists keeps the status the record saved. A task talita offers takes
+/// its row's place with talita's item; a row talita does not offer is not
+/// claimable, so a run that is over picks exactly talita's offer. The offer's
+/// other tasks follow the stack. The crew stays, and its stamp; the holds do
+/// not. A run that is over holds nothing, and a dead run's hold must not hide
+/// a task talita offers the next run.
+fn with_talitas_offer(
+    mut record: Runtime,
+    offer: Vec<coding_crew_core::QueueItem>,
+    states: &HashMap<String, tasks::TaskState>,
+) -> Runtime {
     for member in &mut record.crew {
         member.holds = None;
     }
     for row in &mut record.queue {
         row.claimable = false;
+    }
+    // The stack's rows take their state from the same list the offer came
+    // from: a row talita lists is refreshed from it, and a row it does not
+    // list keeps what the record saved.
+    for row in &mut record.queue {
+        if let Some(state) = states.get(&row.id) {
+            row.status = state.status;
+            row.overlays = state.overlays.clone();
+        }
     }
     for item in offer {
         // A batch talita offers takes the place of its first row in the
@@ -2648,7 +2671,7 @@ mod tests {
             claimable: true,
             overlays: Default::default(),
         }];
-        let record = with_talitas_offer(record, queue);
+        let record = with_talitas_offer(record, queue, &HashMap::new());
         assert_eq!(record.crew.len(), 1, "the crew stays");
         let offered: Vec<&str> = record.claimable().map(|item| item.id.as_str()).collect();
         assert_eq!(offered, ["TSK29"]);
@@ -2730,7 +2753,7 @@ mod tests {
             item("TSK14", coding_crew_core::Status::Executing),
             item("TSK29", coding_crew_core::Status::Approved),
         ];
-        let record = with_talitas_offer(record, offer);
+        let record = with_talitas_offer(record, offer, &HashMap::new());
         let ids: Vec<&str> = record.queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK22", "TSK14", "TSK29"]);
         assert_eq!(record.queue[1].status, coding_crew_core::Status::Executing);
@@ -2771,7 +2794,11 @@ mod tests {
                 why: Some("stopped".to_string()),
             },
         };
-        let record = with_talitas_offer(record, vec![item("BAT01", None), item("TSK29", None)]);
+        let record = with_talitas_offer(
+            record,
+            vec![item("BAT01", None), item("TSK29", None)],
+            &HashMap::new(),
+        );
         let ids: Vec<&str> = record.queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK22", "BAT01", "TSK29"]);
         assert!(record.queue[1].claimable);
@@ -2809,11 +2836,89 @@ mod tests {
             },
         };
         let offer = vec![item("TSK14", coding_crew_core::Status::Executing, true)];
-        let record = with_talitas_offer(record, offer);
+        let record = with_talitas_offer(record, offer, &HashMap::new());
         let ids: Vec<&str> = record.queue.iter().map(|item| item.id.as_str()).collect();
         assert_eq!(ids, ["TSK99", "TSK14"]);
         assert!(!record.queue[0].claimable, "TSK99 is not offered");
         assert!(record.queue[1].claimable, "TSK14 is resumable");
+    }
+
+    #[test]
+    fn stack_refresh_takes_task_list_status() {
+        // A stopped run's stack keeps its rows and their order, and each row
+        // takes its state from talita's list: TSK22 is done now and reads
+        // `done`, TSK14 is blocked now and reads `stuck`, and TSK07, which
+        // talita no longer lists, keeps the status the record saved.
+        let (_scratch, dir) = scratch("stack-refresh");
+        let project = dir.join("coding-crew");
+        std::fs::create_dir_all(&project).expect("a project");
+        std::fs::write(
+            project.join("runtime.json"),
+            r#"{"started_at":"2026-11-09T08:30Z","crew":[],"queue":[
+                {"id":"TSK22","status":"executing","claimable":false},
+                {"id":"TSK14","status":"executing","claimable":false},
+                {"id":"TSK07","status":"approved","claimable":false}],
+                "stamp":{"runs":false,"why":"stopped"}}"#,
+        )
+        .expect("a stopped record");
+        let script = dir.join("talita");
+        tasks::tests::write_script(
+            &script,
+            "#!/bin/sh\n\
+             cat <<'EOF'\n{\"ok\":true,\"data\":{\"tasks\":[{\"id\":\"TSK22\",\"status\":\"done\",\"claimable\":false,\"overlays\":{}},{\"id\":\"TSK14\",\"status\":\"approved\",\"claimable\":false,\"overlays\":{\"blocked\":{\"reason\":\"a dialog\"}}}]}}\nEOF\n",
+        );
+        let read = read_flow(
+            &Located::Found(project.join("runtime.json")),
+            &mut Talita::new(&script.display().to_string()),
+            "2026-12-01T15:00:00Z",
+        );
+        let RuntimeRead::Record(record) = &read else {
+            panic!("the stopped record is not drawn");
+        };
+        let row = |id: &str| {
+            record
+                .queue
+                .iter()
+                .find(|item| item.id == id)
+                .unwrap_or_else(|| panic!("no row for {id}"))
+        };
+        assert_eq!(
+            row("TSK22").status,
+            coding_crew_core::Status::Done,
+            "TSK22 is done in the list"
+        );
+        assert!(row("TSK14").overlays.blocked.is_some(), "TSK14 is blocked");
+        assert_eq!(
+            row("TSK07").status,
+            coding_crew_core::Status::Approved,
+            "TSK07 is not listed, so it keeps its saved status"
+        );
+        // The rows read what their state says: `done`, and `stuck`.
+        let mut app = App::new(
+            Theme::preset(Preset::Dark),
+            IconSet::Nerd,
+            config::ConfigRead::of(config::ConfigState::Config(
+                coding_crew_core::Config::default(),
+            )),
+            None,
+        );
+        let mut terminal = Terminal::new(TestBackend::new(100, 40)).expect("a test terminal");
+        terminal
+            .draw(|frame| app.draw(frame, &read, "2026-12-01T15:00:00Z", 0))
+            .expect("the window is drawn");
+        let text = plain_text(terminal.backend().buffer());
+        let row = |id: &str| {
+            text.lines()
+                .find(|line| line.contains(id))
+                .unwrap_or_else(|| panic!("no row for {id}: {text}"))
+                .to_string()
+        };
+        assert!(row("TSK22").contains("TSK22  done"), "{}", row("TSK22"));
+        assert!(
+            row("TSK14").contains("TSK14  stuck · blocked"),
+            "{}",
+            row("TSK14")
+        );
     }
 
     #[test]

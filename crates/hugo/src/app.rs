@@ -3107,9 +3107,10 @@ impl App {
     }
 
     /// A queue row's cells, with the task's title between its id and its word.
-    /// The title is cut to the columns the row has left, so the id and the word
-    /// are never cut: a row with no room for a title, or a task with none,
-    /// shows its id alone.
+    /// The title is cut to the columns the row has left, and it is the first
+    /// thing cut: a row with no room for a title, or a task with none, shows
+    /// its id alone. When the id and the word do not fit either, the word is
+    /// cut with `…` and the title is left out; the id is kept.
     fn titled(
         &self,
         mut head: Vec<(String, Style)>,

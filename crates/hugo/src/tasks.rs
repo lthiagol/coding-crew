@@ -15,7 +15,7 @@ use std::time::Duration;
 use coding_crew_core::bounded;
 use coding_crew_core::runtime::{Budget, QueueItem, Runtime, Stamp};
 use coding_crew_core::task::{Priority, by_urgency};
-use coding_crew_core::{Claim, Status};
+use coding_crew_core::{Claim, Overlays, Status};
 use serde_json::Value;
 
 /// The command talita is run as, found on PATH.
@@ -162,6 +162,39 @@ pub fn waits_on(data: &Value) -> HashMap<String, Vec<String>> {
             (!unmet.is_empty()).then(|| (id.to_string(), unmet))
         })
         .collect()
+}
+
+/// A task's state as talita's list names it: the phase it is in and the
+/// overlays that hold it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskState {
+    pub status: Status,
+    pub overlays: Overlays,
+}
+
+/// Every task's state, by id, as talita's list names them: the status of each
+/// task and the overlays it carries.
+///
+/// The list is the whole of talita's tasks, not the offer: a task the list
+/// does not hold is not in the map, and its row keeps what the record saved.
+pub fn states(data: &Value) -> HashMap<String, TaskState> {
+    data["tasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|task| {
+            let id = task["id"].as_str()?;
+            let status = status_named(task["status"].as_str()?)?;
+            let overlays = serde_json::from_value(task["overlays"].clone()).unwrap_or_default();
+            Some((id.to_string(), TaskState { status, overlays }))
+        })
+        .collect()
+}
+
+/// The status talita's list names, when it is one the model knows: every
+/// phase of a task's life, `done` among them.
+fn status_named(word: &str) -> Option<Status> {
+    serde_json::from_value(Value::String(word.to_string())).ok()
 }
 
 /// The queue talita's list answers with, in order: the resumable in-flight
@@ -611,6 +644,26 @@ pub(crate) mod tests {
         let map = titles(&data);
         assert_eq!(map.len(), 1, "{map:?}");
         assert_eq!(map["TSK01"], "first");
+    }
+
+    #[test]
+    fn states_are_the_task_lists_status_and_overlays_by_id() {
+        // Every task the list names is in the map, with its status and its
+        // overlays: the done one and the blocked one. A task whose status is
+        // not one the model knows is not in it.
+        let reply = r#"{"ok":true,"data":{"tasks":[
+            {"id":"TSK01","title":"first","status":"done","claimable":false,"overlays":{}},
+            {"id":"TSK02","title":"second","status":"approved","claimable":false,
+             "overlays":{"blocked":{"reason":"a dialog"}}},
+            {"id":"TSK03","title":"third","status":"nowhere","claimable":false}]}}"#;
+        let (dir, program) = fake("states", reply, 0);
+        let data = list(&program, dir.path()).expect("the list");
+        let states = states(&data);
+        assert_eq!(states.len(), 2, "{states:?}");
+        assert_eq!(states["TSK01"].status, Status::Done);
+        assert!(states["TSK01"].overlays.blocked.is_none());
+        assert_eq!(states["TSK02"].status, Status::Approved);
+        assert!(states["TSK02"].overlays.blocked.is_some());
     }
 
     #[test]

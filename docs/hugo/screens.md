@@ -166,9 +166,10 @@ again.
 The queue's row is an id, the task's title and a status, one of four words. The
 title is talita's, from `task list`, and is the queue's label, not task content:
 notes, intent and criteria stay raul's. It follows the id, cut with `…` to the
-columns the row leaves. The title gives way first: a title never cuts the id or
-the status. A task talita names no title for, or a row too narrow for one, shows
-no title.
+columns the row leaves. The title gives way first: it is the first thing a
+narrow row cuts. When the id and the status word do not fit either, the word is
+cut with `…` and the title is left out; the id is kept. A task talita names no
+title for, or a row too narrow for one, shows no title.
 
 | status | row reads |
 |---|---|
@@ -477,7 +478,8 @@ that batch's one row, in the place of its first member:
 
 The tally counts tasks, a batch's members among them: `1 of 4 done` with a
 batch of three and one loose task. The title gives way first, then the
-member's stage; the id, the status word and the count never do.
+member's stage. When the id and the word do not fit either, the word is cut with
+`…` and the title and the stage are left out; the id is kept.
 
 Before a run, at the queue's 64 columns (the 100-column window):
 
@@ -494,16 +496,17 @@ During the run:
 ```text
 the run's tasks, in order
 2 of 5 done · 1 running
-   TSK22  The terminal column table is generated…  done
-   BAT01  The Batches…  running · TSK41 · review · 1 of 3 done
-   TSK29  The fixtures keep their gates  queued
+   TSK22  The terminal column table is generated from its…  done
+   BAT01  The Batches t…  running · TSK41 · review · 1 of 3 done
+ [ ] TSK29  The fixtures keep their gates  queued
 ```
 
-At 40 columns the title goes first:
+At the queue's 36 columns (the 40-column window) the title gives way, then the
+word is cut:
 
 ```text
-   BAT01  running · TSK41 · 1 of 3 done
-   TSK29  The fixtures keep th…  queued
+   BAT01  running · TSK41 · 1 of 3 …
+ [ ] TSK29  The fixtures ke…  queued
 ```
 
 ## The runtime record
@@ -515,7 +518,11 @@ beside the journal; its shape and its provisional state are in
 
 The record's queue is the run's tasks in queue order, each with its status and
 its `claimable` flag. The pane draws every one of them as a row, and picks those
-that are claimable and held by no agent.
+that are claimable and held by no agent. A live run's rows are the record's: each
+keeps the status the record saved. A stopped or stale record's rows take their
+status and overlays from the `task list` hugo reads beside them
+([Before a run](#before-a-run)): a row the list still names reads its state
+there, and a row it no longer names keeps the status the record saved.
 The round, the budget and the findings are the task in flight's. The record is
 the flow's: hugo reads it, and writes nothing. A project
 without a record shows the named empty state `nothing is running`. A record
@@ -542,9 +549,12 @@ queue: it hands the in-flight tasks to the new run in the prompt, ahead of the
 approved ones, so the skill does not queue them itself. hugo still reads no
 task file. A stopped or stale record keeps its stack, its crew and its stamp, but
 not its holds: a run that is over holds nothing, and a dead run's hold must not
-hide a task talita offers. A stack row talita offers takes talita's item; a
-row it does not offer is not claimable, so the next run picks exactly talita's
-offer. The offer's other tasks follow the stack. The stack stays
+hide a task talita offers. Every stack row the same `task list` names takes its
+status and its overlays from it, so a task finished or blocked since the run
+stopped reads its own state; a row the list no longer names keeps the status the
+record saved. A stack row talita offers takes its row's place; a row it does not
+offer is not claimable, so the next run picks exactly talita's offer. The offer's
+other tasks follow the stack. The stack stays
 until a new run starts. A stale one is stamped
 `not running: the run's record is stale`; with no record the stamp says
 `no run is open`. No record and no task to queue is `nothing is running`.

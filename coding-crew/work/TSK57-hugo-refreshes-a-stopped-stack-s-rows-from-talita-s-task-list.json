@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:15Z",
-  "updated": "2026-12-12T02:33:39Z",
-  "revision": 19,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:39Z",
+  "updated": "2026-12-12T14:24:25Z",
+  "revision": 37,
+  "status": "done",
+  "status_since": "2026-12-12T14:24:25Z",
   "overlays": {},
+  "claim": {
+    "by": "enuusz-b-tsk57-0",
+    "session": "ses-builder-enuusz-b-tsk57-0-svw5yfj4wm5i",
+    "at": "2026-12-12T13:34:58Z",
+    "lease_expires_at": "2026-12-12T15:34:58Z"
+  },
   "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,54 @@
       "id": "ACCEPT-01",
       "description": "a stopped stack row whose task is now done or blocked in task list reads done or stuck; an unlisted row keeps its saved status",
       "verification": "cargo test -p coding-crew-hugo stack_refresh_takes_task_list_status 2>&1 | grep -q 'stack_refresh_takes_task_list_status ... ok' && echo 'stack_refresh_takes_task_list_status passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo stack_refresh_takes_task_list_status 2>&1 | grep -q 'stack_refresh_takes_task_list_status ... ok' && echo 'stack_refresh_takes_task_list_status passed'",
+          "exit_code": 0,
+          "summary": "stack_refresh_takes_task_list_status passed",
+          "at": "2026-12-12T13:48:30Z",
+          "by": "enuusz-b-tsk57-0",
+          "session": "ses-builder-enuusz-b-tsk57-0-svw5yfj4wm5i",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo stack_refresh_takes_task_list_status 2>&1 | grep -q 'stack_refresh_takes_task_list_status ... ok' && echo 'stack_refresh_takes_task_list_status passed'",
+          "exit_code": 0,
+          "summary": "the docs-only fix leaves the status refresh test green",
+          "at": "2026-12-12T14:13:18Z",
+          "by": "enuusz-b-tsk57-1",
+          "session": "ses-builder-enuusz-b-tsk57-1-adwhrpebp6yy",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T13:52:09Z",
+          "by": "enuusz-b-tsk57-0",
+          "session": "ses-builder-enuusz-b-tsk57-0-svw5yfj4wm5i",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "the gate passes with the corrected docs",
+          "at": "2026-12-12T14:16:59Z",
+          "by": "enuusz-b-tsk57-1",
+          "session": "ses-builder-enuusz-b-tsk57-1-adwhrpebp6yy",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +105,7 @@
         "crates/hugo/src/app.rs",
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -72,14 +116,102 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk57-0",
+        "session": "ses-builder-enuusz-b-tsk57-0-svw5yfj4wm5i",
+        "verdict": "ok",
+        "at": "2026-12-12T13:52:14Z",
+        "notes": "The diff is inside the job's scope (main.rs, tasks.rs, the titled() comment, the queue's row paragraph); the refresh reads the same list the offer came from, a live run's rows stay with the record, and stack_refresh_takes_task_list_status fails without the refresh (checked by disabling it) and passes with it.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T14:02:02Z",
+        "notes": "Code is sound: the offer and the states come from one list read, a live run's rows stay the record's, the offer/holds/claimable/order/stamp are untouched, an unlisted row keeps its saved status, and the titled() comment and the queue's row paragraph now match the 40-column fitting. stack_refresh_takes_task_list_status fails at HEAD in a throwaway worktree (left: Executing, right: Done); make check passes; both criteria passed. Both findings are docs/hugo/screens.md: the runtime-record section still describes a stopped row as keeping the record's status, and the batches paragraph now contradicts the corrected row paragraph.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T14:24:23Z",
+        "notes": "make check passes (exit 0); both criteria passed. FIND-01 and FIND-02 are fixed and correct: the runtime-record and Before-a-run sections now describe the refresh as the code does, and the batches paragraph matches the corrected row paragraph. I re-rendered the pane against a throwaway project outside the clone: the 100-column and 40-column during-run examples match the real render exactly. Edge cases hold: an unknown status word leaves the row's saved status (talita writes the same serde naming, so no spelling gap); a task named twice keeps the last entry; a list task the stack does not hold is never added; live rows stay the record's while stopped and stale rows refresh; overlays are replaced whole, and an offered row never carries one; an empty stack is a no-op; a failed list leaves every row saved and names the failure. Not a finding: the untouched Before-a-run example block pads its titles, which the pane never does.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:517 and docs/hugo/screens.md:544-548; defect: the section tells a reader the pane draws each record row with the record's status and that a row talita does not offer keeps the record's item, but a stopped or stale stack's rows now take their status and overlays from the same task list read; scenario: a run stops with TSK22 executing, talita's list names it done, hugo draws TSK22 done while the doc says the row still shows what the record saved; fix: say in that section that every stack row the same task list names takes its status and its overlays from it, and that a row the list no longer names keeps the status the record saved.",
+        "created": "2026-12-12T14:02:02Z",
+        "resolved": "2026-12-12T14:13:05Z",
+        "resolution": "docs/hugo/screens.md now says a live run's rows are the record's, a stopped or stale record's rows take their status and overlays from the same task list hugo reads beside it, and a row the list no longer names keeps the status the record saved — the runtime-record section (518-524) and Before a run (551-555).",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:480-481; defect: the claim that a batch row's id, status word and count never give way is false and now contradicts the queue-row paragraph this change corrected, since batch_run_line ends in fit, which cuts the word with an ellipsis once the id and the word exceed the pane; scenario: a batch row reading stuck - TSK41 - needs-human in a pane narrower than its 37 columns (a 30-column window, say) draws a cut word, which the doc says never happens; fix: restate the batch sentence the way the queue-row paragraph now reads (title first, then the member's stage, then the word cut with an ellipsis, the id kept) and refresh the stale 40-column example's title width while there.",
+        "created": "2026-12-12T14:02:02Z",
+        "resolved": "2026-12-12T14:13:11Z",
+        "resolution": "The batches paragraph now reads as the queue-row paragraph does: the title gives way first, then the member's stage, then the word is cut with `…` and the id is kept; both during-run blocks are re-rendered from the pane at 64 and at the queue's 36 columns (40-column window), so their stale title widths now match the render.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T14:17:15Z",
+        "after_round": 1,
+        "by": "enuusz-b-tsk57-1",
+        "session": "ses-builder-enuusz-b-tsk57-1-adwhrpebp6yy"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "enuusz-b-tsk57-0",
+      "body": "hugo's stopped stack now takes each row's status and overlays from the same 'talita task list' the offer came from: tasks::states exposes the whole list beside the offer, and with_talitas_offer refreshes every row the list names. A row talita no longer lists keeps the status the record saved, and a live run's rows still come from the runtime record. The 40-column fitting cuts the title first and the status word next, and keeps the id; the titled() comment and docs/hugo/screens.md now say that instead of claiming neither is ever cut.",
+      "at": "2026-12-12T13:52:12Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-enuusz-b-tsk57-0-svw5yfj4wm5i": {
+      "actor": "enuusz-b-tsk57-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_950fdb2e-a348-4d0d-8093-9f67aef03260"
+    },
+    "ses-builder-enuusz-b-tsk57-1-adwhrpebp6yy": {
+      "actor": "enuusz-b-tsk57-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_28a14aaf-d97c-4981-ac45-18d7e5fd1aa4"
+    },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
       "role": "planner",
@@ -100,6 +232,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }
