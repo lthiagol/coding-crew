@@ -2634,6 +2634,59 @@ TSK121, `3ee4445` TSK122, `b02f218` TSK123.
   `crates/raul/tests/render_plain.rs`; both the builder and the reviewer named
   it.
 
+### 2026-12-12 · BAT02, hugo: the crew, the round, the flow, the audit and pi
+
+The fifth crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
+medium) in a rex pane, every builder and reviewer tab, start, prompt, state read
+and native-id check through `hugo mux` on rex. Builder deepseek-v4.1-flash
+(medium), reviewer m4-builder (medium), run tag `enuusz`. BAT02 is hugo's batch:
+ten members, of which TSK35 and TSK28 were done before this run; eight here,
+no escalation, twenty-one external rounds and seventeen findings fixed.
+- TSK124 (clean at round 1): the two hugo tests that press `s` set the window's
+  `present` seam, so the suite passes where no harness is on PATH. `main`'s CI
+  had been red since TSK28 for exactly this; it is green after this task.
+- TSK36 (rounds 1–4: spec-compliance, edge-cases, security, empirical; four
+  findings fixed): the crew pane lists every role — the configured roles first,
+  then the record's other agents — with the states `not used`, `absent` and
+  `driving`, and who reviews comes from the session's configured crew size, not
+  from the agents present. `driving` is read only where the orchestrator has no
+  live state of its own; a role the crew leaves out is drawn but does not
+  compose.
+- TSK57 (rounds 1–2: spec-compliance, edge-cases; two findings fixed): a stopped
+  or stale stack's rows take their status and overlays from the same task list
+  read as the offer, and a row the list no longer names keeps its saved status.
+- TSK58 (clean at round 1): a running queue row reads the short form,
+  `review · 2/5`, before anything is cut; the wide screens keep the long form.
+- TSK31 (rounds 1–5: spec-compliance, edge-cases, security, empirical, design;
+  five findings fixed): the round's build reads under way until the task
+  reaches `code-review`; the render's determinism claim names every input it
+  reads (the record, talita's answer, the configuration home, the working
+  directory and the icon set); the no-run stamp is one string in the code and
+  the doc; and the doc's timeline section is held to the pane by a test, the
+  way the render mode's section and the stamp already were.
+- TSK37 (rounds 1–3: spec-compliance, edge-cases, security; four findings
+  fixed): the round section opens with the flow — the configured order's build
+  and review loop on one line, the step in flight marked with its role's icon
+  and the spinner — and `docs/hugo/flow.md` carries the same flow as a mermaid
+  diagram.
+- TSK05 (rounds 1–2: spec-compliance, edge-cases; one finding fixed): pi is the
+  third harness, with its models read from `pi --list-models` and its effort as
+  `--thinking`. ADR 0028 amends ADR 0023 and records what rex reports for pi's
+  program status (ADR 0027 decision 5).
+- TSK15 (rounds 1–3: spec-compliance, edge-cases, security; three findings
+  fixed): hugo's main pane gains an audit mode — the journal's runs read through
+  talita, each expanding to its agents, and a key that resumes a session in a
+  tab on the harness table's own resume command.
+- The reviewer wrote its OUTFILE three times without filing the round (TSK36's
+  third round, TSK15's first and second). The orchestrator re-prompted the same
+  reviewer, whose pane was still alive, and it filed and gave its verdict.
+- CI was red once after TSK37: `mux::rex::tests::reads_that_never_answer_after_enter_are_tried_until_the_deadline`,
+  a 300 ms deadline with a poll-count assertion, in a file TSK37's diff does not
+  touch. The test passes locally and the re-run of the same run id (the same
+  sha) is green — a flake, not a red main.
+- Open for the human: that flake is TSK126 (groomed): the test's deadline, so
+  three reads fit whatever each spawn costs on a loaded runner.
+
 ### 2026-11-29 · Code review before DF, and its fixes
 
 Whole-crate review, Opus high, one reviewer per crate; `crates/engine`
