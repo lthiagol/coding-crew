@@ -10,13 +10,13 @@
 //! caller shows, never a window that waits on it.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
 use crate::bounded;
 use crate::config::Agent;
-use crate::harness::{CuratedModel, HARNESSES, Harness, Listing, Models};
+use crate::harness::{self, Command, CuratedModel, HARNESSES, Harness, Listing, Models};
 
 /// How long a catalogue's tool may take before the read is given up.
 ///
@@ -31,8 +31,12 @@ const LEVELS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Model {
     pub id: String,
-    /// The levels the model takes. Empty: the model takes none.
+    /// The levels the model takes. Empty: the model takes none, or its levels
+    /// are not known.
     pub efforts: Vec<String>,
+    /// Whether the listing said which levels the model takes. A list of ids
+    /// alone says nothing of them, and neither does a failed efforts read.
+    pub levels_known: bool,
 }
 
 /// The models a harness lists, in the order the list gives them.
@@ -45,7 +49,8 @@ impl Catalog {
     /// The catalogue a tool printed, one model per line, with no levels. A line
     /// is a model id, or an id and its label after ` - `. Blank lines are
     /// dropped, a model listed twice is one model, and a line that is not a
-    /// model id is not a pick.
+    /// model id is not a pick. The levels of a model read this way are not
+    /// known: the list names ids only.
     pub fn from_lines(text: &str) -> Self {
         let mut catalog = Self::default();
         for line in text.lines() {
@@ -68,6 +73,7 @@ impl Catalog {
                         .iter()
                         .map(|level| level.to_string())
                         .collect(),
+                    levels_known: true,
                 })
                 .collect(),
         }
@@ -81,22 +87,53 @@ impl Catalog {
     /// The catalogue a harness lists, given up after `bound` when it is a
     /// command.
     pub fn read_within(harness: &Harness, bound: Duration) -> Result<Self, String> {
+        Self::read_with(harness, harness.binary, bound)
+    }
+
+    /// The catalogue a harness lists, read from `tool` rather than the
+    /// harness's own binary: a caller may stand another program in for it.
+    ///
+    /// The ids are read first, and they stand: the levels are best effort, and
+    /// an empty, failing or slow answer leaves them unknown.
+    pub fn read_with(harness: &Harness, tool: &str, bound: Duration) -> Result<Self, String> {
         match harness.models {
             Models::Curated(models) => Ok(Self::from_curated(models)),
-            Models::Command { args, listing } => {
-                if !harness.on_path() {
-                    return Err(format!("{} is not on PATH", harness.binary));
+            Models::Command { ids, efforts } => {
+                if !harness::on_path(tool) {
+                    return Err(format!("{tool} is not on PATH"));
                 }
-                Self::read_command(harness.binary, args, listing, bound)
+                Self::read_commands(tool, ids, efforts, bound)
             }
         }
+    }
+
+    /// The catalogue `tool` lists: its `ids` command names the models, and its
+    /// `efforts` command, when it has one, the levels each takes. Both are
+    /// held to `bound` together, so a slow efforts answer does not hold the
+    /// models it read.
+    fn read_commands(
+        tool: &str,
+        ids: Command,
+        efforts: Option<Command>,
+        bound: Duration,
+    ) -> Result<Self, String> {
+        let deadline = Instant::now() + bound;
+        let mut catalog = Self::read_command(tool, ids.args, ids.listing, bound)?;
+        if let Some(efforts) = efforts {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if let Ok(levels) = Self::read_command(tool, efforts.args, efforts.listing, left) {
+                catalog.attach_levels(levels);
+            }
+        }
+        Ok(catalog)
     }
 
     /// The catalogue a program lists with `args`, read by `listing` and given
     /// up after `bound`.
     ///
     /// The tool is watched, not waited on: one that answers is read, and one
-    /// still running at the bound is killed and reported.
+    /// still running at the bound is killed and reported. A listing of ids
+    /// alone names the models, not their levels: those are not known.
     pub fn read_command(
         tool: &str,
         args: &[&str],
@@ -152,11 +189,12 @@ impl Catalog {
     }
 
     /// The levels a model takes. `None` when the catalogue does not list the
-    /// model, so its levels are not known; `Some` of an empty list is a model
-    /// that takes none.
+    /// model, or lists it without its levels: they are not known. `Some` of an
+    /// empty list is a model that takes none.
     pub fn efforts_of(&self, model: &str) -> Option<&[String]> {
-        self.index_of(model)
-            .map(|index| self.models[index].efforts.as_slice())
+        let index = self.index_of(model)?;
+        let known = &self.models[index];
+        known.levels_known.then_some(known.efforts.as_slice())
     }
 
     /// Whether the catalogue lists the model at this level.
@@ -166,16 +204,17 @@ impl Catalog {
     }
 
     /// Whether the model runs with no level: it lists none. A model the
-    /// catalogue does not list is not known to take none.
+    /// catalogue does not list, or whose levels are not known, is not known to
+    /// take none.
     pub fn takes_none(&self, model: &str) -> bool {
-        self.index_of(model)
-            .is_some_and(|index| self.models[index].efforts.is_empty())
+        self.efforts_of(model)
+            .is_some_and(|levels| levels.is_empty())
     }
 
-    /// The entries an effort list offers for a model the catalogue does not
-    /// list, so its levels are not known: every level the listed models take,
-    /// lowest first, then [`NONE_ENTRY`], then [`TYPE_A_LEVEL`]. `none` is
-    /// listed once, as the no-flag entry, even where a listed model names it.
+    /// The entries an effort list offers for a model whose levels are not
+    /// known: every level the listed models take, lowest first, then
+    /// [`NONE_ENTRY`], then [`TYPE_A_LEVEL`]. `none` is listed once, as the
+    /// no-flag entry, even where a listed model names it.
     pub fn unlisted_choices(&self) -> Vec<String> {
         let mut levels: Vec<String> = Vec::new();
         for model in &self.models {
@@ -192,24 +231,52 @@ impl Catalog {
     }
 
     /// Add a model, or a level to one already listed. A model is kept once,
-    /// and its levels once each.
-    fn add(&mut self, id: &str, level: Option<&str>) {
+    /// and its levels once each. A model added with a level has its levels
+    /// known; one added without has none yet.
+    fn add(&mut self, id: &str, level: Option<&str>) -> usize {
         let index = match self.models.iter().position(|model| model.id == id) {
             Some(index) => index,
             None => {
                 self.models.push(Model {
                     id: id.to_string(),
                     efforts: Vec::new(),
+                    levels_known: false,
                 });
                 self.models.len() - 1
             }
         };
         if let Some(level) = level {
-            let efforts = &mut self.models[index].efforts;
-            if !efforts.iter().any(|known| known == level) {
-                efforts.push(level.to_string());
-            }
+            self.levels_known(index, Some(level));
         }
+        index
+    }
+
+    /// Mark the model at `index` as one whose levels are known, and add a
+    /// level to it when one is named.
+    fn levels_known(&mut self, index: usize, level: Option<&str>) {
+        let model = &mut self.models[index];
+        model.levels_known = true;
+        if let Some(level) = level
+            && !model.efforts.iter().any(|known| known == level)
+        {
+            model.efforts.push(level.to_string());
+        }
+    }
+
+    /// Attach the levels an efforts listing names: each model it lists gets its
+    /// variants as its levels, and one it lists with none takes none. A model
+    /// the listing does not name keeps its levels unknown.
+    fn attach_levels(&mut self, levels: Self) {
+        for listed in levels.models {
+            let Some(index) = self.index_of(&listed.id) else {
+                continue;
+            };
+            for level in listed.efforts {
+                self.levels_known(index, Some(&level));
+            }
+            self.levels_known(index, None);
+        }
+        self.sort_levels();
     }
 
     /// Put each model's levels in the order they are named by [`LEVELS`]. A
@@ -371,7 +438,7 @@ fn from_opencode(text: &str) -> Result<Catalog, String> {
             Some(provider) => format!("{provider}/{id}"),
             None => id.to_string(),
         };
-        catalog.add(&id, None);
+        let index = catalog.add(&id, None);
         for variant in item
             .get("variants")
             .and_then(Value::as_array)
@@ -379,9 +446,12 @@ fn from_opencode(text: &str) -> Result<Catalog, String> {
             .flatten()
         {
             if let Some(level) = variant.get("id").and_then(Value::as_str) {
-                catalog.add(&id, Some(level));
+                catalog.levels_known(index, Some(level));
             }
         }
+        // The listing names the model, so its levels are known: the variants it
+        // lists, and none at all for a model with no variants.
+        catalog.levels_known(index, None);
     }
     catalog.sort_levels();
     Ok(catalog)
@@ -463,6 +533,14 @@ mod tests {
             .to_vec()
     }
 
+    /// opencode, read through `tool` rather than its own program.
+    fn opencode_tool(tool: &std::path::Path) -> Harness {
+        let path: &'static str = Box::leak(tool.to_string_lossy().into_owned().into_boxed_str());
+        harness::find("opencode")
+            .expect("opencode")
+            .with_binary(path)
+    }
+
     #[test]
     fn a_curated_harness_lists_its_models_with_their_levels() {
         let claude = harness::find("claude").expect("claude");
@@ -501,12 +579,9 @@ mod tests {
                 "opencode-go/kimi-k3"
             ]
         );
-        assert!(
-            catalog
-                .efforts_of("opencode-go/glm-5.3")
-                .expect("listed")
-                .is_empty()
-        );
+        // The list names the model, not its levels: they are not known.
+        assert_eq!(catalog.efforts_of("opencode-go/glm-5.3"), None);
+        assert!(!catalog.takes_none("opencode-go/glm-5.3"));
     }
 
     #[test]
@@ -675,6 +750,123 @@ mod tests {
         );
         // big-pickle has no variants: it is listed, and takes no level.
         assert!(levels(&catalog, "opencode/big-pickle").is_empty());
+    }
+
+    #[test]
+    fn opencode_ids_come_from_opencode_models() {
+        // `opencode models` names the models; a `model.list` that answers an
+        // empty data array adds no levels, and does not empty the list.
+        let (_dir, tool) = scratch_tool(
+            "opencode-empty-model-list",
+            r#"#!/bin/sh
+case "$1" in
+models) printf '%s\n' minimax-coding-plan/m3.1-builder opencode-go/glm-5.3 ;;
+api) printf '%s' '{"data":[]}' ;;
+esac
+"#,
+        );
+        let opencode = opencode_tool(&tool);
+        let catalog = Catalog::read(&opencode).expect("the models");
+        assert_eq!(
+            catalog.ids(),
+            ["minimax-coding-plan/m3.1-builder", "opencode-go/glm-5.3"]
+        );
+        // The list names ids only: no level is known, and none is invented.
+        assert_eq!(catalog.efforts_of("opencode-go/glm-5.3"), None);
+        // An effort list offers the typed level for such a model.
+        assert_eq!(
+            catalog.unlisted_choices(),
+            [NONE_ENTRY, TYPE_A_LEVEL],
+            "{:?}",
+            catalog.models()
+        );
+    }
+
+    #[test]
+    fn efforts_attach_from_model_list() {
+        // The variants `model.list` names are the levels of the models
+        // `opencode models` lists; a model it names with none takes none, and
+        // one it does not name keeps its levels unknown.
+        let (_dir, tool) = scratch_tool(
+            "opencode-attach-levels",
+            r#"#!/bin/sh
+case "$1" in
+models) printf '%s\n' opencode-go/glm-5.3 opencode-go/kimi-k3 opencode-go/silent ;;
+api) printf '%s' '{"data":[{"id":"glm-5.3","providerID":"opencode-go","variants":[{"id":"high"},{"id":"low"}]},{"id":"kimi-k3","providerID":"opencode-go"}]}' ;;
+esac
+"#,
+        );
+        let opencode = opencode_tool(&tool);
+        let catalog = Catalog::read(&opencode).expect("the models");
+        assert_eq!(
+            catalog.ids(),
+            [
+                "opencode-go/glm-5.3",
+                "opencode-go/kimi-k3",
+                "opencode-go/silent"
+            ]
+        );
+        assert_eq!(levels(&catalog, "opencode-go/glm-5.3"), ["low", "high"]);
+        assert!(levels(&catalog, "opencode-go/kimi-k3").is_empty());
+        assert!(catalog.takes_none("opencode-go/kimi-k3"));
+        assert_eq!(catalog.efforts_of("opencode-go/silent"), None);
+    }
+
+    #[test]
+    fn a_failing_or_slow_model_list_leaves_the_models_listed() {
+        // The levels are best effort: a `model.list` that fails, or one still
+        // running at the bound, leaves them unknown and the ids standing.
+        let (_dir, failing) = scratch_tool(
+            "opencode-model-list-fails",
+            r#"#!/bin/sh
+case "$1" in
+models) echo opencode-go/glm-5.3 ;;
+api) echo 'no such endpoint' >&2; exit 2 ;;
+esac
+"#,
+        );
+        let catalog = Catalog::read(&opencode_tool(&failing)).expect("the models");
+        assert_eq!(catalog.ids(), ["opencode-go/glm-5.3"]);
+        assert_eq!(catalog.efforts_of("opencode-go/glm-5.3"), None);
+
+        let (_dir, slow) = scratch_tool(
+            "opencode-model-list-slow",
+            r#"#!/bin/sh
+case "$1" in
+models) echo opencode-go/glm-5.3 ;;
+api) exec sleep 30 ;;
+esac
+"#,
+        );
+        let started = Instant::now();
+        let catalog = Catalog::read_within(&opencode_tool(&slow), Duration::from_millis(300))
+            .expect("the models");
+        assert_eq!(catalog.ids(), ["opencode-go/glm-5.3"]);
+        assert_eq!(catalog.efforts_of("opencode-go/glm-5.3"), None);
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "a slow model.list held the models: {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn failing_opencode_models_names_its_reason() {
+        // The ids command failing fails the read, and its words are the
+        // reason, with the command that said them.
+        let (_dir, tool) = scratch_tool(
+            "opencode-models-fails",
+            r#"#!/bin/sh
+case "$1" in
+models) echo 'the models are not configured' >&2; exit 3 ;;
+api) echo '{"data":[]}' ;;
+esac
+"#,
+        );
+        let error =
+            Catalog::read(&opencode_tool(&tool)).expect_err("a failing models command is an error");
+        assert!(error.contains("models failed"), "{error}");
+        assert!(error.contains("the models are not configured"), "{error}");
     }
 
     #[test]

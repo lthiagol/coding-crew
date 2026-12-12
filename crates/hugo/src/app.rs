@@ -880,7 +880,7 @@ impl App {
             KeyCode::Enter if field == Some(Field::Model) && pick::is_typed_id(text) => {
                 let model = text.trim().to_string();
                 let levels = self.levels_of(agent, &model);
-                self.set_model(agent, model, &levels);
+                self.set_model(agent, model, levels.as_deref());
                 self.close_choice();
             }
             _ => {}
@@ -1360,7 +1360,8 @@ impl App {
     }
 
     /// Open the model choice, reading the agent's harness's catalogue beside
-    /// the window.
+    /// the window: the models are the ids the harness's own command prints —
+    /// `opencode models` for opencode.
     fn open_model_choice(&mut self, agent: usize) {
         let Some(harness) = self
             .session()
@@ -1432,17 +1433,28 @@ impl App {
     }
 
     /// Read a harness's catalogue beside the window.
+    ///
+    /// The ids come from the harness's own model command — `opencode models`
+    /// for opencode — and the levels from `model.list` when it answers.
     fn read_catalog(&self, harness: &'static Harness) -> JoinHandle<Result<Catalog, String>> {
         #[cfg(test)]
         {
             if let Some(tool) = self.catalog_tool.clone() {
                 return std::thread::spawn(move || {
-                    Catalog::read_command(
-                        &tool.to_string_lossy(),
-                        &[],
-                        coding_crew_core::harness::Listing::Lines,
-                        crate::catalog::READ_BOUND,
-                    )
+                    let tool = tool.to_string_lossy();
+                    match harness.models {
+                        // A curated harness has no command to run: a test's
+                        // tool stands in for the list it prints.
+                        harness::Models::Curated(_) => Catalog::read_command(
+                            &tool,
+                            &[],
+                            harness::Listing::Lines,
+                            crate::catalog::READ_BOUND,
+                        ),
+                        harness::Models::Command { .. } => {
+                            Catalog::read_with(harness, &tool, crate::catalog::READ_BOUND)
+                        }
+                    }
                 });
             }
         }
@@ -1702,9 +1714,7 @@ impl App {
             .as_ref()
             .and_then(|choice| choice.catalog.efforts_of(&model))
             .map(<[String]>::to_vec);
-        if let Some(levels) = levels {
-            self.set_model(agent, model, &levels);
-        }
+        self.set_model(agent, model, levels.as_deref());
         self.close_choice();
     }
 
@@ -1754,11 +1764,12 @@ impl App {
     }
 
     /// Save an agent's model. The effort stays only when the model takes it:
-    /// `levels` are the model's, and empty when they are not known.
-    fn set_model(&mut self, agent: usize, model: String, levels: &[String]) {
+    /// `levels` are the model's, and `None` when they are not known, which
+    /// clears it.
+    fn set_model(&mut self, agent: usize, model: String, levels: Option<&[String]>) {
         self.change(move |config| {
             if let Some(row) = config.agents.get_mut(agent) {
-                if !pick::keeps_effort(row.effort.as_deref(), Some(levels)) {
+                if !pick::keeps_effort(row.effort.as_deref(), levels) {
                     row.effort = None;
                 }
                 row.model = model.clone();
@@ -1767,14 +1778,14 @@ impl App {
     }
 
     /// The levels an agent's model takes, as the reads so far have them: none
-    /// when the harness's catalogue has not listed the model.
-    fn levels_of(&self, agent: usize, model: &str) -> Vec<String> {
+    /// when the harness's catalogue has not listed the model, or lists it
+    /// without its levels.
+    fn levels_of(&self, agent: usize, model: &str) -> Option<Vec<String>> {
         self.session()
             .and_then(|config| config.agents.get(agent))
             .and_then(|row| self.levels.catalog(&row.harness))
             .and_then(|catalog| catalog.efforts_of(model))
             .map(<[String]>::to_vec)
-            .unwrap_or_default()
     }
 
     /// The harness an agent runs in, when the table holds it.
@@ -8279,6 +8290,53 @@ mod tests {
             text_of(&rows).contains(pick::TYPE_AN_ID),
             "{}",
             text_of(&rows)
+        );
+    }
+
+    #[test]
+    fn opencode_picker_lists_models_with_empty_model_list() {
+        // opencode v2.4.3 answers `model.list` with an empty data array. The
+        // models still come from `opencode models`, a pick still saves, and
+        // the effort picker offers a typed level for levels not known.
+        let (_scratch, home) = scratch("opencode-empty-model-list");
+        let (_dir, tool) = crate::catalog::scratch_tool(
+            "opencode-empty-model-list",
+            r#"#!/bin/sh
+case "$1" in
+models) printf '%s\n' minimax-coding-plan/m3.1-builder opencode-go/glm-5.3 ;;
+api) printf '%s' '{"data":[]}' ;;
+esac
+"#,
+        );
+        let mut window = on_builder(&home, Field::Model);
+        {
+            let builder = &mut window.session.as_mut().expect("the session").agents[1];
+            builder.harness = "opencode".to_string();
+            builder.model = "opencode-go/glm-5.3".to_string();
+        }
+        window.catalog_tool = Some(tool);
+        window.on_key(press(KeyCode::Enter));
+        wait_for_catalog(&mut window);
+        assert_eq!(
+            entries_of(&window),
+            [
+                ("minimax-coding-plan/m3.1-builder".to_string(), true),
+                ("opencode-go/glm-5.3".to_string(), true),
+                (pick::TYPE_AN_ID.to_string(), true),
+            ]
+        );
+        // The cursor is on the model in force: the pick saves it, though its
+        // levels are not known.
+        window.on_key(press(KeyCode::Enter));
+        assert_eq!(model_of(&window, "builder"), Some("opencode-go/glm-5.3"));
+
+        window.cursor = sidebar::cursor_of(1, Field::Effort);
+        window.on_key(press(KeyCode::Enter));
+        wait_for_catalog(&mut window);
+        let entries = entries_of(&window);
+        assert!(
+            entries.iter().any(|(text, _)| text == pick::TYPE_A_LEVEL),
+            "{entries:?}"
         );
     }
 

@@ -50,12 +50,23 @@ pub struct Native {
 pub enum Models {
     /// The models the table holds, each with the levels it takes.
     Curated(&'static [CuratedModel]),
-    /// The output of the harness's program with these arguments, read by
-    /// `listing`.
+    /// The harness's program, read once or twice: `ids` names the models, and
+    /// `efforts`, when it has one, the levels each one takes.
     Command {
-        args: &'static [&'static str],
-        listing: Listing,
+        ids: Command,
+        /// Where the levels are listed, when the harness lists them in a
+        /// command of its own. Best effort: an empty, failing or slow answer
+        /// leaves the levels unknown, and the models listed.
+        efforts: Option<Command>,
     },
+}
+
+/// One command a harness is read through: the arguments after the program, and
+/// how its answer reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Command {
+    pub args: &'static [&'static str],
+    pub listing: Listing,
 }
 
 /// A model the table holds, and the effort levels it takes, lowest first. An
@@ -142,10 +153,17 @@ const OPENCODE: Harness = Harness {
     binary: "opencode",
     herdr_kind: "opencode",
     models: Models::Command {
-        // The server's model list: `opencode models` names the same models,
-        // but not their variants, which are the levels.
-        args: &["api", "--standalone", "model.list"],
-        listing: Listing::Opencode,
+        // The user-facing list: `opencode models` prints one model id per line.
+        ids: Command {
+            args: &["models"],
+            listing: Listing::Lines,
+        },
+        // The levels each model takes: `model.list` names them as variants,
+        // and an empty or failing answer leaves them unknown.
+        efforts: Some(Command {
+            args: &["api", "--standalone", "model.list"],
+            listing: Listing::Opencode,
+        }),
     },
     // opencode refuses an id that does not start with `ses`.
     native: Some(Native {
@@ -255,8 +273,22 @@ impl Harness {
 
     /// Whether the program is on `PATH`, so the tool can be run at all.
     pub fn on_path(&self) -> bool {
-        env::var_os("PATH")
-            .is_some_and(|path| env::split_paths(&path).any(|dir| dir.join(self.binary).is_file()))
+        on_path(self.binary)
+    }
+}
+
+/// Whether `program` is on `PATH`, so a harness's tool can be run at all.
+pub fn on_path(program: &str) -> bool {
+    env::var_os("PATH")
+        .is_some_and(|path| env::split_paths(&path).any(|dir| dir.join(program).is_file()))
+}
+
+#[cfg(test)]
+impl Harness {
+    /// The harness, read through `binary` instead of its own program: a test
+    /// stands a script in for the tool.
+    pub(crate) fn with_binary(self, binary: &'static str) -> Harness {
+        Harness { binary, ..self }
     }
 }
 
@@ -290,7 +322,7 @@ mod tests {
             assert!(!harness.herdr_kind.is_empty(), "{}", harness.name);
             match harness.models {
                 Models::Curated(models) => assert!(!models.is_empty(), "{}", harness.name),
-                Models::Command { args, .. } => assert!(!args.is_empty(), "{}", harness.name),
+                Models::Command { ids, .. } => assert!(!ids.args.is_empty(), "{}", harness.name),
             }
         }
     }
@@ -347,11 +379,19 @@ mod tests {
 
     #[test]
     fn opencode_lists_its_models_from_its_own_command() {
+        // The ids come from `opencode models`, the user-facing command; the
+        // levels come from `model.list`, which names them as variants.
         assert_eq!(
             find("opencode").expect("opencode").models,
             Models::Command {
-                args: &["api", "--standalone", "model.list"],
-                listing: Listing::Opencode,
+                ids: Command {
+                    args: &["models"],
+                    listing: Listing::Lines,
+                },
+                efforts: Some(Command {
+                    args: &["api", "--standalone", "model.list"],
+                    listing: Listing::Opencode,
+                }),
             }
         );
     }
@@ -537,8 +577,11 @@ mod tests {
             binary: "coding-crew-no-such-harness-binary",
             herdr_kind: "missing",
             models: Models::Command {
-                args: &[],
-                listing: Listing::Lines,
+                ids: Command {
+                    args: &[],
+                    listing: Listing::Lines,
+                },
+                efforts: None,
             },
             native: None,
             start: claude_start,
