@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "TSK125",
+  "title": "ADR 0027 and the mux doc say rex's program_status id is not opencode's session id",
+  "slug": "adr-0027-and-the-mux-doc-say-rex-s-program-status-id-is-not-opencode-s-session-id",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-12T14:51:33Z",
+  "updated": "2026-12-12T14:51:34Z",
+  "revision": 8,
+  "status": "groomed",
+  "status_since": "2026-12-12T14:51:34Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "ADR 0027's open points and docs/hugo/mux.md say that the id rex's program_status carries for an opencode pane is not the session opencode runs under, so hugo never reads it as a native id.",
+    "problem": "ITM42 proposed reading opencode's native id from program_status; on 2026-12-12 the id it carried (ses_d8a476bdb7262a66, only while working) differed from the minted --session id that opencode session list shows, and the docs do not record this, so the idea will come back."
+  },
+  "scope": {
+    "in_scope": [
+      "One bullet under ADR 0027's 'Open points, settled by the rex probe' naming the 2026-12-12 observation",
+      "One sentence in docs/hugo/mux.md's reading-an-agent paragraph, beside the opencode no-resume-record sentence"
+    ],
+    "out_of_scope": [
+      "Any change to hugo's code or to decision 5"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The ADR and the mux doc both record that program_status's id is not opencode's session id",
+      "verification": "grep -q 'program_status' docs/decisions/0027-the-multiplexer.md && grep -n 'not the session opencode' docs/decisions/0027-the-multiplexer.md docs/hugo/mux.md | awk -F: '{print $1}' | sort -u | wc -l | grep -qx 2 && echo 'both docs say program_status id is not the session opencode runs under'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the bullet to ADR 0027's open points and the sentence to docs/hugo/mux.md, each containing the words 'not the session opencode runs under'",
+      "done_when": "The criterion's command exits 0",
+      "files": [
+        "docs/decisions/0027-the-multiplexer.md",
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-v7brifepfx5n": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-12T11:29:59Z",
-  "updated_at": "2026-12-12T14:24:25Z",
+  "updated_at": "2026-12-12T14:51:34Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -13,6 +13,14 @@
       "model": "minimax-coding-plan/m4-builder",
       "actor": "enuusz-r",
       "state": "idle"
+    },
+    {
+      "role": "builder",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "actor": "enuusz-b-tsk58-0",
+      "holds": "TSK58",
+      "since": "2026-12-12T14:32:34Z",
+      "state": "executing"
     }
   ],
   "queue": [
@@ -39,8 +47,8 @@
     },
     {
       "id": "TSK58",
-      "status": "approved",
-      "claimable": true,
+      "status": "executing",
+      "claimable": false,
       "overlays": {},
       "batch": "BAT02"
     },
@@ -73,11 +81,21 @@
       "batch": "BAT02"
     }
   ],
+  "round": {
+    "task": "TSK58",
+    "stage": "self",
+    "number": 0
+  },
   "budget": {
     "spent": 0,
-    "total": 0
+    "total": 5
   },
   "findings": 0,
+  "severities": {
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
   "stamp": {
     "runs": true
   }
