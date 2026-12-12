@@ -17999,6 +17999,79 @@
       "harness": "opencode",
       "session": "ses-reviewer-h3e5tm-r-eps3eaajlgdy",
       "native": "ses_26867932-adcc-477a-8073-c24efa4b8b20"
+    },
+    {
+      "at": "2026-12-12T01:24:15Z",
+      "kind": "batch_created",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT15"
+    },
+    {
+      "at": "2026-12-12T01:24:15Z",
+      "kind": "created",
+      "task": "TSK121",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-12T01:24:16Z",
+      "kind": "groomed",
+      "task": "TSK121",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-12T01:24:16Z",
+      "kind": "batch_added",
+      "task": "TSK121",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT15"
+    },
+    {
+      "at": "2026-12-12T01:24:16Z",
+      "kind": "created",
+      "task": "TSK122",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-12T01:24:17Z",
+      "kind": "groomed",
+      "task": "TSK122",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-12T01:24:17Z",
+      "kind": "batch_added",
+      "task": "TSK122",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT15"
+    },
+    {
+      "at": "2026-12-12T01:24:17Z",
+      "kind": "created",
+      "task": "TSK123",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-12T01:24:18Z",
+      "kind": "groomed",
+      "task": "TSK123",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg"
+    },
+    {
+      "at": "2026-12-12T01:24:18Z",
+      "kind": "batch_added",
+      "task": "TSK123",
+      "by": "planner",
+      "session": "ses-planner-planner-e56vedpwcfcg",
+      "batch": "BAT15"
     }
   ]
 }

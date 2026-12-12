@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK122",
+  "title": "The orchestrator records the reviewer's tab and closes it and its own at the stop",
+  "slug": "the-orchestrator-records-the-reviewer-s-tab-and-closes-it-and-its-own-at-the-stop",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-12T01:24:16Z",
+  "updated": "2026-12-12T01:24:17Z",
+  "revision": 17,
+  "status": "groomed",
+  "status_since": "2026-12-12T01:24:17Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "skills",
+      "orchestrator"
+    ]
+  },
+  "intent": {
+    "outcome": "The orchestrator skill writes the reviewer's tab id to `<round>/reviewer-tab` when it opens it, and reads its own tab from `hugo mux check`'s `data.tab` at Preflight into `<round>/orchestrator-tab`. The stop's closing block closes the tabs named in those files (the reviewer's first, its own last) and any builder tab still up, with no tab id held only in memory; a null own tab is journalled and named in the report.",
+    "problem": "ITM46: BAT14 ended with both the reviewer's and the orchestrator's tabs open. The skill never writes the reviewer's tab id to the round folder, so the stop depends on the orchestrator remembering it, and the orchestrator had no tab id for itself."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita/skills/orchestrator.md: reviewer-tab written where the reviewer's tab opens; orchestrator-tab written at Preflight from data.tab; the stop's closing block reads both files",
+      "crates/talita/tests/skill.rs: the skill names reviewer-tab and orchestrator-tab and the closing block reads them",
+      "docs/hugo/orchestrator.md where it restates the stop's closing"
+    ],
+    "out_of_scope": [
+      "hugo code",
+      "the gate block (its own task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The skill records and closes both tabs from files",
+      "verification": "grep -n 'reviewer-tab' crates/talita/skills/orchestrator.md && grep -n 'orchestrator-tab' crates/talita/skills/orchestrator.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "The skill tests pin it",
+      "verification": "cargo test -p coding-crew-talita --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "mkdir -p /tmp/gate-TSK122 && TMPDIR=/tmp/gate-TSK122 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Write reviewer-tab and orchestrator-tab in the skill, read them in the stop's closing block, pin it in skill.rs and update the docs",
+      "done_when": "the skill tests and make check pass",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK121"
+  ],
+  "sessions": {
+    "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

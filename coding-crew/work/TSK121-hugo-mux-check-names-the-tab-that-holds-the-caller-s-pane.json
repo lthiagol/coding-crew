@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "TSK121",
+  "title": "hugo mux check names the tab that holds the caller's pane",
+  "slug": "hugo-mux-check-names-the-tab-that-holds-the-caller-s-pane",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-12T01:24:15Z",
+  "updated": "2026-12-12T01:24:16Z",
+  "revision": 19,
+  "status": "groomed",
+  "status_since": "2026-12-12T01:24:16Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": [
+      "hugo",
+      "mux"
+    ]
+  },
+  "intent": {
+    "outcome": "`hugo mux check` answers `data.tab` beside `data.pane`: the id of the tab holding the caller's pane, in the form `hugo mux tab close` takes, under both herdr and rex; null when the mux cannot say. Under rex the tab is the block's window (as `rex block inspect` reports it); under herdr it is the tab herdr names for HERDR_PANE_ID.",
+    "problem": "ITM46: at the end of BAT13 and BAT14 the orchestrator could not close its own tab: `hugo mux check` reports `data.pane` (a rex block) while `hugo mux tab close` takes a tab (a rex window). The idle tab stayed, and the next `s` in hugo reported an orchestrator already running until the human closed it."
+  },
+  "scope": {
+    "in_scope": [
+      "the Mux trait: a way to read the tab of the caller's pane, implemented for herdr and rex (and the test fake)",
+      "crates/hugo/src/main.rs: mux check answers data.tab; its unit test asserts it",
+      "crates/hugo/tests/mux.rs: herdr and rex cases for data.tab, including null when the mux cannot say",
+      "docs/hugo/mux.md: check's answer names tab"
+    ],
+    "out_of_scope": [
+      "the orchestrator skill (its own task)",
+      "hugo's 'already running' check",
+      "a tab close that takes a pane"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "mux check answers the caller's tab",
+      "verification": "cargo test -p coding-crew-hugo mux_check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "Both backends are covered",
+      "verification": "cargo test -p coding-crew-hugo --test mux",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "mkdir -p /tmp/gate-TSK121 && TMPDIR=/tmp/gate-TSK121 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Probe what herdr and rex report for the tab of a pane (rex block inspect; herdr's pane or tab listing) and name it in the report",
+      "done_when": "the report names each mux's source for the tab id",
+      "files": [],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Add the tab read to the Mux trait and both backends; answer data.tab from mux check; test and document it",
+      "done_when": "the hugo tests and make check pass",
+      "files": [
+        "crates/hugo/src/mux/mod.rs",
+        "crates/hugo/src/mux/herdr.rs",
+        "crates/hugo/src/mux/rex.rs",
+        "crates/hugo/src/main.rs",
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

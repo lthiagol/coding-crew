@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "TSK123",
+  "title": "The orchestrator skill runs the gate unpiped and reads make's own exit",
+  "slug": "the-orchestrator-skill-runs-the-gate-unpiped-and-reads-make-s-own-exit",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-12T01:24:17Z",
+  "updated": "2026-12-12T01:24:18Z",
+  "revision": 16,
+  "status": "groomed",
+  "status_since": "2026-12-12T01:24:18Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": [
+      "skills",
+      "orchestrator"
+    ]
+  },
+  "intent": {
+    "outcome": "The orchestrator skill's Pass and commit (and A gate red on HEAD) carry a gate block: `make check` in the foreground with a clean TMPDIR, its output to a log in the round folder, the exit read from make itself (`rc=$?` right after it), the log's tail shown only after; and one line saying a pipe would report the pipe's last command, not the gate.",
+    "problem": "ITM47: in BAT14 the opencode orchestrator ran `make check | tail -5; echo \"exit=$?\"` and reported each task's gate green; `$?` was tail's. AGENTS.md forbids piping the gate and the guard hook refuses it, but hooks run only under Claude Code, and the skill says only 'run the project's gate'."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita/skills/orchestrator.md: the gate block in Pass and commit and in A gate red on HEAD, with the one-line reason",
+      "crates/talita/tests/skill.rs: the skill carries the block, and no line of it pipes make check"
+    ],
+    "out_of_scope": [
+      "AGENTS.md",
+      "a new talita or hugo verb that runs the gate"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The skill's gate block reads make's own exit",
+      "verification": "grep -n 'rc=\\$?' crates/talita/skills/orchestrator.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "No skill line pipes the gate; the tests pin it",
+      "verification": "cargo test -p coding-crew-talita --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "The gate passes",
+      "verification": "mkdir -p /tmp/gate-TSK123 && TMPDIR=/tmp/gate-TSK123 make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Write the gate block and its reason into the skill and pin it in skill.rs",
+      "done_when": "the skill tests and make check pass",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK122"
+  ],
+  "sessions": {
+    "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

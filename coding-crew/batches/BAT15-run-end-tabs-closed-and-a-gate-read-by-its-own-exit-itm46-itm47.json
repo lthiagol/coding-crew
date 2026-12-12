@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "BAT15",
+  "title": "run end: tabs closed and a gate read by its own exit (ITM46, ITM47)",
+  "slug": "run-end-tabs-closed-and-a-gate-read-by-its-own-exit-itm46-itm47",
+  "tasks": [
+    "TSK121",
+    "TSK122",
+    "TSK123"
+  ],
+  "created": "2026-12-12T01:24:15Z",
+  "updated": "2026-12-12T01:24:18Z",
+  "overlays": {}
+}

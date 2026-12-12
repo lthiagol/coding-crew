@@ -4,11 +4,11 @@
   "title": "The orchestrator cannot close its own tab, and its stale tab blocks the next start",
   "slug": "the-orchestrator-cannot-close-its-own-tab-and-its-stale-tab-blocks-the-next-start",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "BAT13 and BAT14 (rex, 2026-12-10/11): at the run end the orchestrator could not close its own tab: hugo mux check reports data.pane (a block), and hugo mux tab close takes a tab (a rex window). The idle tab stays, and the next press of s in hugo reports an orchestrator already running until the human closes it. BAT14 also left its reviewer tab open. Fix: hugo mux check reports the tab id too (rex block inspect gives window:), and the skill closing block uses it; or hugo mux tab close accepts a pane and closes its tab.",
   "scope": [],
   "tags": [],
   "created": "2026-12-11T17:09:48Z",
-  "updated": "2026-12-11T17:09:48Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-12T01:24:18Z",
+  "dismissed_reason": "groomed as TSK121 and TSK122 (BAT15)"
 }
