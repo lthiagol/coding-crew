@@ -5,8 +5,33 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+### Added
+
+- hugo runs the crew in rex as well as herdr (ADR 0027). `hugo mux` verbs —
+  `check`, `tab open|close`, `agent start|list|get|prompt` — answer in JSON
+  for either multiplexer; `[mux] kind = auto|herdr|rex` in the configuration
+  picks one, and hugo's sidebar shows and changes it.
+- hugo: `agent prompt --until working|blocked|idle`, so a `/clear` is
+  confirmed by the agent going idle.
+- hugo's orchestrator prompt names the role and the work it runs.
+- talita: `evidence run` fills an empty summary itself.
+- Core: `CODING_CREW_CEILING_DIRECTORIES` stops project discovery above the
+  folders it names, as `GIT_CEILING_DIRECTORIES` does; `make test` sets it, so
+  the suite passes with a `coding-crew/` folder above `TMPDIR`.
+
 ### Changed
 
+- Skills: no skill names herdr; the orchestrator works through `hugo mux`. A
+  native id hugo minted at the start is authoritative; after a `/clear` the
+  orchestrator waits for the reviewer's moved id.
+- Skills: builders and reviewers never run `git stash`, `git reset`,
+  `git restore`, `git checkout --` or `git clean` in the project's clone; a
+  reviewer checks tests against HEAD in a throwaway worktree.
+- Skills, planner: the session file lives in
+  `${XDG_STATE_HOME:-~/.local/state}/coding-crew`, not `/tmp`.
+- The Bash guard hook matches a forbidden command only where it is a command:
+  after a boundary, a prefix word (`sudo`, `env`, `FOO=1`) or inside `$( )`;
+  quoted text no longer trips it. It also refuses `git stash`.
 - Skills, orchestrator: Preflight goes on when no run exists, and neither
   Preflight nor an early stop touches another orchestrator's run. Resume checks
   the builder in herdr before a takeover, and an earlier builder's job ends
@@ -16,6 +41,12 @@ it was built is in [`DONE.md`](DONE.md).
 
 ### Fixed
 
+- hugo: herdr's `done` reads as idle, not gone; under rex, `agent list` shows
+  only the agents hugo named.
+- talita: `round file` returns `review.focus_repeated` in the top-level
+  warnings.
+- raul: the Overview counts card keeps its dense form when a task is held; the
+  date sort is a total order; a path that does not exist is refused by name.
 - raul: a cancelled in-flight task is left out of the live tree and its
   counts; cancelled tasks are marked; a dependency wait is told apart from a
   hold.
