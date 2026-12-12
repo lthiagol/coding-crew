@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-12T18:53:51Z",
-  "updated": "2026-12-12T23:24:18Z",
-  "revision": 8,
-  "status": "approved",
-  "status_since": "2026-12-12T23:24:18Z",
+  "updated": "2026-12-12T23:33:47Z",
+  "revision": 10,
+  "status": "executing",
+  "status_since": "2026-12-12T23:33:47Z",
   "overlays": {},
+  "claim": {
+    "by": "bnubiw-b-tsk126-0",
+    "session": "ses-builder-bnubiw-b-tsk126-0-4hmrigeqgkx7",
+    "at": "2026-12-12T23:33:47Z",
+    "lease_expires_at": "2026-12-13T01:33:47Z"
+  },
   "planned_by": "ses-planner-planner-5fgacpaidjs2",
   "meta": {
     "priority": "normal",
@@ -66,6 +72,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-builder-bnubiw-b-tsk126-0-4hmrigeqgkx7": {
+      "actor": "bnubiw-b-tsk126-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_c6e7cf46-8f54-4c9c-ad5c-02ab7594dc59"
+    },
     "ses-planner-planner-5fgacpaidjs2": {
       "actor": "planner",
       "role": "planner",

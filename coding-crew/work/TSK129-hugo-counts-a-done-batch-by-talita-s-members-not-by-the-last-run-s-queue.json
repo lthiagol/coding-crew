@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "TSK129",
+  "title": "hugo counts a done batch by talita's members, not by the last run's queue",
+  "slug": "hugo-counts-a-done-batch-by-talita-s-members-not-by-the-last-run-s-queue",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-12T23:36:19Z",
+  "updated": "2026-12-12T23:36:19Z",
+  "revision": 8,
+  "status": "groomed",
+  "status_since": "2026-12-12T23:36:19Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A batch that ran over several runs reads its full count in hugo's queue once done (BAT02: '10 of 10 done'), because the count of a batch talita no longer lists as open comes from talita, not from the last run's queue.",
+    "problem": "batches_of (crates/hugo/src/main.rs:1442) reads only open batches, so for a done one batch_run_line (crates/hugo/src/app.rs:3540) counts the runtime queue's members; BAT02 ran over two runs and on 2026-12-12 read 'done · 8 of 8 done' though talita counts 10 of 10."
+  },
+  "scope": {
+    "in_scope": [
+      "hugo reads a stack's batches from talita, done ones included (talita batch show or a list that keeps them), so done and total are talita's",
+      "The queue-count fallback stays only for a batch talita cannot read, and docs/hugo/screens.md says so"
+    ],
+    "out_of_scope": [
+      "talita's batch list output and its verbs"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A done batch run over two runs reads talita's full count",
+      "verification": "cargo test -q -p coding-crew-hugo --bin hugo a_done_batch_run_over_two_runs_reads_talitas_count 2>&1 | grep -q 'test result: ok. 1 passed' && echo 'a done batch reads talita count'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Make hugo take a stack's batch counts from talita for done batches too, keep the queue count only when talita cannot answer, add the named test with a two-run fixture, and update docs/hugo/screens.md",
+      "done_when": "The criterion's command exits 0 and make check passes",
+      "files": [
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/app.rs",
+        "crates/hugo/src/tasks.rs",
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-5fgacpaidjs2": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-12T11:29:59Z",
-  "updated_at": "2026-12-12T23:32:15Z",
+  "started_at": "2026-12-12T23:33:17Z",
+  "updated_at": "2026-12-12T23:36:19Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,75 +11,64 @@
     {
       "role": "reviewer",
       "model": "minimax-coding-plan/m4-builder",
-      "actor": "enuusz-r",
+      "actor": "bnubiw-r",
       "state": "idle"
+    },
+    {
+      "role": "builder",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "actor": "bnubiw-b-tsk126-0",
+      "holds": "TSK126",
+      "since": "2026-12-12T23:33:47Z",
+      "state": "executing"
     }
   ],
   "queue": [
     {
-      "id": "TSK124",
-      "status": "done",
+      "id": "TSK126",
+      "status": "executing",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT02"
+      "batch": "BAT16"
     },
     {
-      "id": "TSK36",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK125",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT02"
+      "batch": "BAT16"
     },
     {
-      "id": "TSK57",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK127",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT02"
+      "batch": "BAT16"
     },
     {
-      "id": "TSK58",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK128",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT02"
-    },
-    {
-      "id": "TSK31",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT02"
-    },
-    {
-      "id": "TSK37",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT02"
-    },
-    {
-      "id": "TSK05",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT02"
-    },
-    {
-      "id": "TSK15",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT02"
+      "batch": "BAT16"
     }
   ],
+  "round": {
+    "task": "TSK126",
+    "stage": "self",
+    "number": 0
+  },
   "budget": {
     "spent": 0,
-    "total": 0
+    "total": 5
   },
   "findings": 0,
+  "severities": {
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  },
   "stamp": {
-    "runs": false,
-    "why": "queue done"
+    "runs": true
   }
 }
