@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "id": "TSK126",
+  "title": "rex's prompt-deadline test holds on a slow runner",
+  "slug": "rex-s-prompt-deadline-test-holds-on-a-slow-runner",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-12T18:53:51Z",
+  "updated": "2026-12-12T23:24:18Z",
+  "revision": 8,
+  "status": "approved",
+  "status_since": "2026-12-12T23:24:18Z",
+  "overlays": {},
+  "planned_by": "ses-planner-planner-5fgacpaidjs2",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "reads_that_never_answer_after_enter_are_tried_until_the_deadline passes on a slow, loaded runner, because its deadline leaves room for several reads whatever each spawn costs.",
+    "problem": "CI run 49012560696 (992551e, TSK37, which did not touch rex.rs) failed it at crates/hugo/src/mux/rex.rs:2134: with a 300 ms deadline and PROMPT_POLL at 100 ms, the scripted rex's process spawns left fewer than three program_status reads; it passes locally, so main's CI goes red at random."
+  },
+  "scope": {
+    "in_scope": [
+      "The test's deadline (and only its timing) in crates/hugo/src/mux/rex.rs, so the 'read again' assertion holds under load; the same look at the sibling deadline test that uses Scripted::slow"
+    ],
+    "out_of_scope": [
+      "PROMPT_POLL, agent_prompt's behaviour and its refusal text"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "The test passes twenty times in a row with every core busy",
+      "verification": "sh -c 'for i in $(seq $(nproc)); do (timeout 120 sh -c \"while :; do :; done\" &) ; done; ok=0; for i in $(seq 20); do cargo test -q -p coding-crew-hugo --bin hugo reads_that_never_answer_after_enter_are_tried_until_the_deadline >/dev/null 2>&1 && ok=$((ok+1)); done; pkill -f \"while :; do :; done\"; [ $ok -eq 20 ] && echo \"20 of 20 passed under load\"'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Widen the test's deadline (and the sibling Scripted::slow deadline test's if it has the same shape) so three reads fit with margin on a loaded runner; keep its assertions",
+      "done_when": "The criterion's command exits 0 and make check passes",
+      "files": [
+        "crates/hugo/src/mux/rex.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-5fgacpaidjs2": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-we772bcdjl4c": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

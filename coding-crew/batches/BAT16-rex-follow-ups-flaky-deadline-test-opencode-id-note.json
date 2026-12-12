@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "BAT16",
+  "title": "Rex follow-ups: flaky deadline test, opencode id note",
+  "slug": "rex-follow-ups-flaky-deadline-test-opencode-id-note",
+  "tasks": [
+    "TSK126",
+    "TSK125",
+    "TSK127"
+  ],
+  "created": "2026-12-12T23:24:18Z",
+  "updated": "2026-12-12T23:24:24Z",
+  "overlays": {}
+}

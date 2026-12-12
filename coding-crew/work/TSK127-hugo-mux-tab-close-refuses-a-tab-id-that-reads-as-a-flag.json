@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "TSK127",
+  "title": "hugo mux tab close refuses a tab id that reads as a flag",
+  "slug": "hugo-mux-tab-close-refuses-a-tab-id-that-reads-as-a-flag",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-12T23:24:18Z",
+  "updated": "2026-12-12T23:24:24Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-12T23:24:18Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo mux tab close refuses, with usage.invalid and nothing run, a tab id that starts with '-', on herdr and rex, so it never reports a tab closed that the mux did not close.",
+    "problem": "On 2026-12-12 'hugo mux tab close --help' answered {closed:true, tab:\"--help\"}: rex window close --help prints its help and exits 0 (rex.rs:289 tab_close passes the id as an argument; herdr.rs:262 the same), so a flag-shaped id is read as a closed tab."
+  },
+  "scope": {
+    "in_scope": [
+      "The tab-close verb in crates/hugo/src/main.rs refuses an id starting with '-' before any backend runs, with usage.invalid naming the id",
+      "docs/hugo/mux.md's tab close row names the refusal"
+    ],
+    "out_of_scope": [
+      "Checking that the tab is gone after a close: rex and herdr already refuse an unknown id (rex exits 3, 'not a valid window ID')"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A flag-shaped tab id is refused and runs nothing, under each mux",
+      "verification": "cargo test -q -p coding-crew-hugo --bin hugo tab_close_refuses_a_flag_shaped_id 2>&1 | grep -q 'test result: ok. 2 passed' && echo 'tab close refuses a flag-shaped id under herdr and rex'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Refuse a tab id starting with '-' in the tab-close verb before the mux is called; add tests named tab_close_refuses_a_flag_shaped_id_under_herdr and tab_close_refuses_a_flag_shaped_id_under_rex that check the refusal code and that the fake mux saw no call; add the refusal to the tab close row in docs/hugo/mux.md",
+      "done_when": "The criterion's command exits 0 and make check passes",
+      "files": [
+        "crates/hugo/src/main.rs",
+        "docs/hugo/mux.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-5fgacpaidjs2": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

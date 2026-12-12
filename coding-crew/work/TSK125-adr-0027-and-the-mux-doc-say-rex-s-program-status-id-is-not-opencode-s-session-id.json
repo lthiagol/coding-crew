@@ -6,11 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-12T14:51:33Z",
-  "updated": "2026-12-12T14:51:34Z",
-  "revision": 8,
-  "status": "groomed",
-  "status_since": "2026-12-12T14:51:34Z",
+  "updated": "2026-12-12T23:24:18Z",
+  "revision": 9,
+  "status": "approved",
+  "status_since": "2026-12-12T23:24:18Z",
   "overlays": {},
+  "planned_by": "ses-planner-planner-5fgacpaidjs2",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -67,6 +68,13 @@
   "notes": [],
   "depends_on": [],
   "sessions": {
+    "ses-planner-planner-5fgacpaidjs2": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-planner-planner-v7brifepfx5n": {
       "actor": "planner",
       "role": "planner",

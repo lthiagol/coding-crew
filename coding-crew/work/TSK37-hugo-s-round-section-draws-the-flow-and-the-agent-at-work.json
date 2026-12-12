@@ -6,8 +6,8 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T17:48:15Z",
-  "updated": "2026-12-12T18:47:40Z",
-  "revision": 57,
+  "updated": "2026-12-12T19:01:31Z",
+  "revision": 58,
   "status": "done",
   "status_since": "2026-12-12T18:47:40Z",
   "overlays": {},
@@ -267,6 +267,12 @@
       "author": "enuusz-b-tsk37-0",
       "body": "the strip's step names come from the configuration's own order, so hugo keeps no copy of them; the strip is a line of the round block, so every pinned screen that draws the round block (crates/hugo/tests/snapshots/screen-*.txt and batches-*.txt) changes with it.",
       "at": "2026-12-12T17:55:54Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "CI red once after TSK37 (run 49012560696): mux::rex::tests::reads_that_never_answer_after_enter_are_tried_until_the_deadline failed — a 300 ms deadline with a poll-count assertion, in crates/hugo/src/mux/rex.rs, a file TSK37's diff does not touch. The test passes locally 10 of 10, and the re-run of the same run id (same sha 992551e) is green. The flake is named for the human as a task of its own.",
+      "at": "2026-12-12T19:01:31Z"
     }
   ],
   "depends_on": [
@@ -307,6 +313,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-orchestrator-orchestrator-rcp5o3enuusz": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
+      "native": "ses_8ea5615a-aafc-4c66-9ecd-f0381cded495"
     },
     "ses-planner-planner-xh3lbswrjnk3": {
       "actor": "planner",
