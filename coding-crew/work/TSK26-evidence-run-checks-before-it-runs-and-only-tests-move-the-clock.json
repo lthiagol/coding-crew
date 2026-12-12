@@ -6,20 +6,20 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-04T12:09:43Z",
-  "revision": 22,
+  "updated": "2026-12-12T02:33:34Z",
+  "revision": 27,
   "status": "approved",
-  "status_since": "2026-12-04T12:09:43Z",
+  "status_since": "2026-12-12T02:33:34Z",
   "overlays": {},
-  "planned_by": "ses-planner-planner-q3ly4fauxj4c",
+  "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
     "effort": "M",
     "tags": []
   },
   "intent": {
-    "outcome": "The overrides exist only in test/debug builds; evidence run refuses before running when its append would be refused; a signal any time before recording records nothing; the group is killed safely with killpg.",
-    "problem": "Full review FR. A-F12: TALITA_NOW and TALITA_LOCK_WAIT are read in release builds (clock.rs:8-20, store.rs:40-46): an inherited TALITA_NOW=2030 lets a claim take over a live claim and writes 2030 stamps. A-F13: evidence run's plan checks the task only (evidence.rs:135-155); journal/runtime are read after the command, so a run of up to 10 m is lost to store.unreadable. A-F14: guard.check runs only at the wait loop's top, so a signal in the drain window is swallowed and evidence recorded; the group is killed by pid after the leader is reaped, via kill on PATH (bounded.rs:111-142,152-159,256-262)."
+    "outcome": "The overrides exist only in debug builds (cfg(debug_assertions)); evidence run refuses before running when its append would be refused; a signal any time before recording records nothing; the group is killed safely with killpg.",
+    "problem": "Full review FR. A-F12: TALITA_NOW and TALITA_LOCK_WAIT are read in release builds with no cfg gate (core clock.rs:13, store.rs:48): an inherited TALITA_NOW=2030 lets a claim take over a live claim and writes 2030 stamps. A-F13: evidence run's plan (talita evidence.rs:127) checks the task only; journal/runtime are read after the command, so a run of up to 10 m is lost to store.unreadable. A-F14: guard.check runs only at the wait loop's top (bounded.rs:113), so a signal in the drain window is swallowed and evidence recorded; the group is killed by pid after the leader is reaped, via kill on PATH (bounded.rs:153); no libc or rustix dependency yet."
   },
   "scope": {
     "in_scope": [
@@ -61,8 +61,8 @@
     {
       "id": "STP-01",
       "order": 1,
-      "action": "gate the overrides to tests",
-      "done_when": "core tests pass",
+      "action": "gate the TALITA_NOW and TALITA_LOCK_WAIT overrides under cfg(debug_assertions), not cfg(test)",
+      "done_when": "core tests pass and a release build ignores TALITA_NOW",
       "files": [
         "crates/core/src/clock.rs",
         "crates/core/src/store.rs"
@@ -116,7 +116,9 @@
   },
   "questions": [],
   "notes": [],
-  "depends_on": [],
+  "depends_on": [
+    "TSK25"
+  ],
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
@@ -127,6 +129,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-cvase5ckxbb6": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

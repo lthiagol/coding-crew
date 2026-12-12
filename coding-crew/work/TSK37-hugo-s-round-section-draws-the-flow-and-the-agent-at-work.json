@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "TSK37",
+  "title": "hugo's round section draws the flow and the agent at work",
+  "slug": "hugo-s-round-section-draws-the-flow-and-the-agent-at-work",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-11-30T17:48:15Z",
+  "updated": "2026-12-12T02:33:39Z",
+  "revision": 29,
+  "status": "approved",
+  "status_since": "2026-12-12T02:33:39Z",
+  "overlays": {},
+  "planned_by": "ses-planner-planner-xh3lbswrjnk3",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The round section of the main pane draws the configured order as a one-line text flow (build → self-review → review → remediate → re-review → done) and highlights the step in flight with its role's icon and a spinner. docs/hugo/ carries the same flow as a mermaid diagram.",
+    "problem": "The round section of hugo's main pane (docs/hugo/screens.md:64, 123) says where the task in flight is only in words; the human cannot see at a glance which step of the order runs and who holds it."
+  },
+  "scope": {
+    "in_scope": [
+      "a flow strip in the round section of the main pane, from the configured order and the task's status, crates/hugo/src/app.rs (step names as at sidebar.rs:953, role icons such as Icon::RoleReviewer)",
+      "docs/hugo/screens.md mock of the strip; a mermaid diagram of the flow in docs/hugo/"
+    ],
+    "out_of_scope": [
+      "rendering mermaid in the terminal; the crew rows (TSK36); new talita data",
+      "round n of max: the queue row keeps it (screens.md:150); the same fact is painted once (screens.md:136)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "for a task in code-review the strip highlights review with the reviewer's icon; for executing it highlights build; with no task in flight it draws the flow unhighlighted; the strip shows no round count",
+      "verification": "cargo test -p coding-crew-hugo flow_strip_highlights_review_in_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_highlights_build_while_executing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo flow_strip_unhighlighted_with_no_task 2>&1 | grep -q 'ok. 1 passed' && echo 'flow_strip_highlights_review_in_code_review flow_strip_highlights_build_while_executing flow_strip_unhighlighted_with_no_task passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the strip fits narrow widths by abbreviating step names without wrapping; docs carry the mock and the mermaid; the gate passes",
+      "verification": "cargo test -p coding-crew-hugo flow_strip_abbreviates_at_narrow_widths 2>&1 | grep -q 'ok. 1 passed' && echo \"flow_strip_abbreviates_at_narrow_widths passed\" && make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "render the flow strip in the round section from the order and status, with width fallback",
+      "done_when": "hugo round tests cover the three states and a narrow width",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "crates/hugo/src/sidebar.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "add the strip mock to docs/hugo/screens.md and a mermaid flow diagram",
+      "done_when": "docs show both; make check green",
+      "files": [
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [
+        "STP-01"
+      ],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK31"
+  ],
+  "sessions": {
+    "ses-creator-creator-3cszjmqovpnw": {
+      "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-creator-creator-5zxmybsvzgaf": {
+      "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-xh3lbswrjnk3": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

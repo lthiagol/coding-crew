@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 16,
+  "updated": "2026-12-12T02:33:34Z",
+  "revision": 23,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-12T02:33:34Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -19,25 +19,25 @@
   },
   "intent": {
     "outcome": "Each case is refused with input.invalid and a remedy or done right: no panic, no internal, no silent fallback; @@ escapes a literal @.",
-    "problem": "Full review FR. A-F8: evidence run --timeout 200000000000000d panics (bounded.rs:110 unchecked Instant + Duration), exit 101, no envelope. A-F9: a 300-char title fails as internal ('File name too long'): the slug is the whole title (store.rs:196-198). A-F10: a non-UTF-8 --project is dropped by flag.and_then(Path::to_str) (project.rs:25-26), so the call answers for the cwd's project. A-F11: TALITA_ROLE=bogus talita project init is refused (cli.rs:830) though init needs no identity (ADR 0015). A-F19: any text flag starting with @ is read as a file (write.rs:307-320): '@builder-2 look' fails; '@TODO.md' silently stores the file."
+    "problem": "Full review FR. A-F8: evidence run --timeout 200000000000000d panics (core bounded.rs:110 unchecked Instant + bound; write.rs:443 guards only u64 overflow), exit 101, no envelope. A-F10: a non-UTF-8 --project is dropped by flag.and_then(Path::to_str) (project.rs:29), so the call answers for the cwd's project. A-F11: TALITA_ROLE=bogus talita project init is refused with input.invalid (cli.rs:930) though init needs no identity (ADR 0015). A-F19: any text flag starting with @ is read as a file (write.rs:399-414): '@builder-2 look' fails; '@TODO.md' silently stores the file. A-F9 (slug length) was done in 49c0635 (SLUG_MAX, task.rs:236)."
   },
   "scope": {
     "in_scope": [
       "A-F8: checked_add -> input.invalid",
-      "A-F9: cap the slug length (title stays whole)",
       "A-F10: keep --project as a Path",
       "A-F11: project init ignores the identity result",
       "A-F19: @@ escape, documented in commands.md § Conventions"
     ],
     "out_of_scope": [
-      "lifecycle gates; evidence run's ordering (its own task)"
+      "lifecycle gates; evidence run's ordering (its own task)",
+      "A-F9 slug length: done in 49c0635 (SLUG_MAX)"
     ]
   },
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "A-F8, A-F9, A-F10, A-F11, A-F19: each bad input is handled as stated",
-      "verification": "cargo test -p coding-crew-talita --test content timeout_overflow_is_input_invalid -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content long_title_caps_the_slug -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content non_utf8_project_is_kept_as_a_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content project_init_ignores_a_bad_identity -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content double_at_escapes_a_literal_at -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"timeout_overflow_is_input_invalid long_title_caps_the_slug non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed\"",
+      "description": "A-F8, A-F10, A-F11, A-F19: each bad input is handled as stated",
+      "verification": "cargo test -p coding-crew-talita --test content timeout_overflow_is_input_invalid -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content non_utf8_project_is_kept_as_a_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content project_init_ignores_a_bad_identity -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content double_at_escapes_a_literal_at -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -55,11 +55,10 @@
     {
       "id": "STP-01",
       "order": 1,
-      "action": "fix the five inputs with a test each; commands.md § Conventions",
+      "action": "fix the four inputs with a test each; commands.md § Conventions",
       "done_when": "tests pass",
       "files": [
         "crates/core/src/bounded.rs",
-        "crates/core/src/store.rs",
         "crates/talita/src/project.rs",
         "crates/talita/src/cli.rs",
         "crates/talita/src/write.rs",
@@ -107,6 +106,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-cvase5ckxbb6": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

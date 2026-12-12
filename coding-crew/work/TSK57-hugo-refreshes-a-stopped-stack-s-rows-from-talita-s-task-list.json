@@ -6,12 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:15Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 12,
+  "updated": "2026-12-12T02:33:39Z",
+  "revision": 19,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-12T02:33:39Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -19,12 +19,13 @@
   },
   "intent": {
     "outcome": "Each stack row takes its status and overlays from the same task list read when the task is listed; a row talita no longer lists keeps the saved status. The titled() comment says the title never cuts the id or the word.",
-    "problem": "After a run stops, a stack row talita no longer offers keeps the status the run's record saved (TSK38), so a task finished or blocked since still reads its old status. talita task list now carries status, overlays and depends_on (TSK51), and hugo reads it every refresh. Also the titled() doc comment (crates/hugo/src/app.rs ~2356) says the id and the word are never cut, which the 40-column row-fitting contradicts."
+    "problem": "After a run stops, a stack row talita no longer offers keeps the status the run's record saved (TSK38): with_talitas_offer (crates/hugo/src/main.rs:1305) keeps the saved status of any row talita does not offer, so a task finished or blocked since still reads its old status. talita task list carries status, overlays and depends_on (TSK51), but tasks::queue (crates/hugo/src/tasks.rs:183) returns only the offer. Also the titled() doc comment (crates/hugo/src/app.rs:2785-2789) and docs/hugo/screens.md:143 say the title never cuts the id or the status, which the 40-column row fitting contradicts."
   },
   "scope": {
     "in_scope": [
-      "crates/hugo/src/main.rs / app.rs: refresh stack rows' status and overlays from task list; the titled() comment; docs/hugo/screens.md if it describes stale rows",
-      "the test is named stack_refresh_takes_task_list_status"
+      "the test is named stack_refresh_takes_task_list_status",
+      "crates/hugo/src/main.rs (read_flow, with_talitas_offer) and crates/hugo/src/tasks.rs (expose the full task list beside the offer): refresh stopped stack rows' status and overlays from it",
+      "the titled() comment (app.rs:2785-2789) and docs/hugo/screens.md:143 say what the 40-column fitting cuts"
     ],
     "out_of_scope": [
       "a live run's rows (the runtime record stays the source); talita code"
@@ -55,8 +56,10 @@
       "action": "refresh stopped stack rows from task list; fix the titled() comment; test named stack_refresh",
       "done_when": "make check passes",
       "files": [
-        "crates/hugo",
-        "docs/hugo"
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/tasks.rs",
+        "crates/hugo/src/app.rs",
+        "docs/hugo/screens.md"
       ],
       "status": "pending",
       "covers": [
@@ -86,6 +89,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-xh3lbswrjnk3": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

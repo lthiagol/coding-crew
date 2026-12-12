@@ -6,36 +6,37 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:26Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 16,
+  "updated": "2026-12-12T02:33:39Z",
+  "revision": 28,
   "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "status_since": "2026-12-12T02:33:39Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-3cszjmqovpnw",
+  "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "low",
     "effort": "M",
     "tags": []
   },
   "intent": {
-    "outcome": "The timeline shows the build under way until code-review; the plain render is deterministic or the doc says it is not; the two strings match.",
-    "problem": "Full review FR. C-F4: current_round (app.rs:2363-2388) always draws '✓ build', even while the builder is executing or a fix is remediating. C-F6: hugo --render --plain runs PATH talita and the wall clock (main.rs:327-330,501), so it is not the deterministic render screens.md:494-497 states. C-F13: screens.md:373 stamp 'no run is open' vs tasks.rs:22's longer text (cut at 100 cols); orchestrator.md:18 prompt lacks the code's backticks."
+    "outcome": "The timeline shows the build under way until code-review, in the code and the screens.md mock; the plain render's talita dependency is removed or stated in the doc; the no-run stamp reads the same in code and doc and is not cut at 40 and 80 columns.",
+    "problem": "Full review FR, what is left. C-F4: current_round (crates/hugo/src/app.rs:2876) always draws '✓ build', even while the builder is executing or a fix is remediating; the docs/hugo/screens.md:123-134 mock has the same flaw. C-F6: the clock is fixed (RENDER_NOW), but render_plain (main.rs:993-1010) still runs PATH talita, while screens.md:639-642 calls the render deterministic. C-F13: tasks.rs:28 NO_RUN reads 'no run is open; the queue is talita's', screens.md:503 says 'no run is open', and the text is cut at 40 and 80 columns (tests/snapshots/batches-80.txt:37); the prompt part is fixed."
   },
   "scope": {
     "in_scope": [
-      "C-F4 build spinner until code-review; screens.md § The round is a timeline; fixture",
-      "C-F6 render draws the record without a talita call, or the doc states the dependency",
-      "C-F13 shorten the stamp; quote the prompt as sent"
+      "C-F4: the build shows under way until code-review, in current_round and the screens.md § The round is a timeline mock; a fixture",
+      "C-F6: render_plain draws the record without a talita call, or screens.md states the talita dependency",
+      "C-F13: one no-run stamp in tasks.rs and screens.md:503, short enough not to cut at 40 and 80 columns"
     ],
     "out_of_scope": [
-      "start behaviour"
+      "start behaviour",
+      "the render's clock and the orchestrator prompt's backticks (already fixed)"
     ]
   },
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "C-F4, C-F6, C-F13: renders match docs and fixtures",
-      "verification": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo stamp_and_prompt_match_the_docs 2>&1 | grep -q 'ok. 1 passed' && echo \"round_timeline_builds_until_code_review plain_render_matches_its_doc stamp_and_prompt_match_the_docs passed\"",
+      "description": "C-F4, C-F6, C-F13: the timeline, the render's dependency and the stamp match the docs and fixtures",
+      "verification": "cargo test -p coding-crew-hugo round_timeline_builds_until_code_review 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo plain_render_matches_its_doc 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo no_run_stamp_matches_the_docs_uncut 2>&1 | grep -q 'ok. 1 passed' && echo 'round_timeline_builds_until_code_review plain_render_matches_its_doc no_run_stamp_matches_the_docs_uncut passed'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -53,14 +54,14 @@
     {
       "id": "STP-01",
       "order": 1,
-      "action": "fix the timeline, the render's dependency and the strings",
+      "action": "fix the timeline and its mock, the render's talita dependency and the no-run stamp",
       "done_when": "render tests pass",
       "files": [
         "crates/hugo/src/app.rs",
         "crates/hugo/src/main.rs",
         "crates/hugo/src/tasks.rs",
-        "docs/hugo/screens.md",
-        "docs/hugo/orchestrator.md"
+        "crates/hugo/tests/snapshots",
+        "docs/hugo/screens.md"
       ],
       "status": "pending",
       "covers": [
@@ -104,6 +105,13 @@
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-xh3lbswrjnk3": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

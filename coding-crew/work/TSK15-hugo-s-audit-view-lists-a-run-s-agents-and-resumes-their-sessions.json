@@ -6,25 +6,26 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T11:02:19Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 31,
+  "updated": "2026-12-12T02:33:39Z",
+  "revision": 39,
   "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "status_since": "2026-12-12T02:33:39Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-3cszjmqovpnw",
+  "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
     "effort": "M",
     "tags": []
   },
   "intent": {
-    "outcome": "hugo's main pane has an audit mode: past runs from the journal, each expanding to its agents (role, task, harness, model, native id); one key opens a herdr tab that resumes the selected session.",
+    "outcome": "hugo's main pane has an audit mode: past runs from the journal, each expanding to its agents (role, task, harness, model, native id); one key opens a tab through the run's mux (herdr or rex) that resumes the selected session.",
     "problem": "After a run, a human who wants to see what an agent did has no list of the run's agents and no way back into their transcripts."
   },
   "scope": {
     "in_scope": [
       "design first in docs/hugo/: the audit mode of the main pane, within one sidebar and one main pane, no tabs",
-      "read the runs and their agents through talita (journal show, task show), never the work folder's files: raul reads the work folder, hugo the runtime and talita | resume command per harness (claude --resume <id>, opencode -s <id>, pi's resume flag from TSK05), opened in a new herdr tab with the project's cwd"
+      "read the runs and their agents through talita (journal show, task show), never the work folder's files: raul reads the work folder, hugo the runtime and talita",
+      "the resume command comes from the harness table (claude --resume <id>, opencode -s <id>), so a harness added later (pi, TSK05) resumes with no change here; opened with hugo mux tab open --label --cwd <project> on herdr or rex"
     ],
     "out_of_scope": [
       "raul showing the sessions map; editing or deleting transcripts"
@@ -79,7 +80,8 @@
       "done_when": "ACCEPT-02's tests pass",
       "files": [
         "crates/hugo",
-        "mock-data"
+        "crates/core/src/harness.rs",
+        "mock-data/generate.py"
       ],
       "status": "pending",
       "covers": [
@@ -119,8 +121,7 @@
   "depends_on": [
     "TSK13",
     "TSK33",
-    "TSK48",
-    "TSK05"
+    "TSK48"
   ],
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
@@ -132,6 +133,13 @@
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-xh3lbswrjnk3": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

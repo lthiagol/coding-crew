@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 19,
+  "updated": "2026-12-12T02:33:34Z",
+  "revision": 25,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-12T02:33:34Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -19,7 +19,7 @@
   },
   "intent": {
     "outcome": "commands.md, task-model § 3.2, roles.md, talita's README and docs/hugo/orchestrator.md describe what the code and skills do.",
-    "problem": "Full review FR, docs only. A-F16: commands.md:235-236 says step add/revise 'not done'; code allows draft/groomed (creator) and executing/remediating (working runner); the creator's refusal names a role that is refused too. A-F17: criterion defer --follow-up <missing> is task.not_found (3); commands.md:224 says input.invalid. A-F18: task-model § 3.2 diagram/table lack criteria.verified on groom and overlay.clear on start. D-F18: roles.md:111,137-138 say an escalated task returns to executing (needs-human -> remediating missing); talita README's call order joins/leaves crew differently from the skill; docs/hugo/orchestrator.md § Identity lists 'a review' as a fresh session per act. A-F15 (warnings placement) is TSK62's: the code follows ADR 0014 (the human, 2026-12-02)."
+    "problem": "Full review FR, docs only. A-F16: commands.md:279-280 says step add/revise 'not done'; code allows draft/groomed (planner) and executing/remediating (working builder); the planner's refusal names a role that is refused too. A-F17: criterion defer --follow-up <missing> is task.not_found (parts.rs:210); commands.md:268 says input.invalid. A-F18: the task-model § 3.2 diagram (about line 216) lacks criteria.verified on groom and overlay.clear on start. D-F18: roles.md:117 and :145-146 say an escalated task returns to executing (needs-human -> remediating missing); talita README's call order (docs/talita/README.md:227-263) joins/leaves the crew differently from the skill; docs/hugo/orchestrator.md:61-62 § Identity lists 'a review' as a fresh session per act, against its own table at :82. A-F15 (warnings placement) was done by TSK62."
   },
   "scope": {
     "in_scope": [
@@ -30,7 +30,7 @@
     ],
     "out_of_scope": [
       "code changes",
-      "A-F15 warnings placement: TSK62 moves the code to ADR 0014"
+      "A-F15 warnings placement: done by TSK62 (ADR 0014)"
     ]
   },
   "acceptance_criteria": [
@@ -58,7 +58,6 @@
       "action": "edit the docs",
       "done_when": "docs test passes",
       "files": [
-        "docs/decisions/0014-output-and-errors.md",
         "docs/talita/commands.md",
         "docs/tasks/task-model.md",
         "docs/roles/roles.md",
@@ -107,6 +106,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-cvase5ckxbb6": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

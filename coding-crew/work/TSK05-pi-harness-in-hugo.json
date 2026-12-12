@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 23,
+  "updated": "2026-12-12T02:33:39Z",
+  "revision": 40,
   "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "status_since": "2026-12-12T02:33:39Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-3cszjmqovpnw",
+  "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "high",
     "effort": "M",
@@ -19,13 +19,14 @@
   },
   "intent": {
     "outcome": "hugo can run any crew role on the pi coding agent: pi is a third harness next to claude and opencode, with its models, efforts and launch flags.",
-    "problem": "hugo supports only claude and opencode (crates/core/src/harness.rs; cursor-agent was dropped in 38a905c); pi (pi-coding-agent, installed here) cannot be picked."
+    "problem": "hugo supports only claude and opencode (crates/core/src/harness.rs; cursor-agent was dropped in 38a905c), and ADR 0023 says nothing else is a harness; pi (pi-coding-agent, installed here) cannot be picked."
   },
   "scope": {
     "in_scope": [
-      "pi as a fourth harness in crates/core/src/harness.rs: binary pi, models from pi --list-models, effort as --thinking (off minimal low medium high xhigh max), started unattended with the agent's prompt",
-      "pi takes its native session id at start (a session flag), as claude and opencode do; if pi has none, stop and report: a harness without one is out of scope until its id can be read",
-      "hugo's sidebar offers pi for every role; docs name three harnesses"
+      "an ADR (0028) amending ADR 0023 to admit pi as the third harness, indexed in docs/decisions/README.md, and 0023 pointing at it",
+      "pi as a third harness in crates/core/src/harness.rs: binary pi, herdr_kind pi, models from pi --list-models, effort as --thinking (off minimal low medium high xhigh max), started unattended with the agent's prompt, native id given with --session-id <id>",
+      "check that rex reports pi's program status (ADR 0027 decision 5) and record what it shows in the ADR",
+      "hugo's sidebar offers pi for every role; the harness list in hugo's usage (crates/hugo/src/main.rs:37), docs/hugo/screens.md (the two-harnesses lines near 224 and 285) and the crates/core/src/config.rs:175-176 comment name three harnesses"
     ],
     "out_of_scope": [
       "pi login or provider setup; pi extensions; a live run on pi"
@@ -34,8 +35,8 @@
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "pi is in HARNESSES with its listing parsed from a captured pi --list-models output and its start args tested",
-      "verification": "cargo test -p coding-crew-core pi_models_parse_from_a_captured_listing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-core pi_start_args_carry_model_and_thinking 2>&1 | grep -q 'ok. 1 passed' && echo \"pi_models_parse_from_a_captured_listing pi_start_args_carry_model_and_thinking passed\"",
+      "description": "pi is in HARNESSES with its listing parsed from a captured pi --list-models output and its start args (model, thinking, session id) tested",
+      "verification": "cargo test -p coding-crew-core pi_models_parse_from_a_captured_listing 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-core pi_start_args_carry_model_thinking_and_session_id 2>&1 | grep -q 'ok. 1 passed' && echo 'pi_models_parse_from_a_captured_listing pi_start_args_carry_model_thinking_and_session_id passed'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -47,13 +48,21 @@
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "ADR 0028 admits pi as the third harness, is indexed, and ADR 0023 points at it",
+      "verification": "grep -qw pi docs/decisions/0028-*.md && grep -q 0028 docs/decisions/README.md && grep -q 0028 docs/decisions/0023-two-harnesses.md && echo 'ADR 0028 admits pi and is indexed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
     }
   ],
   "steps": [
     {
       "id": "STP-01",
       "order": 1,
-      "action": "add the pi harness: listing parser for pi --list-models, start args with --model and --thinking",
+      "action": "add the pi harness: herdr_kind pi, listing parser for pi --list-models, start args with --model, --thinking and --session-id",
       "done_when": "core harness tests cover listing and start",
       "files": [
         "crates/core/src/harness.rs",
@@ -63,7 +72,9 @@
       "covers": [
         "ACCEPT-01"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "STP-03"
+      ],
       "deviation": ""
     },
     {
@@ -72,8 +83,9 @@
       "action": "show pi in hugo and update the config comment and docs that list harnesses",
       "done_when": "the gate passes",
       "files": [
-        "crates/hugo",
-        "docs/hugo",
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/sidebar.rs",
+        "docs/hugo/screens.md",
         "crates/core/src/config.rs"
       ],
       "status": "pending",
@@ -83,6 +95,21 @@
       "depends_on": [
         "STP-01"
       ],
+      "deviation": ""
+    },
+    {
+      "id": "STP-03",
+      "order": 3,
+      "action": "write ADR 0028 amending ADR 0023 to admit pi, with what rex reports for pi; index it; point 0023 at it",
+      "done_when": "docs/decisions/0028-*.md exists, is in the README index and 0023 names it",
+      "files": [
+        "docs/decisions"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
       "deviation": ""
     }
   ],
@@ -114,6 +141,13 @@
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-xh3lbswrjnk3": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

@@ -18072,6 +18072,286 @@
       "by": "planner",
       "session": "ses-planner-planner-e56vedpwcfcg",
       "batch": "BAT15"
+    },
+    {
+      "at": "2026-12-12T02:27:01Z",
+      "kind": "approved",
+      "task": "TSK121",
+      "by": "planner",
+      "session": "ses-planner-planner-ol2c74xb5vjm",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:27:01Z",
+      "kind": "approved",
+      "task": "TSK122",
+      "by": "planner",
+      "session": "ses-planner-planner-ol2c74xb5vjm",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:27:01Z",
+      "kind": "approved",
+      "task": "TSK123",
+      "by": "planner",
+      "session": "ses-planner-planner-ol2c74xb5vjm",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:32:15Z",
+      "kind": "groomed",
+      "task": "TSK123",
+      "by": "planner",
+      "session": "ses-planner-planner-yo23cnlkfoqe",
+      "note": "instructed by human: Audit 2026-12-11: the outcome names make check, which skill.rs:1721 forbids in the skill; reword to the project's gate"
+    },
+    {
+      "at": "2026-12-12T02:32:15Z",
+      "kind": "groomed",
+      "task": "TSK122",
+      "by": "planner",
+      "session": "ses-planner-planner-yo23cnlkfoqe",
+      "note": "instructed by human: Audit 2026-12-11: STP-01's files leave out docs/hugo/orchestrator.md, which its scope names"
+    },
+    {
+      "at": "2026-12-12T02:32:15Z",
+      "kind": "groomed",
+      "task": "TSK121",
+      "by": "planner",
+      "session": "ses-planner-planner-yo23cnlkfoqe",
+      "note": "instructed by human: Audit 2026-12-11: ACCEPT-01 and ACCEPT-02 pass on today's code; name tests that fail today, and name window_of and herdr pane get as the tab sources"
+    },
+    {
+      "at": "2026-12-12T02:32:19Z",
+      "kind": "groomed",
+      "task": "TSK28",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human: audit 2026-12-11: stale line refs; herdr wording is now the mux's (herdr and rex, ADR 0027); the agent_not_ready resend exists"
+    },
+    {
+      "at": "2026-12-12T02:32:19Z",
+      "kind": "groomed",
+      "task": "TSK23",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human: audit 2026-12-12: line refs stale; A-F4 reads the sessions map (ADR 0021); A-F6 refuses with claim.not_holder"
+    },
+    {
+      "at": "2026-12-12T02:32:27Z",
+      "kind": "groomed",
+      "task": "TSK36",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human: audit 2026-12-11: stale line refs; the orchestrator-alone crew (config.agents of 1) is not covered"
+    },
+    {
+      "at": "2026-12-12T02:32:29Z",
+      "kind": "groomed",
+      "task": "TSK25",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human: audit 2026-12-12: A-F9 done in 49c0635 (SLUG_MAX); line refs stale"
+    },
+    {
+      "at": "2026-12-12T02:32:34Z",
+      "kind": "groomed",
+      "task": "TSK57",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human: audit 2026-12-11: stale line ref; step files too broad; screens.md:143 states the same never-cuts rule"
+    },
+    {
+      "at": "2026-12-12T02:32:38Z",
+      "kind": "groomed",
+      "task": "TSK26",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human: audit 2026-12-12: STP-01 said tests while scope says cfg(debug_assertions); line refs stale; chain after TSK25 (both edit bounded.rs)"
+    },
+    {
+      "at": "2026-12-12T02:32:48Z",
+      "kind": "groomed",
+      "task": "TSK27",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human: audit 2026-12-12: line refs stale; 0014 out of STP-01 files (A-F15 done by TSK62); creator/runner -> planner/builder (ADR 0026)"
+    },
+    {
+      "at": "2026-12-12T02:32:48Z",
+      "kind": "groomed",
+      "task": "TSK31",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human: audit 2026-12-11: C-F6's clock and C-F13's prompt are fixed; narrow to what is left; stale line refs"
+    },
+    {
+      "at": "2026-12-12T02:32:57Z",
+      "kind": "groomed",
+      "task": "TSK37",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human: audit 2026-12-11: no round panel exists (the round is a section of the main pane); round n of max is already on the queue row, so the human dropped it from this task"
+    },
+    {
+      "at": "2026-12-12T02:32:58Z",
+      "kind": "approved",
+      "task": "TSK121",
+      "by": "planner",
+      "session": "ses-planner-planner-yo23cnlkfoqe",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:32:58Z",
+      "kind": "approved",
+      "task": "TSK122",
+      "by": "planner",
+      "session": "ses-planner-planner-yo23cnlkfoqe",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:32:58Z",
+      "kind": "approved",
+      "task": "TSK123",
+      "by": "planner",
+      "session": "ses-planner-planner-yo23cnlkfoqe",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:32:59Z",
+      "kind": "groomed",
+      "task": "TSK03",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human: audit 2026-12-12: the chrome has 23 slots now, not 18; human decided the 27 document roles are derived, not stored"
+    },
+    {
+      "at": "2026-12-12T02:33:14Z",
+      "kind": "groomed",
+      "task": "TSK05",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human: audit 2026-12-11: ADR 0023 admits no harness beyond claude and opencode; the human keeps pi and wants an ADR amending 0023; pi has --session-id; stale harness count and files"
+    },
+    {
+      "at": "2026-12-12T02:33:22Z",
+      "kind": "groomed",
+      "task": "TSK59",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human: audit 2026-12-12: wrong task ids in the problem (task show stall is TSK51, prose verifications TSK53, empty summary TSK56); TSK41/42 are cancelled by overlay, status executing"
+    },
+    {
+      "at": "2026-12-12T02:33:34Z",
+      "kind": "approved",
+      "task": "TSK23",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:34Z",
+      "kind": "approved",
+      "task": "TSK25",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:34Z",
+      "kind": "approved",
+      "task": "TSK26",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:34Z",
+      "kind": "approved",
+      "task": "TSK27",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:34Z",
+      "kind": "approved",
+      "task": "TSK03",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:34Z",
+      "kind": "approved",
+      "task": "TSK59",
+      "by": "planner",
+      "session": "ses-planner-planner-cvase5ckxbb6",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:35Z",
+      "kind": "groomed",
+      "task": "TSK15",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human: audit 2026-12-11: a herdr tab is now a tab through the run's mux (ADR 0027); the human dropped the dependency on TSK05: the resume command comes from the harness table; split a joined scope line"
+    },
+    {
+      "at": "2026-12-12T02:33:38Z",
+      "kind": "approved",
+      "task": "TSK28",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:38Z",
+      "kind": "approved",
+      "task": "TSK36",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:39Z",
+      "kind": "approved",
+      "task": "TSK57",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:39Z",
+      "kind": "approved",
+      "task": "TSK31",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:39Z",
+      "kind": "approved",
+      "task": "TSK37",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:39Z",
+      "kind": "approved",
+      "task": "TSK05",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human"
+    },
+    {
+      "at": "2026-12-12T02:33:39Z",
+      "kind": "approved",
+      "task": "TSK15",
+      "by": "planner",
+      "session": "ses-planner-planner-xh3lbswrjnk3",
+      "note": "instructed by human"
     }
   ]
 }

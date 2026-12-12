@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T17:48:15Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 21,
+  "updated": "2026-12-12T02:33:38Z",
+  "revision": 28,
   "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "status_since": "2026-12-12T02:33:38Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-3cszjmqovpnw",
+  "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -26,7 +26,8 @@
       "crew rows from the session's configured crew merged with runtime.json's crew, in crates/hugo/src/app.rs",
       "composition (who reviews) from the configured crew size, crates/core/src/runtime.rs",
       "docs/hugo/screens.md: the crew pane's rows and states",
-      "the human's ruling (2026-12-02): the crew lists every role, reversing docs/hugo/screens.md:89-90 and runtime.rs:238; state what the crew line shows after run stop"
+      "the human's ruling (2026-12-02): the crew lists every role, reversing docs/hugo/screens.md:89-93 and core runtime.rs:266-315 (composition from present members); state what the crew line shows after run stop",
+      "the three crews config.agents allows (core config.rs:380-403): orchestrator alone (builder and reviewer not used), orchestrator and builder (reviewer not used), all three"
     ],
     "out_of_scope": [
       "changes to talita's crew verbs or the orchestrator skill; the flow strip (TSK37)"
@@ -48,22 +49,32 @@
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "with the orchestrator-alone crew the builder and reviewer rows read 'not used' and the label says the orchestrator builds and reviews",
+      "verification": "cargo test -p coding-crew-hugo orchestrator_alone_crew_builder_and_reviewer_not_used 2>&1 | grep -q 'ok. 1 passed' && echo 'orchestrator_alone_crew_builder_and_reviewer_not_used passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
     }
   ],
   "steps": [
     {
       "id": "STP-01",
       "order": 1,
-      "action": "merge configured roles with runtime crew rows; states not used, absent, driving; composition from the crew size",
-      "done_when": "hugo crew tests cover all three states and both sizes",
+      "action": "merge configured roles with runtime crew rows; states not used, absent, driving; composition from the configured crew (all three crew sizes)",
+      "done_when": "hugo crew tests cover all three states and the three crew sizes",
       "files": [
         "crates/hugo/src/app.rs",
-        "crates/core/src/runtime.rs"
+        "crates/core/src/runtime.rs",
+        "crates/core/src/config.rs"
       ],
       "status": "pending",
       "covers": [
         "ACCEPT-01",
-        "ACCEPT-02"
+        "ACCEPT-02",
+        "ACCEPT-03"
       ],
       "depends_on": [],
       "deviation": ""
@@ -105,6 +116,13 @@
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-xh3lbswrjnk3": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

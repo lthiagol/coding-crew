@@ -6,12 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:16Z",
-  "updated": "2026-12-03T19:19:45Z",
-  "revision": 12,
+  "updated": "2026-12-12T02:33:34Z",
+  "revision": 17,
   "status": "approved",
-  "status_since": "2026-12-03T19:19:45Z",
+  "status_since": "2026-12-12T02:33:34Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-co3xcediu3bk",
+  "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
     "effort": "S",
@@ -19,7 +19,7 @@
   },
   "intent": {
     "outcome": "docs/dogfood.md gains DF rows for each, in its existing format, each naming the task that fixed it or the task groomed for it.",
-    "problem": "The 2026-12-02 run (claude-crew subagents, TSK50 to TSK55) surfaced findings that are not in docs/dogfood.md: a failed jq capture turning the session into 'null' (TSK48), a queue stop condition that could never stop (TSK46), hugo's per-task task show stall (TSK07), prose verifications from grooming (TSK47-50), the empty-summary evidence rule (TSK51), and the conflict audit that cancelled TSK41/TSK42."
+    "problem": "The 2026-12-02 run (claude-crew subagents, TSK50 to TSK55) surfaced findings that are not in docs/dogfood.md: a failed jq capture turning the session into 'null' (fixed by TSK48), a queue stop condition that could never stop (TSK46), hugo's per-task task show stall (fixed by TSK51: task list carries priority and depends_on), prose verifications from grooming (TSK53: a verification is a command), the empty-summary evidence rule (TSK56, aa184df: evidence run fills an empty summary), and the conflict audit (96e7126) that cancelled TSK41/TSK42: both carry a cancelled overlay while their status still reads executing."
   },
   "scope": {
     "in_scope": [
@@ -32,8 +32,8 @@
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "docs/dogfood.md has new rows from 25 on, together naming TSK48, TSK46, TSK07, TSK47, TSK51 and TSK41",
-      "verification": "r=$(awk -F\"|\" \"\\$2+0>=25\" docs/dogfood.md) && for t in TSK48 TSK46 TSK07 TSK47 TSK51 TSK41; do echo \"$r\" | grep -q \"$t\" || exit 1; done && echo \"DF rows from 25 name TSK48 TSK46 TSK07 TSK47 TSK51 TSK41\"",
+      "description": "docs/dogfood.md has new rows from 25 on, together naming TSK48, TSK46, TSK51, TSK53, TSK56 and TSK41",
+      "verification": "for t in TSK48 TSK46 TSK51 TSK53 TSK56 TSK41; do awk -F\"|\" -v t=\"$t\" '$2+0>=25 && index($0,t){f=1} END{exit !f}' docs/dogfood.md || exit 1; done && echo \"DF rows from 25 name TSK48 TSK46 TSK51 TSK53 TSK56 TSK41\"",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -91,6 +91,13 @@
     },
     "ses-creator-creator-co3xcediu3bk": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-cvase5ckxbb6": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

@@ -6,12 +6,12 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 20,
+  "updated": "2026-12-12T02:33:38Z",
+  "revision": 28,
   "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "status_since": "2026-12-12T02:33:38Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-3cszjmqovpnw",
+  "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -19,16 +19,16 @@
   },
   "intent": {
     "outcome": "A failed start shows the reason first and the hand prompt whole; s refuses a missing harness; no-level models are not gaps; q waits for a start or says what was left; an upgraded hugo says restart; the tab sees hugo's PATH.",
-    "problem": "Full review FR. C-F3: a failed start's note is one row cut at the width, context first (app.rs:1655-1668, launch.rs:271-280): herdr's reason and the hand prompt are never visible. C-F7: gaps does not check the harness is installed (pick.rs:29-49): the run fails after claim+start. C-F8: a no-level model is a false 'pick an effort' gap until a picker reads the command harness's catalogue (pick.rs:38, catalog.rs:286-297). C-F9: q during a start leaves a named, unprompted orchestrator (main.rs:299-301). C-F10: after brew upgrade the PATH refusal names a deleted Cellar folder (on_path.rs:42-56). C-F11: the PATH check reads hugo's env; the tab gets only crew/talita vars (launch.rs:294-303)."
+    "problem": "Full review FR. C-F3: a failed start's note is one row cut at the width, context first (app.rs:1960-1981 note_line, launch.rs:296-312 after_tab): the mux's reason and the hand prompt are never visible. C-F7: gaps does not check the harness is installed (pick.rs:29-49): the run fails after claim+start. C-F8: a no-level model is a false 'pick an effort' gap: Levels::new loads only the curated harnesses (core catalog.rs:281-291) and a command harness's catalogue arrives only when a picker opens (app.rs:1508). C-F9: q during a start quits unconditionally (app.rs:580-585), leaving a named, unprompted orchestrator. C-F10: after brew upgrade the PATH refusal names a deleted Cellar folder (on_path.rs:51-66). C-F11: the PATH check reads hugo's env; the tab env built at launch.rs:201-224 and passed through Mux::tab_open carries only crew/talita vars."
   },
   "scope": {
     "in_scope": [
-      "C-F3: reason first, hand prompt readable whole; agent_not_ready waits then prompts",
       "C-F7: '<role>'s harness is not installed' gap",
       "C-F8: read command harnesses' catalogues in the background at launch and on r",
       "C-F9: hold quit while a start is pending",
       "C-F10: 'hugo was upgraded: restart it'",
-      "C-F11: pass --env PATH on the tab"
+      "C-F3: the note shows the mux's reason first and the hand prompt readable whole",
+      "C-F11: the tab's env (herdr and rex) carries hugo's PATH"
     ],
     "out_of_scope": [
       "queue contents (its own task)"
@@ -62,8 +62,8 @@
         "crates/hugo/src/app.rs",
         "crates/hugo/src/launch.rs",
         "crates/hugo/src/pick.rs",
-        "crates/hugo/src/main.rs",
         "crates/hugo/src/on_path.rs",
+        "crates/core/src/catalog.rs",
         "docs/hugo/screens.md"
       ],
       "status": "pending",
@@ -110,6 +110,13 @@
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-xh3lbswrjnk3": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

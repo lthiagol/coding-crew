@@ -6,12 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-29T22:53:53Z",
-  "updated": "2026-12-02T20:45:28Z",
-  "revision": 17,
+  "updated": "2026-12-12T02:33:34Z",
+  "revision": 25,
   "status": "approved",
-  "status_since": "2026-12-02T20:45:28Z",
+  "status_since": "2026-12-12T02:33:34Z",
   "overlays": {},
-  "planned_by": "ses-creator-creator-3cszjmqovpnw",
+  "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
     "effort": "M",
@@ -23,17 +23,19 @@
   },
   "scope": {
     "in_scope": [
-      "a user theme file ~/.config/coding-crew/themes/<name>.toml holding the 18 slots as hex colours, picked by name with --theme and in raul's Settings, in raul and hugo",
-      "a malformed or incomplete theme file is named with the file and the error, and the default preset is used"
+      "a malformed or incomplete theme file is named with the file and the error, and the default preset is used",
+      "a user theme file ~/.config/coding-crew/themes/<name>.toml holding the 23 chrome slots (Slot::ALL) as hex colours, picked by name with --theme and in raul's Settings, in raul and hugo",
+      "the 27 document roles (DocRole::ALL) are not in the file: a user theme derives its DocPalette from its 23 slots by one fixed mapping in crates/theme, documented in docs/tui/theme.md (the human, 2026-12-12)"
     ],
     "out_of_scope": [
-      "a base preset with overrides; writing theme files from the TUIs; the light presets (TSK02)"
+      "a base preset with overrides; writing theme files from the TUIs; the light presets (TSK02)",
+      "document roles written in the theme file"
     ]
   },
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "a valid theme file is listed and used by name in raul and hugo",
+      "description": "a valid theme file is listed and used by name in raul and hugo, its document palette derived from its slots",
       "verification": "cargo test -p coding-crew-theme theme_file_is_listed_and_used_by_name 2>&1 | grep -q 'ok. 1 passed' && echo \"theme_file_is_listed_and_used_by_name passed\"",
       "status": "pending",
       "evidence": [],
@@ -60,10 +62,10 @@
     {
       "id": "STP-01",
       "order": 1,
-      "action": "parse ~/.config/coding-crew/themes/*.toml into themes in crates/theme, refusing a missing slot or bad colour by name",
+      "action": "parse ~/.config/coding-crew/themes/*.toml into themes in crates/theme, refusing a missing slot or bad colour by name; derive the user theme's DocPalette from its 23 slots",
       "done_when": "valid and malformed files are tested",
       "files": [
-        "crates/theme"
+        "crates/theme/src/theme.rs"
       ],
       "status": "pending",
       "covers": [
@@ -113,6 +115,13 @@
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-cvase5ckxbb6": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",

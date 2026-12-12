@@ -6,11 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-12T01:24:15Z",
-  "updated": "2026-12-12T01:24:16Z",
-  "revision": 19,
-  "status": "groomed",
-  "status_since": "2026-12-12T01:24:16Z",
+  "updated": "2026-12-12T02:32:58Z",
+  "revision": 30,
+  "status": "approved",
+  "status_since": "2026-12-12T02:32:58Z",
   "overlays": {},
+  "planned_by": "ses-planner-planner-yo23cnlkfoqe",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -20,15 +21,15 @@
     ]
   },
   "intent": {
-    "outcome": "`hugo mux check` answers `data.tab` beside `data.pane`: the id of the tab holding the caller's pane, in the form `hugo mux tab close` takes, under both herdr and rex; null when the mux cannot say. Under rex the tab is the block's window (as `rex block inspect` reports it); under herdr it is the tab herdr names for HERDR_PANE_ID.",
+    "outcome": "`hugo mux check` answers `data.tab` beside `data.pane`: the id of the tab holding the caller's pane, in the form `hugo mux tab close` takes, under both herdr and rex, and null when the mux cannot say. Under rex the tab is the window `rex block ls --json` names for REX_BLOCK (the backend's `window_of`); under herdr it is the tab `herdr pane get <HERDR_PANE_ID>` names.",
     "problem": "ITM46: at the end of BAT13 and BAT14 the orchestrator could not close its own tab: `hugo mux check` reports `data.pane` (a rex block) while `hugo mux tab close` takes a tab (a rex window). The idle tab stayed, and the next `s` in hugo reported an orchestrator already running until the human closed it."
   },
   "scope": {
     "in_scope": [
       "the Mux trait: a way to read the tab of the caller's pane, implemented for herdr and rex (and the test fake)",
       "crates/hugo/src/main.rs: mux check answers data.tab; its unit test asserts it",
-      "crates/hugo/tests/mux.rs: herdr and rex cases for data.tab, including null when the mux cannot say",
-      "docs/hugo/mux.md: check's answer names tab"
+      "docs/hugo/mux.md: check's answer names tab",
+      "crates/hugo/tests/mux.rs: the three named tests mux_check_answers_the_callers_tab_under_herdr, mux_check_answers_the_callers_tab_under_rex and mux_check_answers_tab_null_when_the_mux_cannot_say"
     ],
     "out_of_scope": [
       "the orchestrator skill (its own task)",
@@ -39,16 +40,16 @@
   "acceptance_criteria": [
     {
       "id": "ACCEPT-01",
-      "description": "mux check answers the caller's tab",
-      "verification": "cargo test -p coding-crew-hugo mux_check",
+      "description": "Under herdr, mux check answers the tab herdr pane get names for the caller's pane",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_check_answers_the_callers_tab_under_herdr -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_the_callers_tab_under_herdr passed'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
-      "description": "Both backends are covered",
-      "verification": "cargo test -p coding-crew-hugo --test mux",
+      "description": "Under rex, mux check answers the window rex names for REX_BLOCK",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_check_answers_the_callers_tab_under_rex -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_the_callers_tab_under_rex passed'",
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
@@ -60,18 +61,28 @@
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "When the mux cannot name the caller's tab, mux check answers tab null and still answers ok",
+      "verification": "cargo test -p coding-crew-hugo --test mux mux_check_answers_tab_null_when_the_mux_cannot_say -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'mux_check_answers_tab_null_when_the_mux_cannot_say passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
     }
   ],
   "steps": [
     {
       "id": "STP-01",
       "order": 1,
-      "action": "Probe what herdr and rex report for the tab of a pane (rex block inspect; herdr's pane or tab listing) and name it in the report",
-      "done_when": "the report names each mux's source for the tab id",
-      "files": [],
+      "action": "Probe what `herdr pane get <pane_id>` answers and name the field that holds the pane's tab id (pane and tab ids differ, w1:p9 against w1:t3, so the tab cannot be derived from the pane id); rex needs no probe: `window_of` in crates/hugo/src/mux/rex.rs already reads a block's window from `rex block ls --json`",
+      "done_when": "the report names herdr's field for a pane's tab id, with a sample answer",
+      "files": [
+        "crates/hugo/src/mux/herdr.rs"
+      ],
       "status": "pending",
       "covers": [
-        "ACCEPT-02"
+        "ACCEPT-01"
       ],
       "depends_on": [],
       "deviation": ""
@@ -79,20 +90,22 @@
     {
       "id": "STP-02",
       "order": 2,
-      "action": "Add the tab read to the Mux trait and both backends; answer data.tab from mux check; test and document it",
-      "done_when": "the hugo tests and make check pass",
+      "action": "Add a read of the caller's tab to the Mux trait (crates/hugo/src/mux/mod.rs) and its fakes; herdr reads it from `herdr pane get`, rex reuses `window_of` on REX_BLOCK; `mux_check` (main.rs) answers data.tab, null when the read fails or the caller is not hosted; add the three named tests to crates/hugo/tests/mux.rs (fake herdr and fake rex answers); update docs/hugo/mux.md's check row (verbs table) and rex's check row",
+      "done_when": "the three named tests and make check pass",
       "files": [
         "crates/hugo/src/mux/mod.rs",
         "crates/hugo/src/mux/herdr.rs",
         "crates/hugo/src/mux/rex.rs",
         "crates/hugo/src/main.rs",
+        "crates/hugo/tests/mux.rs",
         "docs/hugo/mux.md"
       ],
       "status": "pending",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
-        "ACCEPT-03"
+        "ACCEPT-03",
+        "ACCEPT-04"
       ],
       "depends_on": [
         "STP-01"
@@ -111,6 +124,20 @@
   "depends_on": [],
   "sessions": {
     "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-ol2c74xb5vjm": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-yo23cnlkfoqe": {
       "actor": "planner",
       "role": "planner",
       "harness": "",

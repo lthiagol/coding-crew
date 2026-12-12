@@ -6,11 +6,12 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-12T01:24:16Z",
-  "updated": "2026-12-12T01:24:17Z",
-  "revision": 17,
-  "status": "groomed",
-  "status_since": "2026-12-12T01:24:17Z",
+  "updated": "2026-12-12T02:32:58Z",
+  "revision": 21,
+  "status": "approved",
+  "status_since": "2026-12-12T02:32:58Z",
   "overlays": {},
+  "planned_by": "ses-planner-planner-yo23cnlkfoqe",
   "meta": {
     "priority": "normal",
     "effort": "S",
@@ -68,7 +69,8 @@
       "done_when": "the skill tests and make check pass",
       "files": [
         "crates/talita/skills/orchestrator.md",
-        "crates/talita/tests/skill.rs"
+        "crates/talita/tests/skill.rs",
+        "docs/hugo/orchestrator.md"
       ],
       "status": "pending",
       "covers": [
@@ -93,6 +95,20 @@
   ],
   "sessions": {
     "ses-planner-planner-e56vedpwcfcg": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-ol2c74xb5vjm": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-yo23cnlkfoqe": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
