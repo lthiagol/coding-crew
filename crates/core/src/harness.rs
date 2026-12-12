@@ -31,6 +31,10 @@ pub struct Harness {
     /// How the harness takes its own session id, when it takes one. `None` is
     /// a harness with no session flag: its id is known only after it starts.
     pub native: Option<Native>,
+    /// How the harness opens a session it saved: the flag its command carries
+    /// the id after. `None` is a harness with no resume command, so nothing
+    /// can open its transcripts again.
+    pub resume: Option<&'static str>,
     /// The arguments and environment that start an agent: the agent's name,
     /// its model and its effort, when it has one.
     start: fn(&str, &str, Option<&str>) -> Invocation,
@@ -153,6 +157,8 @@ const CLAUDE: Harness = Harness {
         flag: "--session-id",
         prefix: "",
     }),
+    // `claude --resume <id>` opens a saved session.
+    resume: Some("--resume"),
     start: claude_start,
 };
 
@@ -178,6 +184,8 @@ const OPENCODE: Harness = Harness {
         flag: "--session",
         prefix: "ses_",
     }),
+    // `opencode -s <id>` opens the session the id names.
+    resume: Some("-s"),
     start: opencode_start,
 };
 
@@ -202,6 +210,8 @@ const PI: Harness = Harness {
         flag: "--session-id",
         prefix: "",
     }),
+    // `pi --session <id>` opens a saved session by its id.
+    resume: Some("--session"),
     start: pi_start,
 };
 
@@ -304,6 +314,14 @@ impl Harness {
             Some(_) => Ok(self.native_id(&crate::native::uuid_v4()?)),
             None => Ok(None),
         }
+    }
+
+    /// The arguments that resume the session `native` in the harness: the
+    /// harness's own resume flag and the id. `None` is a harness with no
+    /// resume command, or an empty id — nothing to open.
+    pub fn resume_args(&self, native: &str) -> Option<Vec<String>> {
+        let flag = self.resume?;
+        (!native.is_empty()).then(|| words(&[flag, native]))
     }
 
     /// The levels a model the table holds takes, when the table holds it. A
@@ -657,6 +675,29 @@ mod tests {
         assert_eq!(pi.native_id(UUID).as_deref(), Some(UUID));
     }
 
+    #[test]
+    fn each_harness_resumes_with_its_own_flag_and_the_id() {
+        // The resume command is the table's, so a harness added later opens
+        // its sessions with no change in the window: claude takes `--resume`,
+        // opencode `-s`, and pi `--session`.
+        for (name, flag) in [
+            ("claude", "--resume"),
+            ("opencode", "-s"),
+            ("pi", "--session"),
+        ] {
+            let harness = find(name).expect(name);
+            assert_eq!(
+                harness.resume_args(UUID),
+                Some(words(&[flag, UUID])),
+                "{name}"
+            );
+        }
+        // An id that is not there is nothing to resume, and a harness with no
+        // resume command has none either.
+        assert_eq!(find("claude").expect("claude").resume_args(""), None);
+        assert_eq!(without_a_flag().resume_args(UUID), None);
+    }
+
     /// A harness with no session flag, of the kind the table no longer holds.
     fn without_a_flag() -> Harness {
         Harness {
@@ -665,6 +706,7 @@ mod tests {
             herdr_kind: "flagless",
             models: Models::Curated(&[]),
             native: None,
+            resume: None,
             start: claude_start,
         }
     }
@@ -718,6 +760,7 @@ mod tests {
                 efforts: None,
             },
             native: None,
+            resume: None,
             start: claude_start,
         };
         assert!(!missing.on_path());

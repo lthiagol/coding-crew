@@ -7,7 +7,9 @@ configuration.
 
 The interface was chosen in [design-record.md](design-record.md): one sidebar
 for the configuration and one main pane for what is running, with no tabs. The
-reading is **the crew leads**.
+reading is **the crew leads**. The main pane has one other mode, the audit:
+`h` draws the journal's runs in place of the flow's blocks, within the same
+sidebar and pane ([the audit mode](#the-audit-mode)).
 
 ## The window
 
@@ -54,7 +56,7 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │                              ││󰑮 running since 2026-11-05T14:30Z                                 │
 ╰──────────────────────────────╯╰──────────────────────────────────────────────────────────────────╯
 ────────────────────────────────────────────────────────────────────────────────────────────────────
-                 enter choose · r reload · c crew size · tab queue · ? help · q quit
+            enter choose · r reload · c crew size · h audit · tab queue · ? help · q quit
 ```
 
 | part | behaviour |
@@ -62,7 +64,7 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 | title line | the tool's icon and name, `hugo`, then a dim `·` and the project's folder when one is found; a window too narrow for the name shows no title rather than a cut of the name |
 | sidebar | the configuration, on the left: each agent with its harness, model and effort, the mux the orchestrator is started through, the review-round limit and the order, in that order. The agents group has a cursor on each agent's harness, model and effort, and the mux group on its kind: `↑ k` and `↓ j` move it, and `enter` on one of those rows opens its choice. An agent is named by its role, its table's name: a name or role is read-only, and nothing in the sidebar edits it. The sidebar shows the session's crew, and marks what the session changed from the file — see [the configuration](#the-configuration). `r` reads the file again and starts the session over from it |
 | main pane | what is running: the crew, the queue, the round, the budget and the findings, with the stamp at its foot |
-| footer | the keys that work, centred under a thin rule — never a key that does nothing. The window's keys are `enter choose` (on a row that opens a choice), `r reload`, `c crew size`, `tab queue` (when a claimable task waits) and `s start` (when it can act: [starting the orchestrator](#starting-the-orchestrator)), then `? help · q quit`; `ctrl-c quit` works too, unnamed. While the queue has the keys its keys are `space mark`, `a mark all`, `+ - order` (before a run, with two or more queued tasks), `s start` (when it can act) and `tab configuration`, then `? help · q quit`. [Picking the queue](#picking-the-queue) says what they do. While a choice is open its keys are `esc close`, `enter pick` (when the cursor's row can be picked), then `? help · q quit`; while the id input is open its keys are `esc back`, `enter pick` and `ctrl-c quit`, and every other key types; while the crew-size selector is open its keys are `esc close`, `enter pick`, then `? help · q quit`. The movement keys are in the help, not the footer. A narrow footer drops whole keys and ends in `+N keys`, as raul's does |
+| footer | the keys that work, centred under a thin rule — never a key that does nothing. The window's keys are `enter choose` (on a row that opens a choice), `r reload`, `c crew size`, `h audit` ([the audit mode](#the-audit-mode)), `tab queue` (when a claimable task waits) and `s start` (when it can act: [starting the orchestrator](#starting-the-orchestrator)), then `? help · q quit`; `ctrl-c quit` works too, unnamed. While the queue has the keys its keys are `space mark`, `a mark all`, `+ - order` (before a run, with two or more queued tasks), `s start` (when it can act) and `tab configuration`, then `? help · q quit`. [Picking the queue](#picking-the-queue) says what they do. While a choice is open its keys are `esc close`, `enter pick` (when the cursor's row can be picked), then `? help · q quit`; while the id input is open its keys are `esc back`, `enter pick` and `ctrl-c quit`, and every other key types; while the crew-size selector is open its keys are `esc close`, `enter pick`, then `? help · q quit`. While the audit has the pane its keys are `enter` on a run's row, `o` on an agent's row and `h flow`, then `? help · q quit` ([the audit mode](#the-audit-mode)). The movement keys are in the help, not the footer. A narrow footer drops whole keys and ends in `+N keys`, as raul's does |
 | choice | the choice of the row under the cursor, titled with what it picks (`builder model`, `mux`): a small list with a cursor of its own. A harness lists the table's three; a model lists the harness's models, with `type an id…` last; an effort lists the levels of the agent's model; the mux lists the three kinds a configuration may name. `enter` picks it for the session, `esc` closes without picking |
 | crew-size selector | `c` opens the three crew sizes, over the window. See [the crew size](#the-configuration) |
 | help | `?` opens the keys, in the sidebar, over the choice and over the selector; any key closes it and gives the choice back |
@@ -72,6 +74,10 @@ The two empty states are painted on `text.dim`, as raul's empty states are.
 The main pane says `nothing is running` when no run is live and talita lists
 no task to queue ([the runtime record](#the-runtime-record)); the sidebar says `no configuration yet` when there is no home to hold
 one.
+
+The footer takes a second row only while the window has nine rows or more: a
+shorter window keeps one, so the pane keeps its own lines, and the keys give
+way as a narrow footer's do.
 
 ## The main pane
 
@@ -570,6 +576,65 @@ word is cut:
  [ ] TSK29  The fixtures ke…  queued
 ```
 
+## The audit mode
+
+`h` draws the audit in the main pane, in place of the flow's blocks: **past
+runs from the journal**, each expanding to its agents, and one key that opens
+an agent's session again. It is a mode of the pane, not a tab: the sidebar
+stays, the pane keeps its box, and `h` (or `esc`) gives the flow back. The
+design is [audit.md](audit.md).
+
+```text
+╭─ 󰥔 audit ────────────────────────────────────────────────────────╮
+│past runs, newest first                                           │
+│▌▾ run enk2ab · 3 agents · 2026-12-12                             │
+│   orchestrator  TSK15  claude                                    │
+│   claude-opus-5-5 · 2f0c1111-2222-4333-8444-555566667777         │
+│   builder  TSK15  opencode                                       │
+│   opencode-go/deepseek-v4.1-flash · ses_alpha                    │
+│   reviewer  TSK15  pi                                            │
+│   minimax/MiniMax-M3 · pi-probe-1                                │
+│ ▸ run m92c1e · 1 agent · 2026-12-11                              │
+│                                                                  │
+│↓ 1 more                                                          │
+╰──────────────────────────────────────────────────────────────────╯
+```
+
+The pane opens with the caption `past runs, newest first`, then one row per
+run, the newest first: `run <tag> · <n> agents · <day>`. A run is one run tag
+of the orchestrator's naming rule; the newest run opens the first time the list
+answers. An opened run's agents follow it, in the crew's role order: two lines
+each, its role, task and harness, then its model and the harness's own session
+id. The rows are read through `talita journal show`, and a session is opened
+only after `talita task show` names it; a journal talita refuses says
+`talita cannot list the runs` and the reason, and a journal with no run says
+`no run is recorded`.
+
+| key | on | does |
+|---|---|---|
+| `↑ k` and `↓ j` | any row | move the cursor over the runs and the opened agents |
+| `enter` | a run's row | open or close the run; an agent's row is its run's |
+| `o` | an agent's row | open the session's tab and start its harness on the harness table's resume command |
+| `h` and `esc` | | give the flow back |
+| `?` | | the help |
+| `q` | | quit |
+
+The cursor's row leads the pane and the rows after it follow; a list longer
+than the pane closes with a dim `↓ <n> more`, and one the cursor has moved past
+opens with `↑ <n> more`. A line too wide for the pane is cut with `…`. The
+mouse moves the cursor over the list as the wheel does, and a second click on
+a run's row opens or closes it, as `enter` does.
+
+`o` builds the command from the **harness table**: `claude --resume <id>`,
+`opencode -s <id>`, `pi --session <id>`. The tab is opened through the mux in
+force (`hugo mux tab open --label resume-<actor> --cwd <project>`) and starts
+the harness on that command; hugo prompts nothing, and the human takes the tab.
+The call runs beside the window: the note says `opening the session…`, then
+`session opened in tab <id>`, or `the session did not open: <reason>`. Outside
+both muxes it says `start needs herdr or rex`, and a row that is no resumable
+session says `pick an agent to resume`. The footer names `enter` on a run's row
+and `o` on an agent's row, never a key that cannot act.
+
 ## The runtime record
 
 hugo reads the nearest project's `coding-crew/runtime.json`, discovered from
@@ -774,7 +839,7 @@ the runtime record are machine-written, so they stay JSON.
 ## The render mode
 
 ```sh
-hugo --render --plain [--width N] [--height N] [--icons nerd|unicode]
+hugo --render --plain [--width N] [--height N] [--icons nerd|unicode] [--audit]
 ```
 
 prints the screen as plain UTF-8 and exits 0, the same contract raul has, so
@@ -798,7 +863,8 @@ window.
 `--width` and `--height` are bounded to 1 up to 1000 and default to
 100 by 40. `--theme` chooses one of the shared presets — `dark`, `nord`,
 `catppuccin`, `dracula`, `terminal` — and changes the paint, never the
-words.
+words. `--audit` draws the window in [the audit mode](#the-audit-mode), so the
+mode's screens are swept like the flow's.
 
 The pinned screens are `crates/hugo/tests/snapshots/screen-40.txt`,
 `screen-60.txt` and `screen-100.txt`. They are rendered from `mock-data/`,

@@ -64,6 +64,17 @@ pub struct Launched {
     pub tab: String,
 }
 
+/// What a resume opens: a tab labelled `label`, the harness kind started in
+/// its pane, and the command that opens the saved session. The human takes the
+/// tab from there; hugo prompts nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResumeRequest {
+    pub label: String,
+    pub kind: String,
+    pub args: Vec<String>,
+    pub project: PathBuf,
+}
+
 /// Whether a prompt reached the orchestrator, given what the mux answered to
 /// it and the orchestrator's state after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,6 +219,32 @@ pub fn start(mux: &dyn Mux, req: &LaunchRequest) -> Result<Start> {
 /// note wraps it on every frame.
 fn bounded(error: anyhow::Error) -> anyhow::Error {
     anyhow::anyhow!("{}", bounded_reason(&format!("{error:#}")))
+}
+
+/// Open a tab for a saved session and start the harness on its resume command.
+/// The tab is the audit's: the human takes it, and hugo prompts nothing.
+///
+/// A mux that opened the tab and then failed leaves it open: the error names
+/// the tab it left behind, as a failed start's does.
+pub fn resume(mux: &dyn Mux, req: &ResumeRequest) -> Result<Launched> {
+    let tab = mux
+        .tab_open(&req.label, &req.project, &[])
+        .map_err(|failure| match failure.tab {
+            Some(tab) => after_resume(&tab, failure.error),
+            None => bounded(failure.error),
+        })?;
+    mux.agent_start(&req.label, &req.kind, &tab.pane, &req.args)
+        .map_err(|error| after_resume(&tab.tab, error))?;
+    Ok(Launched { tab: tab.tab })
+}
+
+/// The error for a resume that failed once its tab was open: the reason leads,
+/// bounded as a failed start's is, then the tab it left open.
+fn after_resume(tab: &str, error: anyhow::Error) -> anyhow::Error {
+    anyhow::anyhow!(
+        "{}; tab {tab} is open",
+        bounded_reason(&format!("{error:#}"))
+    )
 }
 
 /// Open the orchestrator's tab, start its agent in it, and prompt it.
@@ -770,6 +807,55 @@ mod tests {
         let error = start(&fake, &request()).expect_err("the start fails");
         let text = format!("{error:#}");
         assert_eq!(text, "no pane; tab w1:t3 is open");
+    }
+
+    /// A resume of a saved session: its own label, the harness kind, and the
+    /// command the table builds.
+    fn resume_request() -> ResumeRequest {
+        ResumeRequest {
+            label: "resume-k3f9ds-b-tsk04-0".to_string(),
+            kind: "claude".to_string(),
+            args: vec![
+                "--resume".to_string(),
+                "0b6f2a3c-1d4e-4f50-8a9b-0c1d2e3f4a5b".to_string(),
+            ],
+            project: PathBuf::from("/work/project"),
+        }
+    }
+
+    #[test]
+    fn a_resume_opens_its_own_tab_and_starts_the_harness_on_the_saved_session() {
+        // The tab is the audit's: the harness starts with the resume command
+        // and hugo prompts nothing, so the human takes the tab as it is.
+        let fake = FakeMux::default();
+        let req = resume_request();
+        assert_eq!(
+            resume(&fake, &req).expect("the resume"),
+            Launched {
+                tab: "w1:t3".to_string()
+            }
+        );
+        let tabs = fake.tabs();
+        assert_eq!(tabs.len(), 1, "{tabs:?}");
+        assert_eq!(tabs[0].label, req.label);
+        assert_eq!(tabs[0].cwd, req.project);
+        assert!(tabs[0].env.is_empty(), "{tabs:?}");
+        let starts = fake.starts();
+        assert_eq!(starts.len(), 1, "{starts:?}");
+        assert_eq!(starts[0].name, req.label);
+        assert_eq!(starts[0].kind, req.kind);
+        assert_eq!(starts[0].args, req.args);
+        assert!(fake.prompts().is_empty());
+    }
+
+    #[test]
+    fn a_resume_that_fails_after_the_tab_names_the_tab_it_left_open() {
+        let fake = FakeMux {
+            error: Some("no pane".to_string()),
+            ..Default::default()
+        };
+        let error = resume(&fake, &resume_request()).expect_err("the resume fails");
+        assert_eq!(format!("{error:#}"), "no pane; tab w1:t3 is open");
     }
 
     #[test]

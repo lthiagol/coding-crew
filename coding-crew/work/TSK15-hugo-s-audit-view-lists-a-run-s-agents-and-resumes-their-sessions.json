@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-11-30T11:02:19Z",
-  "updated": "2026-12-12T02:33:39Z",
-  "revision": 39,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:39Z",
+  "updated": "2026-12-12T22:37:00Z",
+  "revision": 77,
+  "status": "done",
+  "status_since": "2026-12-12T22:37:00Z",
   "overlays": {},
+  "claim": {
+    "by": "enuusz-b-tsk15-0",
+    "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+    "at": "2026-12-12T20:29:42Z",
+    "lease_expires_at": "2026-12-12T23:14:28Z"
+  },
   "planned_by": "ses-planner-planner-xh3lbswrjnk3",
   "meta": {
     "priority": "normal",
@@ -36,24 +42,162 @@
       "id": "ACCEPT-01",
       "description": "the audit design is in docs/hugo/ and fits the one-sidebar, one-pane rule",
       "verification": "grep -rqE '^#+ .*[Aa]udit' docs/hugo && echo 'docs/hugo has the audit section'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -rqE '^#+ .*[Aa]udit' docs/hugo && echo 'docs/hugo has the audit section'",
+          "exit_code": 0,
+          "summary": "docs/hugo has the audit section",
+          "at": "2026-12-12T21:09:13Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "grep -rqE '^#+ .*[Aa]udit' docs/hugo && echo 'docs/hugo has the audit section'",
+          "exit_code": 0,
+          "summary": "docs/hugo has the audit section",
+          "at": "2026-12-12T21:19:55Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "grep -rqE '^#+ .*[Aa]udit' docs/hugo && echo 'docs/hugo has the audit section'",
+          "exit_code": 0,
+          "summary": "docs/hugo has the audit section",
+          "at": "2026-12-12T21:28:40Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "grep -rqE '^#+ .*[Aa]udit' docs/hugo && echo 'docs/hugo has the audit section'",
+          "exit_code": 0,
+          "summary": "docs/hugo has the audit section",
+          "at": "2026-12-12T21:57:15Z",
+          "by": "enuusz-b-tsk15-1",
+          "session": "ses-builder-enuusz-b-tsk15-1-sxi3a4qyib7f",
+          "manual": false
+        },
+        {
+          "command": "grep -rqE '^#+ .*[Aa]udit' docs/hugo && echo 'docs/hugo has the audit section'",
+          "exit_code": 0,
+          "summary": "docs/hugo has the audit section",
+          "at": "2026-12-12T22:26:20Z",
+          "by": "enuusz-b-tsk15-2",
+          "session": "ses-builder-enuusz-b-tsk15-2-qve6ccbxuyqh",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the audit mode lists runs and their agents from fixtures, and the resume key builds the right command per harness",
       "verification": "cargo test -p coding-crew-hugo audit_lists_runs_and_agents 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo audit_resume_command_per_harness 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_lists_runs_and_agents audit_resume_command_per_harness passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo audit_lists_runs_and_agents 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo audit_resume_command_per_harness 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_lists_runs_and_agents audit_resume_command_per_harness passed\"",
+          "exit_code": 0,
+          "summary": "audit_lists_runs_and_agents audit_resume_command_per_harness passed",
+          "at": "2026-12-12T21:09:18Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_lists_runs_and_agents 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo audit_resume_command_per_harness 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_lists_runs_and_agents audit_resume_command_per_harness passed\"",
+          "exit_code": 0,
+          "summary": "audit_lists_runs_and_agents audit_resume_command_per_harness passed",
+          "at": "2026-12-12T21:19:55Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_lists_runs_and_agents 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo audit_resume_command_per_harness 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_lists_runs_and_agents audit_resume_command_per_harness passed\"",
+          "exit_code": 0,
+          "summary": "audit_lists_runs_and_agents audit_resume_command_per_harness passed",
+          "at": "2026-12-12T21:28:41Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_lists_runs_and_agents 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo audit_resume_command_per_harness 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_lists_runs_and_agents audit_resume_command_per_harness passed\"",
+          "exit_code": 0,
+          "summary": "audit_lists_runs_and_agents audit_resume_command_per_harness passed",
+          "at": "2026-12-12T21:57:20Z",
+          "by": "enuusz-b-tsk15-1",
+          "session": "ses-builder-enuusz-b-tsk15-1-sxi3a4qyib7f",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_lists_runs_and_agents 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-hugo audit_resume_command_per_harness 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_lists_runs_and_agents audit_resume_command_per_harness passed\"",
+          "exit_code": 0,
+          "summary": "audit_lists_runs_and_agents audit_resume_command_per_harness passed",
+          "at": "2026-12-12T22:26:24Z",
+          "by": "enuusz-b-tsk15-2",
+          "session": "ses-builder-enuusz-b-tsk15-2-qve6ccbxuyqh",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the audit mode fits every width of the pty sweep; the gate passes",
       "verification": "cargo test -p coding-crew-hugo audit_fits_every_width 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_fits_every_width passed\" && make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo audit_fits_every_width 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_fits_every_width passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T21:13:22Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_fits_every_width 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_fits_every_width passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T21:24:07Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_fits_every_width 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_fits_every_width passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T21:32:47Z",
+          "by": "enuusz-b-tsk15-0",
+          "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_fits_every_width 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_fits_every_width passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T22:01:29Z",
+          "by": "enuusz-b-tsk15-1",
+          "session": "ses-builder-enuusz-b-tsk15-1-sxi3a4qyib7f",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo audit_fits_every_width 2>&1 | grep -q 'ok. 1 passed' && echo \"audit_fits_every_width passed\" && make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-12T22:30:29Z",
+          "by": "enuusz-b-tsk15-2",
+          "session": "ses-builder-enuusz-b-tsk15-2-qve6ccbxuyqh",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -66,7 +210,7 @@
       "files": [
         "docs/hugo"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -83,7 +227,7 @@
         "crates/core/src/harness.rs",
         "mock-data/generate.py"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -100,7 +244,7 @@
       "files": [
         "crates/hugo"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -112,18 +256,142 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-b-tsk15-0",
+        "session": "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T21:32:55Z",
+        "notes": "found and fixed: the cursor clamp on a refreshed list, a non-ASCII session id that could panic the read, a batch event with no task that could become an agent row, and the short-window footer the new h audit chip pushed into a second row, which cut a block without its not-shown line",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T21:40:12Z",
+        "notes": "Read the diff, the two new files, docs/hugo/audit.md and docs/hugo/screens.md, the task and its criteria (ACCEPT-01..03 all passed). The runs and agents come from talita (journal show, then task show for the session's entry), never the work folder; the resume command is the harness table's (claude --resume, opencode -s, pi --session — checked against the installed CLIs and ADR 0028); the mode sits in the one sidebar and one main pane with no tabs; the sweep covers every width it reads. The self round's four fixes hold. The two points left for judgement: the fixtures being the tests' own is fine (the mock journal names no harness session, so its audit is empty and mock-data/ is untouched); opening the tab through the mux in force is acceptable, since no record stores a past run's mux and the transcript is the harness's. One finding.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "changes-needed",
+        "at": "2026-12-12T22:07:00Z",
+        "notes": "FIND-01 is fixed and did not break what round 1 accepted: the act joins the run its task's record names, the orchestrator's own events are never looked up, tagged actors are untouched, and the new test pins the 2-agent case. Walked the edge cases the brief names: an empty or one-event journal, events of every kind, a session that wrote no task, batch events, a task that is done or cancelled, a harness with no resume command, an empty native, a run with many agents, a long model or id, a short pane and the cursor at both ends — each is handled or refused in words, and the gate passes. Two findings: the refresh now costs a task read per act on the window's thread, and the design doc misnames the 1-agent crew's builder acts as tagless.",
+        "findings": [
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "enuusz-r",
+        "session": "ses-reviewer-enuusz-r-vuwcetnxto5g",
+        "verdict": "ok",
+        "at": "2026-12-12T22:36:57Z",
+        "notes": "The three fixes hold and none broke what an earlier round accepted. FIND-01: the act still joins the run its task's record names. FIND-02: the read runs beside the window (ask_runs spawns, poll_runs takes, the loop polls), a refresh asks for the journal alone, a task's record is read once and kept, and an unreadable record is asked again; both new tests pin it. FIND-03: the doc names only the review act as tagless. The record-to-machine boundary holds: the resume command's flag and binary come from the harness table and the id is one argument (herdr argv, rex through shell_word, which quotes), the tab's label is cut to the muxes' name rule with hugo's own root as cwd and no env, the read is talita's journal show and task show under --project with no work folder file and no way for a journal task id to name another project, the pane draws record text through the same fit as every other pane, and the thread owns its records and answers an owned Answer while the root can only go from none to a project. make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/audit.rs:178 (run_of, called at :77); defect: a session whose actor keeps no run tag is tagged by its own id, so a session an orchestrator acts under (talita session new --as orchestrator --role reviewer, and the 1-agent crew's own acts) is listed as a separate run instead of as an agent of the run it worked for; scenario: a 2-agent crew run: the orchestrator's session ses-orchestrator-orchestrator-abc1dek3f9ds and its builder k3f9ds-b-tsk04-0 group under k3f9ds, but its reviewer session ses-reviewer-orchestrator-q7m2x9k4vnzb takes the tag 4vnzb, so the audit shows a second run 4vnzb with one agent that never existed and the run k3f9ds lists no reviewer; fix: a session an orchestrator acts under must join the run it acted for — record the run tag on the acting session (or read the run through talita) and group by it, and correct docs/hugo/audit.md, whose rule that such an actor is its own run is wrong for these sessions",
+        "created": "2026-12-12T21:40:12Z",
+        "resolved": "2026-12-12T22:01:58Z",
+        "resolution": "The audit joins a tagless act to the run its task's record names: read() asks talita task show for the act's task and takes the tag of the task's orchestrator session or of a tagged builder/reviewer, the latest that began before the act; only a task that names no run leaves the act its own tag. docs/hugo/audit.md § What it lists says so, and an_orchestrators_acting_session_joins_the_run_it_acted_for proves the 2-agent reviewer joins k3f9ds with no second run. make check, ACCEPT-01..03 pass.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/audit.rs:222 (read -> unnamed_runs) and :261 (recorded_sessions), called from crates/hugo/src/main.rs:952 before terminal.draw; defect: every refresh of the open audit now runs one talita task show for each task a tagless act wrote for, synchronously on the window's thread, where the journal read alone stood before; scenario: a 2-agent crew's reviewer act files rounds for every task of the run (this repository's reviewer sessions write for 5 to 9 tasks each), so each two-second refresh runs journal show plus nine task show calls before the frame is drawn, and with talita slow or the store's lock held each call may take its 3 s bound, so the pane answers no key for up to 27 s per refresh — hugo's own rule that a slow tool is read beside the window does not hold for this read; fix: read the placements beside the window (a thread and a poll, as the catalogue and the resume are) or keep each session's placement once it is read, so a refresh costs the one journal read docs/hugo/audit.md promises",
+        "created": "2026-12-12T22:07:00Z",
+        "resolved": "2026-12-12T22:26:12Z",
+        "resolution": "The runs are read beside the window: main.rs's Talita asks talita for the journal and the task records in a thread and polls the answer, as the catalogue and the resume are, so no key waits on talita and the window's thread never runs a task read. A task's record is kept once read (audit.rs's Records), so a refresh asks talita for the journal alone; a task talita cannot answer is asked again at the next refresh. docs/hugo/audit.md § The data says so. the_audit_runs_are_read_beside_the_window proves the ask does not block the window's thread and a_task_record_is_read_once_and_kept proves the placement is kept. make check, ACCEPT-01..03 pass.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/audit.md:19; defect: § What it lists says the acts written --as orchestrator are the 2-agent crew's review and the 1-agent crew's builder and reviewer acts, but docs/hugo/orchestrator.md mints the 1-agent crew's build acts with a tagged actor (talita session new --as k3f9ds-b-tsk04-0 --role builder) and only its reviewer act as orchestrator; scenario: a reader checks the rule against a 1-agent run's journal and finds ses-builder-k3f9ds-b-tsk04-0-… grouped by its own actor's tag rather than placed through the task's record, so the doc's data rule describes a case the naming rule does not produce; fix: name only the reviewer act (--as orchestrator --role reviewer, 2- and 1-agent crews) as tagless, as orchestrator.md § The crew has it",
+        "created": "2026-12-12T22:07:00Z",
+        "resolved": "2026-12-12T22:26:16Z",
+        "resolution": "docs/hugo/audit.md § What it lists names only the review act (--as orchestrator --role reviewer, the 2- and 1-agent crews' review) as the one that keeps no tag, as orchestrator.md § The crew has it; the 1-agent crew's build act is minted with a tagged actor (k3f9ds-b-tsk04-0) and joins its run by that tag, so the doc's rule names no case the naming rule does not produce. the_acts_that_keep_no_tag_are_the_ones_the_naming_rule_mints_tagless proves the doc's rule against orchestrator.md's naming rule and the code's tag_of. make check, ACCEPT-01..03 pass.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-12T22:02:06Z",
+        "after_round": 1,
+        "by": "enuusz-b-tsk15-1",
+        "session": "ses-builder-enuusz-b-tsk15-1-sxi3a4qyib7f"
+      },
+      {
+        "at": "2026-12-12T22:30:36Z",
+        "after_round": 2,
+        "by": "enuusz-b-tsk15-2",
+        "session": "ses-builder-enuusz-b-tsk15-2-qve6ccbxuyqh"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "enuusz-b-tsk15-0",
+      "body": "Built the audit mode and the resume key. Runs are grouped by the run tag the journal's sessions carry: a builder's or reviewer's actor names it, and the orchestrator's own session's last six give it (the rule in docs/hugo/orchestrator.md § Names); an actor with no tag is its own run by its session's tag. An agent is a session with a harness id and a task; batch events name no task and are no agents. The resume reads task show for the session's map entry (ADR 0021) and builds the harness table's resume command — claude --resume, opencode -s, pi --session — in the Mux the session's [mux] kind chooses; the tab is labelled resume-<actor> and hugo prompts nothing. mock-data/generate.py was not touched: the fixtures are the tests' own, and the sweep renders the audit through a fake talita. A new h audit chip in the footer forced the short-window rule that the gate's block test exposed: a window of eight rows or fewer keeps the footer on one line, so the pane never cuts a block without its not-shown line.",
+      "at": "2026-12-12T21:14:26Z"
+    }
+  ],
   "depends_on": [
     "TSK13",
     "TSK33",
     "TSK48"
   ],
   "sessions": {
+    "ses-builder-enuusz-b-tsk15-0-rflyqdi7kftk": {
+      "actor": "enuusz-b-tsk15-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_51371e4f-dd74-434e-a33b-06649d382b54"
+    },
+    "ses-builder-enuusz-b-tsk15-1-sxi3a4qyib7f": {
+      "actor": "enuusz-b-tsk15-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_8aa3ce1b-4423-4976-a580-ca1724bccc8a"
+    },
+    "ses-builder-enuusz-b-tsk15-2-qve6ccbxuyqh": {
+      "actor": "enuusz-b-tsk15-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_8fcc2fad-fcea-4e35-80c6-8ef675276e7d"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -144,6 +412,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-enuusz-r-vuwcetnxto5g": {
+      "actor": "enuusz-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ab4bbbb6-12f1-4651-9c40-3aac8a7c8fa2"
     }
   }
 }

@@ -344,7 +344,7 @@ fn the_footer_names_the_keys_that_work_and_no_key_that_does_nothing() {
     let text = screen(100, 40);
     let footer = text.lines().last().expect("a footer").trim();
     assert_eq!(
-        footer, "enter choose · r reload · c crew size · tab queue · ? help · q quit",
+        footer, "enter choose · r reload · c crew size · h audit · tab queue · ? help · q quit",
         "{footer}"
     );
     for dead in ["open", "esc", "pick", "↑↓", "move", "mark"] {

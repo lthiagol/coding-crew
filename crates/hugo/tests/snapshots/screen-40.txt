@@ -36,5 +36,5 @@
 │󰑮 running since 2026-11-05T14:30Z     │
 ╰──────────────────────────────────────╯
 ────────────────────────────────────────
-   r reload · c crew size · tab queue
+    r reload · c crew size · +2 keys
              ? help · q quit

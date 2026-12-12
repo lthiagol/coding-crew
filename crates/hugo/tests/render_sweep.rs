@@ -62,23 +62,28 @@ fn render_home() -> (tempfile::TempDir, PathBuf) {
 
 /// One plain render of the window at `width` by `height` in `icons`.
 fn render(width: u16, height: u16, icons: &str) -> String {
+    render_with(width, height, icons, &[])
+}
+
+/// One plain render of the window at `width` by `height` in `icons`, with the
+/// flags that open a mode of its own. The audit's runs come from the fake
+/// talita, so a render does not depend on the journal a machine has.
+fn render_with(width: u16, height: u16, icons: &str, flags: &[&str]) -> String {
     let (_fake, fake) = fake_talita::listed("render_sweep", SWEEP_LIST);
+    fake_talita::answer(&fake, "journal-show", fake_talita::AUDIT_JOURNAL);
     let (_home, home) = render_home();
+    let width = width.to_string();
+    let height = height.to_string();
+    let mut args = vec![
+        "--render", "--plain", "--icons", icons, "--width", &width, "--height", &height,
+    ];
+    args.extend_from_slice(flags);
     let output = Command::new(env!("CARGO_BIN_EXE_hugo"))
         .current_dir(repo_root().join("mock-data"))
         .env("PATH", fake_talita::path(&fake))
         .env_remove(ICONS_ENV)
         .env("HOME", &home)
-        .args([
-            "--render",
-            "--plain",
-            "--icons",
-            icons,
-            "--width",
-            &width.to_string(),
-            "--height",
-            &height.to_string(),
-        ])
+        .args(&args)
         .output()
         .expect("running hugo");
     assert!(
@@ -156,6 +161,44 @@ fn the_window_and_its_footer_fit_every_width_the_sweep_covers() {
                     );
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn audit_fits_every_width() {
+    // The audit mode is the main pane's list of the journal's runs, with the
+    // newest run's agents under it: every width the sweep covers draws it
+    // inside the pane, in both icon sets, and the footer keeps its keys.
+    for icons in ICON_SETS {
+        for width in FIRST_WIDTH..=LAST_WIDTH {
+            let text = render_with(width, 40, icons, &["--audit"]);
+            let rows = text.lines().count();
+            assert_eq!(rows, 40, "{icons} {width}: the render is not 40 rows");
+
+            let measured = sweep_widths(&text);
+            assert_eq!(measured.len(), rows, "{icons} {width}");
+            for (number, (columns, row)) in measured.iter().zip(text.lines()).enumerate() {
+                assert!(
+                    *columns <= usize::from(width),
+                    "{icons} {width} row {}: {columns} columns: {row:?}",
+                    number + 1
+                );
+            }
+            for chip in CLOSING_CHIPS {
+                assert!(
+                    text.contains(chip),
+                    "{icons} {width}: the footer drops {chip:?}\n{text}"
+                );
+            }
+            // The mode draws its caption, its runs and the newest run's
+            // agents: the pane is not an empty state at any width.
+            assert!(
+                text.contains("past runs, newest first"),
+                "{icons} {width}\n{text}"
+            );
+            assert!(text.contains("run k3f9ds"), "{icons} {width}\n{text}");
+            assert!(text.contains("orchestrator"), "{icons} {width}\n{text}");
         }
     }
 }

@@ -36,5 +36,5 @@
 │󰏤 not running: no run is open         │
 ╰──────────────────────────────────────╯
 ────────────────────────────────────────
-   r reload · c crew size · tab queue
+    r reload · c crew size · +2 keys
              ? help · q quit

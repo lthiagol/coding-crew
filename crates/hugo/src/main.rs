@@ -5,6 +5,7 @@
 //! configuration home.
 
 mod app;
+mod audit;
 mod catalog;
 mod config;
 mod launch;
@@ -13,6 +14,12 @@ mod on_path;
 mod pick;
 mod sidebar;
 mod tasks;
+
+/// The scripted talita the tests stand in for the one on PATH: the window's
+/// own tests and the audit's.
+#[cfg(test)]
+#[path = "../tests/support/fake_talita.rs"]
+mod fake_talita;
 
 use std::collections::HashMap;
 use std::io::{Stdout, Write};
@@ -35,7 +42,7 @@ use coding_crew_core::{Store, StoreError};
 use coding_crew_theme::{IconSet, Preset, Theme};
 use mux::{Agent, Mux, PromptAnswer, Unselected};
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
+const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--audit] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the mux verbs, as the orchestrator's skill calls them.
 const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the verbs that take flags, for a call that names the verb and
@@ -109,7 +116,10 @@ fn main() -> Result<()> {
     // too. A configuration that cannot be read is a state of the screen, not
     // a reason to fail. The home is kept: a pick is saved under it.
     let config = config::load(home.as_deref());
-    let app = App::new(options.theme, options.icons, config, home);
+    let mut app = App::new(options.theme, options.icons, config, home);
+    if options.audit {
+        app.open_audit();
+    }
 
     if options.render {
         return render_plain(options, app);
@@ -139,6 +149,8 @@ struct Options {
     height: u16,
     /// Print a harness's own session id and exit: the harness whose id it is.
     native_id: Option<String>,
+    /// Open the window in the audit mode, on the runs the journal names.
+    audit: bool,
 }
 
 /// Print the harness's own session id and exit: the id the orchestrator hands
@@ -792,6 +804,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
     let mut height = DEFAULT_HEIGHT;
     let mut native_id = false;
     let mut native_harness: Option<String> = None;
+    let mut audit = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "-h" | "--help" => {
@@ -822,6 +835,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
             }
             "--render" => render = true,
             "--plain" => plain = true,
+            "--audit" => audit = true,
             "--width" => {
                 let Some(value) = args.next() else {
                     bail!("--width needs a number\n{USAGE}");
@@ -881,6 +895,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
         width,
         height,
         native_id,
+        audit,
     })
 }
 
@@ -934,6 +949,13 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
             .map(|root| talita.waits(&root))
             .unwrap_or_default();
         (app.batches, app.batch_error) = batches_of(&located, &mut talita);
+        if app.audit_open() {
+            let runs = located.root().map_or_else(
+                || Err("no project is found".to_string()),
+                |root| talita.runs(&root),
+            );
+            app.set_audit_runs(runs);
+        }
         terminal.draw(|frame| app.draw(frame, &runtime, &now, tick))?;
         tick = tick.wrapping_add(1);
         // The catalogue is a harness's, so it is read beside the window: while
@@ -955,8 +977,22 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> Resul
             }
             continue;
         }
+        // A session opened from the audit is the mux's, and it is polled the
+        // same way.
+        if app.resume_pending() && app.poll_resume() {
+            continue;
+        }
+        // The runs the audit draws are read beside the window, and polled the
+        // same way.
+        if talita.poll_runs() {
+            continue;
+        }
         // A wait that ends with no event redraws: the record is read again.
-        let busy = app.catalog_pending() || app.levels_pending() || app.start_pending();
+        let busy = app.catalog_pending()
+            || app.levels_pending()
+            || app.start_pending()
+            || app.resume_pending()
+            || talita.runs_pending();
         let deadline = Instant::now() + next_wait(busy, someone_works(&runtime));
         // The wait ends at the tick or at an event that changes the screen. An
         // event that changes nothing, as a pointer moving over the window does,
@@ -1019,6 +1055,13 @@ fn render_plain(options: Options, mut app: App) -> Result<()> {
         .map(|root| talita.waits(&root))
         .unwrap_or_default();
     (app.batches, app.batch_error) = batches_of(&located, &mut talita);
+    if app.audit_open() {
+        let runs = located.root().map_or_else(
+            || Err("no project is found".to_string()),
+            |root| talita.runs_now(&root),
+        );
+        app.set_audit_runs(runs);
+    }
     let mut terminal = Terminal::new(TestBackend::new(options.width, options.height))?;
     // A render is the first frame of the spinner, so a pinned screen is the
     // same bytes on every run.
@@ -1159,6 +1202,17 @@ struct Talita {
     offer: Vec<String>,
     /// talita's last `batch list`, asked beside the task list.
     batches: Option<(Instant, Result<Value, String>)>,
+    /// The runs talita's last `journal show` named, asked while the audit is
+    /// open.
+    journal: Option<(Instant, Result<Vec<audit::Run>, String>)>,
+    /// The read of the runs in flight: it runs beside the window, so no key
+    /// waits on talita.
+    reading: Option<std::thread::JoinHandle<audit::Answer>>,
+    /// The task records the runs were placed by, kept once they are read.
+    records: audit::Records,
+    /// The folder the records were read for: a record read for another
+    /// project is no record here.
+    read_root: Option<PathBuf>,
     stale: Option<(Instant, Option<bool>)>,
 }
 
@@ -1169,6 +1223,10 @@ impl Talita {
             list: None,
             offer: Vec::new(),
             batches: None,
+            journal: None,
+            reading: None,
+            records: audit::Records::default(),
+            read_root: None,
             stale: None,
         }
     }
@@ -1197,6 +1255,91 @@ impl Talita {
                 answer
             }
         }
+    }
+
+    /// The runs talita's journal names, asked again once the last answer is
+    /// old. The read runs beside the window, so no key waits on talita: the
+    /// last answer stands until the new one arrives.
+    ///
+    /// A refusal is talita's words, for the audit's pane.
+    fn runs(&mut self, root: &Path) -> Result<Vec<audit::Run>, String> {
+        self.ask_runs(root);
+        self.answered_runs()
+    }
+
+    /// The runs talita's journal names, waited for: a render draws one frame,
+    /// so it waits for the read.
+    fn runs_now(&mut self, root: &Path) -> Result<Vec<audit::Run>, String> {
+        self.ask_runs(root);
+        if let Some(reading) = self.reading.take() {
+            self.take_runs(reading);
+        }
+        self.answered_runs()
+    }
+
+    /// The runs the window draws: the last answer, or the refusal that names
+    /// the read still in flight.
+    fn answered_runs(&self) -> Result<Vec<audit::Run>, String> {
+        match &self.journal {
+            Some((_, answer)) => answer.clone(),
+            None => Err(format!("{}: the read is in flight", audit::JOURNAL_CALL)),
+        }
+    }
+
+    /// Ask talita for the runs, beside the window, when the last answer is
+    /// old and no read is in flight.
+    fn ask_runs(&mut self, root: &Path) {
+        if self.reading.is_some() {
+            return;
+        }
+        if self
+            .journal
+            .as_ref()
+            .is_some_and(|(at, _)| at.elapsed() < TALITA_EVERY)
+        {
+            return;
+        }
+        if self.read_root.as_deref() != Some(root) {
+            // A record read for another project is no record here.
+            self.records = audit::Records::default();
+            self.read_root = Some(root.to_path_buf());
+        }
+        let program = self.program.clone();
+        let root = root.to_path_buf();
+        // The records travel with the read and come back with it: they are
+        // kept once read, so a refresh asks talita for the journal alone.
+        let mut records = std::mem::take(&mut self.records);
+        self.reading = Some(std::thread::spawn(move || {
+            let runs = audit::read(&program, &root, &mut records);
+            audit::Answer { runs, records }
+        }));
+    }
+
+    /// Whether the runs are being read.
+    fn runs_pending(&self) -> bool {
+        self.reading.is_some()
+    }
+
+    /// Take the runs when the read has finished, without waiting on it.
+    /// Returns whether the read finished, so the caller can draw at once.
+    fn poll_runs(&mut self) -> bool {
+        let Some(reading) = self.reading.as_ref() else {
+            return false;
+        };
+        if !reading.is_finished() {
+            return false;
+        }
+        let reading = self.reading.take().expect("the read in flight");
+        self.take_runs(reading);
+        true
+    }
+
+    /// Keep the answer of a read that is done: the runs it named, and the
+    /// task records it read to place them.
+    fn take_runs(&mut self, reading: std::thread::JoinHandle<audit::Answer>) {
+        let answer = reading.join().unwrap_or_else(|_| audit::Answer::stopped());
+        self.records = answer.records;
+        self.journal = Some((Instant::now(), answer.runs));
     }
 
     /// talita's queue, from the list: the resumable in-flight tasks first,
@@ -1402,6 +1545,48 @@ mod tests {
     }
 
     #[test]
+    fn the_audit_runs_are_read_beside_the_window() {
+        // A talita whose task record is slow: the window asks for the runs
+        // and answers at once, and the runs arrive when the read is done.
+        let (_scratch, dir) = scratch("audit-read");
+        let script = dir.join("talita");
+        tasks::tests::write_script(
+            &script,
+            "#!/bin/sh\n\
+             here=$(dirname \"$0\")\n\
+             if [ \"$3 $4\" = \"journal show\" ]; then cat \"$here/journal-show.json\"; exit 0; fi\n\
+             if [ \"$3 $4\" = \"task show\" ]; then sleep 1; cat \"$here/task-show-TSK04.json\"; exit 0; fi\n\
+             echo '{\"ok\":false,\"error\":{\"message\":\"the fake has no\"}}'\n\
+             exit 3\n",
+        );
+        std::fs::write(dir.join("journal-show.json"), fake_talita::ACTING_JOURNAL)
+            .expect("the journal");
+        std::fs::write(dir.join("task-show-TSK04.json"), fake_talita::ACTING_TASK)
+            .expect("the task");
+        let mut talita = Talita::new(&script.display().to_string());
+        // The window asks and answers at once: no key waits on talita.
+        let started = Instant::now();
+        let runs = talita.runs(&dir);
+        let waited = started.elapsed();
+        assert!(
+            waited < Duration::from_millis(500),
+            "the window waited for talita: {waited:?}"
+        );
+        assert!(runs.is_err(), "the runs are not read yet: {runs:?}");
+        // The read is polled, never waited on: the runs arrive when it is
+        // done.
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while talita.runs_pending() {
+            assert!(Instant::now() < deadline, "the read never answered");
+            std::thread::sleep(Duration::from_millis(5));
+            talita.poll_runs();
+        }
+        let runs = talita.runs(&dir).expect("the runs");
+        let tags: Vec<&str> = runs.iter().map(|run| run.tag.as_str()).collect();
+        assert_eq!(tags, ["k3f9ds", "m92c1e"], "the act makes no second run");
+    }
+
+    #[test]
     fn the_theme_is_the_dark_one_by_default() {
         let options = parse_args(std::iter::empty()).expect("the options");
         assert_eq!(options.theme, Theme::preset(Preset::Dark));
@@ -1466,6 +1651,17 @@ mod tests {
                 .unwrap_or_else(|error| panic!("{args:?}: {error}"));
             assert!(options.render, "{args:?}");
         }
+    }
+
+    #[test]
+    fn the_audit_flag_opens_the_mode_with_or_without_a_render() {
+        for args in [vec!["--audit"], vec!["--audit", "--render", "--plain"]] {
+            let options = parse_args(args.iter().map(ToString::to_string))
+                .unwrap_or_else(|error| panic!("{args:?}: {error}"));
+            assert!(options.audit, "{args:?}");
+        }
+        let plain = parse_args(std::iter::empty()).expect("the default options");
+        assert!(!plain.audit, "the window opens on the flow, not the audit");
     }
 
     #[test]

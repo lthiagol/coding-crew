@@ -59,7 +59,7 @@ impl BatchRow {
 /// Run talita on the project at `root` and read its envelope's `data`. A
 /// call that cannot run, runs past the bound, or answers `ok: false` is an
 /// error in talita's own words.
-fn ask(program: &str, root: &Path, verb: &[&str]) -> Result<Value, String> {
+pub(crate) fn ask(program: &str, root: &Path, verb: &[&str]) -> Result<Value, String> {
     let mut args = vec!["--project".to_string(), root.display().to_string()];
     args.extend(verb.iter().map(|word| (*word).to_string()));
     let answer = bounded::run(program, &args, BOUND).map_err(|error| match error.kind() {

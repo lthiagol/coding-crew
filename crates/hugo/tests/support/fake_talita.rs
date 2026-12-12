@@ -10,9 +10,10 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 const SCRIPT: &str = r#"#!/bin/sh
-# talita --project <root> <noun> <verb>
+# talita --project <root> <noun> <verb> [<id>]
 here=$(dirname "$0")
 file="$here/$3-$4.json"
+if [ -n "${5:-}" ] && [ -f "$here/$3-$4-$5.json" ]; then file="$here/$3-$4-$5.json"; fi
 if [ -f "$file" ]; then cat "$file"; exit 0; fi
 echo "{\"ok\":false,\"error\":{\"message\":\"the fake has no $3 $4\"}}"
 exit 3
@@ -96,3 +97,49 @@ pub fn path(dir: &Path) -> std::ffi::OsString {
     }
     std::env::join_paths(paths).expect("a PATH")
 }
+
+/// talita's `journal show` for a 2-agent crew: the orchestrator's own session
+/// and the builder it dispatched carry the run tag `k3f9ds`, while the reviewer
+/// the orchestrator acts under keeps none — its own tail is not a run.
+pub const ACTING_JOURNAL: &str = r#"{"ok":true,"data":{"events":[
+  {"at":"2026-12-12T20:29:00Z","kind":"claimed","task":"TSK04","by":"orchestrator",
+   "harness":"claude","model":"claude-opus-5-5",
+   "session":"ses-orchestrator-orchestrator-abc1dek3f9ds","native":"2f0c1111-2222-4333-8444-555566667777"},
+  {"at":"2026-12-12T20:29:42Z","kind":"claimed","task":"TSK04","by":"builder",
+   "harness":"opencode","model":"opencode-go/deepseek-v4.1-flash",
+   "session":"ses-builder-k3f9ds-b-tsk04-0-abcdefghijkl","native":"ses_alpha"},
+  {"at":"2026-12-12T21:02:00Z","kind":"round_filed","task":"TSK04","by":"reviewer",
+   "harness":"claude","model":"claude-opus-5-5",
+   "session":"ses-reviewer-orchestrator-q7m2x9k4vnzb","native":"9b8c7d6e-2222-4333-8444-555566667777"},
+  {"at":"2026-12-11T09:00:00Z","kind":"claimed","task":"TSK09","by":"reviewer",
+   "harness":"claude","model":"claude-opus-5-5",
+   "session":"ses-reviewer-m92c1e-r-zyxwvutsrqpo","native":"m92c1e11-2222-4333-8444-555566667777"}
+]}}"#;
+
+/// The task the 2-agent crew's review wrote: its record names the run's
+/// builder, so the reviewer the orchestrator acts under joins that run, and
+/// the orchestrator's own session names no task here.
+pub const ACTING_TASK: &str = r#"{"ok":true,"data":{"task":{"id":"TSK04","sessions":{
+  "ses-builder-k3f9ds-b-tsk04-0-abcdefghijkl":{"actor":"k3f9ds-b-tsk04-0","role":"builder",
+    "harness":"opencode","model":"opencode-go/deepseek-v4.1-flash","native":"ses_alpha"},
+  "ses-reviewer-orchestrator-q7m2x9k4vnzb":{"actor":"orchestrator","role":"reviewer",
+    "harness":"claude","model":"claude-opus-5-5","native":"9b8c7d6e-2222-4333-8444-555566667777"}
+}}}}"#;
+
+/// talita's `journal show` for the audit's renders: two runs, the newest with
+/// one agent per harness, the older with a reviewer alone. The agents carry
+/// the harness session ids the audit resumes.
+pub const AUDIT_JOURNAL: &str = r#"{"ok":true,"data":{"events":[
+  {"at":"2026-12-12T20:29:42Z","kind":"claimed","task":"TSK15","by":"builder",
+   "harness":"opencode","model":"opencode-go/deepseek-v4.1-flash",
+   "session":"ses-builder-k3f9ds-b-tsk15-0-abcdefghijkl","native":"ses_alpha"},
+  {"at":"2026-12-12T20:29:00Z","kind":"claimed","task":"TSK15","by":"orchestrator",
+   "harness":"claude","model":"claude-opus-5-5",
+   "session":"ses-orchestrator-orchestrator-abc1dek3f9ds","native":"2f0c1111-2222-4333-8444-555566667777"},
+  {"at":"2026-12-12T21:02:00Z","kind":"round_filed","task":"TSK15","by":"reviewer",
+   "harness":"pi","model":"minimax/MiniMax-M3",
+   "session":"ses-reviewer-k3f9ds-r-mnopqrstuvwx","native":"pi-probe-1"},
+  {"at":"2026-12-11T09:00:00Z","kind":"claimed","task":"TSK09","by":"reviewer",
+   "harness":"claude","model":"claude-opus-5-5",
+   "session":"ses-reviewer-m92c1e-r-zyxwvutsrqpo","native":"m92c1e11-2222-4333-8444-555566667777"}
+]}}"#;

@@ -32,13 +32,14 @@ use coding_crew_theme::{
     Icon, IconSet, Slot, Theme, chrome, phase_style, picker, role_style, selected_line,
 };
 
+use crate::audit;
 use crate::catalog::Catalog;
 use crate::config::{self, ConfigRead, ConfigState};
 use crate::launch::{self, LaunchRequest, Muxes, Start};
 use crate::on_path;
 use crate::pick;
 use crate::sidebar::{self, Field, Pick, role_icon};
-use crate::tasks::BatchRow;
+use crate::tasks::{self, BatchRow};
 
 /// The scripted rex the tests start through, shared with the mux verbs' own
 /// tests.
@@ -145,6 +146,10 @@ pub const FLOW_EMPTY: &str = "nothing is running";
 pub const FLOW_UNREADABLE: &str = "the runtime record cannot be read";
 /// The main pane's state when no run is live and talita cannot list the tasks.
 pub const FLOW_NO_QUEUE: &str = "talita cannot list the tasks to queue";
+/// The key that opens the audit, and gives the flow back.
+pub const AUDIT_KEY: &str = "h";
+/// The key that resumes the session under the audit's cursor.
+pub const RESUME_KEY: &str = "o";
 /// The key that moves the keys between the configuration and the queue.
 pub const FOCUS_KEY: &str = "tab";
 /// The key that marks the queue's task under the cursor.
@@ -174,6 +179,21 @@ pub const QUEUE_CAPTION: &str = "the run's tasks, in order";
 pub const ROUND_CAPTION: &str = "where the task in flight is in its build/review loop";
 pub const BUDGET_CAPTION: &str = "build/review rounds used of the limit";
 pub const FINDINGS_CAPTION: &str = "the task in flight's open findings, by severity";
+
+/// The audit mode's block title and caption, its named empty state, and the
+/// two states of a journal talita cannot give.
+pub const AUDIT_TITLE: &str = "audit";
+pub const AUDIT_CAPTION: &str = "past runs, newest first";
+pub const AUDIT_EMPTY: &str = "no run is recorded";
+pub const AUDIT_UNREADABLE: &str = "talita cannot list the runs";
+/// The note while a session is being opened in a tab.
+pub const RESUMING: &str = "opening the session…";
+/// The note's prefix when a session cannot be opened: the reason follows it.
+pub const RESUME_FAILED: &str = "the session did not open";
+/// The notice when `o` is pressed on a row that is no resumable session.
+pub const RESUME_NEEDS_AGENT: &str = "pick an agent to resume";
+/// The word the audit's cut lines use: how many rows are not shown.
+pub const AUDIT_MORE: &str = "more";
 /// The queue's marks: a marked task and an unmarked one.
 const MARKED: &str = "[x]";
 const UNMARKED: &str = "[ ]";
@@ -363,6 +383,30 @@ enum Focus {
     Queue,
 }
 
+/// The audit mode's state: the runs talita's journal names, the row the cursor
+/// is on, and the runs the human opened.
+#[derive(Debug, Default)]
+struct Audit {
+    /// The runs, newest first, as the journal names them.
+    runs: Vec<audit::Run>,
+    /// Why the runs could not be read, in talita's words.
+    error: Option<String>,
+    /// The row the cursor is on, as [`App::audit_rows`] numbers them.
+    cursor: usize,
+    /// The tags of the runs the human opened, so their agents are rows.
+    open: Vec<String>,
+    /// Whether the first list has been drawn: the newest run opens itself once,
+    /// so the audit opens on a run's agents rather than on a list of tags.
+    booted: bool,
+}
+
+/// One row of the audit's list: a run, or one of its agents.
+#[derive(Debug, Clone, Copy)]
+enum AuditRow<'a> {
+    Run(&'a audit::Run),
+    Agent(&'a audit::Agent),
+}
+
 /// The roles a crew of `size` agents has: the first `size` of the crew's order.
 fn crew_roles(size: usize) -> &'static [Role] {
     &CREW_ORDER[..size.clamp(1, CREW_ORDER.len())]
@@ -417,6 +461,10 @@ struct Hits {
     choice: Picked,
     /// The crew-size selector's popup and the entries it drew, when it is open.
     crew: Picked,
+    /// The audit's pane, its border included, when it is open.
+    audit: Rect,
+    /// The audit's rows, each with the row it is.
+    audit_rows: Vec<(Rect, usize)>,
 }
 
 /// The state of the window.
@@ -517,6 +565,12 @@ pub struct App {
     runs: bool,
     /// The regions the last frame drew, that a mouse event is answered from.
     hits: Hits,
+    /// The audit mode, when it is open: the main pane draws the journal's runs
+    /// in place of the flow's blocks.
+    audit: Option<Audit>,
+    /// The session being opened in a tab, when a resume is in flight. It runs
+    /// off the window's thread, as a start does.
+    resuming: Option<JoinHandle<Result<String, String>>>,
     /// The line the start last said, in the note.
     note: Option<Note>,
     /// The project's folder as the title line names it, when one is found.
@@ -530,6 +584,10 @@ pub struct App {
     /// Which harnesses the machine has, in place of `PATH`: a test's stand-in.
     #[cfg(test)]
     present: Option<fn(&Harness) -> bool>,
+    /// The program the audit asks talita as, in place of the one on PATH: a
+    /// test's stand-in for it.
+    #[cfg(test)]
+    talita_program: Option<String>,
 }
 
 /// The row the cursor starts on: the builder's harness, when the crew has a
@@ -584,6 +642,8 @@ impl App {
             order: Vec::new(),
             runs: false,
             hits: Hits::default(),
+            audit: None,
+            resuming: None,
             note: None,
             project: None,
             root: None,
@@ -591,6 +651,8 @@ impl App {
             catalog_tool: None,
             #[cfg(test)]
             present: None,
+            #[cfg(test)]
+            talita_program: None,
         }
     }
 
@@ -665,6 +727,10 @@ impl App {
             self.crew_key(key);
             return Action::Redraw;
         }
+        if self.audit.is_some() {
+            self.audit_key(key);
+            return Action::Redraw;
+        }
         if self.focus == Focus::Queue {
             self.queue_key(key);
             return Action::Redraw;
@@ -673,6 +739,7 @@ impl App {
             KeyCode::Char('?') => self.help = true,
             KeyCode::Char('r') => self.reload(),
             KeyCode::Char('c') => self.open_crew(),
+            KeyCode::Char('h') => self.open_audit(),
             KeyCode::Up | KeyCode::Char('k') => self.move_cursor(-1),
             KeyCode::Down | KeyCode::Char('j') => self.move_cursor(1),
             KeyCode::Enter => self.open_choice(),
@@ -681,6 +748,144 @@ impl App {
             _ => {}
         }
         Action::Redraw
+    }
+
+    /// Open the audit: the main pane draws the runs the journal names in place
+    /// of the flow's blocks. The sidebar stays where it is.
+    pub fn open_audit(&mut self) {
+        self.audit = Some(Audit::default());
+    }
+
+    /// Handle a key while the audit has the pane: the cursor moves over the
+    /// runs and the agents of the ones opened, `enter` opens or closes a run,
+    /// `o` resumes the agent's session in a tab, and `h` or `esc` gives the
+    /// flow back. The configuration's keys do nothing here.
+    fn audit_key(&mut self, key: KeyEvent) {
+        match key.code {
+            KeyCode::Char('?') => self.help = true,
+            KeyCode::Esc | KeyCode::Char('h') => self.audit = None,
+            KeyCode::Up | KeyCode::Char('k') => self.move_audit(-1),
+            KeyCode::Down | KeyCode::Char('j') => self.move_audit(1),
+            KeyCode::Enter => self.open_audit_row(),
+            KeyCode::Char('o') => self.resume_audit(),
+            _ => {}
+        }
+    }
+
+    /// The rows the audit draws: a run, and the agents of every run the human
+    /// opened.
+    fn audit_rows(&self) -> Vec<AuditRow<'_>> {
+        let Some(audit) = &self.audit else {
+            return Vec::new();
+        };
+        let mut rows = Vec::new();
+        for run in &audit.runs {
+            rows.push(AuditRow::Run(run));
+            if audit.open.contains(&run.tag) {
+                rows.extend(run.agents.iter().map(AuditRow::Agent));
+            }
+        }
+        rows
+    }
+
+    /// The audit's row under the cursor.
+    fn audit_row(&self) -> Option<AuditRow<'_>> {
+        self.audit_rows().get(self.audit.as_ref()?.cursor).copied()
+    }
+
+    /// Whether the row under the audit's cursor is a session that can be
+    /// resumed: an agent of an open run whose harness the table holds and whose
+    /// session id it can open.
+    fn audit_resumable(&self) -> bool {
+        match self.audit_row() {
+            Some(AuditRow::Agent(agent)) => harness::find(&agent.harness)
+                .is_some_and(|harness| harness.resume.is_some() && !agent.native.is_empty()),
+            _ => false,
+        }
+    }
+
+    /// Move the audit's cursor over the rows it draws, and no further.
+    fn move_audit(&mut self, delta: isize) {
+        let last = self.audit_rows().len().saturating_sub(1);
+        if let Some(audit) = &mut self.audit {
+            audit.cursor = audit.cursor.saturating_add_signed(delta).min(last);
+        }
+    }
+
+    /// Whether the run under the audit's cursor is open.
+    fn audit_row_open(&self) -> bool {
+        match self.audit_row() {
+            Some(AuditRow::Run(run)) => self
+                .audit
+                .as_ref()
+                .is_some_and(|audit| audit.open.contains(&run.tag)),
+            _ => false,
+        }
+    }
+
+    /// Open or close the run under the audit's cursor; an agent's row is its
+    /// run's, and enter on it changes nothing.
+    fn open_audit_row(&mut self) {
+        let Some(AuditRow::Run(run)) = self.audit_row() else {
+            return;
+        };
+        let tag = run.tag.clone();
+        let Some(audit) = &mut self.audit else {
+            return;
+        };
+        match audit.open.iter().position(|open| *open == tag) {
+            Some(at) => {
+                audit.open.remove(at);
+            }
+            None => audit.open.push(tag),
+        }
+        let last = self.audit_rows().len().saturating_sub(1);
+        if let Some(audit) = &mut self.audit {
+            audit.cursor = audit.cursor.min(last);
+        }
+    }
+
+    /// The runs the audit draws, when talita answered: the list, the cursor on
+    /// a row it has, and no error.
+    pub fn set_audit_runs(&mut self, runs: Result<Vec<audit::Run>, String>) {
+        let Some(audit) = &mut self.audit else {
+            return;
+        };
+        match runs {
+            Ok(runs) => {
+                audit.runs = runs;
+                audit.error = None;
+                // The newest run opens once, when the list first answers.
+                if !audit.booted {
+                    audit.booted = true;
+                    if let Some(run) = audit.runs.first() {
+                        audit.open.push(run.tag.clone());
+                    }
+                }
+            }
+            Err(error) => {
+                audit.runs = Vec::new();
+                audit.error = Some(error);
+            }
+        }
+        // The opened runs that are gone are dropped, so a later run of the
+        // same tag does not open itself.
+        audit
+            .open
+            .retain(|tag| audit.runs.iter().any(|run| run.tag == *tag));
+        // The cursor stays on its row: the rows are the runs and the agents of
+        // the ones opened, not the runs alone.
+        let rows: usize = audit
+            .runs
+            .iter()
+            .map(|run| 1 + usize::from(audit.open.contains(&run.tag)) * run.agents.len())
+            .sum();
+        audit.cursor = audit.cursor.min(rows.saturating_sub(1));
+    }
+
+    /// Whether the audit is open, so the window reads its runs.
+    pub fn audit_open(&self) -> bool {
+        self.audit.is_some()
     }
 
     /// Handle a key while the queue has focus: the cursor moves over the
@@ -985,6 +1190,10 @@ impl App {
             if self.hits.crew.area.contains(at) {
                 self.move_crew(step);
             }
+        } else if self.audit.is_some() {
+            if self.hits.audit.contains(at) {
+                self.move_audit(step);
+            }
         } else if self.hits.sidebar.contains(at) {
             // The pointer takes the focus, as a click does.
             self.focus = Focus::Configuration;
@@ -1018,6 +1227,20 @@ impl App {
                 } else {
                     self.crew_cursor = Some(index);
                     self.crew_unsized = false;
+                }
+            }
+            return Action::Redraw;
+        }
+        if self.audit.is_some() {
+            if let Some(row) = hit(&self.hits.audit_rows, at) {
+                // The second click on the row the cursor is on opens or closes
+                // its run, as `enter` does on it.
+                let selected = self.audit.as_ref().is_some_and(|audit| audit.cursor == row);
+                if let Some(audit) = &mut self.audit {
+                    audit.cursor = row;
+                }
+                if selected {
+                    self.open_audit_row();
                 }
             }
             return Action::Redraw;
@@ -1110,7 +1333,8 @@ impl App {
             self.agents_drawn = false;
             self.mux_drawn = false;
         }
-        let footer_rows = self.footer_lines(area.width, 2).len();
+        let footer_rows = if area.height <= 8 { 1 } else { 2 };
+        let footer_rows = self.footer_lines(area.width, footer_rows).len();
         let mut note = self.note_lines(area.width);
         let note_rows = u16::try_from(note.len()).unwrap_or(u16::MAX);
         let screen = screen(area, note_rows, u16::try_from(footer_rows).unwrap_or(2));
@@ -1130,6 +1354,7 @@ impl App {
             }
         }
         match runtime {
+            _ if self.audit.is_some() => self.audit_pane(frame, screen.flow),
             RuntimeRead::Record(runtime) => self.flow(frame, screen.flow, runtime, now, tick),
             RuntimeRead::Absent => self.empty_pane(frame, screen.flow, FLOW_TITLE, FLOW_EMPTY),
             RuntimeRead::Unreadable(error) => {
@@ -2160,6 +2385,86 @@ impl App {
         self.starting.is_some()
     }
 
+    /// Open the session under the audit's cursor in a tab of the mux in force:
+    /// the tab starts the harness on its own resume command, and the human
+    /// takes it from there. The call runs beside the window, as a start does.
+    ///
+    /// Outside both muxes, or with no resumable row under the cursor, the key
+    /// says why and opens nothing. A session's record is talita's: the tab is
+    /// opened only for a session its task names.
+    fn resume_audit(&mut self) {
+        if self.resuming.is_some() {
+            self.note = Some(Note::Notice(RESUMING.to_string()));
+            return;
+        }
+        let (rex, herdr) = self.mux.hosts();
+        if !rex && !herdr {
+            self.note = Some(Note::Notice(START_NEEDS_MUX.to_string()));
+            return;
+        }
+        let mux = match self.mux.chosen(self.mux_kind()) {
+            Ok(mux) => mux,
+            Err(unchosen) => {
+                self.note = Some(Note::Notice(unchosen.says()));
+                return;
+            }
+        };
+        let Some(AuditRow::Agent(agent)) = self.audit_row() else {
+            self.note = Some(Note::Notice(RESUME_NEEDS_AGENT.to_string()));
+            return;
+        };
+        let agent = agent.clone();
+        let Some(root) = self.root.clone() else {
+            self.note = Some(Note::Failed(format!(
+                "{RESUME_FAILED}: the project's folder is not known"
+            )));
+            return;
+        };
+        let program = self.talita_tool();
+        self.note = Some(Note::Notice(RESUMING.to_string()));
+        self.resuming = Some(std::thread::spawn(move || {
+            let request = audit::resume(&program, &root, &agent)?;
+            launch::resume(mux.as_ref(), &request)
+                .map(|launched| launched.tab)
+                .map_err(|error| format!("{error:#}"))
+        }));
+    }
+
+    /// The program talita is asked as: the one on PATH, or a test's stand-in.
+    fn talita_tool(&self) -> String {
+        #[cfg(test)]
+        if let Some(program) = &self.talita_program {
+            return program.clone();
+        }
+        tasks::TALITA.to_string()
+    }
+
+    /// Whether a session is being opened in a tab.
+    pub fn resume_pending(&self) -> bool {
+        self.resuming.is_some()
+    }
+
+    /// Take the resume's answer when it has finished, without waiting on it.
+    ///
+    /// Returns whether the resume finished, so the caller can draw at once.
+    pub fn poll_resume(&mut self) -> bool {
+        let Some(resuming) = self.resuming.as_ref() else {
+            return false;
+        };
+        if !resuming.is_finished() {
+            return false;
+        }
+        let resuming = self.resuming.take().expect("the resume in flight");
+        let outcome = resuming
+            .join()
+            .unwrap_or_else(|_| Err("the session's start stopped".to_string()));
+        self.note = Some(match outcome {
+            Ok(tab) => Note::Done(format!("session opened in tab {tab}")),
+            Err(error) => Note::Failed(format!("{RESUME_FAILED}: {error}")),
+        });
+        true
+    }
+
     /// Take the start's answer when it has finished, without waiting on it.
     ///
     /// Returns whether the start finished, so the caller can draw at once.
@@ -2446,6 +2751,183 @@ impl App {
         }
         let sections = self.sections(runtime, body.width, now, tick);
         self.draw_words(frame, body, &sections);
+    }
+
+    /// The audit: the journal's runs, each opened one's agents under it, with
+    /// the cursor on the row the keys act on. A pane too short or too narrow
+    /// for a box keeps the words.
+    fn audit_pane(&mut self, frame: &mut Frame, area: Rect) {
+        if area.height == 0 || area.width == 0 {
+            return;
+        }
+        self.hits.audit = area;
+        let body = if area.height >= 3 && area.width >= 4 {
+            let block = self.main_title(AUDIT_TITLE, Icon::Clock);
+            let inner = block.inner(area);
+            frame.render_widget(block, area);
+            inner
+        } else {
+            area
+        };
+        let (lines, picks) = self.audit_lines(body.width, body.height);
+        frame.render_widget(Paragraph::new(lines), body);
+        for (line, row) in picks {
+            if line >= body.height {
+                continue;
+            }
+            let rect = Rect {
+                x: body.x,
+                y: body.y + line,
+                width: body.width,
+                height: 1,
+            };
+            self.hits.audit_rows.push((rect, row));
+        }
+    }
+
+    /// The audit's lines and the rows they draw: the caption, then the window
+    /// of rows the pane holds, with a dim line above the window when rows are
+    /// not shown above it and below it when they are not shown after it.
+    ///
+    /// The row under the cursor leads the window, so opening a run shows its
+    /// agents at once and moving down reads the rows after it.
+    fn audit_lines(&self, width: u16, height: u16) -> (Vec<Line<'static>>, Vec<(u16, usize)>) {
+        let width = usize::from(width);
+        let mut lines = vec![self.fit(
+            vec![(AUDIT_CAPTION.to_string(), self.theme.text.dim)],
+            width,
+        )];
+        if width == 0 || height == 0 {
+            return (lines, Vec::new());
+        }
+        if let Some(error) = self.audit.as_ref().and_then(|audit| audit.error.as_deref()) {
+            lines.push(self.fit(
+                vec![(AUDIT_UNREADABLE.to_string(), self.theme.semantic.error)],
+                width,
+            ));
+            lines.push(self.fit(vec![(error.to_string(), self.theme.text.dim)], width));
+            return (lines, Vec::new());
+        }
+        let rows = self.audit_rows();
+        if rows.is_empty() {
+            lines.push(self.fit(vec![(AUDIT_EMPTY.to_string(), self.theme.text.dim)], width));
+            return (lines, Vec::new());
+        }
+        let cursor = self.audit.as_ref().map_or(0, |audit| audit.cursor);
+        let blocks: Vec<Vec<Line<'static>>> = rows
+            .iter()
+            .enumerate()
+            .map(|(at, row)| self.audit_block(*row, at == cursor, width))
+            .collect();
+        let heights: Vec<usize> = blocks.iter().map(Vec::len).collect();
+        // The window: the cursor's row first, then the rows after it while they
+        // fit, with a line for each end that hides rows.
+        let room = usize::from(height).saturating_sub(lines.len());
+        let start = cursor.min(blocks.len() - 1);
+        let top = usize::from(start > 0);
+        let mut end = start;
+        let mut used = top;
+        while end < blocks.len() {
+            let bottom = usize::from(end + 1 < blocks.len());
+            if used + heights[end] + bottom > room {
+                break;
+            }
+            used += heights[end];
+            end += 1;
+        }
+        // A pane too short even for one row draws its first lines, cut.
+        if end == start && room < used + heights[start] {
+            end = start + 1;
+        }
+        if top == 1 {
+            lines.push(self.fit(
+                vec![(format!("↑ {start} {AUDIT_MORE}"), self.theme.text.dim)],
+                width,
+            ));
+        }
+        let mut picks = Vec::new();
+        for (at, block) in blocks.iter().enumerate().skip(start).take(end - start) {
+            let row_selected = at == cursor;
+            picks.push((u16::try_from(lines.len()).unwrap_or(u16::MAX), at));
+            for line in block {
+                lines.push(if row_selected {
+                    selected_line(line.clone(), width, &self.theme)
+                } else {
+                    line.clone()
+                });
+                if usize::from(height) <= lines.len() {
+                    return (lines, picks);
+                }
+            }
+        }
+        if end < blocks.len() {
+            lines.push(self.fit(
+                vec![(
+                    format!("↓ {} {AUDIT_MORE}", blocks.len() - end),
+                    self.theme.text.dim,
+                )],
+                width,
+            ));
+        }
+        (lines, picks)
+    }
+
+    /// One row of the audit, in the lines it draws: a run says its tag, its
+    /// agents and its day under a cursor bar and the marker of its state; an
+    /// agent takes two lines, its role, task and harness, then its model and
+    /// session id. A line too wide for the pane is cut with `…`, never wrapped.
+    fn audit_block(&self, row: AuditRow<'_>, selected: bool, width: usize) -> Vec<Line<'static>> {
+        let bar = if selected {
+            Icon::CursorBar.glyph(self.icons).to_string()
+        } else {
+            " ".to_string()
+        };
+        let bar_style = if selected {
+            self.theme.chrome.border_focus
+        } else {
+            Style::default()
+        };
+        match row {
+            AuditRow::Run(run) => {
+                let open = self
+                    .audit
+                    .as_ref()
+                    .is_some_and(|audit| audit.open.contains(&run.tag));
+                let marker = if open { "▾" } else { "▸" };
+                let agents = match run.agents.len() {
+                    1 => "1 agent".to_string(),
+                    count => format!("{count} agents"),
+                };
+                let day = run.last.get(..10).unwrap_or(&run.last).to_string();
+                vec![self.fit(
+                    vec![
+                        (bar, bar_style),
+                        (format!("{marker} "), self.theme.text.dim),
+                        (format!("run {}", run.tag), self.theme.text.strong),
+                        (format!(" · {agents} · {day}"), self.theme.text.dim),
+                    ],
+                    width,
+                )]
+            }
+            AuditRow::Agent(agent) => {
+                let first = vec![
+                    (bar, bar_style),
+                    ("  ".to_string(), Style::default()),
+                    (agent.role.clone(), self.theme.text.normal),
+                    ("  ".to_string(), Style::default()),
+                    (agent.task.clone(), self.theme.text.normal),
+                    ("  ".to_string(), Style::default()),
+                    (agent.harness.clone(), self.theme.text.dim),
+                ];
+                let second = vec![
+                    ("   ".to_string(), Style::default()),
+                    (agent.model.clone(), self.theme.text.dim),
+                    (" · ".to_string(), self.theme.text.dim),
+                    (agent.native.clone(), self.theme.text.dim),
+                ];
+                vec![self.fit(first, width), self.fit(second, width)]
+            }
+        }
     }
 
     /// The blocks in boxes, one under another, in the order they are read.
@@ -3805,6 +4287,24 @@ impl App {
                 (u8::MAX, line("?", "this help")),
             ];
         }
+        if self.audit.is_some() {
+            let mut lines = vec![(0, line("↑↓ j/k", "move")), (1, line("ctrl-c", "quit"))];
+            if matches!(self.audit_row(), Some(AuditRow::Run(_))) {
+                let says = if self.audit_row_open() {
+                    "close the run"
+                } else {
+                    "expand the run"
+                };
+                lines.push((2, line(CHOOSE_KEY, says)));
+            }
+            if self.audit_resumable() {
+                lines.push((2, line(RESUME_KEY, "resume the session in a tab")));
+            }
+            lines.push((2, line(AUDIT_KEY, "back to the flow")));
+            lines.push((u8::MAX, line("q", "quit")));
+            lines.push((u8::MAX, line("?", "this help")));
+            return lines;
+        }
         if self.focus == Focus::Queue {
             return vec![
                 (0, line("↑↓ j/k", "move")),
@@ -3869,6 +4369,22 @@ impl App {
             let actions = vec![part(CLOSE_KEY, "close"), part(CHOOSE_KEY, "pick")];
             return chrome::footer(&actions, &closing, width, rows, &self.theme);
         }
+        if self.audit.is_some() {
+            let mut actions = Vec::new();
+            if matches!(self.audit_row(), Some(AuditRow::Run(_))) {
+                let says = if self.audit_row_open() {
+                    "close"
+                } else {
+                    "expand"
+                };
+                actions.push(part(CHOOSE_KEY, says));
+            }
+            if self.audit_resumable() {
+                actions.push(part(RESUME_KEY, "resume"));
+            }
+            actions.push(part(AUDIT_KEY, "flow"));
+            return chrome::footer(&actions, &closing, width, rows, &self.theme);
+        }
         if let Some(choice) = &self.choice {
             if choice.typing() {
                 // The id input takes the letters, so `q` and `?` are text here.
@@ -3905,6 +4421,7 @@ impl App {
         if self.session().is_some() {
             actions.push(part(CREW_KEY, "crew size"));
         }
+        actions.push(part(AUDIT_KEY, "audit"));
         if !self.queued.is_empty() {
             actions.push(part(FOCUS_KEY, "queue"));
         }
@@ -7843,6 +8360,20 @@ mod tests {
         }
     }
 
+    /// Wait for a resumed session's tab the way the loop does: by polling it,
+    /// never by waiting on the mux.
+    fn wait_for_resume(window: &mut App) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while window.resume_pending() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the resume never answered"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            window.poll_resume();
+        }
+    }
+
     /// Wait for the crew's catalogues the way the loop does: by polling them,
     /// never by waiting on a tool.
     fn wait_for_levels(window: &mut App) {
@@ -11322,5 +11853,248 @@ esac
             .map(|span| span.content.as_ref())
             .collect();
         assert!(done.contains("BAT01  done · 2 of 2 done"), "{done}");
+    }
+
+    /// One agent of the audit's fixtures: a session of a run.
+    fn audit_agent(
+        role: &str,
+        task: &str,
+        harness: &str,
+        model: &str,
+        native: &str,
+    ) -> crate::audit::Agent {
+        crate::audit::Agent {
+            session: format!("ses-{role}-k3f9ds-b-{}-0-abcdefghijkl", task.to_lowercase()),
+            role: role.to_string(),
+            task: task.to_string(),
+            harness: harness.to_string(),
+            model: model.to_string(),
+            native: native.to_string(),
+        }
+    }
+
+    /// The two runs the audit's tests read: the newest with one agent per
+    /// harness, the older with a reviewer alone.
+    fn audit_runs() -> Vec<crate::audit::Run> {
+        vec![
+            crate::audit::Run {
+                tag: "k3f9ds".to_string(),
+                first: "2026-12-12T20:29:00Z".to_string(),
+                last: "2026-12-12T21:02:00Z".to_string(),
+                agents: vec![
+                    audit_agent(
+                        "orchestrator",
+                        "TSK15",
+                        "claude",
+                        "claude-opus-5-5",
+                        "2f0c1111-2222-4333-8444-555566667777",
+                    ),
+                    audit_agent(
+                        "builder",
+                        "TSK15",
+                        "opencode",
+                        "opencode-go/deepseek-v4.1-flash",
+                        "ses_alpha",
+                    ),
+                    audit_agent(
+                        "reviewer",
+                        "TSK15",
+                        "pi",
+                        "minimax/MiniMax-M3",
+                        "pi-probe-1",
+                    ),
+                ],
+            },
+            crate::audit::Run {
+                tag: "m92c1e".to_string(),
+                first: "2026-12-11T09:00:00Z".to_string(),
+                last: "2026-12-11T09:30:00Z".to_string(),
+                agents: vec![audit_agent(
+                    "reviewer",
+                    "TSK09",
+                    "claude",
+                    "claude-opus-5-5",
+                    "m92c1e11-2222-4333-8444-555566667777",
+                )],
+            },
+        ]
+    }
+
+    #[test]
+    fn the_audit_lists_the_runs_and_the_newest_opens_to_its_agents() {
+        let mut window = app();
+        window.open_audit();
+        window.set_audit_runs(Ok(audit_runs()));
+        let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
+        let text = text_of(&rows);
+        // The main pane is the audit now, in its own box: one block, the
+        // sidebar still beside it.
+        assert!(text.contains("audit"), "{text}");
+        assert!(text.contains("past runs, newest first"), "{text}");
+        assert!(
+            text.contains("run k3f9ds · 3 agents · 2026-12-12"),
+            "{text}"
+        );
+        // The newest run opens itself: its agents, in the crew's role order,
+        // each with its role, task, harness, model and session id.
+        assert!(text.contains("orchestrator  TSK15  claude"), "{text}");
+        assert!(
+            text.contains("claude-opus-5-5 · 2f0c1111-2222-4333-8444-555566667777"),
+            "{text}"
+        );
+        assert!(text.contains("builder  TSK15  opencode"), "{text}");
+        assert!(
+            text.contains("opencode-go/deepseek-v4.1-flash · ses_alpha"),
+            "{text}"
+        );
+        assert!(text.contains("pi-probe-1"), "{text}");
+        // The older run is a row under them.
+        assert!(text.contains("run m92c1e · 1 agent · 2026-12-11"), "{text}");
+        // The footer names the key that closes the run, and the flow's key.
+        assert!(text.contains("enter close"), "{text}");
+        assert!(text.contains("h flow"), "{text}");
+    }
+
+    #[test]
+    fn the_audit_opens_with_h_opens_a_run_with_enter_and_gives_the_flow_back() {
+        let mut window = app();
+        window.set_audit_runs(Ok(audit_runs()));
+        assert!(!window.audit_open(), "the audit opens on a key");
+        window.on_key(press(KeyCode::Char('h')));
+        assert!(window.audit_open());
+        window.set_audit_runs(Ok(audit_runs()));
+        // The newest run is open; enter closes it, and enter again opens it.
+        assert_eq!(window.audit_rows().len(), 5);
+        window.on_key(press(KeyCode::Enter));
+        assert_eq!(window.audit_rows().len(), 2);
+        window.on_key(press(KeyCode::Char('j')));
+        window.on_key(press(KeyCode::Enter));
+        assert_eq!(window.audit_rows().len(), 3, "the older run opens");
+        // h gives the flow back, and the flow's own empty state draws.
+        window.on_key(press(KeyCode::Char('h')));
+        assert!(!window.audit_open());
+        let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
+        assert!(text_of(&rows).contains("nothing is running"), "{rows:?}");
+    }
+
+    #[test]
+    fn the_audits_agents_offer_the_resume_key_and_a_run_row_says_to_pick_one() {
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.open_audit();
+        window.set_audit_runs(Ok(audit_runs()));
+        // The cursor starts on the newest run: there is no session to resume.
+        window.on_key(press(KeyCode::Char('o')));
+        let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
+        assert!(text_of(&rows).contains(RESUME_NEEDS_AGENT), "{rows:?}");
+        assert!(fake.tabs().is_empty(), "a run row opens no tab");
+        // On an agent's row, the footer names the resume key.
+        window.on_key(press(KeyCode::Char('j')));
+        let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
+        let text = text_of(&rows);
+        assert!(text.contains("o resume"), "{text}");
+        assert!(
+            !text.contains("enter close"),
+            "a run's key is not an agent's: {text}"
+        );
+    }
+
+    #[test]
+    fn a_pane_too_short_for_the_audit_names_the_rows_it_does_not_show() {
+        let mut window = app();
+        window.open_audit();
+        window.set_audit_runs(Ok(audit_runs()));
+        let (rows, _) = render_app(&mut window, 60, 12, &RuntimeRead::Absent);
+        let text = text_of(&rows);
+        // The window holds one agent's lines; the rest of the list is counted
+        // rather than cut without a word.
+        assert!(text.contains("past runs, newest first"), "{text}");
+        assert!(text.contains("more"), "the cut is announced: {text}");
+        for row in &rows {
+            assert!(text_width(row) <= 60, "{row:?} is wider than the window");
+        }
+    }
+
+    #[test]
+    fn the_audit_names_an_empty_journal_and_a_refusal_it_cannot_read() {
+        let mut window = app();
+        window.open_audit();
+        window.set_audit_runs(Ok(Vec::new()));
+        let (rows, _) = render_app(&mut window, 100, 20, &RuntimeRead::Absent);
+        assert!(text_of(&rows).contains(AUDIT_EMPTY), "{rows:?}");
+
+        // A journal talita refuses is not the empty state: it names the call
+        // and talita's reason.
+        window.set_audit_runs(Err(format!(
+            "{}: the project has no journal",
+            AUDIT_UNREADABLE
+        )));
+        let (rows, _) = render_app(&mut window, 100, 20, &RuntimeRead::Absent);
+        let text = text_of(&rows);
+        assert!(text.contains(AUDIT_UNREADABLE), "{text}");
+        assert!(text.contains("the project has no journal"), "{text}");
+    }
+
+    /// The task the audit's resume test reads: its map records the builder's
+    /// session as opencode's, so the resume command is `-s ses_alpha`.
+    fn audit_task() -> &'static str {
+        r#"{"ok":true,"data":{"task":{"id":"TSK15","sessions":{
+          "ses-builder-k3f9ds-b-tsk15-0-abcdefghijkl":{
+            "actor":"k3f9ds-b-tsk15-0","role":"builder","harness":"opencode",
+            "model":"opencode-go/deepseek-v4.1-flash","native":"ses_alpha"}
+        }}}}"#
+    }
+
+    #[test]
+    fn o_on_an_agents_row_opens_the_harness_on_the_resume_command() {
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        let (guard, dir) = crate::fake_talita::folder("audit-resume-key");
+        crate::fake_talita::answer(&dir, "task-show-TSK15", audit_task());
+        window.root = Some(dir.clone());
+        window.talita_program = Some(dir.join("talita").display().to_string());
+        window.open_audit();
+        window.set_audit_runs(Ok(audit_runs()));
+        // The newest run's builder is its second agent: the cursor walks from
+        // the run to the orchestrator and then to the builder.
+        for key in ['j', 'j', 'o'] {
+            window.on_key(press(KeyCode::Char(key)));
+        }
+        wait_for_resume(&mut window);
+        // The tab is the audit's own label, and the harness starts on the
+        // table's resume command for the id the task records.
+        let starts = fake.starts();
+        assert_eq!(starts.len(), 1, "{starts:?}");
+        assert_eq!(starts[0].name, "resume-k3f9ds-b-tsk15-0");
+        assert_eq!(starts[0].kind, "opencode");
+        assert_eq!(starts[0].args, ["-s", "ses_alpha"]);
+        assert!(
+            fake.prompts().is_empty(),
+            "a resumed session is not prompted"
+        );
+        let (rows, _) = render_app(&mut window, 100, 40, &RuntimeRead::Absent);
+        assert!(
+            text_of(&rows).contains("session opened in tab w1:t3"),
+            "{rows:?}"
+        );
+        drop(guard);
+    }
+
+    #[test]
+    fn a_refreshed_audit_list_keeps_the_cursor_on_its_row() {
+        let mut window = app();
+        window.open_audit();
+        window.set_audit_runs(Ok(audit_runs()));
+        // The newest run is open, so the last row is the older run's.
+        for _ in 0..4 {
+            window.on_key(press(KeyCode::Char('j')));
+        }
+        assert_eq!(window.audit_rows().len(), 5);
+        window.set_audit_runs(Ok(audit_runs()));
+        let cursor = window
+            .audit
+            .as_ref()
+            .map_or(usize::MAX, |audit| audit.cursor);
+        assert_eq!(cursor, 4, "a refresh moved the cursor off its row");
     }
 }
