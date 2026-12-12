@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "TSK128",
+  "title": "talita and hugo name the commit they were built from",
+  "slug": "talita-and-hugo-name-the-commit-they-were-built-from",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-12T23:30:58Z",
+  "updated": "2026-12-12T23:30:58Z",
+  "revision": 13,
+  "status": "groomed",
+  "status_since": "2026-12-12T23:30:58Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "talita --version and hugo --version print the version and the git commit they were built from, as 'talita 0.1.11 (195845e)', and hugo's header names the same commit, so a binary older than the checkout shows.",
+    "problem": "On 2026-12-12 BAT02 ran on talita and hugo installed on 2026-12-10, so it used the old orchestrator skill and BAT15's fixes never ran; --version prints only 0.1.11 (clap's version in crates/talita/src/cli.rs:24, crates/hugo/src/main.rs:815), so nothing showed the drift."
+  },
+  "scope": {
+    "in_scope": [
+      "A build script for talita and hugo that stamps the short commit (git rev-parse --short HEAD), with '+dirty' for a changed tree and 'unknown' where git is absent, so a build outside a checkout still succeeds",
+      "talita --version and hugo --version print '<name> <version> (<commit>)'",
+      "hugo's header (app.rs, beside NAME) names the commit, and the pinned snapshots follow",
+      "docs/hugo/screens.md's header line names the commit"
+    ],
+    "out_of_scope": [
+      "Any refusal or warning when the commit differs from a checkout's HEAD",
+      "raul"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Both binaries' --version name a commit",
+      "verification": "cargo run -q -p coding-crew-talita -- --version | grep -Eq '^talita [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && cargo run -q -p coding-crew-hugo -- --version | grep -Eq '^hugo [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && echo 'talita and hugo --version name their build commit'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "hugo's header names the build commit",
+      "verification": "cargo test -q -p coding-crew-hugo --bin hugo the_header_names_the_build_commit 2>&1 | grep -q 'test result: ok. 1 passed' && echo \"hugo's header names the build commit\"",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add build.rs to crates/talita and crates/hugo setting a BUILD_COMMIT env from git (short sha, +dirty, unknown without git, rerun-if-changed on .git/HEAD and the ref it names), and use it in each --version",
+      "done_when": "ACCEPT-01's command exits 0",
+      "files": [
+        "crates/talita/build.rs",
+        "crates/hugo/build.rs",
+        "crates/talita/src/cli.rs",
+        "crates/hugo/src/main.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "Draw the commit in hugo's header beside NAME, add the test the_header_names_the_build_commit, update the pinned snapshots and docs/hugo/screens.md",
+      "done_when": "ACCEPT-02's command exits 0 and make check passes",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "docs/hugo/screens.md",
+        "crates/hugo/tests/snapshots"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-planner-5fgacpaidjs2": {
+      "actor": "planner",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
