@@ -84,6 +84,11 @@ rex is a second multiplexer with what the crew needs:
   its first prompt. An opencode agent's native id is the minted one (decision 5).
 - A long prompt arrives whole through `rex send`: a 4096-character prompt
   carrying head, middle and tail markers showed all three in both agent panes.
+- `program_status`'s id for an opencode pane is not the session opencode runs
+  under: on 2026-12-12 it carried `ses_d8a476bdb7262a66`, and only while the
+  agent worked, where the minted `--session` id — the one `opencode session
+  list` shows — holds across the run. So the id `program_status` carries is not
+  a native id, and hugo never reads it as one.
 
 ### Follow-up
 

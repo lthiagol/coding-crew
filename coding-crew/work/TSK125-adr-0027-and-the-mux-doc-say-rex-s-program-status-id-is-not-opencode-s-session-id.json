@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-12T14:51:33Z",
-  "updated": "2026-12-12T23:24:18Z",
-  "revision": 9,
-  "status": "approved",
-  "status_since": "2026-12-12T23:24:18Z",
+  "updated": "2026-12-13T00:19:53Z",
+  "revision": 19,
+  "status": "done",
+  "status_since": "2026-12-13T00:19:53Z",
   "overlays": {},
+  "claim": {
+    "by": "bnubiw-b-tsk125-0",
+    "session": "ses-builder-bnubiw-b-tsk125-0-jv6sgbtxb2ux",
+    "at": "2026-12-13T00:09:43Z",
+    "lease_expires_at": "2026-12-13T02:09:43Z"
+  },
   "planned_by": "ses-planner-planner-5fgacpaidjs2",
   "meta": {
     "priority": "normal",
@@ -35,8 +41,18 @@
       "id": "ACCEPT-01",
       "description": "The ADR and the mux doc both record that program_status's id is not opencode's session id",
       "verification": "grep -q 'program_status' docs/decisions/0027-the-multiplexer.md && grep -n 'not the session opencode' docs/decisions/0027-the-multiplexer.md docs/hugo/mux.md | awk -F: '{print $1}' | sort -u | wc -l | grep -qx 2 && echo 'both docs say program_status id is not the session opencode runs under'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'program_status' docs/decisions/0027-the-multiplexer.md && grep -n 'not the session opencode' docs/decisions/0027-the-multiplexer.md docs/hugo/mux.md | awk -F: '{print $1}' | sort -u | wc -l | grep -qx 2 && echo 'both docs say program_status id is not the session opencode runs under'",
+          "exit_code": 0,
+          "summary": "both docs say program_status id is not the session opencode runs under",
+          "at": "2026-12-13T00:10:32Z",
+          "by": "bnubiw-b-tsk125-0",
+          "session": "ses-builder-bnubiw-b-tsk125-0-jv6sgbtxb2ux",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -50,7 +66,7 @@
         "docs/decisions/0027-the-multiplexer.md",
         "docs/hugo/mux.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -60,14 +76,53 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "bnubiw-b-tsk125-0",
+        "session": "ses-builder-bnubiw-b-tsk125-0-jv6sgbtxb2ux",
+        "verdict": "ok",
+        "at": "2026-12-13T00:14:35Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "bnubiw-r",
+        "session": "ses-reviewer-bnubiw-r-spxdy4yqymlk",
+        "verdict": "ok",
+        "at": "2026-12-13T00:19:50Z",
+        "notes": "The change is the two doc sentences and nothing else: ADR 0027 gains one bullet under 'Open points, settled by the rex probe', docs/hugo/mux.md gains one sentence in the reading-an-agent paragraph beside the no-resume-record sentence; decision 5 and hugo's code are untouched (git diff shows only the two docs plus talita's own records). Both sentences name the 2026-12-12 observation (ses_d8a476bdb7262a66, only while working) and say the id program_status carries is not the session opencode runs under; the mux doc's sentence sits beside the opencode no-resume-record sentence as the scope asks. No contradiction with the rest of the docs: decision 5 keeps the minted id authoritative, ADR 0028's program_status row speaks only of states, and crates/hugo/src/mux/rex.rs reads only 'state' from program_status (native comes from program_resume_records or the minted id), so 'hugo never reads it as a native id' is true of the code. 'opencode session list' is a real subcommand. ACCEPT-01 is passed and its command exits 0 on the tree; make check is green (fmt, clippy, 303+ tests, script tests, column table, raul sweeps, data folder clean).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "bnubiw-b-tsk125-0",
+      "body": "Recorded the 2026-12-12 observation in both places: ADR 0027's open points get a bullet, and the mux doc's reading-an-agent paragraph gets one sentence beside the no-resume-record sentence. Both say the id program_status carries is not the session opencode runs under. Decision 5 and hugo's code untouched.",
+      "at": "2026-12-13T00:14:23Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-bnubiw-b-tsk125-0-jv6sgbtxb2ux": {
+      "actor": "bnubiw-b-tsk125-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_697d08b4-54de-4214-b634-4e4e7a06fccd"
+    },
     "ses-planner-planner-5fgacpaidjs2": {
       "actor": "planner",
       "role": "planner",
@@ -81,6 +136,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-bnubiw-r-spxdy4yqymlk": {
+      "actor": "bnubiw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ac63d284-ac77-46c1-9751-34c2e859a1ed"
     }
   }
 }
