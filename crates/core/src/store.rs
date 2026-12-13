@@ -43,12 +43,26 @@ pub const LOCK_WAIT: Duration = Duration::from_secs(10);
 /// Test-only: `TALITA_LOCK_WAIT`, a whole number of `ms` or `s` (`200ms`,
 /// `1s`), shortens the wait so a test of a held lock does not take 10 s. It is
 /// not a user feature and is not in commands.md. Unset, malformed or too long
-/// to make a deadline, the wait is [`LOCK_WAIT`].
+/// to make a deadline, the wait is [`LOCK_WAIT`]. A release build always waits
+/// [`LOCK_WAIT`] (A-F12): the override is read in a debug build only.
 pub fn lock_wait() -> Duration {
-    lock_wait_override(std::env::var("TALITA_LOCK_WAIT").ok().as_deref()).unwrap_or(LOCK_WAIT)
+    test_lock_wait().unwrap_or(LOCK_WAIT)
+}
+
+/// The wait a test names, in a debug build only (A-F12).
+fn test_lock_wait() -> Option<Duration> {
+    #[cfg(debug_assertions)]
+    {
+        lock_wait_override(std::env::var("TALITA_LOCK_WAIT").ok().as_deref())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        None
+    }
 }
 
 /// The wait the test override names, when it names one.
+#[cfg(debug_assertions)]
 fn lock_wait_override(text: Option<&str>) -> Option<Duration> {
     let text = text?;
     let (digits, unit): (&str, fn(u64) -> Duration) = match text.strip_suffix("ms") {
@@ -1140,6 +1154,8 @@ mod tests {
         acquire(&path, Duration::ZERO).expect("the lock is free again");
     }
 
+    /// The override exists in a debug build only (A-F12), so its test does too.
+    #[cfg(debug_assertions)]
     #[test]
     fn the_lock_wait_override_takes_ms_or_s_and_ignores_anything_else() {
         assert_eq!(

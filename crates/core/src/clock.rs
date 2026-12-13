@@ -8,9 +8,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// Test-only: `TALITA_NOW`, an RFC 3339 stamp, replaces the wall clock so the
 /// claim tests set a lease's instant instead of waiting for it. It is not a
 /// user feature and is not in commands.md. Unset, or not a stamp, the wall
-/// clock is read.
+/// clock is read. A release build reads the wall clock whatever the
+/// environment says (A-F12): an inherited `TALITA_NOW` must not move the
+/// clock a caller records with.
 pub fn now_rfc3339() -> String {
-    let secs = now_override(std::env::var("TALITA_NOW").ok().as_deref()).unwrap_or_else(|| {
+    let secs = test_now().unwrap_or_else(|| {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
@@ -19,7 +21,20 @@ pub fn now_rfc3339() -> String {
     format_rfc3339(secs)
 }
 
+/// The instant a test names, in a debug build only (A-F12).
+fn test_now() -> Option<i64> {
+    #[cfg(debug_assertions)]
+    {
+        now_override(std::env::var("TALITA_NOW").ok().as_deref())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        None
+    }
+}
+
 /// The instant the test override names, when it names one.
+#[cfg(debug_assertions)]
 fn now_override(text: Option<&str>) -> Option<i64> {
     text.and_then(parse_rfc3339)
 }
@@ -292,6 +307,8 @@ mod tests {
         assert_eq!(format_rfc3339(1_700_000_000), "2023-11-14T22:13:20Z");
     }
 
+    /// The override exists in a debug build only (A-F12), so its test does too.
+    #[cfg(debug_assertions)]
     #[test]
     fn the_test_override_is_read_only_when_it_is_a_stamp() {
         assert_eq!(now_override(None), None, "unset reads the wall clock");

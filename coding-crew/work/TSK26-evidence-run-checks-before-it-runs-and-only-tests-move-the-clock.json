@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-12T02:33:34Z",
-  "revision": 27,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:34Z",
+  "updated": "2026-12-13T07:43:33Z",
+  "revision": 46,
+  "status": "done",
+  "status_since": "2026-12-13T07:43:33Z",
   "overlays": {},
+  "claim": {
+    "by": "e7zwgk-b-tsk26-0",
+    "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+    "at": "2026-12-13T07:11:20Z",
+    "lease_expires_at": "2026-12-13T09:11:20Z"
+  },
   "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
@@ -36,24 +42,81 @@
       "id": "ACCEPT-01",
       "description": "A-F12: a release build ignores TALITA_NOW (TALITA_LOCK_WAIT shares its gate)",
       "verification": "cargo build -q --release -p coding-crew-talita && R=$PWD && T=$(mktemp -d) && cd \"$T\" && git init -q && export TALITA_NOW=2030-01-01T00:00:00Z && \"$R/target/release/talita\" project init >/dev/null && S=$(\"$R/target/release/talita\" session new --as c --role planner | jq -er .data.session) && \"$R/target/release/talita\" task create --title x --as c --role planner --session \"$S\" >/dev/null && ! grep -rq 2030 coding-crew && echo \"release talita ignores TALITA_NOW\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo build -q --release -p coding-crew-talita && R=$PWD && T=$(mktemp -d) && cd \"$T\" && git init -q && export TALITA_NOW=2030-01-01T00:00:00Z && \"$R/target/release/talita\" project init >/dev/null && S=$(\"$R/target/release/talita\" session new --as c --role planner | jq -er .data.session) && \"$R/target/release/talita\" task create --title x --as c --role planner --session \"$S\" >/dev/null && ! grep -rq 2030 coding-crew && echo \"release talita ignores TALITA_NOW\"",
+          "exit_code": 0,
+          "summary": "release talita ignores TALITA_NOW",
+          "at": "2026-12-13T07:17:23Z",
+          "by": "e7zwgk-b-tsk26-0",
+          "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+          "manual": false
+        },
+        {
+          "command": "cargo build -q --release -p coding-crew-talita && R=$PWD && T=$(mktemp -d) && cd \"$T\" && git init -q && export TALITA_NOW=2030-01-01T00:00:00Z && \"$R/target/release/talita\" project init >/dev/null && S=$(\"$R/target/release/talita\" session new --as c --role planner | jq -er .data.session) && \"$R/target/release/talita\" task create --title x --as c --role planner --session \"$S\" >/dev/null && ! grep -rq 2030 coding-crew && echo \"release talita ignores TALITA_NOW\"",
+          "exit_code": 0,
+          "summary": "release talita ignores TALITA_NOW",
+          "at": "2026-12-13T07:31:39Z",
+          "by": "e7zwgk-b-tsk26-0",
+          "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A-F13, A-F14: evidence run refuses before running on an unreadable journal; a late signal records nothing",
       "verification": "cargo test -p coding-crew-talita --test journal evidence_run_refuses_before_running_on_an_unreadable_journal -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test journal a_late_signal_records_no_evidence -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"evidence_run_refuses_before_running_on_an_unreadable_journal a_late_signal_records_no_evidence passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test journal evidence_run_refuses_before_running_on_an_unreadable_journal -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test journal a_late_signal_records_no_evidence -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"evidence_run_refuses_before_running_on_an_unreadable_journal a_late_signal_records_no_evidence passed\"",
+          "exit_code": 0,
+          "summary": "evidence_run_refuses_before_running_on_an_unreadable_journal a_late_signal_records_no_evidence passed",
+          "at": "2026-12-13T07:16:30Z",
+          "by": "e7zwgk-b-tsk26-0",
+          "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test journal evidence_run_refuses_before_running_on_an_unreadable_journal -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test journal a_late_signal_records_no_evidence -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"evidence_run_refuses_before_running_on_an_unreadable_journal a_late_signal_records_no_evidence passed\"",
+          "exit_code": 0,
+          "summary": "evidence_run_refuses_before_running_on_an_unreadable_journal a_late_signal_records_no_evidence passed",
+          "at": "2026-12-13T07:26:43Z",
+          "by": "e7zwgk-b-tsk26-0",
+          "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T07:26:06Z",
+          "by": "e7zwgk-b-tsk26-0",
+          "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T07:30:43Z",
+          "by": "e7zwgk-b-tsk26-0",
+          "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -67,7 +130,7 @@
         "crates/core/src/clock.rs",
         "crates/core/src/store.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -83,7 +146,7 @@
         "crates/talita/src/evidence.rs",
         "crates/core/src/bounded.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -98,7 +161,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -110,16 +173,55 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-b-tsk26-0",
+        "session": "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T07:32:06Z",
+        "notes": "Self review fixed the kill_group doc comment, which claimed the group is always killed before the reap; the drain path kills it after the leader has exited. Behaviour unchanged, criteria re-run.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-r",
+        "session": "ses-reviewer-e7zwgk-r-3xynzej67lkl",
+        "verdict": "ok",
+        "at": "2026-12-13T07:43:32Z",
+        "notes": "A-F12: TALITA_NOW and TALITA_LOCK_WAIT are read only under cfg(debug_assertions), as the scope asks; re-ran ACCEPT-01's verification and the release binary wrote no 2030 stamp, and release clippy on core is clean. A-F13: plan reads the journal, the runtime record and the task's writability with the append path's own functions, and drops the lock before the run (ADR 0019). A-F14: the guard is re-checked after the reap and after the drain window, the group is killed with libc::killpg, and child.kill() is gone. Both new journal tests fail at HEAD in a throwaway worktree holding only the new tests; the late-signal test passed 5 of 5 runs in the built tree. make check passes. No findings. For the orchestrator: make install after a talita change is still open.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "e7zwgk-b-tsk26-0",
+      "body": "A-F12: TALITA_NOW and TALITA_LOCK_WAIT read under cfg(debug_assertions) in clock.rs/store.rs. A-F13: evidence plan reads the journal, the runtime record and the task before running. A-F14: guard re-checked after the reap and after the drain, group killed with libc::killpg. Tests in crates/talita/tests/journal.rs; ACCEPT-01/02/03 recorded passed.",
+      "at": "2026-12-13T07:32:04Z"
+    }
+  ],
   "depends_on": [
     "TSK25"
   ],
   "sessions": {
+    "ses-builder-e7zwgk-b-tsk26-0-iktknei5bb32": {
+      "actor": "e7zwgk-b-tsk26-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_d4db0945-bcae-466f-8d0e-a868b6554fff"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -147,6 +249,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-e7zwgk-r-3xynzej67lkl": {
+      "actor": "e7zwgk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_74592177-af53-41ae-bdfd-02e469e67299"
     }
   }
 }

@@ -24,6 +24,7 @@ ratatui.workspace = true
 # process group dies with it.
 [target.'cfg(unix)'.dependencies]
 signal-hook.workspace = true
+libc.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

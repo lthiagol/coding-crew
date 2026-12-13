@@ -8,6 +8,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use coding_crew_core::claim::{self, DEFAULT_LEASE};
 use coding_crew_core::task::Priority;
@@ -1577,4 +1579,89 @@ fn the_dogfood_journals_still_read_clean() {
             }
         }
     }
+}
+
+/// A run whose append would be refused refuses before the command runs
+/// (A-F13): the journal is read in the plan, not after a run of up to 10 min.
+#[test]
+fn evidence_run_refuses_before_running_on_an_unreadable_journal() {
+    let (_scratch, dir) = project("evidence-unreadable");
+    let id = prepared(&dir);
+    let marker = dir.join("ran");
+    edit(&dir, &id, |task| {
+        task.acceptance_criteria[0].verification = format!("touch '{}'", marker.display());
+    });
+
+    let text = r#"{
+      "events": [
+        {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "planner"},
+        {"at": "2026-11-02T09:00Z", "kind": "teleported", "task": "TSK01", "by": "builder"}
+      ]
+    }"#;
+    fs::write(journal_path(&dir), text).expect("an unreadable journal");
+
+    refused(
+        talita(&dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-01"]),
+        "evidence run",
+        "store.unreadable",
+        7,
+    );
+    assert!(
+        !marker.exists(),
+        "the command ran before the store was read"
+    );
+    assert!(
+        read(&dir, &id).acceptance_criteria[0].evidence.is_empty(),
+        "the refused run recorded evidence"
+    );
+}
+
+/// A signal that lands after the command's leader exits, while its output is
+/// still draining, records nothing (A-F14).
+#[test]
+fn a_late_signal_records_no_evidence() {
+    let (_scratch, dir) = project("evidence-signal");
+    let id = prepared(&dir);
+    let marker = dir.join("started");
+    // A child outlives the leader and holds the pipe, so talita is still in the
+    // drain window when the signal lands.
+    edit(&dir, &id, |task| {
+        task.acceptance_criteria[0].verification =
+            format!("(sleep 3 &) ; touch '{}'", marker.display());
+    });
+
+    let mut command = Command::new(env!("CARGO_BIN_EXE_talita"));
+    command
+        .current_dir(&dir)
+        .args(["evidence", "run", &id, "ACCEPT-01"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    for name in ENVS {
+        command.env_remove(name);
+    }
+    command.envs(RUNNER);
+    let mut child = command.spawn().expect("talita runs");
+
+    // The marker is the leader's last act: wait for it, then let the leader be
+    // reaped and the drain begin.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !marker.exists() {
+        assert!(Instant::now() < deadline, "the verification never started");
+        thread::sleep(Duration::from_millis(5));
+    }
+    thread::sleep(Duration::from_millis(100));
+    let killed = Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .expect("kill");
+    assert!(killed.success(), "{killed}");
+
+    let status = child.wait().expect("talita ends");
+    // 128 + SIGTERM (15): the guard acts on the caught signal.
+    assert_eq!(status.code(), Some(143), "{status:?}");
+    assert!(
+        read(&dir, &id).acceptance_criteria[0].evidence.is_empty(),
+        "a signal before recording left evidence"
+    );
 }

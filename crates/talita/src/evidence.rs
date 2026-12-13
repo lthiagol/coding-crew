@@ -13,8 +13,11 @@ use serde_json::json;
 use crate::envelope::Done;
 use crate::error::{Code, Failure};
 use crate::parts::{work_runner, working_runner};
+use crate::runtime;
 use crate::task::word;
-use crate::write::{Call, duration, part_not_found, refuse_cancelled, required_text, text};
+use crate::write::{
+    Call, duration, part_not_found, read_journal, refuse_cancelled, required_text, text,
+};
 
 /// The time a run gets when the call names none (ADR 0019).
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
@@ -143,7 +146,21 @@ fn plan(call: &Call, task: &Task, id: &str, cid: &str) -> Result<String, Failure
             "talita criterion revise {id} {cid} --verification <cmd>"
         )));
     }
+    // The append is refused when the journal or the record does not read.
+    // Read both before the command runs: a run of up to 10 min must not be
+    // lost to `store.unreadable` (A-F13). The lock is not held past the read.
+    store_writable(call, task)?;
     Ok(criterion.verification.clone())
+}
+
+/// Whether the store would take the append this run makes: the journal, the
+/// runtime record and the task file, read as the write path reads them.
+fn store_writable(call: &Call, task: &Task) -> Result<(), Failure> {
+    let lock = call.project.store.lock()?;
+    read_journal(&lock)?;
+    runtime::before_write(&lock)?;
+    lock.writable_task(task)?;
+    Ok(())
 }
 
 /// A stale `--expect-revision` refuses before the command runs: the caller

@@ -257,6 +257,7 @@ name = "coding-crew-core"
 version = "0.1.11"
 dependencies = [
  "crossterm",
+ "libc",
  "ratatui",
  "serde",
  "serde_json",

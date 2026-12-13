@@ -113,26 +113,25 @@ where
     let stdout = drain(child.stdout.take());
     let stderr = drain(child.stderr.take());
     let status = loop {
-        if let Some(guard) = guard {
-            guard.check(group);
-        }
+        act_on_signal(guard, group);
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) if Instant::now() >= deadline => {
                 kill_group(group);
-                let _ = child.kill();
                 let _ = child.wait();
                 return Err(timed_out(bound));
             }
             Ok(None) => thread::sleep(POLL),
             Err(error) => {
                 kill_group(group);
-                let _ = child.kill();
                 let _ = child.wait();
                 return Err(error);
             }
         }
     };
+    // A signal that landed as the leader exited is acted on before the output
+    // is read or handed back: nothing may be recorded after it (A-F14).
+    act_on_signal(guard, group);
     let until = Instant::now() + DRAIN_GRACE;
     let closed = finished(&stdout, until) & finished(&stderr, until);
     if !closed {
@@ -144,6 +143,8 @@ where
         finished(&stdout, until);
         finished(&stderr, until);
     }
+    // The drain window is one a signal may land in too.
+    act_on_signal(guard, group);
     Ok(Answer {
         status,
         stdout: stdout.taken(),
@@ -151,15 +152,26 @@ where
     })
 }
 
+/// Act on a signal the guard caught, when one is guarded and one has landed.
+fn act_on_signal(guard: Option<&Guard>, group: u32) {
+    if let Some(guard) = guard {
+        guard.check(group);
+    }
+}
+
 /// Kill the process group the tool leads, and everything in it.
+///
+/// The signal goes to the group itself, not to a pid (A-F14): a pid the
+/// leader left may be reused, while the group id still names the group for as
+/// long as it has a member. `killpg` takes the id directly; a `kill` on
+/// `PATH` is not an interface this crate can rely on.
 #[cfg(unix)]
 fn kill_group(group: u32) {
-    let _ = Command::new("kill")
-        .args(["-KILL", "--", &format!("-{group}")])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    // SAFETY: `killpg` reads a process group id and a signal number, both
+    // plain integers; the group is the one the tool was started in.
+    unsafe {
+        libc::killpg(group as libc::pid_t, libc::SIGKILL);
+    }
 }
 
 #[cfg(not(unix))]
