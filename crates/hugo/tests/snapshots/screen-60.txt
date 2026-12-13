@@ -1,4 +1,4 @@
- 󰚩 hugo · mock-data                               󰑮 running
+ 󰚩 hugo (0000000) · mock-data                     󰑮 running
  sidebar not shown: configuration (it needs 80 columns)
 ╭─ 󰑮 flow ─────────────────────────────────────────────────╮
 │╭─ 󰚩 crew ───────────────────────────────────────────────╮│

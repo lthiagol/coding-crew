@@ -66,6 +66,20 @@ fn run_with(dir: &Path, home: &Path, talita: &Path, args: &[&str]) -> Output {
         .expect("running hugo")
 }
 
+/// The seven characters the header names the build's commit by, masked: the
+/// pinned screens pin the layout, not the build they came from, since the
+/// commit moves with every commit. It is the width the header draws, so the
+/// masked screen is the screen of any build.
+const MASK: &str = "0000000";
+
+/// A render with the header's commit masked, row for row.
+fn masked(text: &str) -> String {
+    text.replace(
+        &format!("({})", env!("BUILD_COMMIT_SHORT")),
+        &format!("({MASK})"),
+    )
+}
+
 fn snapshot_path(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/snapshots")
@@ -101,7 +115,7 @@ fn screen_with(talita: &Path, width: u16, height: u16) -> String {
 
 /// The screen at a canonical width, asserted against its snapshot.
 fn assert_screen_at(width: u16, name: &str) {
-    let text = titled_screen(width, 40);
+    let text = masked(&titled_screen(width, 40));
     let path = snapshot_path(name);
     let snapshot =
         fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
@@ -318,12 +332,15 @@ fn a_record_that_cannot_be_read_is_named_not_swallowed_as_no_run() {
 fn the_window_has_a_title_line_a_footer_and_no_tabs() {
     let text = screen(100, 40);
     let rows: Vec<&str> = text.lines().collect();
-    // The icon, then the name; the project is the mock folder, which the
-    // render names from the working directory it runs in. The pill on the
-    // right says the automation runs.
+    // The icon, then the name and the commit this build came from; the
+    // project is the mock folder, which the render names from the working
+    // directory it runs in. The pill on the right says the automation runs.
     assert!(
-        rows[0].starts_with(" 󰚩 hugo · mock-data") && rows[0].ends_with("󰑮 running"),
-        "the title line names the tool and says whether it runs: {:?}",
+        rows[0].starts_with(&format!(
+            " 󰚩 hugo ({}) · mock-data",
+            env!("BUILD_COMMIT_SHORT")
+        )) && rows[0].ends_with("󰑮 running"),
+        "the title line names the tool, its build and whether it runs: {:?}",
         rows[0]
     );
     assert!(rows.last().expect("a footer").contains("quit"), "{text}");
@@ -848,7 +865,7 @@ fn a_batch_is_one_queue_row_before_a_run_at_every_canonical_width() {
         (80, "batches-80.txt"),
         (120, "batches-120.txt"),
     ] {
-        let text = render_sized(&dir, &fake, width);
+        let text = masked(&render_sized(&dir, &fake, width));
         let path = snapshot_path(name);
         let snapshot =
             fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
@@ -1013,12 +1030,12 @@ fn plain_render_matches_its_doc() {
         .expect("the project's folder name")
         .to_string_lossy();
     assert!(
-        from_root.contains(&format!("hugo · {leaf}")),
+        from_root.contains(&format!("· {leaf}")),
         "the title line does not name the project from its root: {from_root}"
     );
     let from_subfolder = render_under(&dir.join("coding-crew"), &fake, &home);
     assert!(
-        from_subfolder.contains(&format!("hugo · {}", dir.display())),
+        from_subfolder.contains(&format!("· {}", dir.display())),
         "the title line does not carry the whole path from a subfolder: {from_subfolder}"
     );
     assert_ne!(

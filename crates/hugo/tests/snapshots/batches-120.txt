@@ -1,4 +1,4 @@
- 󰚩 hugo · hugo-batches                                                                                    󰏤 not running
+ 󰚩 hugo (0000000) · hugo-batches                                                                          󰏤 not running
 ╭─ 󰒓 configuration ────────────╮╭─ 󰏤 flow ─────────────────────────────────────────────────────────────────────────────╮
 │ AGENTS ──────────────────────││╭─ 󰚩 crew ───────────────────────────────────────────────────────────────────────────╮│
 │ 󰚩 orchestrator               │││the session's crew, and what each agent holds                                       ││

@@ -17,7 +17,7 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 `crates/hugo/tests/snapshots/screen-100.txt`.
 
 ```text
- 󰚩 hugo · mock-data                                                                       󰑮 running
+ 󰚩 hugo (0000000) · mock-data                                                             󰑮 running
 ╭─ 󰒓 configuration ────────────╮╭─ 󰑮 flow ─────────────────────────────────────────────────────────╮
 │ AGENTS ──────────────────────││╭─ 󰚩 crew ───────────────────────────────────────────────────────╮│
 │ 󰚩 orchestrator               │││the session's crew, and what each agent holds                   ││
@@ -61,7 +61,7 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 
 | part | behaviour |
 |---|---|
-| title line | the tool's icon and name, `hugo`, then a dim `·` and the project's folder when one is found; a window too narrow for the name shows no title rather than a cut of the name |
+| title line | the tool's icon and name, `hugo`, the commit the build came from in parentheses — its seven characters, or `unknown` when the build had no checkout to name; `--version` prints the whole stamp, `+dirty` when the tree had changes — then a dim `·` and the project's folder when one is found, and on the right edge the pill saying whether the automation runs. A terminal too narrow for a part drops the part whole: the commit goes first, then the pill, then the folder is cut from the front, and the name is the last to go — a part that has gone stays gone as the window narrows, and a window too narrow for the name shows no title rather than a cut of the name |
 | sidebar | the configuration, on the left: each agent with its harness, model and effort, the mux the orchestrator is started through, the review-round limit and the order, in that order. The agents group has a cursor on each agent's harness, model and effort, and the mux group on its kind: `↑ k` and `↓ j` move it, and `enter` on one of those rows opens its choice. An agent is named by its role, its table's name: a name or role is read-only, and nothing in the sidebar edits it. The sidebar shows the session's crew, and marks what the session changed from the file — see [the configuration](#the-configuration). `r` reads the file again and starts the session over from it |
 | main pane | what is running: the crew, the queue, the round, the budget and the findings, with the stamp at its foot |
 | footer | the keys that work, centred under a thin rule — never a key that does nothing. The window's keys are `enter choose` (on a row that opens a choice), `r reload`, `c crew size`, `h audit` ([the audit mode](#the-audit-mode)), `tab queue` (when a claimable task waits) and `s start` (when it can act: [starting the orchestrator](#starting-the-orchestrator)), then `? help · q quit`; `ctrl-c quit` works too, unnamed. While the queue has the keys its keys are `space mark`, `a mark all`, `+ - order` (before a run, with two or more queued tasks), `s start` (when it can act) and `tab configuration`, then `? help · q quit`. [Picking the queue](#picking-the-queue) says what they do. While a choice is open its keys are `esc close`, `enter pick` (when the cursor's row can be picked), then `? help · q quit`; while the id input is open its keys are `esc back`, `enter pick` and `ctrl-c quit`, and every other key types; while the crew-size selector is open its keys are `esc close`, `enter pick`, then `? help · q quit`. While the audit has the pane its keys are `enter` on a run's row, `o` on an agent's row and `h flow`, then `? help · q quit` ([the audit mode](#the-audit-mode)). The movement keys are in the help, not the footer. A narrow footer drops whole keys and ends in `+N keys`, as raul's does |
@@ -853,13 +853,24 @@ window does ([the configuration home](#the-configuration-home)), the working
 directory it is launched from, which names the project on the title line as the
 window's does, and the icon set it draws with, `--icons nerd|unicode` or
 `CODING_CREW_ICONS` — so its bytes are the project's, the configuration's,
-talita's answer's, the working directory's and the icon set's: the same bytes
-on every run of the same project, from the same working directory, under the
-same configuration, with the same answer and the same icon set. Run from a
-subfolder, the title line names the project by its whole path rather than by
-the folder's name, and another icon set draws other glyphs: both change the
-bytes. A talita that cannot answer is named on the note, as it is in the
-window.
+talita's answer's, the working directory's, the icon set's and the build's:
+the same bytes on every run of the same project, from the same working
+directory, under the same configuration, with the same answer and the same
+icon set. The title line names the commit the binary came from, so two builds
+of one checkout differ there; the pinned screens mask it, `0000000` where the
+header draws its seven characters, and the window's own test names the real
+one. The build script stamps it, watching the checkout's git state — `HEAD`,
+the ref it names, the packed refs and the index — and the crate's and the
+workspace's sources and manifests, so a commit, a staged change or an edit to
+them re-stamps the build, `+dirty` while the tree has changes. The script drops
+the git environment a shell exports, so the stamp names the checkout that holds
+the crate. The flag is the whole tree's and the watch is not: an edit outside
+those paths, to a document or an example, does not rerun the script, so a
+build that only such an edit precedes keeps the stamp of its last run. Run
+from a subfolder, the title line names the project by its whole path rather
+than by the folder's name, and another icon set draws other glyphs: both
+change the bytes. A talita that cannot answer is named on the note, as it is
+in the window.
 `--width` and `--height` are bounded to 1 up to 1000 and default to
 100 by 40. `--theme` chooses one of the shared presets — `dark`, `nord`,
 `catppuccin`, `dracula`, `terminal` — and changes the paint, never the

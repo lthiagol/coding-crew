@@ -2538,14 +2538,17 @@ impl App {
         )
     }
 
-    /// The title line: the app's icon and name, a dim `·` and the project
-    /// folder, and on the right edge the status pill: whether the automation
-    /// runs.
+    /// The title line: the app's icon and name, the commit the build came
+    /// from in parentheses — its seven characters, so the line's columns do
+    /// not move with the build — a dim `·` and the project folder, and on the
+    /// right edge the status pill: whether the automation runs.
     ///
     /// A terminal too narrow for the name shows nothing rather than a cut of
-    /// it: the parts of the line are dropped whole. The pill goes before the
-    /// folder is cut. The folder is cut from the front, so the folder that
-    /// names the project is kept.
+    /// it: the parts of the line are dropped whole. The commit goes first,
+    /// then the pill — `--version` names the commit too, and the window's own
+    /// state is the line's — then the folder is cut from the front, so the
+    /// folder that names the project is kept, and the name is the last to
+    /// give way. A part that has gone stays gone as the window narrows.
     fn title_line(&self, width: u16, runtime: &RuntimeRead) -> Line<'static> {
         let name = format!(" {} {NAME}", Icon::AppHugo.glyph(self.icons));
         let width = usize::from(width);
@@ -2553,32 +2556,67 @@ impl App {
             return Line::from("");
         }
         let name = Span::styled(name, self.theme.chrome.title);
+        let commit = Span::styled(
+            format!(" ({})", env!("BUILD_COMMIT_SHORT")),
+            self.theme.text.dim,
+        );
         let separator = " · ";
-        if let Some(pill) = self.pill(runtime) {
-            let whole = text_width(&name.content)
-                + self
-                    .project
-                    .as_deref()
-                    .map_or(0, |project| text_width(separator) + text_width(project));
-            if let Some(gap) = width
-                .checked_sub(whole + pill.width())
-                .filter(|gap| *gap >= 1)
-            {
-                let mut spans = vec![name.clone()];
-                if let Some(project) = &self.project {
-                    spans.push(Span::styled(separator, self.theme.text.dim));
-                    spans.push(Span::styled(project.clone(), self.theme.text.dim));
+        let project = self.project.as_deref();
+        let head = text_width(&name.content);
+        let commit_width = text_width(&commit.content);
+        let project_width =
+            project.map_or(0, |project| text_width(separator) + text_width(project));
+
+        // The pill keeps the right edge, and the commit comes before it: the
+        // line is drawn whole, then without the commit, and the folder is cut
+        // only after both have given way.
+        let pill = self.pill(runtime);
+        if let Some(pill) = &pill {
+            for with_commit in [true, false] {
+                let whole = head + if with_commit { commit_width } else { 0 } + project_width;
+                if let Some(gap) = width
+                    .checked_sub(whole + pill.width())
+                    .filter(|gap| *gap >= 1)
+                {
+                    let mut spans = vec![name.clone()];
+                    if with_commit {
+                        spans.push(commit.clone());
+                    }
+                    if let Some(project) = project {
+                        spans.push(Span::styled(separator, self.theme.text.dim));
+                        spans.push(Span::styled(project.to_string(), self.theme.text.dim));
+                    }
+                    spans.push(Span::raw(" ".repeat(gap)));
+                    spans.push(pill.clone());
+                    return Line::from(spans);
                 }
-                spans.push(Span::raw(" ".repeat(gap)));
-                spans.push(pill);
-                return Line::from(spans);
             }
         }
-        let Some(project) = &self.project else {
-            return Line::from(name);
+        // A part that has gone stays gone: the commit gave way to keep the
+        // pill, so it does not come back now the pill has gone too, and the
+        // folder is cut from the front instead.
+        let keep_commit = pill.is_none();
+        let Some(project) = project else {
+            let mut spans = vec![name];
+            if keep_commit && width >= head + commit_width {
+                spans.push(commit);
+            }
+            return Line::from(spans);
         };
-        let head = text_width(&name.content) + text_width(separator);
-        let room = width.saturating_sub(head);
+        // The commit is drawn when the name, the commit and the separator
+        // still leave the folder a column; otherwise it goes and the folder
+        // keeps the line it had.
+        let taken = head + commit_width + text_width(separator);
+        if keep_commit && width > taken {
+            let path = tail_to(project, width - taken);
+            return Line::from(vec![
+                name,
+                commit,
+                Span::styled(separator, self.theme.text.dim),
+                Span::styled(path, self.theme.text.dim),
+            ]);
+        }
+        let room = width.saturating_sub(head + text_width(separator));
         if room == 0 {
             return Line::from(name);
         }
@@ -5554,8 +5592,9 @@ mod tests {
     #[test]
     fn the_title_names_the_tool_and_a_narrow_one_is_dropped_whole() {
         let app = app();
-        let name = format!(" {} hugo", Icon::AppHugo.glyph(IconSet::Nerd));
-        for width in 0..=20u16 {
+        let name = format!(" {} {NAME}", Icon::AppHugo.glyph(IconSet::Nerd));
+        let named = format!("{name} ({})", env!("BUILD_COMMIT_SHORT"));
+        for width in 0..=22u16 {
             let line = app.title_line(width, &RuntimeRead::Absent);
             let text: String = line
                 .spans
@@ -5567,7 +5606,7 @@ mod tests {
                 "{width}: {text}"
             );
             assert!(
-                ["", name.as_str()].contains(&text.as_str()),
+                ["", name.as_str(), named.as_str()].contains(&text.as_str()),
                 "{width}: a cut of the name: {text}"
             );
         }
@@ -5580,6 +5619,32 @@ mod tests {
     }
 
     #[test]
+    fn the_header_names_the_build_commit() {
+        // The pinned screens mask the commit, which moves with every build;
+        // this is the line naming the build this binary came from.
+        let app = app();
+        let text: String = app
+            .title_line(100, &RuntimeRead::Absent)
+            .spans
+            .iter()
+            .map(|span| span.content.as_ref())
+            .collect();
+        let stamp = env!("BUILD_COMMIT_SHORT");
+        assert_eq!(
+            stamp.len(),
+            7,
+            "the header's field is seven characters: {stamp}"
+        );
+        assert!(
+            stamp == "unknown" || stamp.chars().all(|digit| digit.is_ascii_hexdigit()),
+            "the stamp is a short sha or unknown: {stamp}"
+        );
+        // Beside the name, and before the project's folder.
+        let name = format!(" {} {NAME}", Icon::AppHugo.glyph(IconSet::Nerd));
+        assert!(text.starts_with(&format!("{name} ({stamp})")), "{text}");
+    }
+
+    #[test]
     fn the_title_names_the_project_folder_and_cuts_its_head_to_fit() {
         let mut app = app();
         app.project = Some("/home/agent/coding/coding-crew".to_string());
@@ -5589,18 +5654,33 @@ mod tests {
                 .map(|span| span.content.as_ref())
                 .collect()
         };
-        let whole = text(app.title_line(100, &RuntimeRead::Absent));
+        // A record that cannot be read has no pill, so the commit and the
+        // folder have the line to themselves.
+        let unreadable = RuntimeRead::Unreadable(ReadError {
+            file: "runtime.json".to_string(),
+            error: "unexpected end of file".to_string(),
+        });
+        let whole = text(app.title_line(100, &unreadable));
         assert!(
             whole.contains(" · /home/agent/coding/coding-crew"),
             "{whole}"
         );
-        // The folder that names the project is kept: the head is what goes.
-        let narrow = text(app.title_line(30, &RuntimeRead::Absent));
-        assert!(narrow.ends_with("…/coding/coding-crew"), "{narrow}");
-        assert!(narrow.chars().count() <= 30, "{narrow}");
+        // The folder that names the project is kept: the head is what goes,
+        // behind the commit the build is named by.
+        let narrow = text(app.title_line(45, &unreadable));
+        assert!(
+            narrow.starts_with(&format!(
+                " {} {NAME} ({}) · …",
+                Icon::AppHugo.glyph(IconSet::Nerd),
+                env!("BUILD_COMMIT_SHORT")
+            )),
+            "{narrow}"
+        );
+        assert!(narrow.ends_with("coding-crew"), "{narrow}");
+        assert!(narrow.chars().count() <= 45, "{narrow}");
         // With no columns left for the folder, the name keeps the line and
         // the dot goes.
-        let name_only = text(app.title_line(9, &RuntimeRead::Absent));
+        let name_only = text(app.title_line(9, &unreadable));
         assert_eq!(
             name_only,
             format!(" {} hugo", Icon::AppHugo.glyph(IconSet::Nerd))
@@ -5659,6 +5739,46 @@ mod tests {
             narrow.ends_with(" · /home/agent/coding/coding-crew"),
             "{narrow}"
         );
+    }
+
+    #[test]
+    fn the_title_drops_the_commit_once_and_it_stays_dropped() {
+        let mut app = app();
+        app.project = Some("/home/agent/coding/coding-crew".to_string());
+        let commit = format!(" ({})", env!("BUILD_COMMIT_SHORT"));
+        let text = |app: &App, width: u16| -> String {
+            app.title_line(width, &RuntimeRead::Record(runtime()))
+                .spans
+                .iter()
+                .map(|span| span.content.as_ref())
+                .collect()
+        };
+        assert!(text(&app, 100).contains(&commit), "a wide window names it");
+        // The parts are dropped whole and in one order, the commit first:
+        // once it has gone it does not come back as the window narrows.
+        let mut gone = false;
+        for width in (0..=100u16).rev() {
+            let line = text(&app, width);
+            let named = line.contains(&commit);
+            assert!(
+                !(gone && named),
+                "{width}: the commit came back as the window narrowed: {line}"
+            );
+            gone |= !named;
+        }
+        assert!(gone, "a narrow window drops it");
+        // Just past the pill: the commit is gone and the pill with it, and
+        // the folder keeps the line.
+        for width in [32, 33] {
+            let line = text(&app, width);
+            assert!(!line.contains(&commit), "{width}: {line}");
+            assert!(!line.contains("running"), "{width}: {line}");
+            assert!(line.ends_with("coding-crew"), "{width}: {line}");
+            assert!(
+                line.chars().count() <= usize::from(width),
+                "{width}: {line}"
+            );
+        }
     }
 
     #[test]

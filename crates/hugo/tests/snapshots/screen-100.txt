@@ -1,4 +1,4 @@
- 󰚩 hugo · mock-data                                                                       󰑮 running
+ 󰚩 hugo (0000000) · mock-data                                                             󰑮 running
 ╭─ 󰒓 configuration ────────────╮╭─ 󰑮 flow ─────────────────────────────────────────────────────────╮
 │ AGENTS ──────────────────────││╭─ 󰚩 crew ───────────────────────────────────────────────────────╮│
 │ 󰚩 orchestrator               │││the session's crew, and what each agent holds                   ││

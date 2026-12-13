@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-12T23:30:58Z",
-  "updated": "2026-12-12T23:32:15Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-12T23:32:15Z",
+  "updated": "2026-12-13T03:50:54Z",
+  "revision": 54,
+  "status": "done",
+  "status_since": "2026-12-13T03:50:54Z",
   "overlays": {},
+  "claim": {
+    "by": "bnubiw-b-tsk128-1",
+    "session": "ses-builder-bnubiw-b-tsk128-1-llb7ixepvek6",
+    "at": "2026-12-13T01:41:54Z",
+    "lease_expires_at": "2026-12-13T03:41:54Z"
+  },
   "planned_by": "ses-planner-planner-5fgacpaidjs2",
   "meta": {
     "priority": "normal",
@@ -38,16 +44,90 @@
       "id": "ACCEPT-01",
       "description": "Both binaries' --version name a commit",
       "verification": "cargo run -q -p coding-crew-talita -- --version | grep -Eq '^talita [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && cargo run -q -p coding-crew-hugo -- --version | grep -Eq '^hugo [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && echo 'talita and hugo --version name their build commit'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo run -q -p coding-crew-talita -- --version | grep -Eq '^talita [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && cargo run -q -p coding-crew-hugo -- --version | grep -Eq '^hugo [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && echo 'talita and hugo --version name their build commit'",
+          "exit_code": 0,
+          "summary": "talita and hugo --version name their build commit",
+          "at": "2026-12-13T01:24:42Z",
+          "by": "bnubiw-b-tsk128-0",
+          "session": "ses-builder-bnubiw-b-tsk128-0-5ke7wfcdiy64",
+          "manual": false
+        },
+        {
+          "command": "cargo run -q -p coding-crew-talita -- --version | grep -Eq '^talita [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && cargo run -q -p coding-crew-hugo -- --version | grep -Eq '^hugo [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && echo 'talita and hugo --version name their build commit'",
+          "exit_code": 0,
+          "summary": "talita and hugo --version name their build commit",
+          "at": "2026-12-13T02:29:46Z",
+          "by": "bnubiw-b-tsk128-2",
+          "session": "ses-builder-bnubiw-b-tsk128-2-zzsemqao7uos",
+          "manual": false
+        },
+        {
+          "command": "cargo run -q -p coding-crew-talita -- --version | grep -Eq '^talita [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && cargo run -q -p coding-crew-hugo -- --version | grep -Eq '^hugo [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && echo 'talita and hugo --version name their build commit'",
+          "exit_code": 0,
+          "summary": "talita and hugo --version name their build commit",
+          "at": "2026-12-13T02:57:33Z",
+          "by": "bnubiw-b-tsk128-3",
+          "session": "ses-builder-bnubiw-b-tsk128-3-e6abtewau4q6",
+          "manual": false
+        },
+        {
+          "command": "cargo run -q -p coding-crew-talita -- --version | grep -Eq '^talita [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && cargo run -q -p coding-crew-hugo -- --version | grep -Eq '^hugo [0-9.]+ \\(([0-9a-f]{7,}(\\+dirty)?|unknown)\\)$' && echo 'talita and hugo --version name their build commit'",
+          "exit_code": 0,
+          "summary": "talita and hugo --version name their build commit",
+          "at": "2026-12-13T03:39:06Z",
+          "by": "bnubiw-b-tsk128-4",
+          "session": "ses-builder-bnubiw-b-tsk128-4-tvyogupqqlqf",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "hugo's header names the build commit",
       "verification": "cargo test -q -p coding-crew-hugo --bin hugo the_header_names_the_build_commit 2>&1 | grep -q 'test result: ok. 1 passed' && echo \"hugo's header names the build commit\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -q -p coding-crew-hugo --bin hugo the_header_names_the_build_commit 2>&1 | grep -q 'test result: ok. 1 passed' && echo \"hugo's header names the build commit\"",
+          "exit_code": 0,
+          "summary": "hugo's header names the build commit",
+          "at": "2026-12-13T01:46:45Z",
+          "by": "bnubiw-b-tsk128-1",
+          "session": "ses-builder-bnubiw-b-tsk128-1-llb7ixepvek6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -q -p coding-crew-hugo --bin hugo the_header_names_the_build_commit 2>&1 | grep -q 'test result: ok. 1 passed' && echo \"hugo's header names the build commit\"",
+          "exit_code": 0,
+          "summary": "hugo's header names the build commit",
+          "at": "2026-12-13T02:29:50Z",
+          "by": "bnubiw-b-tsk128-2",
+          "session": "ses-builder-bnubiw-b-tsk128-2-zzsemqao7uos",
+          "manual": false
+        },
+        {
+          "command": "cargo test -q -p coding-crew-hugo --bin hugo the_header_names_the_build_commit 2>&1 | grep -q 'test result: ok. 1 passed' && echo \"hugo's header names the build commit\"",
+          "exit_code": 0,
+          "summary": "hugo's header names the build commit",
+          "at": "2026-12-13T02:57:36Z",
+          "by": "bnubiw-b-tsk128-3",
+          "session": "ses-builder-bnubiw-b-tsk128-3-e6abtewau4q6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -q -p coding-crew-hugo --bin hugo the_header_names_the_build_commit 2>&1 | grep -q 'test result: ok. 1 passed' && echo \"hugo's header names the build commit\"",
+          "exit_code": 0,
+          "summary": "hugo's header names the build commit",
+          "at": "2026-12-13T03:39:08Z",
+          "by": "bnubiw-b-tsk128-4",
+          "session": "ses-builder-bnubiw-b-tsk128-4-tvyogupqqlqf",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -63,7 +143,7 @@
         "crates/talita/src/cli.rs",
         "crates/hugo/src/main.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -80,7 +160,7 @@
         "docs/hugo/screens.md",
         "crates/hugo/tests/snapshots"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -90,20 +170,242 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "bnubiw-b-tsk128-1",
+        "session": "ses-builder-bnubiw-b-tsk128-1-llb7ixepvek6",
+        "verdict": "ok",
+        "at": "2026-12-13T01:47:30Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "bnubiw-r",
+        "session": "ses-reviewer-bnubiw-r-spxdy4yqymlk",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T02:09:05Z",
+        "notes": "Gate make check exits 0. Both criteria passed; no failed criterion. The stamp's own limits hold: outside a checkout and with git off the PATH the script prints unknown and no watch, and --version prints '<name> <version> (<commit>)' for both binaries. The masking is honest: the pinned screens and the doc sketch carry the same 0000000 placeholder of the field's own width, and the real stamp is asserted by the_header_names_the_build_commit and by version_prints_the_workspace_version_and_the_build_commit, which fails at HEAD in a throwaway worktree ('hugo 0.1.11' vs 'hugo 0.1.11 (bffee2c+dirty)'), as does the_window_has_a_title_line_a_footer_and_no_tabs. Two defects: the +dirty stamp is stale for an incremental rebuild of a changed tree, and the header's drop order contradicts the doc it ships with.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "bnubiw-r",
+        "session": "ses-reviewer-bnubiw-r-spxdy4yqymlk",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T02:48:34Z",
+        "notes": "Gate make check exits 0; both criteria passed, no failed criterion. FIND-01 and FIND-02 are really fixed, checked independently of the builder's reports: with this build.rs in a scratch workspace outside the clone, a clean build stamps the sha, an edit to the crate's own src, to another member's src, to the root manifest and a staged file each re-stamp +dirty, each revert re-stamps clean, a docs-only edit does not rerun the script (the limit the script and docs/hugo/screens.md both name), and an unchanged rebuild does not rerun it at all, so the index watch and GIT_OPTIONAL_LOCKS=0 hold. The edges hold too: a linked worktree whose .git is a file (detached and on a branch), a detached HEAD, a shallow clone, a build outside a checkout and a build with git off the PATH all stamp a short sha or unknown and succeed. The header is now monotone from 100 down to 9 columns: commit at 45 and wider, gone at 40 beside the pill, pill gone at 32, folder cut from 21, name alone at 9 — the doc's order, and the pinned screens did not move. The two --version outputs are '<name> <version> (<commit>)' for -V and --version. Checked and not defects: the mask replaces every occurrence of the stamp in parentheses, which can only bite a folder or task title that contains the build's own short sha in parentheses; and a vendored tree built inside an unrelated repository stamps that repository, as any stamp script does. One edge fails: the stamp's length follows core.abbrev.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "bnubiw-r",
+        "session": "ses-reviewer-bnubiw-r-spxdy4yqymlk",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T03:15:35Z",
+        "notes": "Gate make check exits 0 (the new the_stamp_is_seven_characters_whatever_the_repository_abbreviates runs in it), both criteria passed, no failed criterion, and the tree is unchanged after the gate. FIND-03 is fixed: under core.abbrev 4 the script's --short=7 names seven hex characters and a changed tree names seven plus +dirty, and the two build scripts differ only in their cross-reference line. The build script itself is sound on this focus: it runs one binary, git, with no shell; it reads repository metadata only; it writes nothing (GIT_OPTIONAL_LOCKS=0 keeps status from refreshing the index it watches); and every git-derived string it prints as a cargo directive goes through first-line-and-trim, and --short=7 returns hex, so nothing from a repository can inject a directive. The scratch crates are written under a tempfile::tempdir(), removed on drop, built --offline with their own target dir and a [workspace] manifest, and the nested cargo comes from env!(\"CARGO\") — no network, no writes outside the temp folder. git and cargo resolved from PATH is the same trust as the build itself. The defect is the environment the test's git calls inherit.",
+        "findings": [
+          "FIND-04",
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "bnubiw-r",
+        "session": "ses-reviewer-bnubiw-r-spxdy4yqymlk",
+        "verdict": "ok",
+        "at": "2026-12-13T03:50:53Z",
+        "notes": "Observed, not read. This checkout: talita --version and hugo --version (and -V) print 'talita|hugo 0.1.11 (bffee2c+dirty)'; make check exits 0; both criteria passed; the tree is the same set of files after the gate as before it. A scratch clone outside this repository (HEAD plus this change, committed there, tree clean): the stamp is 678f92c clean; an edit to crates/hugo/src/main.rs re-stamps 678f92c+dirty; reverting re-stamps clean; git add of a new file re-stamps +dirty and unstaging re-stamps clean; under git config core.abbrev 4, where git itself names 678f, both binaries still print 678f92c and the header still draws seven characters, clean and +dirty alike. The whole hugo suite in that clone under core.abbrev 4 is green, the pinned screens and the doc's sketch among them, so the screens pin no commit. No git and no checkout: the script with PATH=/nonexistent and from a folder that is not a checkout prints BUILD_COMMIT=unknown and exits 0; a linked worktree (on a branch and detached), a shallow clone and a main checkout each stamp their own HEAD's seven characters, and with GIT_DIR exported over another repository the script still stamps the checkout that holds the crate (bffee2c, not the exported 5434fdc). The header from 120 down to 8 columns drops the commit, then the pill, then cuts the folder from the front, then the name — one way, no part returning, no line wider than its width. FIND-04 and FIND-05 in place: cargo test -p coding-crew-hugo --test version with GIT_DIR/GIT_WORK_TREE exported over a repository holding uncommitted work is 5/5 green and leaves that repository's HEAD, work and config untouched; with a HOME whose configuration sets commit.gpgsign = true and gpg.program = false it is 5/5 green. Two notes on the review itself: my first gate run this round exited 2 in scripts/test-pty-sweep.sh because my own scratch clones had filled /tmp (No space left on device), not a defect in the change — after freeing the space the gate exits 0; and the without-the-change runs were not repeated this round for the same reason, the before-state standing on round 1's run of the changed tests in a worktree at HEAD and on round 3's reproduction of the unpinned helper committing into an exported repository.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/build.rs:33 (watch_commit), crates/hugo/build.rs:33 (the same script); defect: the script emits rerun-if-changed only for .git/HEAD, the ref it names and packed-refs, which switches off cargo's default rerun, so an edit to the tree that is not a commit does not rerun the script and the binary keeps the stamp of its last run; scenario: a clean checkout at d307a63 builds and prints d307a63, src/main.rs is then edited and the crate rebuilt — the script does not rerun and the binary prints d307a63 while git status --porcelain reports ' M src/main.rs' (reproduced with this exact build.rs in a scratch crate outside the clone), so --version names a clean commit for a binary built from changed sources, the drift the task exists to show; fix: also watch what a changed tree changes — emit rerun-if-changed for the crate's own src and Cargo.toml (or the workspace's source folders) alongside the git paths, so an edit re-stamps, and where a tree-wide dirty flag cannot be kept fresh for edits outside the watched set, say so in the script's doc and in the docs.",
+        "created": "2026-12-13T02:09:05Z",
+        "resolved": "2026-12-13T02:29:43Z",
+        "resolution": "Both build scripts now watch the crate's own src and Cargo.toml, the workspace's src, crates folder and manifests, and the git index, alongside HEAD, the ref it names and packed-refs; git runs with GIT_OPTIONAL_LOCKS=0 so status cannot rewrite the index it watches. The script's doc and docs/hugo/screens.md say the tree-wide flag is not kept fresh for edits outside that set. Re-stamping proved in scratch repos outside the clone: a clean build, an edit to src, +dirty, a revert; a cross-crate edit; a staged untracked file; a commit; a doc-only edit stays stale, as documented; no rerun on an unchanged rebuild.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:2601 (the fallback after the pill loop), docs/hugo/screens.md:64; defect: when neither the line with the commit nor the line without it fits beside the pill, the fallback redraws the commit and cuts the folder instead, so narrowing the window drops the commit and then brings it back; scenario: hugo --render --plain --width 33 prints the title line without a commit beside the pill, --width 32 prints it with the commit and no pill, while docs/hugo/screens.md and the comment on title_line both say the commit goes first, then the pill, then the folder is cut from the front; fix: either keep the commit dropped once the pill has gone (cut the folder from the front without it) or restate the order in docs/hugo/screens.md and the comment — the code and the doc must agree.",
+        "created": "2026-12-13T02:09:05Z",
+        "resolved": "2026-12-13T02:29:43Z",
+        "resolution": "title_line keeps the commit dropped once the pill has gone: the fallback now cuts the folder from the front without the commit instead of redrawing it. The function's comment and docs/hugo/screens.md both say a part that has gone stays gone as the window narrows. Added the_title_drops_the_commit_once_and_it_stays_dropped, which fails on the old fallback (the commit came back at width 51) and passes now; the folder-cut test moved to the no-pill state it describes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/build.rs:79 and crates/hugo/build.rs:79 (git rev-parse --short HEAD), with crates/hugo/src/app.rs (BUILD_COMMIT_SHORT, the seven-character field) and crates/hugo/tests/render_plain.rs:69 (MASK); defect: --short without a length takes the repository's core.abbrev, which may be below seven, so BUILD_COMMIT_SHORT is then the whole short sha or the first seven characters of a '<4 hex>+dirty' stamp, and the header's field is no longer the seven hex characters (or unknown) every consumer assumes; scenario: a checkout with git config core.abbrev 4 and a clean tree stamps 76aa — the_header_names_the_build_commit fails on stamp.len() == 7, masked() replaces the six-column (76aa) with the nine-column (0000000) so the pinned screens no longer match, and ACCEPT-01's own regex does not match 'talita 0.1.11 (76aa)', while with the same config and a changed tree the stamp is 76aa+dirty and the header draws (76aa+di), a cut of the dirty mark; fix: ask git for the length the header and the mask assume — git rev-parse --short=7 HEAD, which returns seven characters under core.abbrev 4 — or normalise the stamp to seven hex characters before setting BUILD_COMMIT.",
+        "created": "2026-12-13T02:48:34Z",
+        "resolved": "2026-12-13T02:57:31Z",
+        "resolution": "Both build scripts ask git for the field's length: git rev-parse --short=7 HEAD, which names seven characters under core.abbrev 4 (it names more only where seven are ambiguous, and BUILD_COMMIT_SHORT cuts to seven), so BUILD_COMMIT is seven hex (+dirty) or unknown whatever the repository configures. The scripts' comments say the length is asked for and why. Added the_stamp_is_seven_characters_whatever_the_repository_abbreviates (crates/hugo/tests/version.rs): it copies hugo's build script into a scratch crate, commits it in a scratch repo configured core.abbrev 4, builds and runs it — the clean stamp is seven hex characters of HEAD and BUILD_COMMIT_SHORT is the whole stamp; a changed source re-stamps <7>+dirty with the field still seven. Under the old --short the same crate stamps 4 characters, so the test fails before the fix. The talita script stays the same as hugo's (the doc's cross-reference now names hugo from talita, not talita from talita).",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/hugo/tests/version.rs:57 (git()), used at crates/hugo/tests/version.rs:107-110 and 112, and crates/hugo/tests/version.rs:70 (build_the_stamp's nested cargo, whose build script runs git with the same environment); defect: every git the test runs — and the build script the nested cargo runs — inherits the ambient git environment, and git's GIT_DIR/GIT_WORK_TREE outrank the current_dir the test sets, so the test's init, add -A, commit and config core.abbrev 4 act on that repository, not on the scratch one; scenario: make check run from a git hook (git exports GIT_DIR to hooks) or any wrapper that exports it, over a checkout with uncommitted work — git init reinitialises the checkout's git dir, git add -A stages its worktree, git commit -m 'the scratch crate' commits that work as test <test@example.com> (reproduced in a scratch victim repo outside this clone: a new commit '5434 the scratch crate' carrying f.txt and wip.txt), and git config core.abbrev 4 writes abbrev = 4 into its config, while with a clean checkout the commit fails instead and the suite goes red, and the same environment makes the scratch build stamp the outer repository so the assertions can pass against the wrong tree; fix: pin the git environment in the test — env_remove for GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES and GIT_COMMON_DIR on both the git() helper and the nested cargo build — so the scratch checkout is the only repository they can see, and drop the same variables in the build script's own git() so the stamp names the checkout that holds the crate.",
+        "created": "2026-12-13T03:15:35Z",
+        "resolved": "2026-12-13T03:39:02Z",
+        "resolution": "The test pins the git environment it runs: git() clears GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES and GIT_COMMON_DIR before every call, and the nested cargo build clears the same, so the scratch checkout is the only repository either can see. Both build scripts' git() drops the same six, so the stamp names the checkout that holds the crate. Added the_scratch_git_ignores_the_repository_a_shell_exports (a victim repo with uncommitted work, GIT_DIR/GIT_WORK_TREE exported: its HEAD, work and config stay untouched and the commit lands in the scratch) and the_scratch_build_names_its_own_checkout_not_the_one_a_shell_exports (the script stamps the scratch HEAD, not the exported one); both fail with the old code, proved outside the clone. Re-ran the suite with GIT_DIR/GIT_WORK_TREE exported: green, victim untouched.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/tests/version.rs:57-66 (git(), which pins only user.name and user.email); defect: the helper's git commit runs under the user's global configuration, where commit.gpgsign = true is common and there is no key for test <test@example.com>; scenario: a checkout with git config --global commit.gpgsign true — git commit -q -m 'the scratch crate' exits 128 ('gpg: skipped \"test <test@example.com>\": No secret key', 'fatal: failed to write commit object'), the helper's assert!(output.status.success()) panics, and make check fails on a test whose subject has nothing to do with signing; fix: pin what the test needs from the configuration — -c commit.gpgsign=false (and -c core.hooksPath=/dev/null if hooks could fire) alongside the two -c flags it already passes.",
+        "created": "2026-12-13T03:15:35Z",
+        "resolved": "2026-12-13T03:39:05Z",
+        "resolution": "git_with() passes -c commit.gpgsign=false and -c core.hooksPath=/dev/null beside the identity, so the test's commits are never signed and no ambient hook fires, whatever the user's configuration says. Added the_scratch_git_does_not_sign_its_commit: under HOME/XDG_CONFIG_HOME holding commit.gpgsign = true and gpg.program = false, the helper still commits; the same commit without the pins exits 128 with 'gpg failed to sign the data' (proved outside the clone).",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-13T02:29:52Z",
+        "after_round": 1,
+        "by": "bnubiw-b-tsk128-2",
+        "session": "ses-builder-bnubiw-b-tsk128-2-zzsemqao7uos"
+      },
+      {
+        "at": "2026-12-13T02:57:52Z",
+        "after_round": 2,
+        "by": "bnubiw-b-tsk128-3",
+        "session": "ses-builder-bnubiw-b-tsk128-3-e6abtewau4q6"
+      },
+      {
+        "at": "2026-12-13T03:39:29Z",
+        "after_round": 3,
+        "by": "bnubiw-b-tsk128-4",
+        "session": "ses-builder-bnubiw-b-tsk128-4-tvyogupqqlqf"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-builder-bnubiw-b-tsk128-2-zzsemqao7uos",
+      "at": "2026-12-13T02:09:27Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "bnubiw-b-tsk128-2",
+      "body": "Fix round 2: the stamp's watch now covers the crate's src and Cargo.toml, the workspace's src/crates/manifests and the git index (GIT_OPTIONAL_LOCKS=0), with the residual staleness for edits outside that set named in build.rs and docs/hugo/screens.md; the header keeps the commit dropped once the pill has gone, and the doc and comment say a part that has gone stays gone.",
+      "at": "2026-12-13T02:29:56Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-builder-bnubiw-b-tsk128-3-e6abtewau4q6",
+      "at": "2026-12-13T02:48:51Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "bnubiw-b-tsk128-3",
+      "body": "Fix round 3: both build scripts ask git for --short=7, so the stamp is the header's seven characters whatever core.abbrev says (git names more only where seven are ambiguous; BUILD_COMMIT_SHORT cuts to seven). Added the_stamp_is_seven_characters_whatever_the_repository_abbreviates: it builds hugo's script in a scratch crate inside a repo with core.abbrev 4, asserting a seven-hex clean stamp of HEAD and <7>+dirty after an edit; the old --short stamps four characters there. talita's script keeps the doc cross-reference naming hugo.",
+      "at": "2026-12-13T02:57:40Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-builder-bnubiw-b-tsk128-4-tvyogupqqlqf",
+      "at": "2026-12-13T03:15:56Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "bnubiw-b-tsk128-4",
+      "body": "Fix round 4: the test pins the git environment it hands git — git() and the nested cargo build drop GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_ALTERNATE_OBJECT_DIRECTORIES and GIT_COMMON_DIR — and both build scripts' git() drops the same six, so the stamp names the checkout that holds the crate. git() also passes -c commit.gpgsign=false and -c core.hooksPath=/dev/null, so a signing configuration cannot red the suite. Three tests added: an exported repository leaves the victim's HEAD, work and config untouched; the script stamps its own checkout, not the exported one; a commit lands under a signing configuration. All three fail with the old code (reproduced in scratch repos outside the clone, a victim's work committed and core.abbrev written); the suite run with GIT_DIR/GIT_WORK_TREE and a signing HOME exported is green.",
+      "at": "2026-12-13T03:39:12Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-bnubiw-b-tsk128-0-5ke7wfcdiy64": {
+      "actor": "bnubiw-b-tsk128-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_fe9feaa7-8200-4e6f-a84a-272428b5fd94"
+    },
+    "ses-builder-bnubiw-b-tsk128-1-llb7ixepvek6": {
+      "actor": "bnubiw-b-tsk128-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_25183e42-473a-42e6-9144-9bac97ff3117"
+    },
+    "ses-builder-bnubiw-b-tsk128-2-zzsemqao7uos": {
+      "actor": "bnubiw-b-tsk128-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_bddb13cf-156b-4975-89e6-3364cc437eb5"
+    },
+    "ses-builder-bnubiw-b-tsk128-3-e6abtewau4q6": {
+      "actor": "bnubiw-b-tsk128-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_16347fcb-e29d-48be-af89-2e4e07733368"
+    },
+    "ses-builder-bnubiw-b-tsk128-4-tvyogupqqlqf": {
+      "actor": "bnubiw-b-tsk128-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_9be04ee9-9a42-4362-bbab-f64227b94f60"
+    },
+    "ses-orchestrator-orchestrator-lajhg3bnubiw": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
+      "native": "ses_bbcfac7f-8b96-4011-88bb-af3140e798b1"
+    },
     "ses-planner-planner-5fgacpaidjs2": {
       "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-bnubiw-r-spxdy4yqymlk": {
+      "actor": "bnubiw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ac63d284-ac77-46c1-9751-34c2e859a1ed"
     }
   }
 }

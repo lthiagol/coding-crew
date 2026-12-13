@@ -21,7 +21,7 @@ use crate::{batch, claim, evidence, item, journal, lifecycle, review, runtime, s
 #[derive(Debug, Parser)]
 #[command(
     name = "talita",
-    version,
+    version = concat!(env!("CARGO_PKG_VERSION"), " (", env!("BUILD_COMMIT"), ")"),
     about,
     after_help = "talita --skill [orchestrator|builder|reviewer|planner] prints a role's skill."
 )]
