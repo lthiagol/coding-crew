@@ -7,6 +7,9 @@
 - **Amended by:** [0025](0025-the-orchestrator-settles-the-last-round.md) — with
   the budget spent, the orchestrator may settle the last round's low and medium
   findings into items instead of leaving them open for an escalation.
+- **Amended by:** TSK23 (2026-12-13) — the finish's freshness check: the self
+  round and each criterion's evidence must be filed since the claim the finish
+  rests on (see the amendment below).
 
 ## Context
 
@@ -163,6 +166,23 @@ written once.
 - Settled 2026-11-22: The remediating runner resolves or dismisses findings; a reviewer withdraw is later.
 - Settled 2026-11-22: `task re-review` records `review.re_reviews[]`.
 - Settled 2026-11-22: After `resume`, `--grant-rounds <n>` raises `max_rounds`, only with `--instructed-by`.
+
+### Amendment 2026-12-13: a finish's records are its claim's
+
+`finish` checked only that a self round existed and that each criterion had
+evidence, not when: after `reopen` or `resume` a takeover could finish at once
+on the records of the execution before it (A-F3).
+
+- `self_round.filed` and `evidence.attached` read the claim's `at`: the self
+  round, and the latest evidence of every criterion not deferred, must be
+  filed at or after it.
+- The claim dates the execution. `resume` and `reopen` release it
+  ([ADR 0020](0020-claims-and-leases.md)), so the next builder takes a new one
+  after the earlier execution's records; a takeover in `executing` takes one
+  too.
+- A stamp that does not parse cannot be ordered, so it is not taken as proof
+  of a fresh record. A task with no claim is refused by `task.claimed`; the
+  freshness check has nothing to measure against there.
 
 ## Consequences
 

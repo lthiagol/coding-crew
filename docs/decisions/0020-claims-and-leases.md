@@ -4,6 +4,9 @@
 - **Date:** 2026-11-22
 - **Deciders:** coding-crew (the human, 2026-11-22)
 - **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
+- **Amended by:** TSK23 (2026-12-13) — `start` holds the claim's session to the
+  rule `finish` already ran: only the claiming session starts the task, and
+  another is refused `claim.not_holder` (see the amendment below).
 
 ## Context
 
@@ -106,6 +109,18 @@ lapsed, so a resume within two hours of the take could not be taken.
 - A `resume` into `remediating` (ruling A7, 2026-11-29) keeps the claim:
   `remediation.session_distinct` reads its session, and no runner takes a
   `remediating` task. `reopen` releases it later.
+
+### Amendment 2026-12-13: `start` checks the claiming session
+
+`finish` held the claim's session to the rule and `start` did not: a builder
+in the holder's actor id, in another session, could start the task (A-F6).
+
+- `start` runs the same `check_holder` rule `finish` runs: the claim exists,
+  its `by` is the acting builder, and its `session` is the acting session.
+- A call by anyone else is refused `claim.not_holder` (talita: exit 5, naming
+  the holder), not with the gates, as `finish` already is.
+- The lease stays `start`'s own gate: the holder of an expired claim renews
+  before starting.
 
 ## Consequences
 

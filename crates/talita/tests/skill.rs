@@ -3407,6 +3407,42 @@ fn orchestrator_resume_checks_the_builder_before_a_takeover() {
 }
 
 #[test]
+fn takeover_brief_carries_the_reopen_reason() {
+    // D-F11: a takeover's brief named the task and the files, not why the task
+    // came back, so a builder resumed after a reopen worked without the human's
+    // reason. The takeover decision points at § Brief, and § Brief reads the
+    // journal's latest reopen or resume.
+    let (_scratch, home) = fresh_home("takeover-reason");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let resume = section(&text, "### Resume", "### Brief");
+    let brief = section(&text, "### Brief", "### Build");
+    let flat_resume = resume.split_whitespace().collect::<Vec<_>>().join(" ");
+    let flat_brief = brief.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    assert!(
+        flat_resume
+            .contains("The takeover's brief carries the reason the task came back (§ Brief)"),
+        "§ Resume does not carry the reason into the takeover's brief:\n{resume}"
+    );
+    for expected in [
+        "A takeover's brief (`k` above zero, § Resume) also carries why the task came back",
+        "talita journal show --task <TSK> --kind reopened --kind resumed --limit 1",
+        "the brief gives that event's kind, `at` and note",
+    ] {
+        assert!(
+            flat_brief.contains(expected),
+            "§ Brief does not carry the reopen reason: {expected}\n{brief}"
+        );
+    }
+    // The filter is `--task <TSK>`; a positional task is refused `usage.invalid`,
+    // so the brief would lose the reason it points at.
+    assert!(
+        !flat_brief.contains("journal show <TSK>"),
+        "§ Brief reads the journal with a positional task, which the CLI refuses:\n{brief}"
+    );
+}
+
+#[test]
 fn orchestrator_keeps_two_counters_and_prompts_the_reviewer_each_round() {
     // D-F14: one counter `n` named the builder's brief, its report and the review
     // round, so a review brief could point at another job's report and a later

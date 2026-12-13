@@ -213,10 +213,10 @@ stateDiagram-v2
 
     [*] --> draft : create
 
-    draft --> groomed : groom<br/>intent.outcome_present · criteria.present · scope.out_of_scope_declared
-    groomed --> approved : approve<br/>questions.resolved · criteria.covered · steps.done_when_present
+    draft --> groomed : groom<br/>intent.outcome_present · criteria.present · criteria.verified · scope.out_of_scope_declared
+    groomed --> approved : approve<br/>the groom gates · questions.resolved · criteria.covered · steps.done_when_present
     approved --> groomed : unapprove<br/>claim.held · human.instructed
-    approved --> executing : start<br/>task.claimed · dependencies.satisfied
+    approved --> executing : start<br/>task.claimed (claiming session) · dependencies.satisfied
     executing --> code-review : finish<br/>steps.settled · evidence.attached · criteria.proven · self_round.filed · task.claimed
     code-review --> done : pass_review<br/>review.verdict_ok · review.no_open_findings · review.within_budget · review.independent · review.round_current · review.round_owner
     code-review --> done : settle<br/>review.round_left · review.round_current · review.findings_exist · review.finding_high
@@ -246,11 +246,11 @@ defined once, in [§ 3.3](#33-gates).
 | from → to | event | role | must hold |
 |---|---|---|---|
 | — → `draft` | create | planner | a title |
-| `draft` → `groomed` | `groom` | planner | `intent.outcome` set, ≥1 acceptance criterion, ≥1 `out_of_scope` entry |
-| `groomed` → `approved` | `approve` | planner, or a human (ADR 0024) | no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
+| `draft` → `groomed` | `groom` | planner | `intent.outcome` set, ≥1 acceptance criterion, ≥1 `out_of_scope` entry, every criterion with a `verification` |
+| `groomed` → `approved` | `approve` | planner, or a human (ADR 0024) | the groom gates again, no open questions, every criterion covered by a step, every step has `done_when` — **the step rules do not apply to a small task** (`kind` `bug` or `feature`) |
 | `approved` → `groomed` | `unapprove` | planner | no live claim; a human instructed it |
-| `approved` → `executing` | `start` | builder | not blocked or deferred, task claimed, dependencies satisfied |
-| `executing` → `code-review` | `finish` | builder, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred; ≥1 `self` round filed; acting in the claiming session — **a small task has no steps to settle** |
+| `approved` → `executing` | `start` | builder, claim holder | not blocked or deferred, task claimed in the claiming session, dependencies satisfied |
+| `executing` → `code-review` | `finish` | builder, claim holder | all steps settled, every criterion proven, failed with a reason, or deferred; evidence attached to every criterion not deferred, its latest entry filed since the claim was taken; ≥1 `self` round filed since the claim; acting in the claiming session — **a small task has no steps to settle** |
 | `code-review` → `done` | `pass_review` | reviewer | verdict `ok`, no open findings, within the external-round budget, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
 | `code-review` → `done` | `settle` | orchestrator | the external rounds of `max_rounds` are filed, the latest is current, ≥1 finding is open, and every open finding is `low` or `medium` (ADR 0025) |
 | `code-review` → `remediating` | `request_changes` | reviewer | verdict `changes-needed`, ≥1 finding opened, budget not exhausted, the latest external round is current and filed by this session, and this session is neither the planning nor the executing session |
@@ -282,19 +282,19 @@ fails; a refused transition carries that whole list ([ADR 0014](../decisions/001
 
 | Gate | Checks | Applies to |
 |---|---|---|
-| `intent.outcome_present` | `intent.outcome` is non-empty | `groom` |
-| `criteria.present` | ≥1 acceptance criterion | `groom` |
-| `criteria.verified` | every criterion has a non-empty `verification` | `groom` |
-| `scope.out_of_scope_declared` | ≥1 `scope.out_of_scope` entry | `groom` |
+| `intent.outcome_present` | `intent.outcome` is non-empty | `groom`, `approve` |
+| `criteria.present` | ≥1 acceptance criterion | `groom`, `approve` |
+| `criteria.verified` | every criterion has a non-empty `verification` | `groom`, `approve` |
+| `scope.out_of_scope_declared` | ≥1 `scope.out_of_scope` entry | `groom`, `approve` |
 | `questions.resolved` | no open question | `approve` |
 | `criteria.covered` | every criterion has ≥1 covering step | `approve` |
 | `steps.done_when_present` | every step has a non-empty `done_when` | `approve` |
-| `task.claimed` | a claim exists and `claim.by` is the acting builder; at `start`, its lease is live. At `finish`, the acting session is `claim.session` ([ADR 0020](../decisions/0020-claims-and-leases.md)) | `start`, `finish` |
+| `task.claimed` | a claim exists and `claim.by` is the acting builder; at `start`, its lease is live; at `start` and `finish`, the acting session is `claim.session` ([ADR 0020](../decisions/0020-claims-and-leases.md)) | `start`, `finish` |
 | `dependencies.satisfied` | every `depends_on` task is `done` | `start` |
 | `steps.settled` | every step is `done` or `skipped` | `finish` |
-| `evidence.attached` | every criterion not deferred carries ≥1 evidence entry | `finish` |
+| `evidence.attached` | every criterion not deferred carries ≥1 evidence entry, its latest filed at or after the claim's `at` ([ADR 0017](../decisions/0017-review-record.md)) | `finish` |
 | `criteria.proven` | every criterion is `passed`, `failed` **with a `failure_reason`**, or `deferred` **with a `deferral`** | `finish` |
-| `self_round.filed` | ≥1 round of kind `self` | `finish` |
+| `self_round.filed` | ≥1 round of kind `self` filed at or after the claim's `at` ([ADR 0017](../decisions/0017-review-record.md)) | `finish` |
 | `review.verdict_ok` | `review.verdict` is `ok` | `pass_review` |
 | `review.verdict_changes_needed` | `review.verdict` is `changes-needed` | `request_changes`, `escalate` |
 | `review.no_open_findings` | no open finding | `pass_review` |
@@ -307,7 +307,7 @@ fails; a refused transition carries that whole list ([ADR 0014](../decisions/001
 | `review.finding_high` | no open finding is `high` | `settle` |
 | `review.round_current` | the latest external round was filed at or after the task's `status_since` (its entry into `code-review`) | `pass_review`, `request_changes`, `escalate`, `settle` |
 | `review.round_owner` | the acting session is the one that filed the latest external round | `pass_review`, `request_changes`, `escalate` |
-| `review.independent` | the acting session is neither `planned_by` nor `claim.session`; all three are recorded | `pass_review`, `request_changes`, `escalate` |
+| `review.independent` | the acting session is neither `planned_by` nor `claim.session`, and the task's `sessions` map records no write of it as a builder's; all the sessions read are recorded ([ADR 0021](../decisions/0021-the-sessions-map.md)) | `pass_review`, `request_changes`, `escalate` |
 | `remediation.session_distinct` | the acting session is not `claim.session`; both are recorded | `re_review` |
 | `overlay.reason_present` | a non-empty reason | `block`, `defer`, `cancel` |
 | `claim.status` | the task is `approved` (a take) | `claim take`, `claimable` |
@@ -329,6 +329,17 @@ store — a check that cannot be performed is a refusal, not a pass.
 **Sessions are checked, not assumed.** A session-boundary gate needs both
 sessions recorded. A session that is not recorded is a refusal, not a pass.
 
+**A finish's records are its claim's.** A reopen or resume releases the claim
+([ADR 0020](../decisions/0020-claims-and-leases.md)), so the next builder takes
+a new one after the earlier execution's records; a takeover in `executing`
+takes one too. Evidence or a self round stamped before the claim the finish
+rests on is an earlier execution's work, and it proves nothing at `finish`.
+
+**The groom gates run again at approval.** Approval freezes the groomed
+sections ([ADR 0013](../decisions/0013-intent-verbs.md)), and the content verbs
+still write them while the task is groomed: `approve` re-checks the content
+gates, so it cannot freeze a task that proves nothing.
+
 ### 3.4 Overlays
 
 Overlays ride alongside the status and are not edges on the lifecycle graph.
@@ -342,19 +353,24 @@ Any actor may set one; a reason is always required.
 
 ### 3.5 Session boundaries
 
-Three rules, each enforced as a gate:
+Four rules, each enforced as a gate:
 
 | Rule | Gate |
 |---|---|
 | The session that **planned** a task never **reviews** it | `review.independent` |
 | The session that **executed** a task never **reviews** it | `review.independent` |
+| The session that **built or remediated** a task never **reviews** it | `review.independent` |
 | The session that **executed** a task never **remediates** its findings | `remediation.session_distinct` |
 
 The task records the planning session in `planned_by`, or a human's actor id
 when a human approved it ([ADR 0024](../decisions/0024-batches.md)); the claim
-records the execution session in `claim.session`. A reviewer is ideally a different
-*model*, not only a different session — the diversity is what surfaces
-uncorrelated bugs.
+records the execution session in `claim.session`. A remediation runs in a
+builder session apart from the claim's, so the claim cannot name it: the task's
+`sessions` map records every session that wrote, with its role
+([ADR 0021](../decisions/0021-the-sessions-map.md)), and a session the map
+records as a builder's — the execution's or a remediation's — cannot review the
+task. A reviewer is ideally a different *model*, not only a different session —
+the diversity is what surfaces uncorrelated bugs.
 
 ### 3.6 Claims
 

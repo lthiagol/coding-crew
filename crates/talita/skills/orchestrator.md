@@ -236,7 +236,8 @@ orchestrator. `talita round show <TSK>` gives its rounds.
   session, under that builder's identity: `--as <builder> --role builder --session "$S"`
   (`S` from its `session new`, § Build) and its own `--model`, `--harness` and
   `--native-session`, on the `talita claim take <TSK> --lease 2h`. Skip `task
-  start`. Continue at the first step not done. The baseline is the file the build
+  start`. Continue at the first step not done. The takeover's brief carries the
+  reason the task came back (§ Brief). The baseline is the file the build
   wrote
   (`$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt`, § Build), not a fresh
   `git status --porcelain`: the tree still holds the task's own work, which a
@@ -291,6 +292,12 @@ Two counters, never one (§ Names).
 A builder job `k` writes `<round>/<TSK>/brief<k>.md`: the task id, the files it may
 touch, the decisions already made, and `REPORT=<round>/<TSK>/report<k>.md`. Criteria
 come from `talita task show`. Point at docs; do not retype them.
+
+A takeover's brief (`k` above zero, § Resume) also carries why the task came
+back: `talita journal show --task <TSK> --kind reopened --kind resumed --limit 1` names
+the latest reopen or resume, and the brief gives that event's kind, `at` and
+note. A reopened or resumed task finishes on no earlier builder's records, so
+the note is what tells the new builder where the attempt before it stopped.
 
 An external review round `r` writes `<round>/<TSK>/review-brief<r>.md`. It names the
 `REPORT` of the last builder job — `REPORT=<round>/<TSK>/report<k>.md` of the highest

@@ -231,13 +231,16 @@ fn start_readiness(task: &Task, done: &dyn Fn(&str) -> bool, now: &str) -> Value
             "detail": format!("the task is {}, not approved", task.status.as_str()),
         }));
     }
-    let holder = Actor::agent(
+    let mut holder = Actor::agent(
         task.claim
             .as_ref()
             .map(|c| c.by.clone())
             .unwrap_or_default(),
         Role::Builder,
     );
+    // The gates read the claim's session as well as its actor (ADR 0020): the
+    // readiness is judged for the session that holds the claim.
+    holder.session = task.claim.as_ref().and_then(|c| c.session.clone());
     let ctx = TransitionContext {
         dependency_done: Some(done),
         reason: None,

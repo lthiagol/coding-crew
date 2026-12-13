@@ -48,10 +48,12 @@ const REVIEWER: [(&str, &str); 3] = [
     ("TALITA_SESSION", "ses-reviewer-reviewer-1-md7rtz3pcyhs"),
 ];
 
+const REVIEWER2_SESSION: &str = "ses-reviewer-reviewer-2-bn6wl4jqgu3a";
+
 const REVIEWER2: [(&str, &str); 3] = [
     ("TALITA_ACTOR", "reviewer-2"),
     ("TALITA_ROLE", "reviewer"),
-    ("TALITA_SESSION", "ses-reviewer-reviewer-2-bn6wl4jqgu3a"),
+    ("TALITA_SESSION", REVIEWER2_SESSION),
 ];
 
 const ORCHESTRATOR: [(&str, &str); 3] = [
@@ -2309,4 +2311,86 @@ fn settle_names_the_round_to_file_after_a_granted_round() {
     );
     let filed = input_round(&dir, &id, "security", "ok", json!([]));
     assert_eq!(filed["data"]["round"]["n"], 6, "{filed}");
+}
+
+#[test]
+fn remediating_session_cannot_file_the_external_round() {
+    let (_scratch, dir) = project("remediating-reviewer");
+    let id = to_review(&dir);
+    input_round(
+        &dir,
+        &id,
+        "edge-cases",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "medium", "description": "a defect"}]),
+    );
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+
+    // runner-2, a session apart from the executor's, fixes the finding and
+    // hands the task back (A-F4).
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-01",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+
+    // A talita session is minted for one role, so the verbs cannot make a
+    // builder session file the review: the test places the map entry the gate
+    // reads (ADR 0021 records every session that wrote with its role).
+    edit(&dir, &id, |task| {
+        task.sessions.insert(
+            REVIEWER2_SESSION.to_string(),
+            coding_crew_core::SessionEntry::new("runner-2", Role::Builder),
+        );
+    });
+
+    // The reviewing call names that session: the map records it as a builder,
+    // so it cannot review the work it remediated (A-F4).
+    let round = json!({
+        "kind": "external",
+        "focus": "edge-cases",
+        "verdict": "ok",
+        "findings": [],
+    });
+    let path = write_round(&dir, "remediating.json", &round);
+    let refusal = refused(
+        talita(&dir, &REVIEWER2, &["round", "file", &id, "--input", &path]),
+        "round file",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.independent"], "{refusal}");
+    assert!(
+        refusal["error"]["gates"][0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("built or remediated"),
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal["error"]["remedy"], "talita session new --as <actor> --role reviewer",
+        "{refusal}"
+    );
+    assert_eq!(read(&dir, &id).external_rounds(), 1, "nothing was filed");
+
+    // A reviewer's own session files it: the gate is about the session.
+    let filed = input_round(&dir, &id, "edge-cases", "ok", json!([]));
+    assert_eq!(filed["data"]["round"]["n"], 2, "{filed}");
 }

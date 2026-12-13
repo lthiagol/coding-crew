@@ -321,36 +321,13 @@ pub fn check(
 ) -> Vec<GateFailure> {
     let mut failures = Vec::new();
     match event {
-        Event::Groom => {
-            gate(
-                &mut failures,
-                "intent.outcome_present",
-                !task.intent.outcome.trim().is_empty(),
-                "intent.outcome is required",
-            );
-            gate(
-                &mut failures,
-                "criteria.present",
-                !task.acceptance_criteria.is_empty(),
-                "at least one acceptance criterion is required",
-            );
-            // A criterion no command can prove is not yet a criterion (ADR 0019).
-            for criterion in &task.acceptance_criteria {
-                gate(
-                    &mut failures,
-                    "criteria.verified",
-                    !criterion.verification.trim().is_empty(),
-                    &format!("{} has no verification", criterion.id),
-                );
-            }
-            gate(
-                &mut failures,
-                "scope.out_of_scope_declared",
-                !task.scope.out_of_scope.is_empty(),
-                "at least one out_of_scope entry is required",
-            );
-        }
+        Event::Groom => check_content(&mut failures, task),
         Event::Approve => {
+            // The groomed sections are frozen at approval (ADR 0013), and the
+            // content verbs still write them while the task is groomed: the
+            // gates that made it groomable are checked again, so an approved
+            // task cannot hold a criterion no command can prove.
+            check_content(&mut failures, task);
             gate(
                 &mut failures,
                 "questions.resolved",
@@ -389,19 +366,10 @@ pub fn check(
             // A blocked or deferred task does not start (CR-T4): the same
             // overlays `claim take` stops on.
             failures.extend(crate::claim::overlay_failures(task));
-            gate(
-                &mut failures,
-                "task.claimed",
-                task.claim.is_some(),
-                "task is not claimed",
-            );
+            // Only the claim's holder, in the session that claimed, starts the
+            // work: the same rule `finish` applies (ADR 0020).
+            check_holder(&mut failures, task, actor, "start");
             if let Some(claim) = &task.claim {
-                gate(
-                    &mut failures,
-                    "task.claimed",
-                    claim.by == actor.id,
-                    "the task is claimed by someone else",
-                );
                 gate(
                     &mut failures,
                     "task.claimed",
@@ -423,8 +391,9 @@ pub fn check(
                     "every step must be settled",
                 );
             }
+            let claimed = claim_taken(task);
             for criterion in &task.acceptance_criteria {
-                check_criterion(&mut failures, criterion);
+                check_criterion(&mut failures, criterion, claimed);
             }
             gate(
                 &mut failures,
@@ -432,7 +401,20 @@ pub fn check(
                 task.self_rounds() > 0,
                 "a self-review round is required",
             );
-            check_holder(&mut failures, task, actor);
+            // A round filed in an earlier execution reviews work this finish
+            // does not hand over: a reopen or resume releases the claim, so the
+            // builder that finishes has one of its own (ADR 0017, A-F3).
+            if task.self_rounds() > 0 {
+                gate(
+                    &mut failures,
+                    "self_round.filed",
+                    task.review.rounds.iter().any(|round| {
+                        round.kind == RoundKind::SelfReview && filed_since(&round.at, claimed)
+                    }),
+                    "the self-review round predates the claim the finish rests on",
+                );
+            }
+            check_holder(&mut failures, task, actor, "finish");
         }
         Event::PassReview => {
             gate(
@@ -599,7 +581,11 @@ fn apply_overlay(
 }
 
 /// A criterion at finish: parked on purpose, or proven by its evidence.
-fn check_criterion(failures: &mut Vec<GateFailure>, criterion: &AcceptanceCriterion) {
+fn check_criterion(
+    failures: &mut Vec<GateFailure>,
+    criterion: &AcceptanceCriterion,
+    claimed: Option<&str>,
+) {
     let id = criterion.id.as_str();
     // A deferred criterion is parked on purpose: it needs no evidence.
     if criterion.deferral.is_some() {
@@ -621,6 +607,20 @@ fn check_criterion(failures: &mut Vec<GateFailure>, criterion: &AcceptanceCriter
         );
         return;
     }
+    // The evidence a finish rests on was run under its builder's claim: a run
+    // from an earlier execution proves nothing here (ADR 0017, A-F3).
+    let latest = criterion
+        .evidence
+        .last()
+        .expect("the evidence is not empty");
+    if !filed_since(&latest.at, claimed) {
+        fail(
+            failures,
+            "evidence.attached",
+            &format!("{id} has no evidence since the claim the finish rests on"),
+        );
+        return;
+    }
     match criterion.effective_status() {
         CriterionStatus::Passed => {}
         CriterionStatus::Failed => gate(
@@ -637,9 +637,64 @@ fn check_criterion(failures: &mut Vec<GateFailure>, criterion: &AcceptanceCriter
     }
 }
 
-/// Only the claim holder, in the session that claimed, hands work to review.
-/// The lease is not read here: an expired claim still belongs to its holder.
-fn check_holder(failures: &mut Vec<GateFailure>, task: &Task, actor: &Actor) {
+/// The instant the builder took the claim the finish rests on. A reopen or
+/// resume releases the claim (ADR 0020), so the next builder's claim is taken
+/// after the records of the execution before it; a takeover in `executing`
+/// takes one too. With no claim there is nothing to measure against: the
+/// `task.claimed` gate refuses the finish on its own.
+fn claim_taken(task: &Task) -> Option<&str> {
+    task.claim.as_ref().map(|claim| claim.at.as_str())
+}
+
+/// Whether a record stamped `at` was filed at or after the claim's instant.
+/// An instant that does not parse cannot be ordered, so it is not taken as
+/// proof of a fresh record.
+fn filed_since(at: &str, claimed: Option<&str>) -> bool {
+    let Some(claimed) = claimed else {
+        return true;
+    };
+    match (crate::parse_rfc3339(at), crate::parse_rfc3339(claimed)) {
+        (Some(filed), Some(claimed)) => filed >= claimed,
+        _ => false,
+    }
+}
+
+/// The groomed content: what a task needs before it is groomable, and what it
+/// must still hold when it is approved (ADR 0013).
+fn check_content(failures: &mut Vec<GateFailure>, task: &Task) {
+    gate(
+        failures,
+        "intent.outcome_present",
+        !task.intent.outcome.trim().is_empty(),
+        "intent.outcome is required",
+    );
+    gate(
+        failures,
+        "criteria.present",
+        !task.acceptance_criteria.is_empty(),
+        "at least one acceptance criterion is required",
+    );
+    // A criterion no command can prove is not yet a criterion (ADR 0019).
+    for criterion in &task.acceptance_criteria {
+        gate(
+            failures,
+            "criteria.verified",
+            !criterion.verification.trim().is_empty(),
+            &format!("{} has no verification", criterion.id),
+        );
+    }
+    gate(
+        failures,
+        "scope.out_of_scope_declared",
+        !task.scope.out_of_scope.is_empty(),
+        "at least one out_of_scope entry is required",
+    );
+}
+
+/// Only the claim holder, in the session that claimed, starts or finishes the
+/// task. `verb` is the move's word. The lease is not read here: an expired
+/// claim still belongs to its holder, and `start` checks the lease itself.
+fn check_holder(failures: &mut Vec<GateFailure>, task: &Task, actor: &Actor, verb: &str) {
     gate(
         failures,
         "task.claimed",
@@ -657,7 +712,7 @@ fn check_holder(failures: &mut Vec<GateFailure>, task: &Task, actor: &Actor) {
             failures,
             "task.claimed",
             same_session(claim.session.as_deref(), actor.session.as_deref()),
-            "only the claiming session may finish the task",
+            &format!("only the claiming session may {verb} the task"),
         );
     }
 }
@@ -692,8 +747,10 @@ fn check_review(failures: &mut Vec<GateFailure>, task: &Task, actor: &Actor) {
     check_round_owner(failures, task, actor);
 }
 
-/// The planning and the executing session never review the task. All three
-/// sessions must be recorded: a check that cannot name one does not pass.
+/// The planning and the executing session never review the task, and neither
+/// does any session the task's map records as its builder (the execution or a
+/// remediation, ADR 0021). All the sessions the check reads must be recorded: a
+/// check that cannot name one does not pass.
 ///
 /// `round file` calls this at filing, as ADR 0017 requires; it is the same
 /// rule the reviewer's transitions run.
@@ -701,6 +758,11 @@ pub fn check_independence(failures: &mut Vec<GateFailure>, task: &Task, actor: &
     let planned = task.planned_by.as_deref();
     let executed = claim_session(task);
     let acting = actor.session.as_deref();
+    let built = acting.is_some_and(|session| {
+        task.sessions
+            .get(session)
+            .is_some_and(|entry| entry.role == Role::Builder)
+    });
     gate(
         failures,
         "review.independent",
@@ -730,6 +792,14 @@ pub fn check_independence(failures: &mut Vec<GateFailure>, task: &Task, actor: &
         "review.independent",
         !same_session(acting, executed),
         "the session that executed the task cannot review it",
+    );
+    // The claim names the session that executed; a remediation runs in another
+    // builder session, and the map is the record of it (ADR 0021, A-F4).
+    gate(
+        failures,
+        "review.independent",
+        !built,
+        "a session that built or remediated the task cannot review it",
     );
 }
 

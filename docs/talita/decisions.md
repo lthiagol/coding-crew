@@ -22,7 +22,7 @@ recommended. The reasoning is in the ADRs.
 | 15 | Journal format | one JSON object; JSON Lines later | [0016](../decisions/0016-concurrency.md) |
 | 16 | How a round gets in | whole round, `round file --input` (human's ruling) | [0017](../decisions/0017-review-record.md) |
 | 17 | New reviewer gates | `review.round_current`, `review.round_owner` added | [0017](../decisions/0017-review-record.md) |
-| 18 | Reviewer vs execution session | external round refused from `claim.session` too | [0017](../decisions/0017-review-record.md) |
+| 18 | Reviewer vs execution session | external round refused from `claim.session` too; and from any session the task's map records as a builder (TSK23) | [0017](../decisions/0017-review-record.md), [0021](../decisions/0021-the-sessions-map.md) |
 | 19 | Self rounds | no findings, any verdict, `n = 0` | [0017](../decisions/0017-review-record.md) |
 | 20 | Repeated focus | warn | [0017](../decisions/0017-review-record.md) |
 | 21 | Who closes a finding | remediating runner; reviewer withdraw later | [0017](../decisions/0017-review-record.md) |
@@ -35,8 +35,8 @@ recommended. The reasoning is in the ADRs.
 | 28 | Evidence | talita runs `verification`; `override` bypass (human's ruling) | [0019](../decisions/0019-evidence.md) |
 | 29 | Verification timeout | 10 min, `--timeout` | [0019](../decisions/0019-evidence.md) |
 | 30 | Claim lease | 2 h, renewable | [0020](../decisions/0020-claims-and-leases.md) |
-| 31 | `task.claimed` on `finish` | yes | [0020](../decisions/0020-claims-and-leases.md) |
-| 32 | Claim after `reopen`/`resume` | released (2026-11-24), except a `resume` into `remediating` (A7, 2026-11-29); takeover of no claim or an expired one | [0020](../decisions/0020-claims-and-leases.md) |
+| 31 | `task.claimed` on `finish` | yes; and on `start`, the claim's session (TSK23) | [0020](../decisions/0020-claims-and-leases.md) |
+| 32 | Claim after `reopen`/`resume` | released (2026-11-24), except a `resume` into `remediating` (A7, 2026-11-29); takeover of no claim or an expired one. The new claim dates `finish`'s records (TSK23) | [0017](../decisions/0017-review-record.md), [0020](../decisions/0020-claims-and-leases.md) |
 | 33 | Child tasks | `task create --parent`, `TSK03.n`, inherits nothing | [commands](commands.md) |
 | 34 | Ids past 99 | numeric sort in talita and raul | [commands](commands.md) |
 | 35 | Items in the journal | later | [0018](../decisions/0018-runtime-and-journal-writers.md) |

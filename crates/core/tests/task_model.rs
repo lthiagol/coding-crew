@@ -326,7 +326,7 @@ fn finish_needs_evidence_and_a_self_round() {
     task.claim = Some(coding_crew_core::Claim {
         by: "runner-1".to_string(),
         session: Some("s-runner".to_string()),
-        at: "now".to_string(),
+        at: NOW.to_string(),
         lease_expires_at: String::new(),
         ..coding_crew_core::Claim::default()
     });
@@ -355,7 +355,7 @@ fn finish_needs_evidence_and_a_self_round() {
         command: "cargo test".to_string(),
         exit_code: Some(0),
         summary: "3 passed".to_string(),
-        at: "now".to_string(),
+        at: NOW.to_string(),
         by: "runner-1".to_string(),
         session: Some("s-runner".to_string()),
         manual: false,
@@ -379,7 +379,7 @@ fn finish_needs_evidence_and_a_self_round() {
         reviewer: "runner-1".to_string(),
         session: None,
         verdict: Verdict::Ok,
-        at: "now".to_string(),
+        at: NOW.to_string(),
         notes: String::new(),
         findings: Vec::new(),
         ..Round::default()
@@ -650,7 +650,7 @@ fn self_round() -> Round {
         reviewer: "runner-1".to_string(),
         session: None,
         verdict: Verdict::Ok,
-        at: "now".to_string(),
+        at: "2026-11-02T00:00:00Z".to_string(),
         notes: String::new(),
         findings: Vec::new(),
         ..Round::default()
@@ -662,7 +662,7 @@ fn passed_evidence() -> Evidence {
         command: "cargo test".to_string(),
         exit_code: Some(0),
         summary: "3 passed".to_string(),
-        at: "now".to_string(),
+        at: "2026-11-02T00:00:00Z".to_string(),
         by: "runner-1".to_string(),
         session: Some("s-runner".to_string()),
         manual: false,
@@ -674,7 +674,9 @@ fn claim_by_runner(lease: &str) -> coding_crew_core::Claim {
     coding_crew_core::Claim {
         by: "runner-1".to_string(),
         session: Some("s-runner".to_string()),
-        at: "now".to_string(),
+        // The claim dates the execution: the finish's records were filed after
+        // it (the freshness gate, ADR 0017).
+        at: "2026-11-01T00:00:00Z".to_string(),
         lease_expires_at: lease.to_string(),
         ..coding_crew_core::Claim::default()
     }

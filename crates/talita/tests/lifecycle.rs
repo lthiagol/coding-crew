@@ -16,12 +16,13 @@ use coding_crew_core::{
 };
 use serde_json::Value;
 
-const ENVS: [&str; 5] = [
+const ENVS: [&str; 6] = [
     "TALITA_PROJECT",
     "TALITA_ACTOR",
     "TALITA_ROLE",
     "TALITA_SESSION",
     "TALITA_NATIVE_SESSION",
+    "TALITA_NOW",
 ];
 
 const CREATOR: [(&str, &str); 3] = [
@@ -74,6 +75,14 @@ fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
     assert_eq!(stdout.lines().count(), 1, "{args:?}: {stdout:?}");
     let envelope: Value = serde_json::from_str(&stdout).expect("JSON envelope");
     (envelope, output.status.code().expect("an exit code"))
+}
+
+/// `talita` with its clock set to `now` (`TALITA_NOW`, test-only): the records
+/// of a finish are dated against the claim's instant, not the wall clock's.
+fn talita_at(cwd: &Path, now: &str, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
+    let mut env = env.to_vec();
+    env.push(("TALITA_NOW", now));
+    talita(cwd, &env, args)
 }
 
 fn applied(result: (Value, i32), command: &str) -> Value {
@@ -1688,4 +1697,341 @@ fn unapprove_returns_an_approved_unclaimed_task_to_grooming() {
         task.revision, executing.revision,
         "a refusal writes nothing"
     );
+}
+
+#[test]
+fn approve_rechecks_groom_gates() {
+    let (_scratch, dir) = project("approve-content");
+    let id = create(&dir, "An approval that proves nothing");
+    groom(&dir, &id);
+
+    // The content verbs still write the groomed sections (ADR 0013): a
+    // criterion removed and the out-of-scope emptied after the groom leave a
+    // task that proves nothing once approved (A-F2).
+    applied(
+        talita(&dir, &CREATOR, &["scope", "drop", &id, "--out", "1"]),
+        "scope drop",
+    );
+    applied(
+        talita(&dir, &CREATOR, &["criterion", "remove", &id, "ACCEPT-01"]),
+        "criterion remove",
+    );
+    edit(&dir, &id, |task| task.intent.outcome.clear());
+
+    let refusal = refused(
+        talita(&dir, &CREATOR, &["task", "approve", &id]),
+        "task approve",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec![
+            "intent.outcome_present",
+            "criteria.present",
+            "scope.out_of_scope_declared"
+        ],
+        "{refusal}"
+    );
+
+    // A criterion no command can prove is refused by the same re-run.
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "describe", &id, "--outcome", "it works"],
+        ),
+        "task describe",
+    );
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["scope", "exclude", &id, "--item", "not this"],
+        ),
+        "scope exclude",
+    );
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "add",
+                &id,
+                "--description",
+                "it works",
+                "--verification",
+                "echo it works",
+            ],
+        ),
+        "criterion add",
+    );
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "step",
+                "add",
+                &id,
+                "--action",
+                "do the work",
+                "--done-when",
+                "the work is done",
+                "--covers",
+                "ACCEPT-01",
+            ],
+        ),
+        "step add",
+    );
+    edit(&dir, &id, |task| {
+        task.acceptance_criteria[0].verification.clear()
+    });
+    let refusal = refused(
+        talita(&dir, &CREATOR, &["task", "approve", &id]),
+        "task approve",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["criteria.verified"], "{refusal}");
+
+    // Put back, the approval passes.
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "criterion",
+                "revise",
+                &id,
+                "ACCEPT-01",
+                "--verification",
+                "echo it works",
+            ],
+        ),
+        "criterion revise",
+    );
+    let done = applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["task", "approve", &id, "--instructed-by", "luiz"],
+        ),
+        "task approve",
+    );
+    assert_eq!(done["data"]["status"], "approved", "{done}");
+}
+
+#[test]
+fn start_refuses_another_session() {
+    let (_scratch, dir) = project("start-session");
+    let id = create(&dir, "Start in the claiming session");
+    groom(&dir, &id);
+    approve(&dir, &id);
+    claim(&dir, &id);
+
+    // Another builder: the holder's refusal, naming it, with no gate list.
+    let other = refused(
+        talita(&dir, &RUNNER2, &["task", "start", &id]),
+        "task start",
+        "claim.not_holder",
+        5,
+    );
+    assert!(
+        other["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("held by runner-1"),
+        "{other}"
+    );
+    assert_eq!(other["error"]["remedy"], format!("talita claim show {id}"));
+    assert!(other["error"]["gates"].is_null(), "{other}");
+
+    // The holder's own actor in another session: the claim is the session's.
+    let elsewhere = refused(
+        talita(
+            &dir,
+            &[
+                ("TALITA_ACTOR", "runner-1"),
+                ("TALITA_ROLE", "builder"),
+                ("TALITA_SESSION", "ses-builder-runner-1-n5a3ymkr6tgl"),
+            ],
+            &["task", "start", &id],
+        ),
+        "task start",
+        "claim.not_holder",
+        5,
+    );
+    assert!(
+        elsewhere["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("held by runner-1"),
+        "{elsewhere}"
+    );
+    assert_eq!(read(&dir, &id).status, Status::Approved);
+
+    // The claiming session starts it.
+    start_after_claim(&dir, &id);
+}
+
+#[test]
+fn finish_refuses_records_from_before_the_last_executing() {
+    let (_scratch, dir) = project("finish-freshness");
+    let id = create(&dir, "Records from an earlier execution");
+    groom(&dir, &id);
+    approve(&dir, &id);
+
+    // The first execution, at its own instant: the claim, the evidence and
+    // the self round that finish it.
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T08:00:00Z",
+            &RUNNER,
+            &["claim", "take", &id],
+        ),
+        "claim take",
+    );
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T08:30:00Z",
+            &RUNNER,
+            &["task", "start", &id],
+        ),
+        "task start",
+    );
+    applied(
+        talita(&dir, &RUNNER, &["step", "done", &id, "STP-01"]),
+        "step done",
+    );
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T09:00:00Z",
+            &RUNNER,
+            &["evidence", "run", &id, "ACCEPT-01"],
+        ),
+        "evidence run",
+    );
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T09:00:00Z",
+            &RUNNER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "self",
+                "--focus",
+                "spec-compliance",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+    );
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T10:00:00Z",
+            &RUNNER,
+            &["task", "finish", &id],
+        ),
+        "task finish",
+    );
+    file_round(&dir, &id, 1, Verdict::Ok, None);
+    applied(
+        talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
+        "task pass-review",
+    );
+
+    // Reopened: the task is `executing` again with no claim, and its old
+    // records are the earlier execution's (A-F3).
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &[
+                "task",
+                "reopen",
+                &id,
+                "--instructed-by",
+                "luiz",
+                "--reason",
+                "the fix regressed",
+            ],
+        ),
+        "task reopen",
+    );
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T12:00:00Z",
+            &RUNNER,
+            &["claim", "take", &id],
+        ),
+        "claim take",
+    );
+    let refusal = refused(
+        talita_at(
+            &dir,
+            "2026-12-01T13:00:00Z",
+            &RUNNER,
+            &["task", "finish", &id],
+        ),
+        "task finish",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(
+        gates(&refusal),
+        vec!["evidence.attached", "self_round.filed"],
+        "{refusal}"
+    );
+    assert_eq!(read(&dir, &id).status, Status::Executing);
+
+    // The new execution proves its own work: fresh evidence and a self round.
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T14:00:00Z",
+            &RUNNER,
+            &["evidence", "run", &id, "ACCEPT-01"],
+        ),
+        "evidence run",
+    );
+    applied(
+        talita_at(
+            &dir,
+            "2026-12-01T14:00:00Z",
+            &RUNNER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "self",
+                "--focus",
+                "spec-compliance",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+    );
+    let done = applied(
+        talita_at(
+            &dir,
+            "2026-12-01T15:00:00Z",
+            &RUNNER,
+            &["task", "finish", &id],
+        ),
+        "task finish",
+    );
+    assert_eq!(done["data"]["status"], "code-review", "{done}");
 }

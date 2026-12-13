@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:24Z",
-  "updated": "2026-12-12T02:33:34Z",
-  "revision": 37,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:34Z",
+  "updated": "2026-12-13T05:22:08Z",
+  "revision": 63,
+  "status": "done",
+  "status_since": "2026-12-13T05:22:08Z",
   "overlays": {},
+  "claim": {
+    "by": "e7zwgk-b-tsk23-0",
+    "session": "ses-builder-e7zwgk-b-tsk23-0-ptggc5j7zjnk",
+    "at": "2026-12-13T04:12:21Z",
+    "lease_expires_at": "2026-12-13T06:12:21Z"
+  },
   "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "normal",
@@ -39,32 +45,90 @@
       "id": "ACCEPT-01",
       "description": "A-F2, A-F3, A-F6: approve re-checks groom's gates; finish refuses stale records; start refuses another session",
       "verification": "cargo test -p coding-crew-talita --test lifecycle approve_rechecks_groom_gates -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test lifecycle finish_refuses_records_from_before_the_last_executing -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test lifecycle start_refuses_another_session -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"approve_rechecks_groom_gates finish_refuses_records_from_before_the_last_executing start_refuses_another_session passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test lifecycle approve_rechecks_groom_gates -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test lifecycle finish_refuses_records_from_before_the_last_executing -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test lifecycle start_refuses_another_session -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"approve_rechecks_groom_gates finish_refuses_records_from_before_the_last_executing start_refuses_another_session passed\"",
+          "exit_code": 0,
+          "summary": "approve_rechecks_groom_gates finish_refuses_records_from_before_the_last_executing start_refuses_another_session passed",
+          "at": "2026-12-13T04:39:17Z",
+          "by": "e7zwgk-b-tsk23-0",
+          "session": "ses-builder-e7zwgk-b-tsk23-0-ptggc5j7zjnk",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "A-F4: a remediating session cannot file the external round",
       "verification": "cargo test -p coding-crew-talita --test review remediating_session_cannot_file_the_external_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"remediating_session_cannot_file_the_external_round passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test review remediating_session_cannot_file_the_external_round -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"remediating_session_cannot_file_the_external_round passed\"",
+          "exit_code": 0,
+          "summary": "remediating_session_cannot_file_the_external_round passed",
+          "at": "2026-12-13T04:39:23Z",
+          "by": "e7zwgk-b-tsk23-0",
+          "session": "ses-builder-e7zwgk-b-tsk23-0-ptggc5j7zjnk",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "D-F11: the takeover brief carries the reopen/resume reason",
       "verification": "cargo test -p coding-crew-talita --test skill takeover_brief_carries_the_reopen_reason -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"takeover_brief_carries_the_reopen_reason passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill takeover_brief_carries_the_reopen_reason -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"takeover_brief_carries_the_reopen_reason passed\"",
+          "exit_code": 0,
+          "summary": "takeover_brief_carries_the_reopen_reason passed",
+          "at": "2026-12-13T04:39:24Z",
+          "by": "e7zwgk-b-tsk23-0",
+          "session": "ses-builder-e7zwgk-b-tsk23-0-ptggc5j7zjnk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill takeover_brief_carries_the_reopen_reason -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"takeover_brief_carries_the_reopen_reason passed\"",
+          "exit_code": 0,
+          "summary": "takeover_brief_carries_the_reopen_reason passed",
+          "at": "2026-12-13T05:08:28Z",
+          "by": "e7zwgk-b-tsk23-1",
+          "session": "ses-builder-e7zwgk-b-tsk23-1-ezu4lmeeof67",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T04:43:13Z",
+          "by": "e7zwgk-b-tsk23-0",
+          "session": "ses-builder-e7zwgk-b-tsk23-0-ptggc5j7zjnk",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T05:12:15Z",
+          "by": "e7zwgk-b-tsk23-1",
+          "session": "ses-builder-e7zwgk-b-tsk23-1-ezu4lmeeof67",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -79,7 +143,7 @@
         "crates/talita/src/lifecycle.rs",
         "docs/tasks/task-model.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -96,7 +160,7 @@
         "crates/core/src/task.rs",
         "docs/tasks/task-model.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -114,7 +178,7 @@
         "crates/talita/skills/orchestrator.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03"
       ],
@@ -129,7 +193,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-04"
       ],
@@ -141,17 +205,100 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-b-tsk23-0",
+        "session": "ses-builder-e7zwgk-b-tsk23-0-ptggc5j7zjnk",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T04:43:40Z",
+        "notes": "self-review: task-model § 3.5 said three rules and now lists four; ADR 0017's amendment list is in date order",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-r",
+        "session": "ses-reviewer-e7zwgk-r-3xynzej67lkl",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T04:59:40Z",
+        "notes": "The four ACCEPT criteria read passed and make check exits 0. Each new test fails at HEAD in a throwaway worktree holding only the changed tests: approve_rechecks_groom_gates, start_refuses_another_session, finish_refuses_records_from_before_the_last_executing, remediating_session_cannot_file_the_external_round, takeover_brief_carries_the_reopen_reason. A-F2 (collect-all content gates on approve), A-F3 (claim-dated self round and latest evidence, sound because evidence and self rounds are written only by the claim holder in executing and reopen/resume release the claim), A-F4 (sessions map read for role builder) and A-F6 (start through check_holder, claim.not_holder) meet the intent and the task-model/ADR amendments. One defect in the D-F11 skill text.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "e7zwgk-r",
+        "session": "ses-reviewer-e7zwgk-r-3xynzej67lkl",
+        "verdict": "ok",
+        "at": "2026-12-13T05:22:06Z",
+        "notes": "Round 1's finding is fixed: § Brief reads `talita journal show --task <TSK> --kind reopened --kind resumed --limit 1`, which the CLI accepts, and the skill test pins that form and rejects the positional one. Edge cases checked against the built binary and the code: a takeover in executing after the lease lapses refuses the finish on the earlier execution's evidence and self round; an unparsable claim stamp refuses without panic; the claim boundary is sound because evidence and self rounds are written only by the claim's holder in executing/remediating and reopen, resume into executing and unapprove all release the claim, while renew leaves at alone; the freshness check reads the latest evidence as effective_status does; A-F6 does not break the crew's flow (claim take and task start share --session, takeovers skip start, claim::holds agrees with check_holder); A-F4's map gate is session-scoped as the intent words it and is the core-level check A-F4 asked for; A-F2's re-check runs only at approve, so no approved task is newly refused. make check exits 0, the four ACCEPT criteria read passed, FIND-01 is fixed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:297; defect: the skill reads the reopen/resume reason with `talita journal show <TSK> --kind reopened --kind resumed --limit 1`, but `journal show` takes no positional argument (the filter is `--task <TSK>`), so the call is refused usage.invalid and the reason never reaches the takeover brief; scenario: the orchestrator follows § Brief on a reopened task and gets `{\"ok\":false,\"error\":{\"code\":\"usage.invalid\",\"message\":\"error: unexpected argument 'TSK23' found\"}}` (exit 2), leaving the brief without the reason D-F11 asks for; fix: write `talita journal show --task <TSK> --kind reopened --kind resumed --limit 1` and pin that form in takeover_brief_carries_the_reopen_reason.",
+        "created": "2026-12-13T04:59:40Z",
+        "resolved": "2026-12-13T05:12:18Z",
+        "resolution": "orchestrator.md § Brief now reads `talita journal show --task <TSK> --kind reopened --kind resumed --limit 1`; skill.rs's takeover_brief_carries_the_reopen_reason pins that form and rejects the positional one; the CLI refuses the old form usage.invalid and accepts the new.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-13T05:12:26Z",
+        "after_round": 1,
+        "by": "e7zwgk-b-tsk23-1",
+        "session": "ses-builder-e7zwgk-b-tsk23-1-ezu4lmeeof67"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "e7zwgk-b-tsk23-0",
+      "body": "A-F3 dates the finish against claim.at: reopen and resume release the claim (ADR 0020), so the next builder's take is the boundary; a takeover in executing takes one too. A talita session is bound to one role at minting, so A-F4's map record is the only way a builder session could present as a reviewer; the gate reads the map regardless.",
+      "at": "2026-12-13T04:43:38Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "e7zwgk-b-tsk23-1",
+      "body": "The corrected journal command is now the one in § Brief; the skill test pins it and an assertion rejects the positional form, so the drift cannot return. ACCEPT-03 and ACCEPT-04 re-run with the fix.",
+      "at": "2026-12-13T05:12:19Z"
+    }
+  ],
   "depends_on": [
     "TSK13",
     "TSK65"
   ],
   "sessions": {
+    "ses-builder-e7zwgk-b-tsk23-0-ptggc5j7zjnk": {
+      "actor": "e7zwgk-b-tsk23-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_29bf34da-f329-40b8-a907-5bce8938b90a"
+    },
+    "ses-builder-e7zwgk-b-tsk23-1-ezu4lmeeof67": {
+      "actor": "e7zwgk-b-tsk23-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_5bff0255-ffaf-484c-86ab-aa4b6069f2d3"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -186,6 +333,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-e7zwgk-r-3xynzej67lkl": {
+      "actor": "e7zwgk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_74592177-af53-41ae-bdfd-02e469e67299"
     }
   }
 }

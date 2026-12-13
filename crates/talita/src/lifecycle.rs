@@ -248,8 +248,8 @@ fn data(
 }
 
 /// The failure of a refused transition, with the role or every failing gate.
-/// A finish by someone other than the claim's holder is the holder's refusal
-/// (`claim.not_holder`), not the gates' (ADR 0020).
+/// A start or finish by someone other than the claim's holder is the holder's
+/// refusal (`claim.not_holder`), not the gates' (ADR 0020).
 fn refused(
     error: TransitionError,
     verb: &str,
@@ -260,7 +260,9 @@ fn refused(
 ) -> Failure {
     match error {
         TransitionError::Gates(_)
-            if event == Event::Finish && task.claim.is_some() && !claim::holds(task, actor) =>
+            if matches!(event, Event::Start | Event::Finish)
+                && task.claim.is_some()
+                && !claim::holds(task, actor) =>
         {
             claim::not_holder(task, id)
         }
