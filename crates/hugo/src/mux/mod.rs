@@ -14,6 +14,9 @@ pub(crate) use herdr::{
 };
 use rex::REX_BLOCK;
 pub use rex::Rex;
+/// rex's scripted stand-in, under its own name: herdr's is [`Scripted`].
+#[cfg(test)]
+pub(crate) use rex::Scripted as RexScripted;
 
 use std::path::Path;
 use std::time::Duration;

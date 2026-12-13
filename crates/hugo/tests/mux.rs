@@ -481,6 +481,33 @@ fn mux_agent_start_refuses_a_taken_name() {
 }
 
 #[test]
+fn mux_tab_close_refuses_a_flag_shaped_id_outside_a_mux() {
+    // A tab id that reads as a flag is a usage refusal wherever the command
+    // runs: the id is read before a mux is chosen, so outside a mux the answer
+    // is not the mux-selection refusal, and no mux is run for the flag.
+    let (_scratch, home) = scratch("tab-close-flag");
+    let (_fake, fake) = fake_herdr::folder("tab-close-flag");
+    let output = run(&home, &fake, None, &[], &["mux", "tab", "close", "--help"]);
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let envelope = envelope(&output);
+    assert_eq!(envelope["ok"], false, "{envelope}");
+    assert_eq!(envelope["command"], "mux tab close", "{envelope}");
+    assert_eq!(envelope["error"]["code"], "usage.invalid", "{envelope}");
+    assert!(
+        envelope["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("--help")),
+        "{envelope}"
+    );
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert!(
+        fake_herdr::calls(&fake).is_empty(),
+        "a mux was run for a flag-shaped id: {:?}",
+        fake_herdr::calls(&fake)
+    );
+}
+
+#[test]
 fn mux_tab_close_closes_the_tab_it_names() {
     let (_scratch, home) = scratch("tab-close");
     let (_fake, fake) = fake_herdr::folder("tab-close");

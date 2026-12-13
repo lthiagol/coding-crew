@@ -45,7 +45,7 @@ tab, so a setting changed mid-run does not move the run (decision 3). With
 | `hugo mux agent list` | none | `{ "agents": [ … ] }` — every agent the mux names, in the mux's own order; an agent it cannot name is not listed, because hugo addresses agents by name |
 | `hugo mux agent get <name>` | `<name>`: the agent's name in the mux | `{ "agent": { … } }` — the agent the mux names |
 | `hugo mux agent prompt <name> <text>` | `<name>`: the agent's name in the mux; `<text>`: the prompt, as one word; `--until working\|blocked\|idle` for each state that answers, which it must have; `--timeout <ms>`: how long it waits for one | `{ "name": "builder", "state": "working" }` — the agent prompted, and the state it was seen in |
-| `hugo mux tab close <tab>` | `<tab>`: the tab's id, as `tab open` answered it | `{ "tab": "w1:t3", "closed": true }` |
+| `hugo mux tab close <tab>` | `<tab>`: the tab's id, as `tab open` answered it; an id that starts with `-` is refused with `usage.invalid`, before a mux is chosen, so nothing reaches it | `{ "tab": "w1:t3", "closed": true }` |
 
 A flag is `--flag <value>`, in any order, and a flag given twice takes its last
 value. In `agent start` the name comes first, and everything after `--` is the

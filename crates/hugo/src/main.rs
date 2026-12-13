@@ -48,6 +48,7 @@ const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> -
 /// The usage of the verbs that take flags, for a call that names the verb and
 /// not its arguments.
 const TAB_OPEN_USAGE: &str = "usage: hugo mux tab open --label <l> --cwd <dir> [--env K=V]...";
+const TAB_CLOSE_USAGE: &str = "usage: hugo mux tab close <tab>";
 const AGENT_START_USAGE: &str =
     "usage: hugo mux agent start <name> --harness <h> --pane <p> -- <args>";
 const AGENT_PROMPT_USAGE: &str = "usage: hugo mux agent prompt <name> <text> --until working|blocked|idle [--until working|blocked|idle]... --timeout <ms>";
@@ -219,8 +220,7 @@ fn mux_answer(words: &[&str]) -> (&'static str, Result<Value, Refusal>) {
         ),
         ["tab", "close", tab] => (
             "mux tab close",
-            text("<tab>", tab)
-                .and_then(|tab| mux_of().and_then(|mux| mux_tab_close(mux.as_ref(), &tab))),
+            tab_id(tab).and_then(|tab| mux_of().and_then(|mux| mux_tab_close(mux.as_ref(), &tab))),
         ),
         _ => ("mux", Err(usage_refusal(words))),
     }
@@ -766,10 +766,22 @@ fn prompt_timeout(request: &AgentPrompt, agent: &Agent) -> Refusal {
     }
 }
 
-/// `hugo mux tab close <tab>`: the tab, closed.
+/// `hugo mux tab close <tab>`: the tab, closed. A tab id that reads as a flag
+/// is refused before the mux is called: the mux takes the id as its own
+/// argument, so it would read the flag instead of closing a tab.
 fn mux_tab_close(mux: &dyn Mux, tab: &str) -> Result<Value, Refusal> {
-    mux.tab_close(tab).map_err(mux_failed)?;
+    let tab = tab_id(tab)?;
+    mux.tab_close(&tab).map_err(mux_failed)?;
     Ok(serde_json::json!({"tab": tab, "closed": true}))
+}
+
+/// The tab id `tab close` takes: a word that is not empty and does not read as
+/// a flag.
+fn tab_id(value: &str) -> Result<String, Refusal> {
+    if value.starts_with('-') {
+        return Err(verb_usage(TAB_CLOSE_USAGE, &["tab", "close", value]));
+    }
+    text("<tab>", value)
 }
 
 /// The refusal for a mux call that failed: the mux's own words stand, and the
@@ -2288,6 +2300,49 @@ mod tests {
         assert_eq!(envelope["data"]["tab"], "w1:t3");
         assert_eq!(envelope["data"]["closed"], true);
         assert_eq!(fake.closed(), vec!["w1:t3".to_string()]);
+    }
+
+    #[test]
+    fn tab_close_refuses_a_flag_shaped_id_under_herdr() {
+        // herdr takes the id as its own argument: `herdr tab close --help`
+        // would read the flag and answer nothing closed. hugo refuses it
+        // before the herdr backend runs, so nothing reaches it.
+        let scripted = mux::Scripted::new("tab-close-flag-herdr", &[]);
+        let herdr = scripted.herdr();
+        let (envelope, code) = envelope("mux tab close", mux_tab_close(&herdr, "--help"));
+        assert_eq!(code, 2);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["command"], "mux tab close");
+        assert_eq!(envelope["error"]["code"], "usage.invalid");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("--help")),
+            "{envelope}"
+        );
+        // herdr saw no call: no tab is reported closed that was never asked.
+        assert!(scripted.calls().is_empty(), "{:?}", scripted.calls());
+    }
+
+    #[test]
+    fn tab_close_refuses_a_flag_shaped_id_under_rex() {
+        // rex takes the id the same way: `rex window close --help` prints its
+        // help and exits 0, so the flag never reaches rex either.
+        let scripted = mux::RexScripted::new("tab-close-flag-rex", &[]);
+        let rex = scripted.rex();
+        let (envelope, code) = envelope("mux tab close", mux_tab_close(&rex, "--help"));
+        assert_eq!(code, 2);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["command"], "mux tab close");
+        assert_eq!(envelope["error"]["code"], "usage.invalid");
+        assert!(
+            envelope["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("--help")),
+            "{envelope}"
+        );
+        // rex closed no window for a flag.
+        assert!(scripted.calls().is_empty(), "{:?}", scripted.calls());
     }
 
     #[test]
