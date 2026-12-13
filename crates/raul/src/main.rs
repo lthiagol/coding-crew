@@ -45,7 +45,7 @@ use detail::Detail;
 use settings::Overrides;
 use tabs::Tab;
 
-const USAGE: &str = "usage: raul [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N] [--tab NAME] [--detail TASK-ID]] [work-folder]";
+const USAGE: &str = "usage: raul [--version] [--theme dark|nord|catppuccin|dracula|light|latte|alucard|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N] [--tab NAME] [--detail TASK-ID]] [work-folder]";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
 /// The rows of a plain render when --height is not given.
@@ -581,6 +581,9 @@ mod tests {
             ("nord", Preset::Nord),
             ("catppuccin", Preset::Catppuccin),
             ("dracula", Preset::Dracula),
+            ("light", Preset::Light),
+            ("latte", Preset::Latte),
+            ("alucard", Preset::Alucard),
             ("terminal", Preset::Terminal),
         ] {
             for args in [
@@ -595,9 +598,9 @@ mod tests {
 
     #[test]
     fn an_unknown_theme_is_refused() {
-        let error = parse_args(["--theme".to_string(), "light".to_string()].into_iter())
-            .expect_err("light is not a theme yet");
-        assert!(error.to_string().contains("light"), "{error}");
+        let error = parse_args(["--theme".to_string(), "mocha".to_string()].into_iter())
+            .expect_err("mocha is not a theme yet");
+        assert!(error.to_string().contains("mocha"), "{error}");
         let error =
             parse_args(["--theme".to_string()].into_iter()).expect_err("a theme needs a name");
         assert!(error.to_string().contains("--theme"), "{error}");

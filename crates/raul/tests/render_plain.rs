@@ -1533,7 +1533,15 @@ fn every_tab_renders_alike_in_every_preset_at_every_canonical_width() {
     for tab in TAB_NAMES {
         for width in [40u16, 60, 100] {
             let dark = render_tab_with("dark", tab, width);
-            for preset in ["nord", "catppuccin", "dracula", "terminal"] {
+            for preset in [
+                "nord",
+                "catppuccin",
+                "dracula",
+                "light",
+                "latte",
+                "alucard",
+                "terminal",
+            ] {
                 let other = render_tab_with(preset, tab, width);
                 if tab == "settings" {
                     assert_eq!(

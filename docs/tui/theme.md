@@ -153,6 +153,15 @@ the accent, which the selection already spends on the mark.
 - In the **dracula** preset the hit's background is the current line
   `#6272a4`, and the prose on it reads at 4.41:1; the current match is purple
   `#bd93f9`, and the prose on it reads at 2.26:1.
+- In the **light** preset the hit's background is the line's `#d0d7de`, and
+  the prose on it reads at 8.77:1; the current match is the accent `#0969da`,
+  and the prose on it reads at 2.45:1.
+- In the **latte** preset the hit's background is the line's `#bcc0cc`, and
+  the prose on it reads at 3.44:1; the current match is the accent `#8839ef`,
+  and the prose on it reads at 1.15:1.
+- In the **alucard** preset the hit's background is the line's `#6c664b`, and
+  the prose on it reads at 2.86:1; the current match is the accent `#644ac9`,
+  and the prose on it reads at 2.64:1.
 - In the **terminal** preset the engine's fields are `Color::Reset`, so the
   engine paints no background at all: the current match is a bold word with
   no box around it, and the other hits are not marked.
@@ -226,24 +235,30 @@ engine through that theme and not through `MarkdownTheme`.
 | `nord` | the Nord family's palette |
 | `catppuccin` | the Catppuccin family's palette, the mocha flavour |
 | `dracula` | the Dracula family's palette, the Dracula Classic variant |
+| `light` | ours: the light palette, the dark one in light keys |
+| `latte` | the Catppuccin family's palette, the latte flavour |
+| `alucard` | the Dracula family's palette, the Alucard Classic variant |
 | `terminal` | no colours of our own — the terminal's palette is used |
 
 The preset is chosen with a flag for now:
-`raul --theme dark|nord|catppuccin|dracula|terminal`. A theme file on disk is
-later.
+`raul --theme dark|nord|catppuccin|dracula|light|latte|alucard|terminal`. A
+theme file on disk is later.
 
 The `dark` preset is ours, hand-tuned, and its values are written down in
 [palettes.md](palettes.md), with their roles and their contrast. The `nord`
 preset is the Nord family's, and its values are recorded in the same file.
 The `catppuccin` preset is the Catppuccin family's mocha flavour, and its
-values are recorded there too; the other three flavours wait with the light
-theme. The `dracula` preset is the family's Dracula Classic variant, and its
-values are recorded there too; alucard waits with the light theme.
+values are recorded there too. The `dracula` preset is the family's Dracula
+Classic variant, and its values are recorded there too. The `light` preset is
+ours as well, hand-tuned in the light keys, and the `latte` and `alucard`
+presets are the families' own light variants; their values are recorded in
+[theme.md](theme.md), in the section below.
 
-The four colour presets paint the document's twenty-seven roles from the same
+The colour presets paint the document's twenty-seven roles from the same
 family palettes; the roles, their values and their figures are recorded in
-[palettes.md](palettes.md). The terminal preset paints every document role
-`Color::Reset`, the way it paints no slot's colour.
+[palettes.md](palettes.md) for the dark ones and in the section below for the
+light ones. The terminal preset paints every document role `Color::Reset`, the
+way it paints no slot's colour.
 
 **The dark, nord, catppuccin and dracula presets assume a terminal with a
 dark background, and paint none of their own, except two.** The background is
@@ -251,17 +266,212 @@ the terminal's own; every colour of the palettes is picked to read on a dark
 one. The two exceptions are `chrome.surface` and `text.selected_bg`, derived a
 step from the base; the terminal's own background is the base of every row.
 
-**The light themes are deferred.** No light preset is built until that changes:
-not ours, and not the light variants of the families — Catppuccin Latte,
-Dracula Alucard and Nord Light wait with them, and so do the Catppuccin
-frappé and macchiato flavours. The slots are shaped so a light preset drops
-in without touching anything else.
+**The light themes are built.** Our `light` preset and the families' own light
+variants — Catppuccin Latte and Dracula Alucard — are in the catalogue, with
+their values and their derivations in the section below. Nord Light waits: the
+family's aurora is a palette for a dark background, and on its own snow storm
+it reads between 1.16:1 and 3.03:1, so no palette that holds the floor can be
+built from it. The Catppuccin frappé and macchiato flavours wait with it.
 
 **Selection is a tint, and the mark is the accent whole.** A terminal has no
 alpha compositing, so a translucent selection is not available: the selected
 row is a tint derived from the surface, and a document's mark is the accent
 whole. The terminal preset has no tint and no accent: its selection is
 reversed video, and its own section below says so.
+
+## The light presets
+
+Three presets are built for the light terminals: ours, `light`, and the
+families’ own light variants, `latte` and `alucard`. A light preset is the
+dark palette’s mapping in light keys: the roles are the same, the values are
+the family’s own, and the greys invert — the family’s darkest foreground
+takes the title, the showing tab and the raised text, and the ordinary text
+takes the grey below it.
+
+**A light palette derives its two backgrounds with its own shares.** The dark
+palettes take a third toward black for the surface and a tenth toward the
+accent for the tint. A light palette’s own accents are lighter: a third
+toward black would put a mid-grey under them, and they would not read on it.
+Each light palette’s shares are derived so that its words read on the
+surface and its tint stays a step from it, and each one is recorded below.
+
+**The code’s chip is the surface.** The dark palettes put the code’s ink on
+the selected row’s tint. A light palette’s tint is a wash of the accent, and
+the family’s accents do not read on it, so the chip is the surface: a step
+from the base, under the ink.
+
+### Ours: the light palette
+
+The base is `#ffffff`, the terminal’s own white.
+
+| slot | the role it plays | the value | the figure |
+|---|---|---|---|
+| `chrome.title` | the darkest foreground | `#0b0e14` | 19.32:1 |
+| `chrome.tab_active` | the main foreground | `#2d333b` | 12.74:1 |
+| `chrome.tab_inactive` | the second foreground | `#4a5159` | 8.04:1 |
+| `chrome.tab_index` | the dimmed foreground | `#6e7681` | 4.59:1 |
+| `chrome.border` | the border colour | `#d0d7de` | 1.45:1 |
+| `chrome.border_focus` | the accent | `#0969da` | 5.19:1 |
+| `chrome.footer` | the dimmed foreground | `#6e7681` | 4.59:1 |
+| `chrome.key` | the attention colour | `#6b4800` | 8.23:1 |
+| `text.normal` | the main foreground | `#2d333b` | 12.74:1 |
+| `text.dim` | the muted foreground | `#5b636b` | 6.10:1 |
+| `text.strong` | the raised foreground | `#1f2328` | 15.80:1 |
+| `text.selected` | the mark: the accent, at full opacity | `#0969da` | 5.19:1 |
+| `semantic.ok` | the success colour | `#1a7f37` | 5.08:1 |
+| `semantic.warn` | the warning colour | `#8a6100` | 5.54:1 |
+| `semantic.error` | the error colour | `#cf222e` | 5.36:1 |
+| `semantic.info` | a neutral foreground | `#5f6368` | 6.05:1 |
+| `semantic.human` | the accent | `#0969da` | 5.19:1 |
+| `semantic.agent` | the second accent | `#8250df` | 5.05:1 |
+| `role.orchestrator` | the attention colour | `#6b4800` | 8.23:1 |
+| `role.runner` | a teal of the palette’s own | `#1b7c83` | 4.93:1 |
+| `role.reviewer` | a pink of the palette’s own | `#bf3989` | 5.05:1 |
+| `chrome.surface` | the base a step toward black — derived | `#ebebeb` | — |
+| `text.selected_bg` | the surface a step toward the accent — derived | `#bed1e8` | — |
+
+The surface is the base mixed 8% toward black and the tint the surface mixed 20% toward the accent.
+
+### Catppuccin Latte
+
+The base is `#eff1f5`, the family’s own.
+
+| slot | the role it plays | the value | the figure |
+|---|---|---|---|
+| `chrome.title` | the family’s darkest foreground | `#4c4f69` | 7.06:1 |
+| `chrome.tab_active` | the main foreground | `#4c4f69` | 7.06:1 |
+| `chrome.tab_inactive` | the borrowed second foreground | `#7c7f93` | 3.49:1 |
+| `chrome.tab_index` | the dimmed chrome | `#9ca0b0` | 2.30:1 |
+| `chrome.border` | the border | `#bcc0cc` | 1.61:1 |
+| `chrome.border_focus` | the accent | `#8839ef` | 4.79:1 |
+| `chrome.footer` | the muted foreground | `#5c5f77` | 5.53:1 |
+| `chrome.key` | the attention colour | `#df8e1d` | 2.31:1 |
+| `text.normal` | the main foreground | `#4c4f69` | 7.06:1 |
+| `text.dim` | the dimmed foreground | `#6c6f85` | 4.37:1 |
+| `text.strong` | the raised foreground | `#4c4f69` | 7.06:1 |
+| `text.selected` | the mark: the accent, at full opacity | `#8839ef` | 4.79:1 |
+| `semantic.ok` | the success colour | `#40a02b` | 2.96:1 |
+| `semantic.warn` | the warning colour | `#fe640b` | 2.64:1 |
+| `semantic.error` | the error colour | `#d20f39` | 4.80:1 |
+| `semantic.info` | the main foreground, the family’s fallback neutral | `#4c4f69` | 7.06:1 |
+| `semantic.human` | the accent | `#8839ef` | 4.79:1 |
+| `semantic.agent` | the second accent | `#1e66f5` | 4.34:1 |
+| `role.orchestrator` | a maroon of the family’s own | `#e64553` | 3.48:1 |
+| `role.runner` | the teal | `#179299` | 3.31:1 |
+| `role.reviewer` | the lavender | `#7287fd` | 2.81:1 |
+| `chrome.surface` | the base a step toward black — derived | `#e5e7eb` | — |
+| `text.selected_bg` | the surface a step toward the accent — derived | `#d7cdec` | — |
+
+The surface is the base mixed 4% toward black and the tint the surface mixed 15% toward the accent.
+
+### Dracula Alucard
+
+The base is `#fffbeb`, the family’s own.
+
+| slot | the role it plays | the value | the figure |
+|---|---|---|---|
+| `chrome.title` | the main foreground | `#1f1f1f` | 15.89:1 |
+| `chrome.tab_active` | the main foreground | `#1f1f1f` | 15.89:1 |
+| `chrome.tab_inactive` | the borrowed muted foreground | `#6c664b` | 5.56:1 |
+| `chrome.tab_index` | the muted foreground | `#6c664b` | 5.56:1 |
+| `chrome.border` | the border | `#6c664b` | 5.56:1 |
+| `chrome.border_focus` | the accent | `#644ac9` | 6.02:1 |
+| `chrome.footer` | the muted foreground | `#6c664b` | 5.56:1 |
+| `chrome.key` | the attention colour | `#846e15` | 4.80:1 |
+| `text.normal` | the main foreground | `#1f1f1f` | 15.89:1 |
+| `text.dim` | the muted foreground | `#6c664b` | 5.56:1 |
+| `text.strong` | the raised foreground | `#1f1f1f` | 15.89:1 |
+| `text.selected` | the mark: the accent, at full opacity | `#644ac9` | 6.02:1 |
+| `semantic.ok` | the success colour | `#14710a` | 5.96:1 |
+| `semantic.warn` | the warning colour | `#a34d14` | 5.58:1 |
+| `semantic.error` | the error colour | `#cb3a2a` | 4.85:1 |
+| `semantic.info` | the main foreground, the family’s fallback neutral | `#1f1f1f` | 15.89:1 |
+| `semantic.human` | the accent | `#644ac9` | 6.02:1 |
+| `semantic.agent` | the second accent | `#036a96` | 5.78:1 |
+| `role.orchestrator` | the family’s one unspent hue | `#a3144d` | 7.33:1 |
+| `role.runner` | the agent lane’s hue, reused | `#036a96` | 5.78:1 |
+| `role.reviewer` | the attention hue, reused | `#846e15` | 4.80:1 |
+| `chrome.surface` | the base a step toward black — derived | `#ebe7d8` | — |
+| `text.selected_bg` | the surface a step toward the accent — derived | `#d5ced6` | — |
+
+The surface is the base mixed 8% toward black and the tint the surface mixed 16% toward the accent.
+
+### The slots below the floor
+
+A light family's own accents are lighter than the floor the dark palettes
+hold: the Catppuccin latte flavours read below 3:1 on a light base, and a
+theme is a palette, not a mood — the values are the family's own. These are
+the word slots that fall short of the floor, and the figures they read at.
+Every other word of every light preset holds it on the background it sits on.
+`light`'s `chrome.footer` is named for the tint alone, where its labels do
+not sit: on the base it reads 4.59:1. A border and the `3/6` index are lines,
+not words: they may sit below it, and `latte`'s `chrome.tab_index` does, at
+2.30:1 on the base ([palettes.md](palettes.md), rules 3 and 4).
+
+| preset | slot | on the base | on the surface | on the tint |
+|---|---|---|---|---|
+| `light` | `chrome.footer` | 4.59:1 | 3.85:1 | 2.95:1 |
+| `latte` | `chrome.key` | 2.31:1 | 2.11:1 | 1.72:1 |
+| `latte` | `semantic.ok` | 2.96:1 | 2.70:1 | 2.20:1 |
+| `latte` | `semantic.warn` | 2.64:1 | 2.41:1 | 1.96:1 |
+| `latte` | `role.orchestrator` | 3.48:1 | 3.18:1 | 2.59:1 |
+| `latte` | `role.runner` | 3.31:1 | 3.02:1 | 2.47:1 |
+| `latte` | `role.reviewer` | 2.81:1 | 2.57:1 | 2.10:1 |
+
+The document’s roles below the floor, on the base:
+
+| preset | role | side | the figure |
+|---|---|---|---|
+| `latte` | `document.heading.finding` | — | 2.31:1 |
+| `latte` | `document.list.1` | — | 2.96:1 |
+| `latte` | `document.quote` | — | 2.81:1 |
+| `latte` | `document.alert.tip` | — | 2.96:1 |
+| `latte` | `document.alert.warning` | — | 2.64:1 |
+| `latte` | `document.task` | done | 2.96:1 |
+| `latte` | `document.syntax.string` | — | 2.96:1 |
+| `latte` | `document.syntax.type` | — | 2.31:1 |
+
+### The document palette of the light presets
+
+The three light presets paint the document’s twenty-seven roles from their
+own families, as the dark ones do.
+
+| role | side | `light` | `latte` | `alucard` |
+|---|---|---|---|---|
+| `document.heading.section` | — | `#0969da` 5.19:1 | `#8839ef` 4.79:1 | `#644ac9` 6.02:1 |
+| `document.heading.item` | — | `#1b7c83` 4.93:1 | `#1e66f5` 4.34:1 | `#036a96` 5.78:1 |
+| `document.heading.finding` | — | `#6b4800` 8.23:1 | `#df8e1d` 2.31:1 | `#846e15` 4.80:1 |
+| `document.text` | body | `#2d333b` 12.74:1 | `#5c5f77` 5.53:1 | `#1f1f1f` 15.89:1 |
+| `document.text` | emphasis | `#1f2328` 15.80:1 | `#4c4f69` 7.06:1 | `#6c664b` 5.56:1 |
+| `document.list.1` | — | `#1a7f37` 5.08:1 | `#40a02b` 2.96:1 | `#14710a` 5.96:1 |
+| `document.list.2` | — | `#0969da` 5.19:1 | `#1e66f5` 4.34:1 | `#036a96` 5.78:1 |
+| `document.list.3` | — | `#6e7681` 4.59:1 | `#6c6f85` 4.37:1 | `#6c664b` 5.56:1 |
+| `document.quote` | — | `#8250df` 5.05:1 | `#7287fd` 2.81:1 | `#644ac9` 6.02:1 |
+| `document.alert.note` | — | `#5f6368` 6.05:1 | `#4c4f69` 7.06:1 | `#1f1f1f` 15.89:1 |
+| `document.alert.tip` | — | `#1a7f37` 5.08:1 | `#40a02b` 2.96:1 | `#14710a` 5.96:1 |
+| `document.alert.important` | — | `#bf3989` 5.05:1 | `#e64553` 3.48:1 | `#a3144d` 7.33:1 |
+| `document.alert.warning` | — | `#8a6100` 5.54:1 | `#fe640b` 2.64:1 | `#a34d14` 5.58:1 |
+| `document.alert.caution` | — | `#cf222e` 5.36:1 | `#d20f39` 4.80:1 | `#cb3a2a` 4.85:1 |
+| `document.link` | — | `#8250df` 5.05:1 | `#1e66f5` 4.34:1 | `#036a96` 5.78:1 |
+| `document.code` | text | `#8a6100` 4.65:1 | `#4c4f69` 6.45:1 | `#a34d14` 4.67:1 |
+| `document.code` | chip | `#ebebeb` 1.19:1 | `#e5e7eb` 1.09:1 | `#ebe7d8` 1.19:1 |
+| `document.rule` | line | `#d0d7de` 1.45:1 | `#bcc0cc` 1.61:1 | `#6c664b` 5.56:1 |
+| `document.rule` | header | `#1f2328` 15.80:1 | `#4c4f69` 7.06:1 | `#1f1f1f` 15.89:1 |
+| `document.selection` | foreground | `#ffffff` 5.19:1 | `#eff1f5` 4.79:1 | `#fffbeb` 6.02:1 |
+| `document.selection` | background | `#0969da` 5.19:1 | `#8839ef` 4.79:1 | `#644ac9` 6.02:1 |
+| `document.search` | hit | `#d0d7de` 8.77:1 | `#bcc0cc` 3.44:1 | `#6c664b` 2.86:1 |
+| `document.search` | match | `#0969da` 2.45:1 | `#8839ef` 1.15:1 | `#644ac9` 2.64:1 |
+| `document.task` | done | `#1a7f37` 5.08:1 | `#40a02b` 2.96:1 | `#14710a` 5.96:1 |
+| `document.task` | open | `#5b636b` 6.10:1 | `#6c6f85` 4.37:1 | `#6c664b` 5.56:1 |
+| `document.syntax.keyword` | — | `#bf3989` 5.05:1 | `#e64553` 3.48:1 | `#a3144d` 7.33:1 |
+| `document.syntax.string` | — | `#1b7c83` 4.93:1 | `#40a02b` 2.96:1 | `#14710a` 5.96:1 |
+| `document.syntax.number` | — | `#0969da` 5.19:1 | `#8839ef` 4.79:1 | `#cb3a2a` 4.85:1 |
+| `document.syntax.function` | — | `#8250df` 5.05:1 | `#1e66f5` 4.34:1 | `#644ac9` 6.02:1 |
+| `document.syntax.type` | — | `#6b4800` 8.23:1 | `#df8e1d` 2.31:1 | `#036a96` 5.78:1 |
+| `document.syntax.comment` | — | `#5b636b` 6.10:1 | `#7c7f93` 3.49:1 | `#6c664b` 5.56:1 |
+| `document.syntax.variable` | — | `#2d333b` 12.74:1 | `#5c5f77` 5.53:1 | `#1f1f1f` 15.89:1 |
+| `document.syntax.tag` | — | `#1a7f37` 5.08:1 | `#d20f39` 4.80:1 | `#846e15` 4.80:1 |
+
 
 ## The terminal preset
 
@@ -313,8 +523,9 @@ can and cannot do:
   chrome apart.
 
 The preset exists for terminals whose palette the reader has chosen. Where
-the paint matters, the `dark`, `nord`, `catppuccin` or `dracula` preset is the
-one.
+the paint matters, one of the colour presets is the one: the `dark`, `nord`,
+`catppuccin` or `dracula` preset on a dark terminal, and the `light`, `latte`
+or `alucard` preset on a light one.
 
 ## The icons
 
@@ -351,8 +562,9 @@ font, so the font does not gate it.
 
 ## Not yet
 
-- **the rest of the catalog.** The variants the light theme brings: `latte`,
-  `frappé`, `macchiato`, `alucard` and `nord-light`. Their palettes are
+- **the rest of the catalog.** Three variants wait: `frappé` and `macchiato`,
+  the other flavours of one family, and `nord-light`, whose palette the
+  family's own page publishes for a dark background. Their palettes are
   recorded in [palettes.md](palettes.md).
 - **a theme file on disk.** The preset is a flag for now; a file comes with
   the catalog.

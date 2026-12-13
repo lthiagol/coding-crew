@@ -47,7 +47,7 @@ use mux::{Agent, Mux, PromptAnswer, Unselected};
 /// `--version` prints it whole; the header draws its seven characters.
 const BUILD_COMMIT: &str = env!("BUILD_COMMIT");
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|terminal] [--icons nerd|unicode] [--audit] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
+const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|light|latte|alucard|terminal] [--icons nerd|unicode] [--audit] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the mux verbs, as the orchestrator's skill calls them.
 const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the verbs that take flags, for a call that names the verb and
@@ -1615,6 +1615,9 @@ mod tests {
             ("nord", Preset::Nord),
             ("catppuccin", Preset::Catppuccin),
             ("dracula", Preset::Dracula),
+            ("light", Preset::Light),
+            ("latte", Preset::Latte),
+            ("alucard", Preset::Alucard),
             ("terminal", Preset::Terminal),
         ] {
             for args in [
@@ -1629,9 +1632,9 @@ mod tests {
 
     #[test]
     fn an_unknown_theme_is_refused() {
-        let error = parse_args(["--theme".to_string(), "light".to_string()].into_iter())
-            .expect_err("light is not a theme yet");
-        assert!(error.to_string().contains("light"), "{error}");
+        let error = parse_args(["--theme".to_string(), "mocha".to_string()].into_iter())
+            .expect_err("mocha is not a theme yet");
+        assert!(error.to_string().contains("mocha"), "{error}");
         let error =
             parse_args(["--theme".to_string()].into_iter()).expect_err("a theme needs a name");
         assert!(error.to_string().contains("--theme"), "{error}");

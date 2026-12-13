@@ -974,8 +974,9 @@ step = "groom"
 role = "planner"
 gates = [{ from = "groomed", to = "approved" }]
 
-# raul's own settings: theme is dark, nord, catppuccin, dracula or
-# terminal; icons is nerd or unicode. raul reads them at startup.
+# raul's own settings: theme is dark, nord, catppuccin, dracula,
+# light, latte, alucard or terminal; icons is nerd or unicode.
+# raul reads them at startup.
 [raul]
 theme = "dark"
 icons = "nerd"

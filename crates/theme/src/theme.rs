@@ -771,7 +771,7 @@ impl DocPalette {
 
 /// The document's palette in a preset.
 ///
-/// The four colour presets paint the twenty-seven roles from the same family
+/// The colour presets paint the twenty-seven roles from the same family
 /// palette the chrome draws from; the terminal preset paints none of them.
 pub fn document_palette(preset: Preset) -> DocPalette {
     match preset {
@@ -779,6 +779,9 @@ pub fn document_palette(preset: Preset) -> DocPalette {
         Preset::Nord => nord_document(),
         Preset::Catppuccin => catppuccin_document(),
         Preset::Dracula => dracula_document(),
+        Preset::Light => light_document(),
+        Preset::Latte => latte_document(),
+        Preset::Alucard => alucard_document(),
         Preset::Terminal => DocPalette::reset(),
     }
 }
@@ -888,13 +891,17 @@ pub fn mix(from: Color, to: Color, share: f64) -> Color {
 }
 
 /// The surface of a palette: the base a step toward black.
-fn surface_of(base: Color) -> Color {
-    mix(base, Color::Rgb(0, 0, 0), SURFACE_SHARE)
+///
+/// The share is the palette's own: a dark palette's step is a third of the
+/// way to black, and a light palette's is a step or two, because its own
+/// accents are lighter and a mid-grey under them would not read.
+fn surface_of(base: Color, share: f64) -> Color {
+    mix(base, Color::Rgb(0, 0, 0), share)
 }
 
 /// The selected row's tint: the surface a step toward the accent.
-fn selection_of(surface: Color, accent: Color) -> Color {
-    mix(surface, accent, SELECTION_SHARE)
+fn selection_of(surface: Color, accent: Color, share: f64) -> Color {
+    mix(surface, accent, share)
 }
 
 /// The style of the title of a block.
@@ -962,17 +969,26 @@ pub enum Preset {
     Catppuccin,
     /// The Dracula palette: the family's Dracula Classic variant.
     Dracula,
+    /// The light palette: ours, the dark one in light keys.
+    Light,
+    /// The Catppuccin palette: the family's latte flavour.
+    Latte,
+    /// The Dracula palette: the family's Alucard Classic variant.
+    Alucard,
     /// The colours of the terminal itself.
     Terminal,
 }
 
 impl Preset {
     /// Every preset, in the order of the spec.
-    pub const ALL: [Preset; 5] = [
+    pub const ALL: [Preset; 8] = [
         Preset::Dark,
         Preset::Nord,
         Preset::Catppuccin,
         Preset::Dracula,
+        Preset::Light,
+        Preset::Latte,
+        Preset::Alucard,
         Preset::Terminal,
     ];
 
@@ -983,6 +999,9 @@ impl Preset {
             Preset::Nord => "nord",
             Preset::Catppuccin => "catppuccin",
             Preset::Dracula => "dracula",
+            Preset::Light => "light",
+            Preset::Latte => "latte",
+            Preset::Alucard => "alucard",
             Preset::Terminal => "terminal",
         }
     }
@@ -994,6 +1013,9 @@ impl Preset {
             Preset::Nord => "Nord",
             Preset::Catppuccin => "Catppuccin",
             Preset::Dracula => "Dracula",
+            Preset::Light => "Light",
+            Preset::Latte => "Latte",
+            Preset::Alucard => "Alucard",
             Preset::Terminal => "Terminal",
         }
     }
@@ -1026,6 +1048,9 @@ fn style_of(preset: Preset, slot: Slot) -> Style {
         Preset::Nord => nord_style(slot),
         Preset::Catppuccin => catppuccin_style(slot),
         Preset::Dracula => dracula_style(slot),
+        Preset::Light => light_style(slot),
+        Preset::Latte => latte_style(slot),
+        Preset::Alucard => alucard_style(slot),
         Preset::Terminal => terminal_style(slot),
     }
 }
@@ -1085,7 +1110,7 @@ fn dark_style(slot: Slot) -> Style {
         ACCENT, ATTENTION, BACKGROUND, BORDER, BRIGHTEST, DIMMED, ERROR, FOREGROUND, INFO, MUTED,
         OK, PINK, RAISED, SECOND, SECOND_ACCENT, TEAL, WARN,
     };
-    let surface = surface_of(BACKGROUND);
+    let surface = surface_of(BACKGROUND, SURFACE_SHARE);
     match slot {
         // The brightest foreground: the name of the tool.
         Slot::ChromeTitle => Style::new().fg(BRIGHTEST).add_modifier(Modifier::BOLD),
@@ -1115,7 +1140,7 @@ fn dark_style(slot: Slot) -> Style {
         // terminal has no alpha compositing, so the mark is not translucent.
         Slot::TextSelected => Style::new().fg(BACKGROUND).bg(ACCENT),
         // The selected row: a tint a step toward the accent from the surface.
-        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, ACCENT)),
+        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, ACCENT, SELECTION_SHARE)),
         // A clean result, a finished task.
         Slot::SemanticOk => Style::new().fg(OK),
         // Something wants attention and is not broken.
@@ -1154,7 +1179,11 @@ fn dark_document() -> DocPalette {
     };
     // The chip is the selected row's tint, the one faint background the
     // palette paints.
-    let tint = selection_of(surface_of(BACKGROUND), ACCENT);
+    let tint = selection_of(
+        surface_of(BACKGROUND, SURFACE_SHARE),
+        ACCENT,
+        SELECTION_SHARE,
+    );
     DocPalette {
         heading_section: ACCENT,
         heading_item: TEAL,
@@ -1255,7 +1284,7 @@ fn nord_style(slot: Slot) -> Style {
         NORD0, NORD2, NORD3, NORD4, NORD5, NORD6, NORD7, NORD8, NORD9, NORD11, NORD12, NORD13,
         NORD14, NORD15,
     };
-    let surface = surface_of(NORD0);
+    let surface = surface_of(NORD0, SURFACE_SHARE);
     match slot {
         // The brightest foreground: the name of the tool.
         Slot::ChromeTitle => Style::new().fg(NORD6).add_modifier(Modifier::BOLD),
@@ -1283,7 +1312,7 @@ fn nord_style(slot: Slot) -> Style {
         // The mark in a document: the accent whole, with the base on it.
         Slot::TextSelected => Style::new().fg(NORD0).bg(NORD8),
         // The selected row: a tint a step toward the accent from the surface.
-        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, NORD8)),
+        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, NORD8, SELECTION_SHARE)),
         // A step darker than the base, for the sidebar.
         Slot::ChromeSurface => Style::new().bg(surface),
         // A clean result, a finished task.
@@ -1322,7 +1351,7 @@ fn nord_document() -> DocPalette {
         NORD0, NORD3, NORD4, NORD5, NORD6, NORD7, NORD8, NORD9, NORD11, NORD12, NORD13, NORD14,
         NORD15,
     };
-    let tint = selection_of(surface_of(NORD0), NORD8);
+    let tint = selection_of(surface_of(NORD0, SURFACE_SHARE), NORD8, SELECTION_SHARE);
     DocPalette {
         heading_section: NORD8,
         heading_item: NORD7,
@@ -1431,7 +1460,7 @@ fn catppuccin_style(slot: Slot) -> Style {
         BASE, GREEN, LAVENDER, MAUVE, OVERLAY0, OVERLAY2, PEACH, PINK, RED, ROSEWATER, SAPPHIRE,
         SUBTEXT0, SUBTEXT1, SURFACE1, TEAL, TEXT, YELLOW,
     };
-    let surface = surface_of(BASE);
+    let surface = surface_of(BASE, SURFACE_SHARE);
     match slot {
         // The brightest foreground: the name of the tool. The family names
         // no raised foreground, so the raised and the brightest borrow the
@@ -1462,7 +1491,7 @@ fn catppuccin_style(slot: Slot) -> Style {
         // The mark in a document: the accent whole, with the base on it.
         Slot::TextSelected => Style::new().fg(BASE).bg(MAUVE),
         // The selected row: a tint a step toward the accent from the surface.
-        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, MAUVE)),
+        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, MAUVE, SELECTION_SHARE)),
         // A step darker than the base, for the sidebar.
         Slot::ChromeSurface => Style::new().bg(surface),
         // A clean result, a finished task.
@@ -1500,7 +1529,7 @@ fn catppuccin_document() -> DocPalette {
         BASE, GREEN, LAVENDER, MAUVE, OVERLAY2, PEACH, PINK, RED, ROSEWATER, SAPPHIRE, SUBTEXT0,
         SUBTEXT1, SURFACE1, TEAL, TEXT, YELLOW,
     };
-    let tint = selection_of(surface_of(BASE), MAUVE);
+    let tint = selection_of(surface_of(BASE, SURFACE_SHARE), MAUVE, SELECTION_SHARE);
     DocPalette {
         heading_section: MAUVE,
         heading_item: TEAL,
@@ -1599,7 +1628,7 @@ fn dracula_style(slot: Slot) -> Style {
         BACKGROUND, BRIGHT_WHITE, COMMENT, CURRENT_LINE, CYAN, FOREGROUND, GREEN, ORANGE, PINK,
         PURPLE, RED, YELLOW,
     };
-    let surface = surface_of(BACKGROUND);
+    let surface = surface_of(BACKGROUND, SURFACE_SHARE);
     match slot {
         // The brightest foreground: the ANSI bright white, a step above the
         // plain foreground.
@@ -1629,7 +1658,7 @@ fn dracula_style(slot: Slot) -> Style {
         // The mark in a document: the accent whole, with the base on it.
         Slot::TextSelected => Style::new().fg(BACKGROUND).bg(PURPLE),
         // The selected row: a tint a step toward the accent from the surface.
-        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, PURPLE)),
+        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, PURPLE, SELECTION_SHARE)),
         // A step darker than the base, for the sidebar.
         Slot::ChromeSurface => Style::new().bg(surface),
         // A clean result, a finished task.
@@ -1669,7 +1698,11 @@ fn dracula_document() -> DocPalette {
         BACKGROUND, BRIGHT_WHITE, COMMENT, CURRENT_LINE, CYAN, FOREGROUND, GREEN, ORANGE, PINK,
         PURPLE, RED, YELLOW,
     };
-    let tint = selection_of(surface_of(BACKGROUND), PURPLE);
+    let tint = selection_of(
+        surface_of(BACKGROUND, SURFACE_SHARE),
+        PURPLE,
+        SELECTION_SHARE,
+    );
     DocPalette {
         heading_section: PURPLE,
         heading_item: CYAN,
@@ -1717,6 +1750,523 @@ fn dracula_document() -> DocPalette {
             comment: COMMENT,
             variable: FOREGROUND,
             tag: RED,
+        },
+    }
+}
+
+/// Ours: the light palette.
+///
+/// The dark palette is ours and hand-tuned; this one is its light
+/// counterpart: the same hues in light keys, the same ladder of greys, and
+/// the same roles. The background is the terminal's own, and the palette
+/// assumes a light one.
+mod light {
+    use ratatui::style::Color;
+
+    /// The background the figures are measured against, and the selection's
+    /// foreground.
+    pub const BACKGROUND: Color = Color::Rgb(0xff, 0xff, 0xff);
+    /// The darkest foreground: the name of the tool.
+    pub const BRIGHTEST: Color = Color::Rgb(0x0b, 0x0e, 0x14);
+    /// The raised foreground: a count, a title that matters.
+    pub const RAISED: Color = Color::Rgb(0x1f, 0x23, 0x28);
+    /// The main foreground: ordinary text, the tab that is showing.
+    pub const FOREGROUND: Color = Color::Rgb(0x2d, 0x33, 0x3b);
+    /// The second foreground: the tabs that are not showing.
+    pub const SECOND: Color = Color::Rgb(0x4a, 0x51, 0x59);
+    /// The muted foreground: secondary text.
+    pub const MUTED: Color = Color::Rgb(0x5b, 0x63, 0x6b);
+    /// The neutral: the information colour.
+    pub const INFO: Color = Color::Rgb(0x5f, 0x63, 0x68);
+    /// The dimmed foreground: the index and the footer's labels.
+    pub const DIMMED: Color = Color::Rgb(0x6e, 0x76, 0x81);
+    /// The border colour.
+    pub const BORDER: Color = Color::Rgb(0xd0, 0xd7, 0xde);
+    /// The accent: the focus border, the selection, the human lane.
+    pub const ACCENT: Color = Color::Rgb(0x09, 0x69, 0xda);
+    /// The second accent: the agent lane.
+    pub const SECOND_ACCENT: Color = Color::Rgb(0x82, 0x50, 0xdf);
+    /// A clean result, a finished task.
+    pub const OK: Color = Color::Rgb(0x1a, 0x7f, 0x37);
+    /// Something wants attention and is not broken: the code's ink too.
+    pub const WARN: Color = Color::Rgb(0x8a, 0x61, 0x00);
+    /// A failure.
+    pub const ERROR: Color = Color::Rgb(0xcf, 0x22, 0x2e);
+    /// The attention colour: a key label, and the orchestrator's role.
+    pub const ATTENTION: Color = Color::Rgb(0x6b, 0x48, 0x00);
+    /// The runner's role: a teal, apart from the agent lane's violet.
+    pub const TEAL: Color = Color::Rgb(0x1b, 0x7c, 0x83);
+    /// The reviewer's role: a pink, apart from the error's red.
+    pub const PINK: Color = Color::Rgb(0xbf, 0x39, 0x89);
+    /// The share the surface takes off the base, and the share the tint takes
+    /// over the surface.
+    pub const SHARES: (f64, f64) = (0.08, 0.20);
+}
+
+/// The style of a slot in the light palette.
+///
+/// The palette is ours: the dark one's hues in light keys. The darkest
+/// foreground is the title, the raised one a step above the ordinary text,
+/// and the greys run down to the dimmed foreground the index and the footer's
+/// labels take.
+fn light_style(slot: Slot) -> Style {
+    use light::{
+        ACCENT, ATTENTION, BACKGROUND, BORDER, BRIGHTEST, DIMMED, ERROR, FOREGROUND, INFO, MUTED,
+        OK, PINK, RAISED, SECOND, SECOND_ACCENT, TEAL, WARN,
+    };
+    let (surface_share, selection_share) = light::SHARES;
+    let surface = surface_of(BACKGROUND, surface_share);
+    match slot {
+        // The darkest foreground: the name of the tool.
+        Slot::ChromeTitle => Style::new().fg(BRIGHTEST).add_modifier(Modifier::BOLD),
+        // The main foreground, raised: the tab that is showing.
+        Slot::ChromeTabActive => Style::new().fg(FOREGROUND).add_modifier(Modifier::BOLD),
+        // The second foreground: the other tabs.
+        Slot::ChromeTabInactive => Style::new().fg(SECOND),
+        // The dimmed foreground: the `3/6` index.
+        Slot::ChromeTabIndex => Style::new().fg(DIMMED),
+        // The border colour.
+        Slot::ChromeBorder => Style::new().fg(BORDER),
+        // The accent: the border of the focused block.
+        Slot::ChromeBorderFocus => Style::new().fg(ACCENT),
+        // The dimmed foreground: the footer's text.
+        Slot::ChromeFooter => Style::new().fg(DIMMED),
+        // The attention colour: a key label.
+        Slot::ChromeKey => Style::new().fg(ATTENTION).add_modifier(Modifier::BOLD),
+        // A step from the base, for the sidebar.
+        Slot::ChromeSurface => Style::new().bg(surface),
+        // The main foreground: ordinary text.
+        Slot::TextNormal => Style::new().fg(FOREGROUND),
+        // The muted foreground: secondary text.
+        Slot::TextDim => Style::new().fg(MUTED),
+        // The raised foreground: a count, a title that matters.
+        Slot::TextStrong => Style::new().fg(RAISED).add_modifier(Modifier::BOLD),
+        // The mark in a document: the accent whole, with the base on it.
+        Slot::TextSelected => Style::new().fg(BACKGROUND).bg(ACCENT),
+        // The selected row: a tint a step toward the accent from the surface.
+        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, ACCENT, selection_share)),
+        // A clean result, a finished task.
+        Slot::SemanticOk => Style::new().fg(OK),
+        // Something wants attention and is not broken.
+        Slot::SemanticWarn => Style::new().fg(WARN),
+        // A failure.
+        Slot::SemanticError => Style::new().fg(ERROR),
+        // Neutral information: it does not compete with the human lane.
+        Slot::SemanticInfo => Style::new().fg(INFO),
+        // The human lane takes the accent.
+        Slot::SemanticHuman => Style::new().fg(ACCENT),
+        // The agent lane takes the second accent.
+        Slot::SemanticAgent => Style::new().fg(SECOND_ACCENT),
+        // The roles take hues of their own: the attention gold, a teal and
+        // a pink.
+        Slot::RoleOrchestrator => Style::new().fg(ATTENTION),
+        Slot::RoleRunner => Style::new().fg(TEAL),
+        Slot::RoleReviewer => Style::new().fg(PINK),
+    }
+}
+
+/// The document's colours in the light palette.
+///
+/// The dark palette's own mapping, in light keys: the headings take the
+/// accent, the teal and the attention gold; the prose is the ordinary text
+/// and its emphasis the raised one; the code's ink is a rust, dark enough to
+/// read on the chip, which is the surface: a light palette's accents do not
+/// read on the tint the selection spends.
+fn light_document() -> DocPalette {
+    use light::{
+        ACCENT, ATTENTION, BACKGROUND, BORDER, DIMMED, ERROR, FOREGROUND, INFO, MUTED, OK, PINK,
+        RAISED, SECOND_ACCENT, TEAL, WARN,
+    };
+    // The chip is the surface: a light palette's accents do not read on the
+    // tint the selection spends.
+    let surface = surface_of(BACKGROUND, light::SHARES.0);
+    DocPalette {
+        heading_section: ACCENT,
+        heading_item: TEAL,
+        heading_finding: ATTENTION,
+        text: TextPaint {
+            body: FOREGROUND,
+            emphasis: RAISED,
+        },
+        list_depth_1: OK,
+        list_depth_2: ACCENT,
+        list_depth_3: DIMMED,
+        quote: SECOND_ACCENT,
+        alert_note: INFO,
+        alert_tip: OK,
+        alert_important: PINK,
+        alert_warning: WARN,
+        alert_caution: ERROR,
+        link: SECOND_ACCENT,
+        code: CodePaint {
+            text: WARN,
+            chip: surface,
+        },
+        rule: RulePaint {
+            line: BORDER,
+            header: RAISED,
+        },
+        selection: SelectionPaint {
+            foreground: BACKGROUND,
+            background: ACCENT,
+        },
+        search: SearchPaint {
+            hit: BORDER,
+            current: ACCENT,
+        },
+        task: TaskPaint {
+            done: OK,
+            open: MUTED,
+        },
+        syntax: SyntaxPaint {
+            keyword: PINK,
+            string: TEAL,
+            number: ACCENT,
+            function: SECOND_ACCENT,
+            type_name: ATTENTION,
+            comment: MUTED,
+            variable: FOREGROUND,
+            tag: OK,
+        },
+    }
+}
+
+/// Catppuccin's latte flavour: the family's own light palette.
+///
+/// The family names twenty-six values; the slots spend the greys it draws
+/// words with and the accents it draws meaning with. The greys invert in a
+/// light flavour: the family's `text` is its darkest foreground, and it
+/// takes the title, the showing tab, the raised text and the information.
+mod latte {
+    use ratatui::style::Color;
+
+    /// base: the background the figures are measured against, and the
+    /// selection's foreground.
+    pub const BASE: Color = Color::Rgb(0xef, 0xf1, 0xf5);
+    /// text: the family's darkest foreground, the raised one and the neutral.
+    pub const TEXT: Color = Color::Rgb(0x4c, 0x4f, 0x69);
+    /// subtext1: the muted foreground, and the footer's labels.
+    pub const SUBTEXT1: Color = Color::Rgb(0x5c, 0x5f, 0x77);
+    /// subtext0: the dimmed text.
+    pub const SUBTEXT0: Color = Color::Rgb(0x6c, 0x6f, 0x85);
+    /// overlay2: the borrowed second foreground, and the code's comment.
+    pub const OVERLAY2: Color = Color::Rgb(0x7c, 0x7f, 0x93);
+    /// overlay0: the dimmed chrome, the `3/6` index.
+    pub const OVERLAY0: Color = Color::Rgb(0x9c, 0xa0, 0xb0);
+    /// surface1: the border.
+    pub const SURFACE1: Color = Color::Rgb(0xbc, 0xc0, 0xcc);
+    /// mauve: the accent: the focus border, the selection, the human lane.
+    pub const MAUVE: Color = Color::Rgb(0x88, 0x39, 0xef);
+    /// blue: the second accent, the agent lane.
+    pub const BLUE: Color = Color::Rgb(0x1e, 0x66, 0xf5);
+    /// green: the success colour.
+    pub const GREEN: Color = Color::Rgb(0x40, 0xa0, 0x2b);
+    /// peach: the warning colour.
+    pub const PEACH: Color = Color::Rgb(0xfe, 0x64, 0x0b);
+    /// red: the error colour.
+    pub const RED: Color = Color::Rgb(0xd2, 0x0f, 0x39);
+    /// yellow: the attention colour.
+    pub const YELLOW: Color = Color::Rgb(0xdf, 0x8e, 0x1d);
+    /// maroon: the orchestrator's role.
+    pub const MAROON: Color = Color::Rgb(0xe6, 0x45, 0x53);
+    /// teal: the runner's role.
+    pub const TEAL: Color = Color::Rgb(0x17, 0x92, 0x99);
+    /// lavender: the reviewer's role.
+    pub const LAVENDER: Color = Color::Rgb(0x72, 0x87, 0xfd);
+    /// The share the surface takes off the base, and the share the tint takes
+    /// over the surface.
+    pub const SHARES: (f64, f64) = (0.04, 0.15);
+}
+
+/// The style of a slot in the Catppuccin latte palette.
+///
+/// The family's own light flavour. The greys invert: the darkest of them
+/// takes the title, the showing tab and the raised text, the muted one the
+/// ordinary text, and the dimmest the dimmed text. The family's accents are
+/// the lanes and the statuses, and three of them read below the floor the
+/// dark palettes hold: the doc records their figures.
+fn latte_style(slot: Slot) -> Style {
+    use latte::{
+        BASE, BLUE, GREEN, LAVENDER, MAROON, MAUVE, OVERLAY0, OVERLAY2, PEACH, RED, SUBTEXT0,
+        SUBTEXT1, SURFACE1, TEAL, TEXT, YELLOW,
+    };
+    let (surface_share, selection_share) = latte::SHARES;
+    let surface = surface_of(BASE, surface_share);
+    match slot {
+        // The family's darkest foreground: the name of the tool.
+        Slot::ChromeTitle => Style::new().fg(TEXT).add_modifier(Modifier::BOLD),
+        // The main foreground, raised: the tab that is showing.
+        Slot::ChromeTabActive => Style::new().fg(TEXT).add_modifier(Modifier::BOLD),
+        // The borrowed second foreground: the other tabs.
+        Slot::ChromeTabInactive => Style::new().fg(OVERLAY2),
+        // The dimmed chrome: the `3/6` index.
+        Slot::ChromeTabIndex => Style::new().fg(OVERLAY0),
+        // The border colour.
+        Slot::ChromeBorder => Style::new().fg(SURFACE1),
+        // The accent: the border of the focused block.
+        Slot::ChromeBorderFocus => Style::new().fg(MAUVE),
+        // The footer's labels are words: the dimmed chrome is a border
+        // grade, so they borrow the muted foreground.
+        Slot::ChromeFooter => Style::new().fg(SUBTEXT1),
+        // The attention colour: a key label.
+        Slot::ChromeKey => Style::new().fg(YELLOW).add_modifier(Modifier::BOLD),
+        // A step from the base, for the sidebar.
+        Slot::ChromeSurface => Style::new().bg(surface),
+        // The main foreground: ordinary text.
+        Slot::TextNormal => Style::new().fg(TEXT),
+        // The dimmed text.
+        Slot::TextDim => Style::new().fg(SUBTEXT0),
+        // The raised foreground: a count, a title that matters.
+        Slot::TextStrong => Style::new().fg(TEXT).add_modifier(Modifier::BOLD),
+        // The mark in a document: the accent whole, with the base on it.
+        Slot::TextSelected => Style::new().fg(BASE).bg(MAUVE),
+        // The selected row: a tint a step toward the accent from the surface.
+        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, MAUVE, selection_share)),
+        // The family's success colour.
+        Slot::SemanticOk => Style::new().fg(GREEN),
+        // The family's warning colour.
+        Slot::SemanticWarn => Style::new().fg(PEACH),
+        // The family's error colour.
+        Slot::SemanticError => Style::new().fg(RED),
+        // The neutral: the family spends every other grey, so the
+        // information takes the main foreground, the way Dracula's does.
+        Slot::SemanticInfo => Style::new().fg(TEXT),
+        // The human lane takes the accent.
+        Slot::SemanticHuman => Style::new().fg(MAUVE),
+        // The agent lane takes the second accent.
+        Slot::SemanticAgent => Style::new().fg(BLUE),
+        // The roles take the family's own hues: a maroon, a teal and a
+        // lavender.
+        Slot::RoleOrchestrator => Style::new().fg(MAROON),
+        Slot::RoleRunner => Style::new().fg(TEAL),
+        Slot::RoleReviewer => Style::new().fg(LAVENDER),
+    }
+}
+
+/// The document's colours in the Catppuccin latte palette.
+///
+/// The mocha mapping, in the family's light keys: the headings take the
+/// mauve, the blue and the yellow; the prose is the muted grey and its
+/// emphasis the darkest one; the code's ink is the darkest foreground,
+/// because the family's own accents do not read on a light chip.
+fn latte_document() -> DocPalette {
+    use latte::{
+        BASE, BLUE, GREEN, LAVENDER, MAROON, MAUVE, OVERLAY2, PEACH, RED, SUBTEXT0, SUBTEXT1,
+        SURFACE1, TEXT, YELLOW,
+    };
+    // The chip is the surface: a light palette's accents do not read on the
+    // tint the selection spends.
+    let surface = surface_of(BASE, latte::SHARES.0);
+    DocPalette {
+        heading_section: MAUVE,
+        heading_item: BLUE,
+        heading_finding: YELLOW,
+        text: TextPaint {
+            body: SUBTEXT1,
+            emphasis: TEXT,
+        },
+        list_depth_1: GREEN,
+        list_depth_2: BLUE,
+        list_depth_3: SUBTEXT0,
+        quote: LAVENDER,
+        alert_note: TEXT,
+        alert_tip: GREEN,
+        alert_important: MAROON,
+        alert_warning: PEACH,
+        alert_caution: RED,
+        link: BLUE,
+        code: CodePaint {
+            text: TEXT,
+            chip: surface,
+        },
+        rule: RulePaint {
+            line: SURFACE1,
+            header: TEXT,
+        },
+        selection: SelectionPaint {
+            foreground: BASE,
+            background: MAUVE,
+        },
+        search: SearchPaint {
+            hit: SURFACE1,
+            current: MAUVE,
+        },
+        task: TaskPaint {
+            done: GREEN,
+            open: SUBTEXT0,
+        },
+        syntax: SyntaxPaint {
+            keyword: MAROON,
+            string: GREEN,
+            number: MAUVE,
+            function: BLUE,
+            type_name: YELLOW,
+            comment: OVERLAY2,
+            variable: SUBTEXT1,
+            tag: RED,
+        },
+    }
+}
+
+/// The Dracula family's Alucard Classic variant.
+///
+/// The light variant of the family's own palette: thirteen values, of which
+/// the slots spend nine. The family names one dark foreground and one muted
+/// grey, so the title, the showing tab, the raised text, the ordinary text
+/// and the information all take the dark one.
+mod alucard {
+    use ratatui::style::Color;
+
+    /// background: the background the figures are measured against, and the
+    /// selection's foreground.
+    pub const BACKGROUND: Color = Color::Rgb(0xff, 0xfb, 0xeb);
+    /// foreground: the main foreground, the raised one and the neutral.
+    pub const FOREGROUND: Color = Color::Rgb(0x1f, 0x1f, 0x1f);
+    /// comment: the muted foreground, the border and the footer's labels.
+    pub const COMMENT: Color = Color::Rgb(0x6c, 0x66, 0x4b);
+    /// purple: the accent: the focus border, the selection, the human lane.
+    pub const PURPLE: Color = Color::Rgb(0x64, 0x4a, 0xc9);
+    /// cyan: the second accent, the agent lane.
+    pub const CYAN: Color = Color::Rgb(0x03, 0x6a, 0x96);
+    /// green: the success colour.
+    pub const GREEN: Color = Color::Rgb(0x14, 0x71, 0x0a);
+    /// orange: the warning colour, and the code's ink.
+    pub const ORANGE: Color = Color::Rgb(0xa3, 0x4d, 0x14);
+    /// red: the error colour.
+    pub const RED: Color = Color::Rgb(0xcb, 0x3a, 0x2a);
+    /// yellow: the attention colour, and the reviewer's role.
+    pub const YELLOW: Color = Color::Rgb(0x84, 0x6e, 0x15);
+    /// pink: the orchestrator's role.
+    pub const PINK: Color = Color::Rgb(0xa3, 0x14, 0x4d);
+    /// The share the surface takes off the base, and the share the tint takes
+    /// over the surface.
+    pub const SHARES: (f64, f64) = (0.08, 0.16);
+}
+
+/// The style of a slot in the Dracula Alucard palette.
+///
+/// The family's light variant. It names one dark foreground and one muted
+/// grey, so the title, the showing tab, the raised text and the ordinary
+/// text take the foreground and the muted text, the border and the footer's
+/// labels take the grey.
+fn alucard_style(slot: Slot) -> Style {
+    use alucard::{
+        BACKGROUND, COMMENT, CYAN, FOREGROUND, GREEN, ORANGE, PINK, PURPLE, RED, YELLOW,
+    };
+    let (surface_share, selection_share) = alucard::SHARES;
+    let surface = surface_of(BACKGROUND, surface_share);
+    match slot {
+        // The main foreground: the name of the tool.
+        Slot::ChromeTitle => Style::new().fg(FOREGROUND).add_modifier(Modifier::BOLD),
+        // The main foreground, raised: the tab that is showing.
+        Slot::ChromeTabActive => Style::new().fg(FOREGROUND).add_modifier(Modifier::BOLD),
+        // The borrowed muted foreground: the other tabs.
+        Slot::ChromeTabInactive => Style::new().fg(COMMENT),
+        // The dimmed chrome: the `3/6` index.
+        Slot::ChromeTabIndex => Style::new().fg(COMMENT),
+        // The border: the current line, which the family paints in the
+        // comment's own grey on purpose.
+        Slot::ChromeBorder => Style::new().fg(COMMENT),
+        // The accent: the border of the focused block.
+        Slot::ChromeBorderFocus => Style::new().fg(PURPLE),
+        // The footer's labels take the comment too: it is the family's only
+        // muted foreground.
+        Slot::ChromeFooter => Style::new().fg(COMMENT),
+        // The attention colour: a key label.
+        Slot::ChromeKey => Style::new().fg(YELLOW).add_modifier(Modifier::BOLD),
+        // A step from the base, for the sidebar.
+        Slot::ChromeSurface => Style::new().bg(surface),
+        // The main foreground: ordinary text.
+        Slot::TextNormal => Style::new().fg(FOREGROUND),
+        // The muted foreground: secondary text.
+        Slot::TextDim => Style::new().fg(COMMENT),
+        // The raised foreground: a count, a title that matters.
+        Slot::TextStrong => Style::new().fg(FOREGROUND).add_modifier(Modifier::BOLD),
+        // The mark in a document: the accent whole, with the base on it.
+        Slot::TextSelected => Style::new().fg(BACKGROUND).bg(PURPLE),
+        // The selected row: a tint a step toward the accent from the surface.
+        Slot::TextSelectedBg => Style::new().bg(selection_of(surface, PURPLE, selection_share)),
+        // The family's success colour.
+        Slot::SemanticOk => Style::new().fg(GREEN),
+        // The family's warning colour.
+        Slot::SemanticWarn => Style::new().fg(ORANGE),
+        // The family's error colour.
+        Slot::SemanticError => Style::new().fg(RED),
+        // The neutral: the family spends its greys, so the information takes
+        // the main foreground, the way Dracula's does.
+        Slot::SemanticInfo => Style::new().fg(FOREGROUND),
+        // The human lane takes the accent.
+        Slot::SemanticHuman => Style::new().fg(PURPLE),
+        // The agent lane takes the second accent.
+        Slot::SemanticAgent => Style::new().fg(CYAN),
+        // The roles take the family’s one unspent hue and the two it already
+        // spends: a pink, the agent lane's cyan and the attention yellow.
+        Slot::RoleOrchestrator => Style::new().fg(PINK),
+        Slot::RoleRunner => Style::new().fg(CYAN),
+        Slot::RoleReviewer => Style::new().fg(YELLOW),
+    }
+}
+
+/// The document's colours in the Dracula Alucard palette.
+///
+/// The Dracula mapping, in the family's light keys: the headings take the
+/// purple, the cyan and the yellow; the prose is the foreground and its
+/// emphasis the muted grey; the code's ink is the warning orange, which
+/// reads on the chip the surface makes.
+fn alucard_document() -> DocPalette {
+    use alucard::{
+        BACKGROUND, COMMENT, CYAN, FOREGROUND, GREEN, ORANGE, PINK, PURPLE, RED, YELLOW,
+    };
+    // The chip is the surface: a light palette's accents do not read on the
+    // tint the selection spends.
+    let surface = surface_of(BACKGROUND, alucard::SHARES.0);
+    DocPalette {
+        heading_section: PURPLE,
+        heading_item: CYAN,
+        heading_finding: YELLOW,
+        text: TextPaint {
+            body: FOREGROUND,
+            emphasis: COMMENT,
+        },
+        list_depth_1: GREEN,
+        list_depth_2: CYAN,
+        list_depth_3: COMMENT,
+        quote: PURPLE,
+        alert_note: FOREGROUND,
+        alert_tip: GREEN,
+        alert_important: PINK,
+        alert_warning: ORANGE,
+        alert_caution: RED,
+        link: CYAN,
+        code: CodePaint {
+            text: ORANGE,
+            chip: surface,
+        },
+        rule: RulePaint {
+            line: COMMENT,
+            header: FOREGROUND,
+        },
+        selection: SelectionPaint {
+            foreground: BACKGROUND,
+            background: PURPLE,
+        },
+        search: SearchPaint {
+            hit: COMMENT,
+            current: PURPLE,
+        },
+        task: TaskPaint {
+            done: GREEN,
+            open: COMMENT,
+        },
+        syntax: SyntaxPaint {
+            keyword: PINK,
+            string: GREEN,
+            number: RED,
+            function: PURPLE,
+            type_name: CYAN,
+            comment: COMMENT,
+            variable: FOREGROUND,
+            tag: YELLOW,
         },
     }
 }
@@ -2152,26 +2702,16 @@ mod tests {
             let base = document_base(preset);
             let surface = theme.chrome.surface.bg.expect("the surface is a colour");
             let tint = theme.text.selected_bg.bg.expect("the tint is a colour");
-            for slot in [
-                Slot::ChromeTabActive,
-                Slot::TextNormal,
-                Slot::TextDim,
-                Slot::TextStrong,
-                Slot::SemanticOk,
-                Slot::SemanticWarn,
-                Slot::SemanticError,
-                Slot::SemanticInfo,
-                Slot::SemanticHuman,
-                Slot::SemanticAgent,
-                Slot::RoleOrchestrator,
-                Slot::RoleRunner,
-                Slot::RoleReviewer,
-            ] {
+            let named = below_the_floor(preset);
+            for slot in word_slots() {
                 let foreground = theme.slot(slot).fg.expect("a word is a colour");
                 for behind in [base, surface, tint] {
                     let ratio = contrast(foreground, behind);
+                    // A light family's own accents are lighter than the floor:
+                    // the doc names the slots that fall short of it, and this
+                    // holds the floor for every other one.
                     assert!(
-                        ratio >= 3.0,
+                        ratio >= 3.0 || named.iter().any(|(name, _)| name.as_str() == slot.name()),
                         "{} reads at {ratio:.1}:1 in the {} preset, and a word needs 3:1",
                         slot.name(),
                         preset.name()
@@ -3983,8 +4523,8 @@ mod tests {
                 .unwrap_or_else(|| panic!("the page has no {role}"))
                 .1
         };
-        let surface = surface_of(value("background"));
-        let tint = selection_of(surface, value("purple"));
+        let surface = surface_of(value("background"), SURFACE_SHARE);
+        let tint = selection_of(surface, value("purple"), SELECTION_SHARE);
         let theme = Theme::preset(Preset::Dracula);
         for slot in Slot::ALL {
             let style = theme.slot(slot);
@@ -4184,7 +4724,7 @@ mod tests {
             .1
             .to_lowercase();
         let mut rest = not_yet.clone();
-        let deferred = ["nord-light", "latte", "frappé", "macchiato", "alucard"];
+        let deferred = ["nord-light", "frappé", "macchiato"];
         for name in deferred {
             rest = rest.replace(name, " ");
         }
@@ -4250,7 +4790,16 @@ mod tests {
         let labels: Vec<&str> = Preset::ALL.iter().map(|preset| preset.label()).collect();
         assert_eq!(
             labels,
-            ["Dark", "Nord", "Catppuccin", "Dracula", "Terminal"]
+            [
+                "Dark",
+                "Nord",
+                "Catppuccin",
+                "Dracula",
+                "Light",
+                "Latte",
+                "Alucard",
+                "Terminal"
+            ]
         );
         for preset in Preset::ALL {
             assert_eq!(Theme::preset(preset).preset, preset, "{}", preset.name());
@@ -4339,7 +4888,9 @@ mod tests {
         }
         assert_eq!(Preset::parse("nord"), Some(Preset::Nord));
         assert_eq!(Preset::parse("nord-light"), None);
-        assert_eq!(Preset::parse("light"), None);
+        assert_eq!(Preset::parse("light"), Some(Preset::Light));
+        assert_eq!(Preset::parse("latte"), Some(Preset::Latte));
+        assert_eq!(Preset::parse("alucard"), Some(Preset::Alucard));
         assert_eq!(Preset::parse(""), None);
     }
 
@@ -4356,6 +4907,132 @@ mod tests {
             .collect()
     }
 
+    /// The light presets, and the sections of the theme doc that hold them.
+    const LIGHT_PRESETS: [Preset; 3] = [Preset::Light, Preset::Latte, Preset::Alucard];
+
+    /// The presets whose document values the palette doc records.
+    fn dark_presets() -> Vec<Preset> {
+        colour_presets()
+            .into_iter()
+            .filter(|preset| !LIGHT_PRESETS.contains(preset))
+            .collect()
+    }
+
+    /// The heading of a light preset's section in the theme doc.
+    fn light_heading(preset: Preset) -> &'static str {
+        match preset {
+            Preset::Light => "Ours: the light palette",
+            Preset::Latte => "Catppuccin Latte",
+            Preset::Alucard => "Dracula Alucard",
+            other => panic!("{} is not a light preset", other.name()),
+        }
+    }
+
+    /// The light section of the theme doc.
+    fn light_doc() -> String {
+        let doc = THEME
+            .split_once("## The light presets")
+            .expect("the theme doc has a light section")
+            .1;
+        doc.split_once("\n## ")
+            .map_or(doc, |(head, _)| head)
+            .to_string()
+    }
+
+    /// A light preset's own section of the theme doc.
+    fn light_section(preset: Preset) -> String {
+        subsection(&light_doc(), light_heading(preset))
+    }
+
+    /// The slots that hold a word: the chrome's labels, the phases', the
+    /// lanes' and the roles'.
+    ///
+    /// The footer's labels are words too, by rule 4 of the palette doc: a
+    /// border and an index are lines and may sit below the floor.
+    fn word_slots() -> [Slot; 15] {
+        [
+            Slot::ChromeTabActive,
+            Slot::ChromeFooter,
+            Slot::ChromeKey,
+            Slot::TextNormal,
+            Slot::TextDim,
+            Slot::TextStrong,
+            Slot::SemanticOk,
+            Slot::SemanticWarn,
+            Slot::SemanticError,
+            Slot::SemanticInfo,
+            Slot::SemanticHuman,
+            Slot::SemanticAgent,
+            Slot::RoleOrchestrator,
+            Slot::RoleRunner,
+            Slot::RoleReviewer,
+        ]
+    }
+
+    /// One row of the doc's below-the-floor table: the slot, and the figures
+    /// it reads at on the base, the surface and the tint.
+    type BelowFloorRow = (String, [f64; 3]);
+
+    /// One row of the doc's document-role table: the role, the side it falls
+    /// short on, and the figure it reads at.
+    type BelowFloorDocumentRow = (String, String, f64);
+
+    /// Whether two figures are the same, within the rounding the doc's
+    /// figures carry.
+    fn figures_agree(computed: f64, stated: f64) -> bool {
+        (computed - stated).abs() < 0.05
+    }
+
+    /// The slots a preset cannot hold the floor on, as the theme doc names
+    /// them, with the figures the doc states for each.
+    fn below_the_floor(preset: Preset) -> Vec<BelowFloorRow> {
+        let section = subsection(&light_doc(), "The slots below the floor");
+        let section = section
+            .split_once("The document\u{2019}s roles below the floor")
+            .map_or(section.as_str(), |(head, _)| head);
+        let mut named = Vec::new();
+        for line in section.lines() {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            if cells.len() < 7 || !cells[1].starts_with('`') {
+                continue;
+            }
+            if cells[1].trim_matches('`') != preset.name() {
+                continue;
+            }
+            let slot = cells[2].trim_matches('`').to_string();
+            let figures = [cells[3], cells[4], cells[5]].map(|cell| {
+                ratio_in(cell).unwrap_or_else(|| panic!("the doc states no figure for {slot}"))
+            });
+            named.push((slot, figures));
+        }
+        named
+    }
+
+    /// The document's roles a preset cannot hold the floor on, as the theme
+    /// doc names them, with the side each falls short on and the figure.
+    fn below_the_floor_document(preset: Preset) -> Vec<BelowFloorDocumentRow> {
+        let section = subsection(&light_doc(), "The slots below the floor");
+        let section = section
+            .split_once("The document\u{2019}s roles below the floor")
+            .map_or(section.as_str(), |(_, rest)| rest);
+        let mut named = Vec::new();
+        for line in section.lines() {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            if cells.len() < 6 || !cells[1].starts_with('`') {
+                continue;
+            }
+            if cells[1].trim_matches('`') != preset.name() {
+                continue;
+            }
+            let role = cells[2].trim_matches('`').to_string();
+            let side = cells[3].to_string();
+            let figure =
+                ratio_in(cells[4]).unwrap_or_else(|| panic!("the doc states no figure for {role}"));
+            named.push((role, side, figure));
+        }
+        named
+    }
+
     /// The background a preset's document figures are measured against.
     fn document_base(preset: Preset) -> Color {
         match preset {
@@ -4363,6 +5040,9 @@ mod tests {
             Preset::Nord => nord::NORD0,
             Preset::Catppuccin => catppuccin::BASE,
             Preset::Dracula => dracula::BACKGROUND,
+            Preset::Light => light::BACKGROUND,
+            Preset::Latte => latte::BASE,
+            Preset::Alucard => alucard::BACKGROUND,
             Preset::Terminal => Color::Reset,
         }
     }
@@ -4830,7 +5510,11 @@ mod tests {
     /// palette is ours and holds its words to 4.5:1, the way it holds the
     /// chrome's.
     fn word_floor(preset: Preset) -> f64 {
-        if preset == Preset::Dark { 4.5 } else { 3.0 }
+        if preset == Preset::Dark || preset == Preset::Light {
+            4.5
+        } else {
+            3.0
+        }
     }
 
     #[test]
@@ -4838,11 +5522,15 @@ mod tests {
         for preset in colour_presets() {
             let base = document_base(preset);
             let floor = word_floor(preset);
+            let named = below_the_floor_document(preset);
             for (role, side) in document_word_sides() {
                 let colour = document(preset, role, side);
                 let ratio = contrast(colour, base);
                 assert!(
-                    ratio >= floor,
+                    ratio >= floor
+                        || named
+                            .iter()
+                            .any(|(name, _, _)| name.as_str() == role.name()),
                     "{}'s {} {} reads at {ratio:.1}:1, and a word needs {floor}:1",
                     preset.name(),
                     role.name(),
@@ -5366,7 +6054,7 @@ mod tests {
             );
         }
         for (role, side, values) in rows {
-            for (index, preset) in colour_presets().iter().enumerate() {
+            for (index, preset) in dark_presets().iter().enumerate() {
                 assert_eq!(
                     values[index].0,
                     document(*preset, role, side),
@@ -5483,7 +6171,7 @@ mod tests {
         // Every figure the doc states is recomputed from the values the same
         // table states, the way the chrome palette's figures are.
         for (role, side, values) in document_rows() {
-            for (index, preset) in colour_presets().iter().enumerate() {
+            for (index, preset) in dark_presets().iter().enumerate() {
                 let computed = document_figure(*preset, role, side);
                 let stated = values[index].1;
                 assert!(
@@ -5559,6 +6247,259 @@ mod tests {
                 ENGINE_ROLES.iter().any(|(known, _, _, _)| known == field),
                 "{field} is in the doc and not in the code"
             );
+        }
+    }
+
+    /// The light presets' slots, as the theme doc records them.
+    ///
+    /// The doc is the source of truth: the code is checked against its
+    /// tables, so the two cannot drift apart silently, and every figure the
+    /// doc states is recomputed from the code's own palette.
+    #[test]
+    fn light_presets_hold_their_contrast() {
+        let mut checked = 0;
+        for preset in LIGHT_PRESETS {
+            let theme = Theme::preset(preset);
+            let section = light_section(preset);
+            let base = document_base(preset);
+            let values = family_values(&section);
+            let ratios = family_ratios(&section);
+            assert_eq!(
+                values.len(),
+                Slot::ALL.len(),
+                "the doc's {} table does not hold every slot",
+                preset.name()
+            );
+            for (name, colours) in &values {
+                let slot = slot_named(name);
+                let style = theme.slot(slot);
+                let colour = colours[0];
+                if is_a_background(slot) {
+                    assert_eq!(
+                        style.bg,
+                        Some(colour),
+                        "{name} paints a background the doc does not record"
+                    );
+                    assert_eq!(
+                        style.fg, None,
+                        "{name} paints a foreground the doc does not record"
+                    );
+                } else if slot == Slot::TextSelected {
+                    // The doc records the accent; the selection puts the base
+                    // on it, the pair the palette records.
+                    assert_eq!(
+                        style.bg,
+                        Some(colour),
+                        "{name} paints a background the doc does not record"
+                    );
+                    assert_eq!(
+                        style.fg,
+                        Some(base),
+                        "{name} does not put the base on the accent"
+                    );
+                } else {
+                    assert_eq!(
+                        style.fg,
+                        Some(colour),
+                        "{name} paints a foreground the doc does not record"
+                    );
+                    assert_eq!(
+                        style.bg, None,
+                        "{name} paints a background the doc does not record"
+                    );
+                }
+                checked += 1;
+            }
+            for (name, figures) in &ratios {
+                let slot = slot_named(name);
+                let style = theme.slot(slot);
+                let foreground = style.fg.expect("a light slot has a foreground");
+                let behind = if slot == Slot::TextSelected {
+                    style.bg.expect("the mark's background")
+                } else {
+                    base
+                };
+                let computed = contrast(foreground, behind);
+                assert!(
+                    (computed - figures[0]).abs() < 0.05,
+                    "{}'s {name} reads at {computed:.2}:1, and the doc says {}:1",
+                    preset.name(),
+                    figures[0]
+                );
+            }
+        }
+        assert!(checked >= 60, "the light presets checked {checked} slots");
+    }
+
+    /// The light presets' document rows, as the theme doc records them.
+    fn light_document_rows() -> Vec<DocumentRow> {
+        let section = subsection(&light_doc(), "The document palette of the light presets");
+        let mut rows = Vec::new();
+        for line in section.lines() {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            // | role | side | light | latte | alucard |
+            if cells.len() < 6 || !cells[1].starts_with('`') {
+                continue;
+            }
+            let name = cells[1].trim_matches('`');
+            let Some(role) = DocRole::ALL
+                .iter()
+                .copied()
+                .find(|role| role.name() == name)
+            else {
+                continue;
+            };
+            let side = doc_side(role, cells[2]);
+            let mut values = Vec::new();
+            for cell in &cells[3..6] {
+                let colour = hexes_in(cell)
+                    .first()
+                    .copied()
+                    .unwrap_or_else(|| panic!("{} states no colour", role.name()));
+                let ratio =
+                    figure_in(cell).unwrap_or_else(|| panic!("{} states no figure", role.name()));
+                values.push((colour, ratio));
+            }
+            rows.push((role, side, values));
+        }
+        rows
+    }
+
+    /// The light presets' document palette, as the theme doc records it.
+    #[test]
+    fn the_light_document_palette_is_the_one_the_doc_records() {
+        let rows = light_document_rows();
+        assert_eq!(
+            rows.len(),
+            DocRole::ALL.len() + 6,
+            "the doc's light table holds {} rows and the code names {} role sides",
+            rows.len(),
+            DocRole::ALL.len() + 6
+        );
+        for role in DocRole::ALL {
+            assert!(
+                rows.iter().any(|(row, _, _)| *row == role),
+                "{} has no row in the doc's light table",
+                role.name()
+            );
+        }
+        for (role, side, values) in rows {
+            for (index, preset) in LIGHT_PRESETS.iter().enumerate() {
+                assert_eq!(
+                    values[index].0,
+                    document(*preset, role, side),
+                    "{}'s {} {} is not the value the doc records",
+                    preset.name(),
+                    role.name(),
+                    role.side_name(side)
+                );
+                let computed = document_figure(*preset, role, side);
+                assert!(
+                    (computed - values[index].1).abs() < 0.05,
+                    "{}'s {} {} reads at {computed:.2}:1, and the doc says {}:1",
+                    preset.name(),
+                    role.name(),
+                    role.side_name(side),
+                    values[index].1
+                );
+            }
+        }
+    }
+
+    /// The slots below the floor are the ones the doc names, with the
+    /// figures it states, and no others.
+    ///
+    /// A light family's own accents are lighter than the floor the dark
+    /// palettes hold. The doc names the slots that fall short of it, so a
+    /// new shortfall fails here rather than passing unnoticed, and it
+    /// states the figure for each background, so a palette that moves
+    /// leaves the table stale here rather than in the prose.
+    #[test]
+    fn the_slots_below_the_floor_are_the_ones_the_doc_names() {
+        for preset in colour_presets() {
+            let theme = Theme::preset(preset);
+            let base = document_base(preset);
+            let surface = theme.chrome.surface.bg.expect("the surface is a colour");
+            let tint = theme.text.selected_bg.bg.expect("the tint is a colour");
+            let mut low = Vec::new();
+            for slot in word_slots() {
+                let foreground = theme.slot(slot).fg.expect("a word is a colour");
+                let figures = [base, surface, tint].map(|behind| contrast(foreground, behind));
+                if figures.iter().any(|figure| *figure < 3.0) {
+                    low.push((slot.name().to_string(), figures));
+                }
+            }
+            let named = below_the_floor(preset);
+            assert_eq!(
+                low.iter()
+                    .map(|(slot, _)| slot.as_str())
+                    .collect::<Vec<_>>(),
+                named
+                    .iter()
+                    .map(|(slot, _)| slot.as_str())
+                    .collect::<Vec<_>>(),
+                "the {} preset's shortfalls and the doc's list differ",
+                preset.name()
+            );
+            for ((slot, figures), (_, stated)) in low.iter().zip(named.iter()) {
+                for (index, background) in
+                    ["the base", "the surface", "the tint"].iter().enumerate()
+                {
+                    assert!(
+                        figures_agree(figures[index], stated[index]),
+                        "{}'s {slot} reads at {:.2}:1 on {background}, and the doc says {:.2}:1",
+                        preset.name(),
+                        figures[index],
+                        stated[index]
+                    );
+                }
+            }
+        }
+    }
+
+    /// The document's roles below the floor are the ones the doc names, with
+    /// the side each falls short on and the figure it reads at.
+    #[test]
+    fn the_document_roles_below_the_floor_are_the_ones_the_doc_names() {
+        for preset in colour_presets() {
+            let base = document_base(preset);
+            let floor = word_floor(preset);
+            let mut low = Vec::new();
+            for (role, side) in document_word_sides() {
+                let figure = contrast(document(preset, role, side), base);
+                if figure < floor {
+                    low.push((
+                        role.name().to_string(),
+                        role.side_name(side).to_string(),
+                        figure,
+                    ));
+                }
+            }
+            let named = below_the_floor_document(preset);
+            assert_eq!(
+                low.iter()
+                    .map(|(role, _, _)| role.as_str())
+                    .collect::<Vec<_>>(),
+                named
+                    .iter()
+                    .map(|(role, _, _)| role.as_str())
+                    .collect::<Vec<_>>(),
+                "the {} preset's document shortfalls and the doc's list differ",
+                preset.name()
+            );
+            for ((role, side, figure), (_, stated_side, stated)) in low.iter().zip(named.iter()) {
+                assert_eq!(
+                    side,
+                    stated_side,
+                    "{}'s {role} falls short on {side}, and the doc says {stated_side}",
+                    preset.name()
+                );
+                assert!(
+                    figures_agree(*figure, *stated),
+                    "{}'s {role} {side} reads at {figure:.2}:1, and the doc says {stated:.2}:1",
+                    preset.name()
+                );
+            }
         }
     }
 

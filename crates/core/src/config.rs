@@ -204,8 +204,9 @@ impl Config {
         );
         out.push_str(&format!("kind = {}\n\n", quote(self.mux.kind.as_str())));
         out.push_str(
-            "# raul's own settings: theme is dark, nord, catppuccin, dracula or\n\
-             # terminal; icons is nerd or unicode. raul reads them at startup.\n\
+            "# raul's own settings: theme is dark, nord, catppuccin, dracula,\n\
+             # light, latte, alucard or terminal; icons is nerd or unicode.\n\
+             # raul reads them at startup.\n\
              [raul]\n",
         );
         out.push_str(&format!("theme = {}\n", quote(&self.raul.theme)));

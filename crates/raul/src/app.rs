@@ -3631,6 +3631,42 @@ mod tests {
         }
     }
 
+    /// The light presets, and the screens they are drawn on.
+    const LIGHT_PRESETS: [Preset; 3] = [Preset::Light, Preset::Latte, Preset::Alucard];
+
+    #[test]
+    fn light_presets_render_every_tab() {
+        // The light presets are drawn on every screen at the three widths the
+        // sweep uses, and they say what the dark preset says: a theme
+        // changes the paint, never the words.
+        for (tab, help) in screens() {
+            for (width, height) in [(100, 20), (60, 16), (40, 12)] {
+                let mut rendered = Vec::new();
+                for preset in LIGHT_PRESETS {
+                    let rows = render(
+                        &mut window(&Theme::preset(preset), tab, help),
+                        width,
+                        height,
+                    )
+                    .0;
+                    rendered.push((preset.name(), rows));
+                }
+                let (first_name, first) = &rendered[0];
+                for (name, rows) in &rendered[1..] {
+                    if tab == Tab::Settings {
+                        // Settings names the theme in use: its words move
+                        // with the preset by design.
+                        continue;
+                    }
+                    assert_eq!(
+                        first, rows,
+                        "{tab:?} help={help} {width}x{height}: {first_name} and {name} say different things"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn the_presets_differ_in_paint() {
         for (tab, help) in screens() {

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "TSK130",
+  "title": "Nord Light: a light Nord preset that holds the 3:1 floor",
+  "slug": "nord-light-a-light-nord-preset-that-holds-the-3-1-floor",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-13T19:38:28Z",
+  "updated": "2026-12-13T19:38:35Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-13T19:38:35Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A nord-light preset is in Preset::ALL, holds the 3:1 floor on its light base, and docs/tui/theme.md records its values and derivation.",
+    "problem": "TSK02 found that Nord's published aurora on snow storm reads 1.16-1.51:1 (ok, warn, mark), so nord-light cannot ship under rule 9 of docs/tui/palettes.md as written."
+  },
+  "scope": {
+    "in_scope": [
+      "decide how nord-light derives its status colours and mark: amend rule 9 of docs/tui/palettes.md (or an ADR) to allow mixing the aurora toward polar night, or another derivation the human picks",
+      "add nord-light to Preset::ALL with recomputed contrast figures and render it on every tab at 40/60/100"
+    ],
+    "out_of_scope": [
+      "the other light presets (light, latte, alucard), shipped by TSK02"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "nord-light is in Preset::ALL and holds its contrast, recomputed by test",
+      "verification": "grep -q 'nord-light' crates/theme/src/theme.rs && cargo test -p coding-crew-theme light_presets_hold_their_contrast 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs/tui/theme.md records nord-light's values and derivation",
+      "verification": "grep -qi 'nord-light' docs/tui/theme.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "settle the derivation with the human, record it (rule 9 amendment or ADR), build nord-light and its tests, record it in theme.md",
+      "done_when": "the three criteria pass",
+      "files": [
+        "crates/theme/src/theme.rs",
+        "docs/tui/theme.md",
+        "docs/tui/palettes.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [
+    {
+      "id": "QST-01",
+      "question": "How does nord-light reach the 3:1 floor: amend rule 9 to mix the aurora toward polar night, add an ADR, or another derivation?",
+      "status": "open",
+      "answer": "",
+      "raised_by": "claude",
+      "raised_at": "2026-12-13T19:38:35Z",
+      "resolved_by": "",
+      "resolved_at": ""
+    }
+  ],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "Split from TSK02 on the human's word (2026-12-13): three light presets ship in TSK02; nord-light moves here. Needs the rule-9 decision before grooming is final.",
+      "at": "2026-12-13T19:38:28Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-k5qc4gvmurrd": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

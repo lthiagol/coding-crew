@@ -380,7 +380,15 @@ fn a_theme_changes_the_paint_and_not_the_words() {
     // The theme crate is shared, so the same screen says the same thing in
     // every preset; the paint is what moves.
     let dark = screen(100, 40);
-    for preset in ["nord", "catppuccin", "dracula", "terminal"] {
+    for preset in [
+        "nord",
+        "catppuccin",
+        "dracula",
+        "light",
+        "latte",
+        "alucard",
+        "terminal",
+    ] {
         let text = screen_with_theme(preset, 100, 40);
         assert_eq!(text, dark, "{preset} changes the words of the shell");
     }
@@ -403,14 +411,14 @@ fn screen_with_theme(preset: &str, width: u16, height: u16) -> String {
 
 #[test]
 fn an_unknown_theme_is_refused_before_rendering() {
-    let output = run(&["--render", "--plain", "--theme", "light"]);
+    let output = run(&["--render", "--plain", "--theme", "mocha"]);
     assert_eq!(
         output.status.code(),
         Some(1),
         "an unknown theme did not exit 1: {output:?}"
     );
     assert!(output.stdout.is_empty(), "a screen was printed: {output:?}");
-    assert!(String::from_utf8_lossy(&output.stderr).contains("light"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("mocha"));
 }
 
 #[test]

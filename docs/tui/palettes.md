@@ -286,9 +286,11 @@ sapphire the builder's and lavender the reviewer's. Lavender sits close to
 mauve, the accent, and it is the role nearest the human lane's colour; the
 roles still read apart in every flavour.
 
-**Only mocha is a preset.** The table above records the three dark flavours
-because they share a mapping, but the preset built from this family is
-mocha; latte, frappé and macchiato wait with the light theme.
+**Mocha and latte are presets.** The table above records the three dark
+flavours because they share a mapping, but the presets built from this family
+are mocha, which ships as `catppuccin`, and latte, which ships as `latte`;
+frappé and macchiato wait. Latte’s values are recorded in
+[theme.md](theme.md#catppuccin-latte).
 
 ### Mocha, as the page lists it
 
@@ -517,8 +519,9 @@ restatements are not counted twice.
 | AnsiBrightCyan | `#A4FFFF` |
 | AnsiBrightWhite | `#FFFFFF` |
 
-**Only Dracula Classic is a preset.** It ships as `dracula`; alucard waits
-with the light theme, and its palette is recorded in *Not yet*.
+**Dracula Classic and Alucard are presets.** They ship as `dracula` and
+`alucard`; Alucard’s values are recorded in
+[theme.md](theme.md#dracula-alucard).
 
 ## Nord
 
@@ -627,10 +630,11 @@ grade; the labels take nord4.
 aurora is low-contrast on the polar night, and rule 7 asks for the family's
 own semantics, so the failure keeps the family's red.
 
-**The light variant waits with the light theme.** Nord Light spends the snow
-storm on its base and takes its words from the polar night, so both its muted
-text and its neutral wait with the light theme. Its palette is recorded in
-*Not yet*.
+**The light variant waits on TSK130.** Nord Light spends the snow storm on
+its base and takes its words from the polar night, so both its muted text and
+its neutral wait on that task: the aurora is low-contrast on the snow storm,
+and no palette that holds the floor can be built from the published palette.
+Its palette is recorded in *Not yet*.
 
 ## leaf's own
 
@@ -1008,30 +1012,21 @@ The file format is later; the presets ship as code first.
 
 ## Not yet
 
-- **The rest of the catalog as presets** — Catppuccin's latte, frappé and
-  macchiato, Dracula's alucard, and `nord-light`. The values above are the
-  work plan; the mapping is done, the code is not. Mocha ships as
-  `catppuccin`, Dracula Classic as `dracula`, and Nord ships as `nord`
+- **The rest of the catalog as presets** — Catppuccin's frappé and macchiato,
+  and `nord-light`. The values above are the work plan; the mapping is done,
+  the code is not. Mocha ships as `catppuccin`, Dracula Classic as `dracula`,
+  latte as `latte`, alucard as `alucard`, and Nord as `nord`
 - the theme file on disk
 - a user theme that is not one of the built-ins
 - **TOML highlighting.** The bundled syntect set has no TOML grammar, so a
   ```` ```toml ```` block paints in the code's plain ink. The paint test takes
   YAML as the stand-in. A TOML grammar is a dependency change.
 
-**The other variants are deferred with the light theme**: Catppuccin Latte,
-Frappé and Macchiato, Dracula Alucard and Nord Light wait until that changes.
-Their palettes are recorded here, so they are ready when the time comes:
+**The other variants are deferred**: Catppuccin Frappé and Macchiato wait with
+the dark flavours, and Nord Light is parked on TSK130, where the question of a
+light Nord palette that holds the floor lives. Its palette is recorded here, so
+it is ready when that task settles:
 
-- **Latte**: base `#eff1f5`, mantle `#e6e9ef`, crust `#dce0e8`, surface0
-  `#ccd0da`, surface1 `#bcc0cc`, surface2 `#acb0be`, overlay0 `#9ca0b0`,
-  overlay1 `#8c8fa1`, overlay2 `#7c7f93`, text `#4c4f69`, subtext0 `#6c6f85`,
-  subtext1 `#5c5f77`, rosewater `#dc8a78`, mauve `#8839ef`, teal `#179299`,
-  green `#40a02b`, peach `#fe640b`, red `#d20f39`, yellow `#df8e1d`, blue
-  `#1e66f5`.
-- **Alucard**: background `#FFFBEB`, background darker `#BCBAB3`, current line
-  `#6C664B`, selection `#CFCFDE`, foreground `#1F1F1F`, comment `#6C664B`,
-  purple `#644AC9`, cyan `#036A96`, green `#14710A`, orange `#A34D14`, red
-  `#CB3A2A`, yellow `#846E15`, pink `#A3144D`.
 - **Nord Light**: base `#d8dee9` nord4, elevated `#e5e9f0` nord5, dimmed
   chrome `#434c5e` nord2, border `#4c566a` nord3, main foreground `#2e3440`
   nord0, raised `#eceff4` nord6, second foreground `#81a1c1` nord9, accent

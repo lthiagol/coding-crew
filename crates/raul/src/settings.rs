@@ -2442,7 +2442,16 @@ mod tests {
         let rows = draw_pick(&panel, 100, 40);
         let text = rows.join("\n");
         assert!(text.contains("raul.theme"), "{text}");
-        for preset in ["dark", "nord", "catppuccin", "dracula", "terminal"] {
+        for preset in [
+            "dark",
+            "nord",
+            "catppuccin",
+            "dracula",
+            "light",
+            "latte",
+            "alucard",
+            "terminal",
+        ] {
             assert!(
                 rows.iter().any(|row| row.contains(preset)),
                 "{preset}: {text}"

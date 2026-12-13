@@ -244,7 +244,7 @@ mod tests {
             Some(Preset::Nord),
             None,
             None,
-            &with_raul("light", "nerd", "id", false),
+            &with_raul("mocha", "nerd", "id", false),
         )
         .expect("the look");
         assert_eq!(theme.theme, Theme::preset(Preset::Nord));
@@ -253,7 +253,7 @@ mod tests {
             text.contains(FILE) && text.contains("[raul] theme"),
             "{text}"
         );
-        assert!(text.contains("light") && text.contains("nord"), "{text}");
+        assert!(text.contains("mocha") && text.contains("nord"), "{text}");
 
         let icons = resolve(
             None,
@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn a_bad_value_falls_back_alone_and_the_rest_of_the_file_applies() {
-        let raul = with_raul("light", "nerd", "created", true);
+        let raul = with_raul("mocha", "nerd", "created", true);
         let look = resolve(None, None, None, &raul).expect("the look");
         assert_eq!(look.theme, Theme::preset(Preset::Dark));
         assert_eq!(
