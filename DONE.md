@@ -2594,6 +2594,59 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-13 · BAT16, rex follow-ups: the flaky deadline test, the opencode id, the flag-shaped tab id, the commit stamp
+
+The sixth crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
+medium) in a rex pane, every builder and reviewer tab, start, prompt, state read
+and native-id check through `hugo mux` on rex. Builder deepseek-v4.1-flash
+(medium), reviewer m4-builder (medium), run tag `bnubiw`. BAT16 is the rex
+follow-ups batch: four members, four done, no escalation, eight external rounds
+and seven findings fixed.
+- TSK126 (clean at round 1): the prompt-deadline test's deadline goes 300 ms →
+  2 s and its reply list grows to cover every read that deadline can make, so
+  the "read again" assertion holds on a loaded runner — the flake that reddened
+  `main` at random. The assertions are unchanged, and the sibling
+  `Scripted::slow` test was left alone: it does not depend on a spawn's cost.
+- TSK125 (clean at round 1): ADR 0027's open points and `docs/hugo/mux.md`'s
+  reading-an-agent paragraph both record that the id rex's `program_status`
+  carries for an opencode pane is not the session opencode runs under, so hugo
+  never reads it as a native id. Decision 5 stands: the minted id is
+  authoritative.
+- TSK127 (rounds 1–2: spec-compliance, edge-cases; two findings fixed): `hugo
+  mux tab close` refuses an id starting with `-` with `usage.invalid`, naming
+  the id, before a mux is chosen — nothing reaches a backend and no tab is
+  reported closed. The first round caught the guard behind the mux selection
+  and two tests that were the same test; each named test now drives its own
+  backend over that backend's scripted stand-in.
+- TSK128 (rounds 1–4: spec-compliance, edge-cases, security, empirical; five
+  findings fixed): a build script stamps the short commit — `+dirty` for a
+  changed tree, `unknown` without git, a build outside a checkout still
+  succeeding — and `talita --version`, `hugo --version` and hugo's header name
+  it, so a binary older than the checkout shows. The rounds caught a stamp
+  that was never re-stamped after an edit, a drop order that brought the commit
+  back, a stamp length that followed `core.abbrev`, and a test that could
+  commit a developer's work into the repository a shell exported. The pinned
+  screens pin no commit — the commit changes with every build, so the render is
+  masked before it is compared and the real commit is asserted by a test of its
+  own.
+- The builder of TSK128 stopped short of the protocol (the evidence, the self
+  round, the finish), and the orchestrator took the task over with a fresh
+  builder: the claim was released under the builder that held it, the task kept
+  its baseline, and the takeover continued at the first step not done.
+- CI was red once after TSK128: `config::tests::two_writers_of_one_configuration_do_not_collide`,
+  a lock test in `crates/core/src/config.rs` that TSK128's diff does not touch.
+  The test passes locally and the re-run of the same run id (the same sha) is
+  green — a flake, not a red main. A planner's note on TSK66 records it.
+- `make install` ran at the end of the run, so the next run takes the new
+  binaries: `talita 0.1.11 (70d3720+dirty)`.
+- Open for the human: TSK126's ACCEPT-01 stores a verification command that
+  kills itself — its `pkill -f "while :; do :; done"` matches the shell that
+  runs it — so no environment can make it exit 0. The builder attached the
+  evidence by override and proved the substance at the criterion's own load;
+  the command wants a pattern that cannot match its own shell. TSK41 and TSK42
+  still read `executing` in the record, both cancelled by the creator in
+  December; nothing in this run touched them.
+
 ### 2026-12-12 · BAT15, run end: tabs closed and a gate read by its own exit (ITM46, ITM47)
 
 The fourth crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
