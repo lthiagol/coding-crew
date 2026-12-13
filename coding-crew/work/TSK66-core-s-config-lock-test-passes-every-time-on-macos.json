@@ -6,8 +6,8 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:36Z",
-  "updated": "2026-12-02T20:36:46Z",
-  "revision": 12,
+  "updated": "2026-12-13T03:57:38Z",
+  "revision": 13,
   "status": "groomed",
   "status_since": "2026-12-02T19:33:36Z",
   "overlays": {
@@ -81,7 +81,14 @@
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "planner",
+      "body": "Reproduced on Linux CI on 2026-12-13: run 49063977558 (70d3720, TSK128, which touches no core code) failed two_writers_of_one_configuration_do_not_collide at crates/core/src/config.rs:2290 with ConfigError::Locked for five of eight writers, the core suite taking 29 s under load (LOCK_WAIT is 10 s). The deferral's reason (macOS-only, unverifiable) no longer holds.",
+      "at": "2026-12-13T03:57:38Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-creator-creator-3cszjmqovpnw": {
@@ -93,6 +100,13 @@
     },
     "ses-creator-creator-5zxmybsvzgaf": {
       "actor": "creator",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-planner-bwaz2iohae5o": {
+      "actor": "planner",
       "role": "planner",
       "harness": "",
       "model": "",
