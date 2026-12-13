@@ -1,6 +1,7 @@
 //! Task content (T6) through the real binary, against scratch projects under
 //! the temp dir: `task`, `scope`, `criterion`, `step`, `question`, `note`.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -43,6 +44,23 @@ fn project(name: &str) -> (tempfile::TempDir, PathBuf) {
 }
 
 fn talita(cwd: &Path, env: &[(&str, &str)], args: &[&str]) -> (Value, i32) {
+    let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+    talita_os(cwd, env, &args)
+}
+
+/// [`talita`], for an argument that is not UTF-8: `--project` names any path
+/// (A-F10).
+fn talita_os(cwd: &Path, env: &[(&str, &str)], args: &[&OsStr]) -> (Value, i32) {
+    let env: Vec<(&str, &OsStr)> = env
+        .iter()
+        .map(|(name, value)| (*name, OsStr::new(value)))
+        .collect();
+    talita_env_os(cwd, &env, args)
+}
+
+/// [`talita_os`], for an env value that is not UTF-8: `TALITA_PROJECT` names
+/// any path, so its bytes must reach talita (A-F10).
+fn talita_env_os(cwd: &Path, env: &[(&str, &OsStr)], args: &[&OsStr]) -> (Value, i32) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_talita"));
     command.current_dir(cwd).args(args).stdin(Stdio::null());
     for name in ENVS {
@@ -1432,4 +1450,278 @@ fn criterion_verifications_that_are_commands_get_no_warning() {
         );
         assert!(added.get("warnings").is_none(), "{verification}: {added}");
     }
+}
+
+/// A-F8: a timeout no deadline holds is a refused input, not a panic in the
+/// wait. Before the fix the started run panicked here (exit 101, no envelope).
+#[test]
+fn timeout_overflow_is_input_invalid() {
+    let (_scratch, dir) = project("timeout-overflow");
+    let c = &CREATOR;
+    let id = create(&dir, "Slow");
+    applied(
+        talita(&dir, c, &["task", "describe", &id, "--outcome", "it runs"]),
+        "task describe",
+    );
+    applied(
+        talita(&dir, c, &["scope", "exclude", &id, "--item", "not this"]),
+        "scope exclude",
+    );
+    applied(
+        talita(
+            &dir,
+            c,
+            &[
+                "criterion",
+                "add",
+                &id,
+                "--description",
+                "it runs",
+                "--verification",
+                "true",
+            ],
+        ),
+        "criterion add",
+    );
+    applied(talita(&dir, c, &["task", "groom", &id]), "task groom");
+    applied(
+        talita(
+            &dir,
+            c,
+            &[
+                "step",
+                "add",
+                &id,
+                "--action",
+                "run it",
+                "--done-when",
+                "it ran",
+                "--covers",
+                "ACCEPT-01",
+            ],
+        ),
+        "step add",
+    );
+    applied(
+        talita(
+            &dir,
+            c,
+            &["task", "approve", &id, "--instructed-by", "luiz"],
+        ),
+        "task approve",
+    );
+    applied(talita(&dir, &RUNNER, &["claim", "take", &id]), "claim take");
+    applied(talita(&dir, &RUNNER, &["task", "start", &id]), "task start");
+
+    let envelope = refused(
+        talita(
+            &dir,
+            &RUNNER,
+            &[
+                "evidence",
+                "run",
+                &id,
+                "ACCEPT-01",
+                "--timeout",
+                "200000000000000d",
+            ],
+        ),
+        "evidence run",
+        "input.invalid",
+        2,
+    );
+    assert!(envelope["error"]["remedy"].is_string(), "{envelope}");
+    let shown = applied(talita(&dir, &[], &["task", "show", &id]), "task show");
+    assert_eq!(
+        shown["data"]["task"]["acceptance_criteria"][0]["evidence"],
+        json!([]),
+        "a refused input records no evidence"
+    );
+}
+
+/// A-F11: `project init` writes no task and no journal, so it needs no
+/// identity (ADR 0015) and a bad role does not refuse it.
+#[test]
+fn project_init_ignores_a_bad_identity() {
+    let scratch = tempfile::Builder::new()
+        .prefix("talita-content-init-")
+        .tempdir()
+        .expect("scratch dir");
+    let dir = fs::canonicalize(scratch.path()).expect("canonical scratch dir");
+    let envelope = applied(
+        talita(&dir, &[("TALITA_ROLE", "bogus")], &["project", "init"]),
+        "project init",
+    );
+    assert_eq!(
+        envelope["data"]["project"].as_str(),
+        dir.to_str(),
+        "{envelope}"
+    );
+}
+
+/// A-F10: `--project` stays the path it was given, so a non-UTF-8 root is the
+/// project answered for, not the current directory's.
+#[cfg(unix)]
+#[test]
+fn non_utf8_project_is_kept_as_a_path() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+
+    let (scratch, dir) = project("non-utf8");
+    let elsewhere = scratch.path().join("elsewhere");
+    fs::create_dir(&elsewhere).expect("the elsewhere dir");
+    applied(
+        talita(&elsewhere, &CREATOR, &["project", "init"]),
+        "project init",
+    );
+    create(&elsewhere, "Elsewhere");
+
+    // A `--project` a `Path::to_str` cannot hold: only the bytes name it.
+    let outside = scratch
+        .path()
+        .join(OsString::from_vec(b"outside-\xFF".to_vec()));
+    std::os::unix::fs::symlink(&elsewhere, &outside).expect("the non-UTF-8 link");
+
+    let shown = applied(
+        talita_os(
+            &dir,
+            &CREATOR,
+            &[
+                OsStr::new("--project"),
+                outside.as_os_str(),
+                OsStr::new("task"),
+                OsStr::new("show"),
+                OsStr::new("TSK01"),
+            ],
+        ),
+        "task show",
+    );
+    assert_eq!(shown["data"]["task"]["title"], "Elsewhere", "{shown}");
+}
+
+/// A-F10/FIND-02: `TALITA_PROJECT` keeps the bytes it was given too, so a
+/// non-UTF-8 one is the project answered for, not the current directory's.
+#[cfg(unix)]
+#[test]
+fn non_utf8_env_project_is_kept_as_a_path() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+
+    let (scratch, dir) = project("non-utf8-env");
+    let elsewhere = scratch.path().join("elsewhere");
+    fs::create_dir(&elsewhere).expect("the elsewhere dir");
+    applied(
+        talita(&elsewhere, &CREATOR, &["project", "init"]),
+        "project init",
+    );
+    create(&elsewhere, "Elsewhere");
+
+    let outside = scratch
+        .path()
+        .join(OsString::from_vec(b"outside-\xFF".to_vec()));
+    std::os::unix::fs::symlink(&elsewhere, &outside).expect("the non-UTF-8 link");
+
+    // From the other project, with no flag: the env names the link's project.
+    let shown = applied(
+        talita_env_os(
+            &dir,
+            &[("TALITA_PROJECT", outside.as_os_str())],
+            &[OsStr::new("task"), OsStr::new("show"), OsStr::new("TSK01")],
+        ),
+        "task show",
+    );
+    assert_eq!(shown["data"]["task"]["title"], "Elsewhere", "{shown}");
+}
+/// reaches `project init` and `project show`, which print it. The printed paths
+/// are display strings, so `serde_json` never refuses a `PathBuf`: an envelope,
+/// not a panic.
+#[cfg(unix)]
+#[test]
+fn non_utf8_root_prints_on_project_init_and_show() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+
+    let (scratch, _dir) = project("non-utf8-output");
+    let root = scratch
+        .path()
+        .join(OsString::from_vec(b"root-\xFF".to_vec()));
+    fs::create_dir(&root).expect("the non-UTF-8 root");
+    let printed = root.to_string_lossy().into_owned();
+
+    let inited = applied(
+        talita_os(
+            scratch.path(),
+            &CREATOR,
+            &[
+                OsStr::new("--project"),
+                root.as_os_str(),
+                OsStr::new("project"),
+                OsStr::new("init"),
+            ],
+        ),
+        "project init",
+    );
+    assert_eq!(inited["data"]["project"].as_str(), Some(printed.as_str()));
+    let data = root.join("coding-crew").to_string_lossy().into_owned();
+    assert_eq!(inited["data"]["data"].as_str(), Some(data.as_str()));
+    assert!(
+        root.join("coding-crew/work").is_dir(),
+        "init wrote the work"
+    );
+
+    let shown = applied(
+        talita_os(
+            scratch.path(),
+            &CREATOR,
+            &[
+                OsStr::new("--project"),
+                root.as_os_str(),
+                OsStr::new("project"),
+                OsStr::new("show"),
+            ],
+        ),
+        "project show",
+    );
+    assert_eq!(shown["data"]["project"].as_str(), Some(printed.as_str()));
+    assert_eq!(shown["data"]["data"].as_str(), Some(data.as_str()));
+    assert!(shown["data"]["work"].is_string(), "{shown}");
+    assert!(shown["data"]["journal"]["path"].is_string(), "{shown}");
+    assert!(shown["data"]["runtime"]["path"].is_string(), "{shown}");
+    assert_eq!(shown["data"]["tasks"]["total"], 0, "{shown}");
+}
+
+/// A-F19: a value starting with `@@` is the literal text after it, so no text
+/// flag becomes a file it did not mean.
+#[test]
+fn double_at_escapes_a_literal_at() {
+    let (_scratch, dir) = project("double-at");
+    let c = &CREATOR;
+    fs::write(dir.join("TODO.md"), "the file's text\n").expect("the TODO file");
+    let title_of = |id: &str| -> String {
+        let text = fs::read_to_string(file_of(&dir, id)).expect("the task file");
+        let task: Value = serde_json::from_str(&text).expect("task JSON");
+        task["title"].as_str().unwrap_or_default().to_string()
+    };
+
+    let escaped = applied(
+        talita(&dir, c, &["task", "create", "--title", "@@TODO.md"]),
+        "task create",
+    );
+    let id = escaped["data"]["id"].as_str().expect("an id").to_string();
+    assert_eq!(title_of(&id), "@TODO.md", "the file must not be read");
+
+    let looked = applied(
+        talita(&dir, c, &["task", "create", "--title", "@@builder-2 look"]),
+        "task create",
+    );
+    let id = looked["data"]["id"].as_str().expect("an id").to_string();
+    assert_eq!(title_of(&id), "@builder-2 look");
+
+    let at_file = format!("@{}", dir.join("TODO.md").display());
+    let read = applied(
+        talita(&dir, c, &["task", "create", "--title", &at_file]),
+        "task create",
+    );
+    let id = read["data"]["id"].as_str().expect("an id").to_string();
+    assert_eq!(title_of(&id), "the file's text");
 }

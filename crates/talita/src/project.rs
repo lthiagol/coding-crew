@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::envelope::Done;
 use crate::error::{Code, Failure, JOURNAL_REMEDY, runtime_remedy, task_remedy, unreadable_remedy};
-use crate::identity::{ENV_PROJECT, resolve};
+use crate::identity::ENV_PROJECT;
 use crate::write::Call;
 
 /// A located project: its root, its `coding-crew/` folder and its store.
@@ -24,9 +24,18 @@ pub struct Project {
     pub store: Store,
 }
 
-/// The project root from `--project` or `TALITA_PROJECT`, if given.
+/// The project root from `--project` or `TALITA_PROJECT`, if given, as the
+/// path it was given, bytes and all: a path that is not UTF-8 still names a
+/// project (A-F10). The flag beats the env; an empty value is unset. The env
+/// is read with `var_os`, since `var` yields `None` for bytes that are not
+/// UTF-8 and that would drop the project it names.
 pub fn given_root(flag: Option<&Path>) -> Option<PathBuf> {
-    resolve(flag.and_then(Path::to_str), ENV_PROJECT).map(|part| PathBuf::from(part.value))
+    if let Some(path) = flag.filter(|path| !path.as_os_str().is_empty()) {
+        return Some(path.to_path_buf());
+    }
+    std::env::var_os(ENV_PROJECT)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
 }
 
 /// Find the project: the given root, which must hold `coding-crew/`, or the
@@ -109,7 +118,10 @@ pub fn init(path: Option<&Path>, project_flag: Option<&Path>) -> Result<Done, Fa
     }
     let root = fs::canonicalize(&root).unwrap_or(root);
     Ok(Done {
-        data: json!({ "project": root, "data": root.join(DATA_DIR) }),
+        data: json!({
+            "project": printed(&root),
+            "data": printed(&root.join(DATA_DIR)),
+        }),
         wrote,
         journal: Vec::new(),
         warnings: Vec::new(),
@@ -141,15 +153,22 @@ pub fn show(project: &Project) -> Result<Done, Failure> {
     let journal = project.store.activity_path();
     let runtime = project.store.runtime_path();
     Ok(Done::data(json!({
-        "project": project.root,
-        "data": project.data,
-        "work": project.store.root(),
-        "journal": { "path": journal, "exists": journal.is_file() },
-        "runtime": { "path": runtime, "exists": runtime.is_file() },
+        "project": printed(&project.root),
+        "data": printed(&project.data),
+        "work": printed(project.store.root()),
+        "journal": { "path": printed(&journal), "exists": journal.is_file() },
+        "runtime": { "path": printed(&runtime), "exists": runtime.is_file() },
         "schema_version": SCHEMA_VERSION,
         "tasks": counts(tasks.iter().map(|t| (word(&t.status), word(&t.kind)))),
         "items": counts(items.iter().map(|i| (word(&i.status), word(&i.kind)))),
     })))
+}
+
+/// A path for output. A project root is kept as the path it was given, which
+/// may not be UTF-8 (A-F10); `serde_json` refuses such a `Path`, so the two
+/// verbs that print their paths print the display string instead (FIND-01).
+fn printed(path: &Path) -> String {
+    path.display().to_string()
 }
 
 /// `project check`: parses every file and reports what is wrong. Writes

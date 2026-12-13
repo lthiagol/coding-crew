@@ -86,6 +86,11 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
+    // A bound no deadline holds is refused before the tool starts: nothing to
+    // kill, and the wait's deadline cannot overflow (A-F8).
+    let deadline = Instant::now()
+        .checked_add(bound)
+        .ok_or_else(|| past_any_deadline(bound))?;
     let mut command = Command::new(tool);
     command
         .args(args)
@@ -107,7 +112,6 @@ where
     // run that was only slow to be drained.
     let stdout = drain(child.stdout.take());
     let stderr = drain(child.stderr.take());
-    let deadline = Instant::now() + bound;
     let status = loop {
         if let Some(guard) = guard {
             guard.check(group);
@@ -165,6 +169,14 @@ fn timed_out(bound: Duration) -> io::Error {
     io::Error::new(
         io::ErrorKind::TimedOut,
         format!("timed out after {bound:?}"),
+    )
+}
+
+/// A bound past what a deadline holds: the run is refused, not started.
+fn past_any_deadline(bound: Duration) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidInput,
+        format!("a bound of {bound:?} is past any deadline"),
     )
 }
 
@@ -337,6 +349,15 @@ impl Guard {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bound_past_any_deadline_is_refused_not_panicked_on() {
+        let error = match run("true", [] as [&str; 0], Duration::from_secs(u64::MAX)) {
+            Ok(_) => panic!("a bound no deadline holds must be refused"),
+            Err(error) => error,
+        };
+        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    }
 
     #[test]
     fn a_run_that_never_answers_is_killed_at_the_bound() {

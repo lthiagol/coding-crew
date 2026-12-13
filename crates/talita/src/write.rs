@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use coding_crew_core::ownership::{authorize, owner};
 use coding_crew_core::store::{ACTIVITY_FILE, RUNTIME_FILE, WORK_DIR};
@@ -396,10 +396,12 @@ pub fn require_pre_approval(task: &Task, verb: &str) -> Result<(), Failure> {
     ))
 }
 
-/// A text value: `@<path>` reads a file, `@-` stdin, anything else is itself.
-/// Stored verbatim (ADR 0009).
+/// A text value: `@<path>` reads a file, `@-` stdin, `@@` escapes a literal
+/// `@`, anything else is itself. Stored verbatim (ADR 0009).
 pub fn text(flag: &str, value: &str) -> Result<String, Failure> {
-    let read = if value == "@-" {
+    let read = if let Some(literal) = value.strip_prefix("@@") {
+        Ok(format!("@{literal}"))
+    } else if value == "@-" {
         let mut buffer = String::new();
         std::io::stdin()
             .read_to_string(&mut buffer)
@@ -442,8 +444,22 @@ pub fn duration(flag: &str, value: &str) -> Result<Duration, Failure> {
     }
     let seconds = count
         .checked_mul(seconds)
-        .ok_or_else(|| Failure::new(Code::InputInvalid, format!("{flag} `{value}` is too long")))?;
-    Ok(Duration::from_secs(seconds))
+        .ok_or_else(|| too_long(flag, value))?;
+    let duration = Duration::from_secs(seconds);
+    // A duration the wait's deadline cannot hold (A-F8): refused here, at the
+    // flag, rather than at the deadline that would overflow.
+    if Instant::now().checked_add(duration).is_none() {
+        return Err(too_long(flag, value));
+    }
+    Ok(duration)
+}
+
+fn too_long(flag: &str, value: &str) -> Failure {
+    Failure::new(
+        Code::InputInvalid,
+        format!("{flag} `{value}` is too long: no deadline holds it"),
+    )
+    .remedy("write a shorter one, such as 30s, 5m, 2h or 1d")
 }
 
 fn not_a_duration(flag: &str, value: &str) -> Failure {

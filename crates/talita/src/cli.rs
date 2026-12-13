@@ -927,7 +927,9 @@ fn dispatch(
         Noun::Project { verb } => match verb {
             ProjectVerb::Init { path } => (
                 "project init",
-                identity.and_then(|_| project::init(path.as_deref(), project_flag)),
+                // Init writes no task and no journal, so it needs no identity
+                // (ADR 0015): a missing actor or a bad role must not refuse it.
+                project::init(path.as_deref(), project_flag),
             ),
             ProjectVerb::Show => (
                 "project show",

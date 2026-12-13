@@ -29,7 +29,9 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   verb gets the same remedy. Typed under another noun (`crew show`), the
   remedy is `talita --help`.
 - **Text values.** Any text flag takes `@<path>` to read a file, `@-` for stdin.
-  Text is stored verbatim (ADR 0009). A title is one line.
+  Text is stored verbatim (ADR 0009). A title is one line. A value that starts
+  with `@@` is the literal text after it: `@@builder-2 look` stores
+  `@builder-2 look`, so a value never becomes a file it did not mean.
 - **`--expect-revision`.** Checked by the writes of one existing task: every
   task verb but `task create`, and the claim, scope, criterion, step,
   question, note, evidence, round, finding and comment verbs. Any other verb
@@ -37,7 +39,8 @@ talita [global flags] <noun> <verb> <ids…> [flags]
   covers the reads, `task create`, and the `session`, `project`, `item`,
   `batch`, `run`, `crew`, `queue` and `journal` verbs.
 - **Durations.** `30s`, `5m`, `2h`, `1d`: a whole number above zero. `0s` is
-  `input.invalid` (2).
+  `input.invalid` (2). So is a duration no deadline holds, such as
+  `200000000000000d`.
 - **Ids.** Task first, then the part: `TSK04 FIND-02`. Parts are per task:
   `ACCEPT-nn`, `STP-nn`, `QST-nn`, `NOTE-nn`, `FIND-nn`, `CMT-nn`. talita
   allocates every id; no verb takes an id for a part it creates.

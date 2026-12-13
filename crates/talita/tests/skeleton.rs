@@ -422,26 +422,26 @@ fn project_init_keeps_the_lock_file_out_of_git() {
 
 #[test]
 fn project_init_refusals() {
+    // Init needs no identity (ADR 0015): a role word that is not one, and a
+    // missing actor, do not refuse it (A-F11).
     let (_scratch, dir) = scratch("init-refused");
-    // A role word that is not one is still input, even though init needs none.
-    refused(
+    let created = applied(
         talita(
             &dir,
             &[("TALITA_ROLE", "chief")],
             &["project", "init", "--as", "x"],
         ),
         "project init",
-        "input.invalid",
-        2,
     );
-    assert!(!dir.join("coding-crew").exists());
+    assert_eq!(created["data"]["project"], dir.to_str().unwrap());
 
     // A file where the directory should be: an I/O failure is `internal`.
-    let blocker = dir.join("blocker");
+    let (_other, elsewhere) = scratch("init-blocked");
+    let blocker = elsewhere.join("blocker");
     fs::write(&blocker, "").unwrap();
     refused(
         talita(
-            &dir,
+            &elsewhere,
             &[],
             &["project", "init", "--path", blocker.to_str().unwrap()],
         ),

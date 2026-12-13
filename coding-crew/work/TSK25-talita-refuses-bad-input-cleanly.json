@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-12T02:33:34Z",
-  "revision": 23,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:34Z",
+  "updated": "2026-12-13T06:54:46Z",
+  "revision": 52,
+  "status": "done",
+  "status_since": "2026-12-13T06:54:46Z",
   "overlays": {},
+  "claim": {
+    "by": "e7zwgk-b-tsk25-0",
+    "session": "ses-builder-e7zwgk-b-tsk25-0-pdo2aembtbk2",
+    "at": "2026-12-13T05:36:45Z",
+    "lease_expires_at": "2026-12-13T07:36:45Z"
+  },
   "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
@@ -38,16 +44,90 @@
       "id": "ACCEPT-01",
       "description": "A-F8, A-F10, A-F11, A-F19: each bad input is handled as stated",
       "verification": "cargo test -p coding-crew-talita --test content timeout_overflow_is_input_invalid -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content non_utf8_project_is_kept_as_a_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content project_init_ignores_a_bad_identity -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content double_at_escapes_a_literal_at -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test content timeout_overflow_is_input_invalid -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content non_utf8_project_is_kept_as_a_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content project_init_ignores_a_bad_identity -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content double_at_escapes_a_literal_at -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed\"",
+          "exit_code": 0,
+          "summary": "timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed",
+          "at": "2026-12-13T05:43:10Z",
+          "by": "e7zwgk-b-tsk25-0",
+          "session": "ses-builder-e7zwgk-b-tsk25-0-pdo2aembtbk2",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test content timeout_overflow_is_input_invalid -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content non_utf8_project_is_kept_as_a_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content project_init_ignores_a_bad_identity -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content double_at_escapes_a_literal_at -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed\"",
+          "exit_code": 0,
+          "summary": "timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed",
+          "at": "2026-12-13T05:58:18Z",
+          "by": "e7zwgk-b-tsk25-0",
+          "session": "ses-builder-e7zwgk-b-tsk25-0-pdo2aembtbk2",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test content timeout_overflow_is_input_invalid -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content non_utf8_project_is_kept_as_a_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content project_init_ignores_a_bad_identity -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content double_at_escapes_a_literal_at -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed\"",
+          "exit_code": 0,
+          "summary": "timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed",
+          "at": "2026-12-13T06:19:50Z",
+          "by": "e7zwgk-b-tsk25-1",
+          "session": "ses-builder-e7zwgk-b-tsk25-1-x7sl67b64a4i",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test content timeout_overflow_is_input_invalid -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content non_utf8_project_is_kept_as_a_path -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content project_init_ignores_a_bad_identity -- --exact 2>&1 | grep -q 'ok. 1 passed' && cargo test -p coding-crew-talita --test content double_at_escapes_a_literal_at -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed\"",
+          "exit_code": 0,
+          "summary": "timeout_overflow_is_input_invalid non_utf8_project_is_kept_as_a_path project_init_ignores_a_bad_identity double_at_escapes_a_literal_at passed",
+          "at": "2026-12-13T06:44:39Z",
+          "by": "e7zwgk-b-tsk25-2",
+          "session": "ses-builder-e7zwgk-b-tsk25-2-hjc56tedanom",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T05:57:40Z",
+          "by": "e7zwgk-b-tsk25-0",
+          "session": "ses-builder-e7zwgk-b-tsk25-0-pdo2aembtbk2",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T06:02:16Z",
+          "by": "e7zwgk-b-tsk25-0",
+          "session": "ses-builder-e7zwgk-b-tsk25-0-pdo2aembtbk2",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T06:23:37Z",
+          "by": "e7zwgk-b-tsk25-1",
+          "session": "ses-builder-e7zwgk-b-tsk25-1-x7sl67b64a4i",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T06:48:28Z",
+          "by": "e7zwgk-b-tsk25-2",
+          "session": "ses-builder-e7zwgk-b-tsk25-2-hjc56tedanom",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -64,7 +144,7 @@
         "crates/talita/src/write.rs",
         "docs/talita/commands.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -77,7 +157,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -89,14 +169,139 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-b-tsk25-0",
+        "session": "ses-builder-e7zwgk-b-tsk25-0-pdo2aembtbk2",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T06:02:20Z",
+        "notes": "Self-review: skeleton::project_init_refusals still pinned the old identity refusal and now asserts init applies; a redundant closure in the new test helper fixed for clippy.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-r",
+        "session": "ses-reviewer-e7zwgk-r-3xynzej67lkl",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T06:08:49Z",
+        "notes": "A-F8, A-F11 and A-F19 meet the spec, and the four new tests plus the flipped skeleton test fail at HEAD in a throwaway worktree. A-F10 keeps the flag as a Path but hands a non-UTF-8 root to two verbs that serialize it, which panics: a new exit 101 with no envelope where HEAD answered with one. make check exits 0.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "e7zwgk-r",
+        "session": "ses-reviewer-e7zwgk-r-3xynzej67lkl",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T06:34:16Z",
+        "notes": "FIND-01 is fixed: project init and project show answer one envelope each on a non-UTF-8 root, and no other verb panics on one (swept the read verbs and task create against the built binary). A-F8, A-F19 and A-F11 hold on their edge inputs (u64 extremes, 0s, bad units, @@, @@@x, @, missing or bogus identity): input.invalid with a remedy, no panic, no internal. All five content tests and the flipped skeleton test fail at HEAD in a throwaway worktree; make check exits 0. One gap left: the env half of A-F10 still drops a non-UTF-8 TALITA_PROJECT and answers for the cwd's project.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "e7zwgk-r",
+        "session": "ses-reviewer-e7zwgk-r-3xynzej67lkl",
+        "verdict": "ok",
+        "at": "2026-12-13T06:54:43Z",
+        "notes": "No security defect in the change. The @@ escape covers every text flag (item's list included; review::read_round serves --input, a path flag, not a text flag), so a value that starts with @@ reads no file. --project and TALITA_PROJECT are both kept as the bytes given and read in one place, so no call is silently answered for another project; a non-UTF-8 root prints as a display string and feeding it back is refused with project.not_found, not answered for a different project. project init without identity writes only coding-crew/work/ and .gitignore: no activity.json, no runtime.json, no journal entry. The overflow bound is refused before the spawn, so nothing is started or orphaned. All six content tests and the flipped skeleton test fail at HEAD in a throwaway worktree; make check exits 0; ACCEPT-01 and ACCEPT-02 are passed and FIND-01 and FIND-02 are fixed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/src/project.rs:148 (show) and crates/talita/src/project.rs:117 (init); defect: keeping --project as a Path lets a non-UTF-8 root reach the json! that serializes it as a PathBuf, which serde_json refuses, so the verb panics instead of answering; scenario: talita --project <link-\\xff> project show panics at project.rs:148 (exit 101, no envelope) and --project <dir-\\xff> project init panics at project.rs:117, where the same project show at HEAD answered project.not_found (3); fix: serialize the root and data paths on those verbs as display or lossy strings, or refuse a non-UTF-8 root with input.invalid and a remedy, and add tests for project show and project init with a non-UTF-8 --project",
+        "created": "2026-12-13T06:08:49Z",
+        "resolved": "2026-12-13T06:23:46Z",
+        "resolution": "project show and project init print project, data, work, journal.path and runtime.path as Path::display strings, so serde_json never receives a non-UTF-8 PathBuf; a non-UTF-8 --project now answers with an envelope (exit 0) on both verbs. Test: content::non_utf8_root_prints_on_project_init_and_show, which panics at project.rs:117/:148 without the fix.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/src/project.rs:33 (given_root's env branch) and crates/talita/src/identity.rs:41 (std::env::var(env).ok()); defect: given_root keeps a non-UTF-8 --project but still reads TALITA_PROJECT through resolve, whose std::env::var yields None for a value that is not UTF-8, so the env half of A-F10 falls back to the current directory's project; scenario: from a project other, TALITA_PROJECT=$'/tmp/.../link-\\xff' talita project show answers {\"ok\":true,...,\"project\":\"/tmp/.../other\",...} (exit 0) instead of the named project, while the same call with the flag answers the link's project; fix: read the env in given_root with std::env::var_os(ENV_PROJECT), keeping flag-over-env and the non-empty filter, and add a test that a non-UTF-8 TALITA_PROJECT answers for the project it names",
+        "created": "2026-12-13T06:34:16Z",
+        "resolved": "2026-12-13T06:44:36Z",
+        "resolution": "given_root reads TALITA_PROJECT with std::env::var_os and filters an empty value, so the env half keeps the bytes it was given, as the flag already did; flag still beats env, and resolve() is no longer used for the project. Test content::non_utf8_env_project_is_kept_as_a_path: from a project other, TALITA_PROJECT=<link-\\xFF> task show TSK01 answers \"Elsewhere\" from the link's project. Without the fix it answers task.not_found (3) for the cwd project (verified in /tmp/opencode/tsk25-proof).",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-13T06:24:03Z",
+        "after_round": 1,
+        "by": "e7zwgk-b-tsk25-1",
+        "session": "ses-builder-e7zwgk-b-tsk25-1-x7sl67b64a4i"
+      },
+      {
+        "at": "2026-12-13T06:48:37Z",
+        "after_round": 2,
+        "by": "e7zwgk-b-tsk25-2",
+        "session": "ses-builder-e7zwgk-b-tsk25-2-hjc56tedanom"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "e7zwgk-b-tsk25-0",
+      "body": "A-F8 is refused at the flag (write::duration rejects a Duration no Instant holds) and bounded::start re-checks with checked_add before it spawns, so no deadline can overflow. A non-UTF-8 --project stays a Path. project init no longer consults identity. @@ in a text value is the literal @. skeleton::project_init_refusals pinned the old refusal and was flipped.",
+      "at": "2026-12-13T05:57:44Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "e7zwgk-b-tsk25-1",
+      "body": "FIND-01: project show and project init print their paths with Path::display, so a non-UTF-8 root reaches the envelope instead of panicking in json!. Chose display strings over refusing input.invalid: data.project must stay a string, display is what every other output path and remedy already uses, and refusing would leave project init unable to create a project in such a directory with no honest remedy. Test content::non_utf8_root_prints_on_project_init_and_show panics at project.rs:117 and :148 without the fix (verified in a throwaway copy).",
+      "at": "2026-12-13T06:23:44Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "e7zwgk-b-tsk25-2",
+      "body": "FIND-02: given_root reads TALITA_PROJECT with std::env::var_os and drops an empty value, the same bytes-in rule the flag already had; flag still beats env, and identity::resolve no longer serves the project (it stays for the identity parts, which are UTF-8 strings). Test content::non_utf8_env_project_is_kept_as_a_path answers \"Elsewhere\" from the link's project; without the fix it answers task.not_found (3) for the cwd project, seen in /tmp/opencode/tsk25-proof. The new test is not in ACCEPT-01's command (that criterion was not rewritten in a fix job); ACCEPT-02's make check runs the whole suite, so it is covered there.",
+      "at": "2026-12-13T06:48:35Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-e7zwgk-b-tsk25-0-pdo2aembtbk2": {
+      "actor": "e7zwgk-b-tsk25-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_4a2a25c4-05e5-46a1-8c12-550b44fc2225"
+    },
+    "ses-builder-e7zwgk-b-tsk25-1-x7sl67b64a4i": {
+      "actor": "e7zwgk-b-tsk25-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_90bb74ba-67a4-4f4b-b3e4-747f8872c594"
+    },
+    "ses-builder-e7zwgk-b-tsk25-2-hjc56tedanom": {
+      "actor": "e7zwgk-b-tsk25-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_9124ea69-7048-493c-9a98-b6c612857124"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -117,6 +322,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-e7zwgk-r-3xynzej67lkl": {
+      "actor": "e7zwgk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_74592177-af53-41ae-bdfd-02e469e67299"
     }
   }
 }
