@@ -2594,6 +2594,57 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-13 · BAT04, talita hardening: the gates, the bad inputs, the clock and the docs
+
+The seventh crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
+medium) in a rex pane, every builder and reviewer tab, start, prompt, state read
+and native-id check through `hugo mux` on rex. Builder deepseek-v4.1-flash
+(medium), reviewer m4-builder (medium), run tag `e7zwgk`. BAT04 is the talita
+hardening batch: four members, four done, no escalation, seven external rounds
+(spec-compliance four times, edge-cases twice, security once), three findings
+fixed, seven builder jobs (four builds, three fixes).
+- TSK23 (rounds 1–2: spec-compliance, edge-cases; one finding fixed): `approve`
+  re-runs groom's gates, so an approved task can prove nothing no more; `finish`
+  wants a self round and evidence filed since the last entry into `executing`, so
+  a takeover cannot finish on the records of an earlier run; the task's sessions
+  map decides independence, so a session that built or remediated cannot review;
+  `start` checks the claim's session through `check_holder` as `finish` does, and
+  refuses another with `claim.not_holder`; the takeover brief carries the
+  reopen/resume reason. The first round caught the skill reading the journal
+  with a positional task — `journal show` takes `--task` — so the reason never
+  reached the brief.
+- TSK25 (rounds 1–3: spec-compliance, edge-cases, security; two findings fixed): a
+  timeout no deadline holds is refused `input.invalid` with a remedy instead of
+  panicking; `--project` and `TALITA_PROJECT` stay the paths they were given,
+  UTF-8 or not; `project init` needs no identity (ADR 0015); `@@` escapes a
+  literal `@` and the convention is in `commands.md` § Conventions. The rounds
+  caught the A-F10 fix panicking `project show` and `project init` on a non-UTF-8
+  root — the paths are now printed as display strings — and `TALITA_PROJECT`
+  still being dropped by the env read, which fell back to the cwd's project.
+- TSK26 (round 1: spec-compliance, clean): `TALITA_NOW` and `TALITA_LOCK_WAIT` are
+  read under `cfg(debug_assertions)`, not `cfg(test)`, so a release build ignores
+  them and the integration tests that set them still pass; `evidence run` refuses
+  before it runs when the append would be refused, so a ten-minute run is not
+  lost to `store.unreadable`; a signal at any time before recording records
+  nothing, and the group is killed with `libc::killpg` before the leader is
+  reaped.
+- TSK27 (round 1: spec-compliance, clean): `commands.md`'s *When* column names the
+  statuses `step add`/`revise` accepts, `criterion defer` on a missing id is
+  `task.not_found`, the task model's § 3.2 start edge carries `overlay.clear`,
+  and `roles.md`, talita's README and hugo's orchestrator doc follow the code
+  and the skills.
+- The gate ran after every task and exited 0; each task was committed by name,
+  pushed, and its CI run watched green. `make install` ran after each task that
+  changed talita, so the next run takes the new binaries.
+- Open for the human: `docs/talita/commands.md` still lists `start`'s gates as
+  "holder, lease live" and `finish`'s without the freshness clause or the
+  sessions-map check — TSK23's brief did not carry that file. The lossy
+  printing of a non-UTF-8 project root is unrecorded there, and `project check`
+  on such a root is unpinned. `docs/roles/roles.md:88` still names the roles,
+  not the statuses, for `steps`. The builders' throwaway proof copy at
+  `/tmp/opencode/tsk25-proof` is left in place for anyone who wants to re-run
+  the panic.
+
 ### 2026-12-13 · BAT16, rex follow-ups: the flaky deadline test, the opencode id, the flag-shaped tab id, the commit stamp
 
 The sixth crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
