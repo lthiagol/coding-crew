@@ -216,7 +216,7 @@ stateDiagram-v2
     draft --> groomed : groom<br/>intent.outcome_present · criteria.present · criteria.verified · scope.out_of_scope_declared
     groomed --> approved : approve<br/>the groom gates · questions.resolved · criteria.covered · steps.done_when_present
     approved --> groomed : unapprove<br/>claim.held · human.instructed
-    approved --> executing : start<br/>task.claimed (claiming session) · dependencies.satisfied
+    approved --> executing : start<br/>overlay.clear · task.claimed (claiming session) · dependencies.satisfied
     executing --> code-review : finish<br/>steps.settled · evidence.attached · criteria.proven · self_round.filed · task.claimed
     code-review --> done : pass_review<br/>review.verdict_ok · review.no_open_findings · review.within_budget · review.independent · review.round_current · review.round_owner
     code-review --> done : settle<br/>review.round_left · review.round_current · review.findings_exist · review.finding_high

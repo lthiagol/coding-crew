@@ -114,7 +114,7 @@ These are gates, not guidance: a transition that would cross a boundary fails.
 
 | transition | role |
 |---|---|
-| — → `draft`, `draft` → `groomed`, `groomed` → `approved`, `needs-human` → `executing`, `done` → `executing` | planner |
+| — → `draft`, `draft` → `groomed`, `groomed` → `approved`, `needs-human` → `executing`, `needs-human` → `remediating`, `done` → `executing` | planner |
 | `groomed` → `approved` | a human, in their own name (ADR 0024) |
 | `approved` → `executing`, `executing` → `code-review`, `remediating` → `code-review` | builder |
 | `code-review` → `done`, `code-review` → `remediating`, `code-review` → `needs-human` | reviewer |
@@ -143,9 +143,9 @@ the sequence diagram shows, and the gate each one passes — a transition of
 | 6 | `re-review` | `reviewer` | `code-review → done` |
 
 A review that escalates leaves the order at `needs-human`: a human decides, and
-the task returns to `executing`, which is the planner's gate. The planner is the
-human's grooming session, so the agents a configuration names are the builder,
-the reviewer and the orchestrator.
+the task returns to `executing`, or to `remediating` when a finding is open,
+both the planner's gate. The planner is the human's grooming session, so the
+agents a configuration names are the builder, the reviewer and the orchestrator.
 
 `crates/core`'s default configuration is this table, and a test reads it from
 here: an edit to one side alone fails the gate.

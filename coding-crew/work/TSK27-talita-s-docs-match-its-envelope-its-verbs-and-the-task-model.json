@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-11-30T15:19:25Z",
-  "updated": "2026-12-12T02:33:34Z",
-  "revision": 25,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:34Z",
+  "updated": "2026-12-13T08:29:47Z",
+  "revision": 38,
+  "status": "done",
+  "status_since": "2026-12-13T08:29:47Z",
   "overlays": {},
+  "claim": {
+    "by": "e7zwgk-b-tsk27-0",
+    "session": "ses-builder-e7zwgk-b-tsk27-0-rxkpxzkx2nnk",
+    "at": "2026-12-13T08:00:06Z",
+    "lease_expires_at": "2026-12-13T10:00:06Z"
+  },
   "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
@@ -38,16 +44,36 @@
       "id": "ACCEPT-01",
       "description": "A-F16..A-F18, D-F18: the docs match the code; talita's docs test pins each",
       "verification": "cargo test -p coding-crew-talita --test docs docs_match_the_full_review_findings -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"docs_match_the_full_review_findings passed\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test docs docs_match_the_full_review_findings -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo \"docs_match_the_full_review_findings passed\"",
+          "exit_code": 0,
+          "summary": "docs_match_the_full_review_findings passed",
+          "at": "2026-12-13T08:04:35Z",
+          "by": "e7zwgk-b-tsk27-0",
+          "session": "ses-builder-e7zwgk-b-tsk27-0-rxkpxzkx2nnk",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-13T08:16:59Z",
+          "by": "e7zwgk-b-tsk27-0",
+          "session": "ses-builder-e7zwgk-b-tsk27-0-rxkpxzkx2nnk",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -64,7 +90,7 @@
         "docs/talita/README.md",
         "docs/hugo/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -77,7 +103,7 @@
       "action": "run the gate",
       "done_when": "make check passes",
       "files": [],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02"
       ],
@@ -89,14 +115,53 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-b-tsk27-0",
+        "session": "ses-builder-e7zwgk-b-tsk27-0-rxkpxzkx2nnk",
+        "verdict": "changes-needed",
+        "at": "2026-12-13T08:17:09Z",
+        "notes": "self-review fixed the test's wrong ADR citation (reviewer sessions are ADR 0017, not 0025)",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "e7zwgk-r",
+        "session": "ses-reviewer-e7zwgk-r-3xynzej67lkl",
+        "verdict": "ok",
+        "at": "2026-12-13T08:29:45Z",
+        "notes": "Docs only: the diff touches docs/ and the criterion's test, no product code. A-F16 matches step_writer/pre_approval and owner(Section::Steps); A-F17 matches parts.rs:204-210 and error.rs:278, with exit codes already pinned by every_mentioned_exit_code_matches; A-F18's overlay.clear is a start gate in TM 3.3 and in crates/core/src/claim.rs; D-F18's needs-human -> remediating is real (core lifecycle.rs:293-297, TM 3.2:227,260), the README's crew order is the orchestrator skill's, and hugo's Identity now agrees with its table at :82. The new test fails at HEAD in a throwaway worktree. make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "e7zwgk-b-tsk27-0",
+      "body": "A-F18: the § 3.2 groom edge already carried criteria.verified; only overlay.clear on start was missing, and the test pins both",
+      "at": "2026-12-13T08:17:09Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-e7zwgk-b-tsk27-0-rxkpxzkx2nnk": {
+      "actor": "e7zwgk-b-tsk27-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7da6ea4e-a2db-44c5-bdb2-458d5f0f9d2d"
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -117,6 +182,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-e7zwgk-r-3xynzej67lkl": {
+      "actor": "e7zwgk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_74592177-af53-41ae-bdfd-02e469e67299"
     }
   }
 }

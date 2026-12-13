@@ -488,3 +488,142 @@ fn the_orchestrator_docs_mux_checks_take_the_minted_id_as_authoritative() {
         );
     }
 }
+
+/// The full review's docs findings (TSK27), each pinned where the code is the
+/// authority: A-F16 the step verbs' statuses, A-F17 `criterion defer` on a
+/// missing follow-up, A-F18 the § 3.2 diagram, D-F18 roles.md, talita's README
+/// and hugo's orchestrator.
+#[test]
+fn docs_match_the_full_review_findings() {
+    let root = repo_root();
+    let read = |path: &str| {
+        fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
+    };
+    let commands = read("docs/talita/commands.md");
+    let task_model = read("docs/tasks/task-model.md");
+    let roles = read("docs/roles/roles.md");
+    let readme = read("docs/talita/README.md");
+    let orchestrator = read("docs/hugo/orchestrator.md");
+
+    // A-F16: `step add` and `step revise` are the planner's in draft and
+    // groomed, the working builder's in executing and remediating. The role
+    // alone is not the gate: a builder in `approved` or `code-review` is
+    // refused too.
+    let add = section_row(&commands, "## step", "`add`").expect("no step `add` row");
+    let when = "draft, groomed; executing, remediating (working builder)";
+    assert_eq!(cells(add)[4], when, "the step `add` row's When column");
+    let revise = section_row(&commands, "## step", "`revise`").expect("no step `revise` row");
+    let revise_when = cells(revise)[4];
+    assert!(
+        revise_when == "same" || revise_when == when,
+        "the step `revise` row's When column is {revise_when}"
+    );
+
+    // A-F17: a `--follow-up` the project holds no file for is `task.not_found`;
+    // only `<TSK>` itself is `input.invalid`.
+    let defer =
+        section_row(&commands, "## criterion", "`defer`").expect("no criterion `defer` row");
+    for expected in [
+        "a task it holds no file for is `task.not_found` (3)",
+        "`<TSK>` itself is `input.invalid` (2)",
+    ] {
+        assert!(defer.contains(expected), "{expected} is missing:\n{defer}");
+    }
+
+    // A-F18: § 3.2's edges carry the gates of § 3.3, `overlay.clear` on start
+    // included, and `criteria.verified` on groom.
+    let groom = diagram_edge(&task_model, "draft --> groomed");
+    assert!(groom.contains("criteria.verified"), "{groom}");
+    let start = diagram_edge(&task_model, "approved --> executing");
+    assert!(start.contains("overlay.clear"), "{start}");
+
+    // D-F18: an escalated task resumes into `remediating` too when a finding
+    // is open (TM § 3.2, ruling A7).
+    let acts = roles
+        .lines()
+        .find(|line| line.contains("— → `draft`"))
+        .expect("roles.md's where-roles-act table");
+    assert!(
+        acts.contains("`needs-human` → `remediating`"),
+        "the planner's row does not name the resume into remediating:\n{acts}"
+    );
+    assert!(
+        roles.contains(
+            "the task returns to `executing`, or to `remediating` when a finding is open"
+        ),
+        "roles.md's order does not name the resume into remediating"
+    );
+
+    // D-F18: talita's README leaves the crew as the skill does: the builder's
+    // row is left when the reviewer takes the task, and the fix builder's when
+    // its job is handed back.
+    let crew: Vec<String> = readme
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("O->>T: talita crew "))
+        .map(|call| {
+            call.split_whitespace()
+                .take_while(|word| !word.starts_with("--"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect();
+    assert_eq!(
+        crew,
+        [
+            "join orchestrator",
+            "join builder-1",
+            "join reviewer-1",
+            "assign reviewer-1 TSK04",
+            "leave builder-1",
+            "join builder-2",
+            "assign builder-2 TSK04",
+            "leave builder-2",
+            "assign reviewer-1 TSK04",
+        ],
+        "the README's crew calls are not the skill's"
+    );
+
+    // D-F18: a review is one session for the run, not a fresh session per act:
+    // `review.round_owner` (ADR 0017) is what the table's reviewer row holds.
+    let flat = |part: &str| part.split_whitespace().collect::<Vec<_>>().join(" ");
+    let identity = flat(
+        orchestrator
+            .split("## Identity")
+            .nth(1)
+            .and_then(|rest| rest.split("| agent | mints |").next())
+            .expect("no `## Identity` section in docs/hugo/orchestrator.md"),
+    );
+    assert!(
+        identity.contains(
+            "The reviewer is not per act: one session files every round and gives every verdict \
+             for the run"
+        ),
+        "§ Identity still lists a review as a fresh session per act:\n{identity}"
+    );
+    assert!(
+        !identity.contains("a build job, a fix job, a review"),
+        "§ Identity still lists a review as a fresh session per act:\n{identity}"
+    );
+}
+
+/// The row of the table after `section` whose first cell is `verb`.
+fn section_row<'a>(doc: &'a str, section: &str, verb: &str) -> Option<&'a str> {
+    let body = doc.split(section).nth(1)?;
+    let cell = format!("| {verb} |");
+    body.lines()
+        .find(|line| line.trim_start().starts_with(&cell))
+        .map(str::trim)
+}
+
+/// The cells of a markdown table row, trimmed; the outer empties are kept so
+/// the indexes are the table's columns plus one.
+fn cells(row: &str) -> Vec<&str> {
+    row.split('|').map(str::trim).collect()
+}
+
+/// The line of § 3.2's diagram that draws `edge`.
+fn diagram_edge<'a>(doc: &'a str, edge: &str) -> &'a str {
+    doc.lines()
+        .find(|line| line.trim_start().starts_with(edge))
+        .unwrap_or_else(|| panic!("no `{edge}` edge in the diagram"))
+}

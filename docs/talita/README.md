@@ -250,6 +250,7 @@ sequenceDiagram
 
     Note over O,V: external round 1
     O->>T: talita crew assign reviewer-1 TSK04
+    O->>T: talita crew leave builder-1
     Note right of T: reviewer-1 reviewing, round external 1 in flight
     V->>T: talita task show TSK04
     V->>T: talita round file TSK04 --input round.json
@@ -258,7 +259,6 @@ sequenceDiagram
     Note right of T: journal changes_requested, budget 1 of 5
 
     Note over O,B: remediation, a fresh builder actor and session
-    O->>T: talita crew leave builder-1
     O->>T: talita session new --as builder-2 --role builder
     O->>T: talita crew join builder-2 --role builder --model M1
     O->>T: talita crew assign builder-2 TSK04
@@ -266,6 +266,7 @@ sequenceDiagram
     B->>T: talita finding dismiss TSK04 FIND-02 --reason "..."
     B->>T: talita evidence run TSK04 ACCEPT-01
     B->>T: talita task re-review TSK04
+    O->>T: talita crew leave builder-2
     Note right of T: gate remediation.session_distinct, journal remediated
 
     Note over O,V: external round 2

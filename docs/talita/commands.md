@@ -268,7 +268,7 @@ Planner, draft or groomed. Frozen after.
 | `add` | `criterion add <TSK> --description <t> --verification <t>` | planner | draft, groomed | new `ACCEPT-nn`, status `pending`. A verification whose first word is not on PATH, a shell builtin or keyword, or a path to no executable file, adds a warning `criterion.verification_not_command` naming the word; the write still applies |
 | `revise` | `criterion revise <TSK> <ACCEPT> [--description <t>] [--verification <t>]` | planner | draft, groomed | the two fields. A criterion with no verification refuses `task groom` (`criteria.verified`); its remedy is this call. A `--verification` gets the same warning as `add` |
 | `remove` | `criterion remove <TSK> <ACCEPT>` | planner | draft, groomed | removes it; refuses if a step `covers` it (`criterion.covered`) — revise the step first |
-| `defer` | `criterion defer <TSK> <ACCEPT> --reason <t> --follow-up <TSK>` | working builder | executing, remediating | `deferral`, stored status `deferred`. `--follow-up` must name an existing task other than `<TSK>` (`input.invalid`) |
+| `defer` | `criterion defer <TSK> <ACCEPT> --reason <t> --follow-up <TSK>` | working builder | executing, remediating | `deferral`, stored status `deferred`. `--follow-up` must name a task the project holds, other than `<TSK>`: a task it holds no file for is `task.not_found` (3), and `<TSK>` itself is `input.invalid` (2) |
 | `undefer` | `criterion undefer <TSK> <ACCEPT>` | working builder | executing, remediating | clears `deferral`; status re-derived |
 | `explain` | `criterion explain <TSK> <ACCEPT> --failure-reason <t>` | working builder | executing, remediating | `failure_reason`; refused unless the derived status is `failed` (`criterion.not_failed`) |
 
@@ -279,7 +279,7 @@ mirror from `effective_status()` on every evidence or deferral write (TM:158).
 
 | Verb | Synopsis | Who | When | Writes |
 |---|---|---|---|---|
-| `add` | `step add <TSK> --action <t> --done-when <t> [--covers <ACCEPT>…] [--files <p>…] [--after <STP>…] [--deviation <t>]` | planner before approval; working builder after | not done | new `STP-nn`, `order` last. After approval `--deviation` is required: a new step is a deviation |
+| `add` | `step add <TSK> --action <t> --done-when <t> [--covers <ACCEPT>…] [--files <p>…] [--after <STP>…] [--deviation <t>]` | planner before approval; working builder after | draft, groomed; executing, remediating (working builder) | new `STP-nn`, `order` last. After approval `--deviation` is required: a new step is a deviation |
 | `revise` | `step revise <TSK> <STP> [same flags]` | same | same | the given fields; after approval `--deviation` required |
 | `remove` | `step remove <TSK> <STP>` | planner | draft, groomed | removes. After approval use `skip`: the record stays |
 | `begin` | `step begin <TSK> <STP>` | working builder | executing, remediating | `in-progress` |

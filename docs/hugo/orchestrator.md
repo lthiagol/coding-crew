@@ -58,8 +58,11 @@ and 11.2, [talita commands](../talita/commands.md), [mux verbs](mux.md), ADRs
   its skill takes `TALITA_SESSION` and `TALITA_NATIVE_SESSION` from that env. The
   orchestrator captures the session it mints (`S=$(talita session new … | jq -er .data.session)`; a refusal stops the block)
   and passes `"$S"` to the claim, the start and the tab.
-- **A fresh session per act**, so the session gates hold by construction: a build
-  job, a fix job, a review, and in the one-agent crew each act of the orchestrator.
+- **A fresh session per act that needs one**, so the session gates hold by
+  construction: a build job, a fix job, and each act of the orchestrator in the
+  one-agent crew. The reviewer is not per act: one session files every round and
+  gives every verdict for the run (the table below), and a replacement takes the
+  next one.
 - **The harness's own session id**, minted per agent and handed over before its
   tab opens (ADR 0021, TSK33). hugo mints the orchestrator's own at `s`, in its
   start args and its tab's `TALITA_NATIVE_SESSION`. The orchestrator mints each
