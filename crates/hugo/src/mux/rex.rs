@@ -2090,7 +2090,10 @@ mod tests {
         // rex fails every read of the agent once the prompt went in: hugo
         // keeps reading until the deadline taken when the call began, and
         // answers the timeout there — naming the read that failed, so the
-        // answer is not read as an agent seen idle.
+        // answer is not read as an agent seen idle. A read costs four
+        // process spawns, and a loaded runner makes each one slow, so the
+        // deadline leaves room for several reads at whatever a spawn costs
+        // there — the reply list below covers every read it can make.
         let mut replies = vec![
             answered(LABEL_TAKEN),
             answered(RUNNING),
@@ -2099,7 +2102,7 @@ mod tests {
             answered(""),
             answered(""),
         ];
-        for _ in 0..8 {
+        for _ in 0..32 {
             replies.push(answered(LABEL_TAKEN));
             replies.push(answered(RUNNING));
             replies.push(answered(RESUMED));
@@ -2110,7 +2113,7 @@ mod tests {
             "builder",
             "run the skill",
             &[AgentState::Working],
-            Duration::from_millis(300),
+            Duration::from_secs(2),
         );
         let PromptAnswer::Refused { rejected, error } = answer else {
             panic!("no named state answers: {answer:?}");
@@ -2118,7 +2121,7 @@ mod tests {
         assert!(!rejected, "{error:#}");
         let error = format!("{error:#}");
         assert!(
-            error.contains("reached none of working") && error.contains("300 ms"),
+            error.contains("reached none of working") && error.contains("2000 ms"),
             "{error}"
         );
         assert!(error.contains("no server"), "{error}");

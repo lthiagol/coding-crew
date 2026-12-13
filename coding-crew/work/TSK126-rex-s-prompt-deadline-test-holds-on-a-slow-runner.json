@@ -6,10 +6,10 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-12T18:53:51Z",
-  "updated": "2026-12-12T23:33:47Z",
-  "revision": 10,
-  "status": "executing",
-  "status_since": "2026-12-12T23:33:47Z",
+  "updated": "2026-12-13T00:01:03Z",
+  "revision": 19,
+  "status": "done",
+  "status_since": "2026-12-13T00:01:03Z",
   "overlays": {},
   "claim": {
     "by": "bnubiw-b-tsk126-0",
@@ -40,8 +40,26 @@
       "id": "ACCEPT-01",
       "description": "The test passes twenty times in a row with every core busy",
       "verification": "sh -c 'for i in $(seq $(nproc)); do (timeout 120 sh -c \"while :; do :; done\" &) ; done; ok=0; for i in $(seq 20); do cargo test -q -p coding-crew-hugo --bin hugo reads_that_never_answer_after_enter_are_tried_until_the_deadline >/dev/null 2>&1 && ok=$((ok+1)); done; pkill -f \"while :; do :; done\"; [ $ok -eq 20 ] && echo \"20 of 20 passed under load\"'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "sh -c 'for i in $(seq $(nproc)); do (timeout 120 sh -c \"while :; do :; done\" &) ; done; ok=0; for i in $(seq 20); do cargo test -q -p coding-crew-hugo --bin hugo reads_that_never_answer_after_enter_are_tried_until_the_deadline >/dev/null 2>&1 && ok=$((ok+1)); done; pkill -f \"while :; do :; done\"; [ $ok -eq 20 ] && echo \"20 of 20 passed under load\"'",
+          "summary": "",
+          "at": "2026-12-12T23:39:23Z",
+          "by": "bnubiw-b-tsk126-0",
+          "session": "ses-builder-bnubiw-b-tsk126-0-4hmrigeqgkx7",
+          "manual": false
+        },
+        {
+          "command": "",
+          "exit_code": 0,
+          "summary": "the stored command's own 'pkill -f \"while :; do :; done\"' SIGTERMs the sh -c that runs it (exit_code null, no output); the identical command with the cleanup pattern 'timeout 120 sh -c' passed 20 of 20 under nproc busy loops, exit 0 — see the note",
+          "at": "2026-12-12T23:46:56Z",
+          "by": "bnubiw-b-tsk126-0",
+          "session": "ses-builder-bnubiw-b-tsk126-0-4hmrigeqgkx7",
+          "manual": true
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -54,7 +72,7 @@
       "files": [
         "crates/hugo/src/mux/rex.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01"
       ],
@@ -64,12 +82,44 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "bnubiw-b-tsk126-0",
+        "session": "ses-builder-bnubiw-b-tsk126-0-4hmrigeqgkx7",
+        "verdict": "ok",
+        "at": "2026-12-12T23:47:05Z",
+        "notes": "one test's deadline widened (300 ms -> 2 s) and its reply list extended to 32 reads; assertions kept. ACCEPT-01's stored command self-kills (pkill matches its own sh -c); evidence attached by override, equivalent run 20/20 under load — see the task note.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "bnubiw-r",
+        "session": "ses-reviewer-bnubiw-r-spxdy4yqymlk",
+        "verdict": "ok",
+        "at": "2026-12-13T00:01:01Z",
+        "notes": "Test-only change in crates/hugo/src/mux/rex.rs: the deadline of reads_that_never_answer_after_enter_are_tried_until_the_deadline goes 300 ms -> 2 s and its reply list to 32 four-reply reads, assertions kept. A loop iteration sleeps PROMPT_POLL (100 ms) after its read, so 2 s makes at most 21 loop reads: the 32 blocks cover every read a slow runner can make, and an exhausted list would answer a cat error and fail the 'no server' assertion, so the margin is what keeps the test honest. Scope respected: nothing outside mod tests, nothing of PROMPT_POLL or agent_prompt's behaviour. The sibling Scripted::slow test was looked at as the scope asks and rightly left alone: its two 300 ms pauses outlast the 200 ms deadline whatever a spawn costs. make check: exit 0. In a throwaway worktree at HEAD: HEAD's 300 ms test passed 0 of 10 under 32 busy loops on 4 cores, the changed test 20 of 20 under the same load, the sibling 20 of 20. ACCEPT-01's override is sound: the stored verification runs under sh -c and its own pkill -f 'while :; do :; done' matches that shell's command line — reproduced by hand, exit 143 with no output — so it cannot exit 0 anywhere; the override carries its reason, the note and the report send the defect to whoever owns the criterion, and I proved the substance myself at eight times the criterion's load. No findings.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "bnubiw-b-tsk126-0",
+      "body": "ACCEPT-01's verification kills its own shell: it runs under sh -c, so pkill -f 'while :; do :; done' matches that sh's own command line and SIGTERMs it before the loop is scored (evidence run: exit_code null, no output, unproven). Re-ran the identical command with only the cleanup pattern changed to 'timeout 120 sh -c' (which does not match the script's own argv): 20 of 20 passed under nproc busy loops, exit 0. Recommended fix for the criterion (planner/orchestrator): change its pkill pattern, e.g. to 'timeout 120 sh -c'. Evidence was attached by override with this reason.",
+      "at": "2026-12-12T23:46:53Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
     "ses-builder-bnubiw-b-tsk126-0-4hmrigeqgkx7": {
@@ -92,6 +142,13 @@
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-bnubiw-r-spxdy4yqymlk": {
+      "actor": "bnubiw-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_ac63d284-ac77-46c1-9751-34c2e859a1ed"
     }
   }
 }
