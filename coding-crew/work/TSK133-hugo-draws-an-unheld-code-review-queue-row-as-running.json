@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "TSK133",
+  "title": "hugo draws an unheld code-review queue row as running",
+  "slug": "hugo-draws-an-unheld-code-review-queue-row-as-running",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-14T01:41:33Z",
+  "updated": "2026-12-14T01:41:34Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-14T01:41:34Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A queue row in code-review that no agent holds reads as waiting for review, not running, and the tally counts it so.",
+    "problem": "TSK04's review: hugo's stage_of draws every code-review row as 'running · review', so the mock queue's TSK31, which no agent holds, makes the tally read '2 of 6 done · 2 running' while the flow runs one task at a time."
+  },
+  "scope": {
+    "in_scope": [
+      "hugo's stage_of and the tally: an unheld code-review row reads as waiting (e.g. 'waiting · review'), held reads running",
+      "hugo's pins, snapshots and docs/hugo/screens.md follow"
+    ],
+    "out_of_scope": [
+      "talita's queue model and the fixtures"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the mock screen's tally no longer counts TSK31 as running",
+      "verification": "! grep -q '2 running' crates/hugo/tests/snapshots/screen-100.txt",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "change stage_of and the tally for unheld code-review rows; update pins, snapshots and screens.md",
+      "done_when": "both criteria pass",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
