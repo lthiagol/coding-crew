@@ -1,8 +1,12 @@
 //! `journal show`: the project's record of moves, oldest first.
-//! `journal repair`: moves the events this reader cannot read aside.
+//! `journal repair`: moves malformed events aside and leaves unknown kinds in
+//! place.
 
 use std::io::Write;
 
+use coding_crew_core::activity::{
+    PassThrough, entry_round_trips, is_pass_through, raw_event_entries,
+};
 use coding_crew_core::store::ACTIVITY_FILE;
 use coding_crew_core::{Activity, ActivityError, ActivityEvent, ActorKind, EventKind, Role};
 use serde_json::{Value, json};
@@ -67,12 +71,12 @@ fn read(project: &Project) -> Result<Activity, Failure> {
     }
 }
 
-/// `journal repair`: every event that does not read, and every fragment of a
-/// journal that does not parse, goes to `activity.json.bad-<stamp>`; the
-/// journal is rewritten with the readable events in their order. Nothing is
-/// deleted: a journal that did not parse is also kept whole in the `.bad`
-/// file. A clean journal is left untouched. The human's or the
-/// orchestrator's.
+/// `journal repair`: every malformed event, and every fragment of a journal
+/// that does not parse, goes to `activity.json.bad-<stamp>`; an event of an
+/// unknown kind stays in place (ADR 0018). The journal is rewritten with the
+/// readable and pass-through events in their order. Nothing is deleted: a
+/// journal that did not parse is also kept whole in the `.bad` file. A clean
+/// journal is left untouched. The human's or the orchestrator's.
 pub fn repair(call: &Call) -> Result<Done, Failure> {
     let actor = &call.actor;
     if actor.kind != ActorKind::Human && actor.role != Some(Role::Orchestrator) {
@@ -96,9 +100,10 @@ pub fn repair(call: &Call) -> Result<Done, Failure> {
         schema_version: sorted.schema_version,
         ..Activity::default()
     })?;
+    let kept = sorted.kept.len() + sorted.pass_through.len();
     let moved = sorted.bad_events.len() + sorted.fragments.len();
     if moved == 0 && sorted.parsed {
-        return Ok(Done::data(json!({ "kept": sorted.kept.len(), "moved": 0 })));
+        return Ok(Done::data(json!({ "kept": kept, "moved": 0 })));
     }
     let now = coding_crew_core::now_rfc3339();
     let aside = aside_path(&path, &now);
@@ -120,11 +125,11 @@ pub fn repair(call: &Call) -> Result<Done, Failure> {
             file.sync_all()
         })
         .map_err(|e| Failure::internal(format!("writing {}: {e}", aside.display())))?;
-    let kept = sorted.kept.len();
     lock.write_activity(&Activity {
         extra: sorted.extra,
         schema_version: sorted.schema_version,
         events: sorted.kept,
+        pass_through: sorted.pass_through,
         unreadable: 0,
     })?;
     let name = aside
@@ -146,7 +151,9 @@ struct Sorted {
     /// Whether the whole file parsed as a journal.
     parsed: bool,
     kept: Vec<ActivityEvent>,
-    /// Entries that are JSON but not an event this reader knows.
+    /// Events of an unknown kind, kept verbatim in their place.
+    pass_through: Vec<PassThrough>,
+    /// Entries that are JSON but malformed events.
     bad_events: Vec<Value>,
     /// Text that is not JSON at all.
     fragments: Vec<String>,
@@ -166,8 +173,19 @@ fn sort(text: &str) -> Sorted {
             .filter(|v| !v.is_null())
             .map(|v| coding_crew_core::judge_schema_version(&v));
         sorted.extra = file.into_iter().collect();
-        for value in events {
-            sorted.take(value);
+        let raw_entries = raw_event_entries(text);
+        let entries_match = raw_entries
+            .as_ref()
+            .is_some_and(|entries| entries.len() == events.len());
+        for (index, value) in events.into_iter().enumerate() {
+            let raw = raw_entries.as_ref().map(|entries| {
+                if entries_match {
+                    entries.get(index).copied().unwrap_or("")
+                } else {
+                    ""
+                }
+            });
+            sorted.take(value, raw);
         }
         return sorted;
     }
@@ -176,7 +194,18 @@ fn sort(text: &str) -> Sorted {
 }
 
 impl Sorted {
-    fn take(&mut self, value: Value) {
+    fn take(&mut self, value: Value, raw: Option<&str>) {
+        if raw.is_some_and(|raw| !entry_round_trips(raw)) {
+            self.bad_events.push(value);
+            return;
+        }
+        if is_pass_through(&value) {
+            self.pass_through.push(PassThrough {
+                before: Some(self.kept.len()),
+                event: value,
+            });
+            return;
+        }
         match serde_json::from_value::<ActivityEvent>(value.clone()) {
             Ok(event) => self.kept.push(event),
             Err(_) => self.bad_events.push(value),
@@ -232,7 +261,7 @@ fn salvage(text: &str, sorted: &mut Sorted) {
                 if depth == 0 {
                     let piece = &body[object_at..=at];
                     match serde_json::from_str::<Value>(piece) {
-                        Ok(value) => sorted.take(value),
+                        Ok(value) => sorted.take(value, Some(piece)),
                         Err(_) => sorted.fragment(piece),
                     }
                     loose_at = at + 1;

@@ -1565,7 +1565,7 @@ mod tests {
         let text = r#"{
           "events": [
             {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "human", "note": "kept"},
-            {"at": "2026-11-02T09:00Z", "kind": "not_a_kind", "task": "TSK01", "by": "human"},
+            {"at": "2026-11-02T09:00Z", "kind": "completed", "by": "human"},
             {"at": "2026-11-03T09:00Z", "kind": "claimed", "by": "runner"},
             {"at": "2026-11-04T09:00Z", "kind": "completed", "task": "TSK01", "by": "reviewer", "note": "also kept"}
           ]

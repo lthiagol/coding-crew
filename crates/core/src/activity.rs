@@ -3,7 +3,8 @@
 //! The kinds are provisional: nothing writes the file yet, and the writer
 //! settles them. The home is `coding-crew/activity.json`, beside `work/`.
 
-use serde::{Deserialize, Serialize};
+use serde::ser::{SerializeMap, SerializeSeq};
+use serde::{Deserialize, Serialize, Serializer};
 use thiserror::Error;
 
 /// What happened to a task, or to a batch.
@@ -57,6 +58,12 @@ impl EventKind {
                 | EventKind::BatchMoved
                 | EventKind::BatchCancelled
         )
+    }
+
+    /// The kind a stored word names, or `None` when this build does not know
+    /// it. An unknown word is a pass-through event (ADR 0018).
+    pub fn from_word(word: &str) -> Option<Self> {
+        serde_json::from_value(serde_json::Value::String(word.to_string())).ok()
     }
 
     /// The word the journal stores and the Overview shows.
@@ -229,24 +236,278 @@ pub const NATIVE_FIELD: &str = "native";
 /// as this version.
 pub const ACTIVITY_SCHEMA_VERSION: u32 = 1;
 
+/// An event of a kind this build does not know, kept verbatim so a save
+/// carries it through in its place (ADR 0018).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PassThrough {
+    /// The index of the known event that followed it. A trailing pass-through
+    /// is anchored at `events.len()`, the index the next appended event takes,
+    /// so the appended event stays at the end of the journal.
+    pub before: Option<usize>,
+    /// The event as the file held it.
+    pub event: serde_json::Value,
+}
+
+/// Whether a JSON journal entry is an event of a kind this build does not
+/// know: an object with a string `kind` that is not one of this build's
+/// words. Such an entry is a pass-through: the reader skips it and a save
+/// keeps it in place (ADR 0018).
+pub fn is_pass_through(value: &serde_json::Value) -> bool {
+    value
+        .as_object()
+        .and_then(|object| object.get("kind"))
+        .and_then(|kind| kind.as_str())
+        .is_some_and(|kind| EventKind::from_word(kind).is_none())
+}
+
+/// Whether a journal entry's JSON value round-trips its raw text unchanged
+/// through `serde_json::Value`: no duplicate object keys, and no number or
+/// string token `serde_json` would re-spell. An entry that would be altered
+/// on a rewrite is unreadable, so the write guard refuses the journal.
+pub fn entry_round_trips(raw: &str) -> bool {
+    serde_json::from_str::<Faithful>(raw).is_ok() && tokens_round_trip(raw)
+}
+
+/// The raw text of each entry in the journal's top-level `events` array.
+/// `None` when `text` is not a JSON object with that array.
+pub fn raw_event_entries(text: &str) -> Option<Vec<&str>> {
+    let bytes = text.as_bytes();
+    let mut i = skip_ws(bytes, 0);
+    if bytes.get(i) != Some(&b'{') {
+        return None;
+    }
+    i += 1;
+    loop {
+        i = skip_ws(bytes, i);
+        if bytes.get(i) != Some(&b'"') {
+            return None;
+        }
+        let key_start = i;
+        let key_end = skip_json_string(bytes, i)?;
+        let key: String = serde_json::from_str(&text[key_start..key_end]).ok()?;
+        i = skip_ws(bytes, key_end);
+        if bytes.get(i) != Some(&b':') {
+            return None;
+        }
+        i = skip_ws(bytes, i + 1);
+        let value_end = skip_json_value(bytes, i)?;
+        if key == "events" {
+            if bytes.get(i) != Some(&b'[') {
+                return None;
+            }
+            return Some(split_json_array(&text[i + 1..value_end - 1]));
+        }
+        i = skip_ws(bytes, value_end);
+        match bytes.get(i) {
+            Some(b',') => i += 1,
+            Some(b'}') => return None,
+            _ => return None,
+        }
+    }
+}
+
+fn split_json_array(inner: &str) -> Vec<&str> {
+    let bytes = inner.as_bytes();
+    let mut entries = Vec::new();
+    let mut i = skip_ws(bytes, 0);
+    while i < bytes.len() {
+        let Some(end) = skip_json_value(bytes, i) else {
+            break;
+        };
+        entries.push(&inner[i..end]);
+        i = skip_ws(bytes, end);
+        if bytes.get(i) == Some(&b',') {
+            i = skip_ws(bytes, i + 1);
+        } else {
+            break;
+        }
+    }
+    entries
+}
+
+fn skip_ws(bytes: &[u8], mut at: usize) -> usize {
+    while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+        at += 1;
+    }
+    at
+}
+
+fn skip_json_string(bytes: &[u8], at: usize) -> Option<usize> {
+    if bytes.get(at) != Some(&b'"') {
+        return None;
+    }
+    let mut i = at + 1;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'"' => return Some(i + 1),
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+fn skip_json_value(bytes: &[u8], at: usize) -> Option<usize> {
+    match bytes.get(at)? {
+        b'"' => skip_json_string(bytes, at),
+        b'{' | b'[' => {
+            let mut depth = 0usize;
+            let mut i = at;
+            while i < bytes.len() {
+                match bytes[i] {
+                    b'"' => i = skip_json_string(bytes, i)?,
+                    b'{' | b'[' => {
+                        depth += 1;
+                        i += 1;
+                    }
+                    b'}' | b']' => {
+                        depth -= 1;
+                        i += 1;
+                        if depth == 0 {
+                            return Some(i);
+                        }
+                    }
+                    _ => i += 1,
+                }
+            }
+            None
+        }
+        _ => {
+            let mut i = at;
+            while i < bytes.len()
+                && !matches!(bytes[i], b',' | b']' | b'}' | b' ' | b'\n' | b'\r' | b'\t')
+            {
+                i += 1;
+            }
+            (i > at).then_some(i)
+        }
+    }
+}
+
+/// A JSON value whose visitor refuses duplicate keys in any object.
+struct Faithful;
+
+impl<'de> Deserialize<'de> for Faithful {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        struct FaithfulVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for FaithfulVisitor {
+            type Value = Faithful;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                formatter.write_str("a JSON value with no duplicate keys")
+            }
+
+            fn visit_bool<E>(self, _: bool) -> Result<Faithful, E> {
+                Ok(Faithful)
+            }
+
+            fn visit_i64<E>(self, _: i64) -> Result<Faithful, E> {
+                Ok(Faithful)
+            }
+
+            fn visit_u64<E>(self, _: u64) -> Result<Faithful, E> {
+                Ok(Faithful)
+            }
+
+            fn visit_f64<E>(self, _: f64) -> Result<Faithful, E> {
+                Ok(Faithful)
+            }
+
+            fn visit_str<E>(self, _: &str) -> Result<Faithful, E> {
+                Ok(Faithful)
+            }
+
+            fn visit_unit<E>(self) -> Result<Faithful, E> {
+                Ok(Faithful)
+            }
+
+            fn visit_seq<A>(self, mut seq: A) -> Result<Faithful, A::Error>
+            where
+                A: serde::de::SeqAccess<'de>,
+            {
+                while seq.next_element::<Faithful>()?.is_some() {}
+                Ok(Faithful)
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Faithful, A::Error>
+            where
+                A: serde::de::MapAccess<'de>,
+            {
+                let mut keys = std::collections::BTreeSet::new();
+                while let Some(key) = map.next_key::<String>()? {
+                    if !keys.insert(key) {
+                        return Err(serde::de::Error::custom("duplicate object key"));
+                    }
+                    let _: Faithful = map.next_value()?;
+                }
+                Ok(Faithful)
+            }
+        }
+
+        deserializer.deserialize_any(FaithfulVisitor)
+    }
+}
+
+/// Whether every string and number token in `raw` is spelled the way
+/// `serde_json::Value` would spell it on a rewrite.
+fn tokens_round_trip(raw: &str) -> bool {
+    let bytes = raw.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'"' => {
+                let Some(end) = skip_json_string(bytes, i) else {
+                    return false;
+                };
+                let token = &raw[i..end];
+                let Ok(decoded) = serde_json::from_str::<String>(token) else {
+                    return false;
+                };
+                if serde_json::to_string(&decoded).ok().as_deref() != Some(token) {
+                    return false;
+                }
+                i = end;
+            }
+            b'-' | b'0'..=b'9' => {
+                let start = i;
+                i += 1;
+                while i < bytes.len()
+                    && matches!(bytes[i], b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-')
+                {
+                    i += 1;
+                }
+                let token = &raw[start..i];
+                let Ok(number) = serde_json::from_str::<serde_json::Number>(token) else {
+                    return false;
+                };
+                if number.to_string() != token {
+                    return false;
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    true
+}
+
 /// The journal, as the file holds it.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Activity {
     /// The file's schema version, when it names one.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::lenient_optional_schema_version"
-    )]
     pub schema_version: Option<u32>,
-    #[serde(default)]
     pub events: Vec<ActivityEvent>,
-    /// The events the journal holds that this reader could not read: an
-    /// unknown kind, or a missing field. They are counted, not fatal.
-    #[serde(default, skip)]
+    /// The events the journal holds that this reader could not read: a
+    /// missing field, or a known kind that does not read. They are counted,
+    /// not fatal.
     pub unreadable: usize,
+    /// Events of a kind this build does not know, kept verbatim in place.
+    /// The reader skips them and does not count them unreadable (ADR 0018).
+    pub pass_through: Vec<PassThrough>,
     /// Top-level fields this version does not know, carried through a save.
-    #[serde(flatten)]
     pub extra: crate::Extra,
 }
 
@@ -274,20 +535,65 @@ impl Activity {
     /// Read a journal from its JSON text.
     pub fn from_json(text: &str) -> Result<Self, ActivityError> {
         let raw: RawActivity = serde_json::from_str(text)?;
+        Ok(Self::from_raw(raw, Some(text)))
+    }
+
+    fn from_raw(raw: RawActivity, text: Option<&str>) -> Self {
+        let raw_entries = text.map(raw_event_entries);
+        let entries_match = raw_entries.as_ref().is_none_or(|entries| {
+            entries
+                .as_ref()
+                .is_some_and(|entries| entries.len() == raw.events.len())
+        });
         let mut events = Vec::new();
+        let mut pass_through = Vec::new();
+        let mut pending = Vec::new();
         let mut unreadable = 0;
-        for value in raw.events {
+        for (index, value) in raw.events.into_iter().enumerate() {
+            let raw_entry = raw_entries.as_ref().map(|entries| {
+                if entries_match {
+                    entries
+                        .as_ref()
+                        .and_then(|entries| entries.get(index).copied())
+                        .unwrap_or("")
+                } else {
+                    ""
+                }
+            });
+            if raw_entry.is_some_and(|raw| !entry_round_trips(raw)) {
+                unreadable += 1;
+                continue;
+            }
+            if is_pass_through(&value) {
+                pending.push(value);
+                continue;
+            }
             match serde_json::from_value::<ActivityEvent>(value) {
-                Ok(event) => events.push(event),
+                Ok(event) => {
+                    for event in pending.drain(..) {
+                        pass_through.push(PassThrough {
+                            before: Some(events.len()),
+                            event,
+                        });
+                    }
+                    events.push(event);
+                }
                 Err(_) => unreadable += 1,
             }
         }
-        Ok(Activity {
+        for event in pending {
+            pass_through.push(PassThrough {
+                before: Some(events.len()),
+                event,
+            });
+        }
+        Activity {
             schema_version: raw.schema_version,
             events,
             unreadable,
+            pass_through,
             extra: raw.extra,
-        })
+        }
     }
 
     /// Whether the file names a schema version newer than this code knows.
@@ -304,6 +610,64 @@ impl Activity {
     /// Whether the history is there to read.
     pub fn has_events(&self) -> bool {
         !self.events.is_empty() || self.unreadable > 0
+    }
+}
+
+impl<'de> Deserialize<'de> for Activity {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = RawActivity::deserialize(deserializer)?;
+        Ok(Self::from_raw(raw, None))
+    }
+}
+
+impl Serialize for Activity {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut map = serializer.serialize_map(None)?;
+        if let Some(version) = &self.schema_version {
+            map.serialize_entry("schema_version", version)?;
+        }
+        map.serialize_entry("events", &EventsWithPassThrough { activity: self })?;
+        for (key, value) in &self.extra {
+            map.serialize_entry(key, value)?;
+        }
+        map.end()
+    }
+}
+
+/// The journal's `events` array, with its pass-through entries in place.
+struct EventsWithPassThrough<'a> {
+    activity: &'a Activity,
+}
+
+impl Serialize for EventsWithPassThrough<'_> {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let activity = self.activity;
+        let mut seq = serializer.serialize_seq(None)?;
+        let mut pass_through = activity.pass_through.iter().peekable();
+        for (index, event) in activity.events.iter().enumerate() {
+            while pass_through
+                .peek()
+                .is_some_and(|entry| entry.before.is_some_and(|before| before <= index))
+            {
+                if let Some(entry) = pass_through.next() {
+                    seq.serialize_element(&entry.event)?;
+                }
+            }
+            seq.serialize_element(event)?;
+        }
+        for entry in pass_through {
+            seq.serialize_element(&entry.event)?;
+        }
+        seq.end()
     }
 }
 
@@ -521,9 +885,90 @@ mod tests {
         assert_eq!(activity.events.len(), 2);
         assert_eq!(activity.events[0].kind, EventKind::Created);
         assert_eq!(activity.events[1].kind, EventKind::Completed);
-        assert_eq!(activity.unreadable, 2);
+        // The unknown kind is a pass-through, not damage; the taskless
+        // `claimed` event is damage.
+        assert_eq!(activity.unreadable, 1);
+        assert_eq!(activity.pass_through.len(), 1);
+        assert_eq!(activity.pass_through[0].before, Some(1));
+        assert_eq!(activity.pass_through[0].event["kind"], "not_a_kind");
         assert!(activity.has_events());
         assert!(!activity.is_empty());
+    }
+
+    #[test]
+    fn an_unknown_kind_is_a_pass_through_and_keeps_its_place() {
+        let text = r#"{
+          "events": [
+            {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "human"},
+            {"at": "2026-11-02T09:00Z", "kind": "not_a_kind", "task": "TSK01", "by": "human", "context": "x"},
+            {"kind": "future_without_fields"},
+            {"at": "2026-11-04T09:00Z", "kind": "completed", "task": "TSK01", "by": "reviewer"},
+            {"at": "2026-11-05T09:00Z", "kind": "also_unknown", "task": "TSK01", "by": "reviewer"}
+          ]
+        }"#;
+        let activity = Activity::from_json(text).expect("a journal with pass-through events");
+        assert_eq!(activity.unreadable, 0);
+        assert_eq!(activity.events.len(), 2);
+        assert_eq!(activity.pass_through.len(), 3);
+        assert_eq!(activity.pass_through[0].before, Some(1));
+        assert_eq!(activity.pass_through[1].before, Some(1));
+        assert_eq!(activity.pass_through[2].before, Some(2));
+
+        let round_trip = serde_json::to_value(&activity).expect("a journal");
+        let original: serde_json::Value = serde_json::from_str(text).expect("a journal");
+        assert_eq!(round_trip["events"], original["events"]);
+        let read: Activity =
+            serde_json::from_value(round_trip).expect("the serialized journal reads back");
+        assert_eq!(read, activity);
+
+        // A later known event is appended after every pass-through event,
+        // including one at the end of the journal.
+        let mut grown = activity;
+        grown.events.push(ActivityEvent {
+            extra: Default::default(),
+            at: "2026-11-06T09:00Z".to_string(),
+            kind: EventKind::Commented,
+            task: "TSK01".to_string(),
+            by: "human".to_string(),
+            model: None,
+            harness: None,
+            session: None,
+            note: None,
+        });
+        let json = serde_json::to_value(&grown).expect("a journal");
+        let kinds: Vec<&str> = json["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|event| event["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                "created",
+                "not_a_kind",
+                "future_without_fields",
+                "completed",
+                "also_unknown",
+                "commented"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_entry_a_rewrite_would_alter_is_unreadable() {
+        let text = r#"{
+          "events": [
+            {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "human"},
+            {"kind": "future_x", "seq": 12345678901234567890123, "dup": 1, "dup": 2},
+            {"kind": "future_y", "dup": 1, "dup": 2},
+            {"at": "2026-11-02T09:00Z", "kind": "future_z", "task": "TSK01", "by": "human", "note": "\u0061"}
+          ]
+        }"#;
+        let activity = Activity::from_json(text).expect("a journal");
+        assert_eq!(activity.events.len(), 1);
+        assert_eq!(activity.unreadable, 3);
+        assert!(activity.pass_through.is_empty());
     }
 
     #[test]

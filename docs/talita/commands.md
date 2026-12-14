@@ -113,7 +113,7 @@ Every `conflict.lock` and `store.unreadable` refusal names its remedy:
 | `conflict.lock`: another writer holds the lock past the wait | `retry the same call` |
 | `runtime.json` does not parse | `talita run refresh --rebuild` |
 | a task, item or batch file, the record, or the configuration's `[[order]]` holds an old role word (`creator`, `runner`) | `talita project migrate` |
-| the journal does not parse, or holds an event this reader cannot read | `talita journal repair` |
+| the journal does not parse, or holds a malformed event | `talita journal repair` |
 | a file talita writes over (task, item, journal, record) names a `schema_version` newer than talita knows; `journal repair` and `run refresh --rebuild` refuse it too | `upgrade talita` |
 | a task or item file does not read or parse (the task or item itself, a dependency `claim take` or `task start` reads, a task `task depend` reaches from `--on`, or a queued task or its dependency the record's `claimable` reads) | `git checkout -- <path>`, the path shell-quoted: task and item files are committed |
 | `item promote` wrote the item as promoted, the task was refused, and putting the item back failed too: the item names a task that does not exist (the refusal names both causes) | `git checkout -- <item file>`, the path shell-quoted |
@@ -529,10 +529,17 @@ call named them, `model`, `harness` and `native` (the harness's own session
 id); plus its `note` when the act has one. `session` is the acting agent's
 session, and absent for a human (ADR 0018, ADR 0021).
 
+An event whose `kind` is a string this build does not know is a pass-through:
+the reader skips it and does not count it unreadable, and a write or `journal
+repair` carries it through unchanged in place (ADR 0018, amended 2026-12-14).
+An entry whose JSON text would not round-trip unchanged (duplicate keys, a
+number or string this reader would re-spell) counts `unreadable`; the write
+guard refuses it and `journal repair` moves it aside.
+
 | Verb | Synopsis | Output |
 |---|---|---|
-| `show` | `journal show [--task <TSK>] [--since <ts>] [--kind <k>…] [--limit <n>]` | events, oldest first; `unreadable` count |
-| `repair` | `journal repair` | the human or the orchestrator (`role.wrong` otherwise). Moves every event this reader cannot read, and every fragment of a journal that does not parse, to `activity.json.bad-<stamp>` (`events`, `fragments`, and `original`: the whole file as it was); rewrites the journal with the readable events in order. `data`: `{kept, moved, moved_aside?}`. A clean journal is not written |
+| `show` | `journal show [--task <TSK>] [--since <ts>] [--kind <k>…] [--limit <n>]` | readable events, oldest first; `unreadable` count (unknown kinds are skipped, not counted) |
+| `repair` | `journal repair` | the human or the orchestrator (`role.wrong` otherwise). Leaves events of an unknown kind in place; moves every malformed event (including an unknown-kind entry a rewrite would alter), and every fragment of a journal that does not parse, to `activity.json.bad-<stamp>` (`events`, `fragments`, and `original`: the whole file as it was); rewrites the journal with the readable and pass-through events in order. `kept` counts both. `data`: `{kept, moved, moved_aside?}`. A clean journal is not written |
 
 ---
 

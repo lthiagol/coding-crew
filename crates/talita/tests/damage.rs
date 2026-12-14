@@ -300,17 +300,19 @@ fn a_journal_with_an_unknown_kind_and_a_garbage_line_is_repaired() {
         talita(&dir, &ORCH, &["journal", "repair"]),
         "journal repair",
     );
-    assert_eq!(repaired["data"]["kept"], 2, "{repaired}");
-    assert_eq!(repaired["data"]["moved"], 2, "{repaired}");
+    assert_eq!(repaired["data"]["kept"], 3, "{repaired}");
+    assert_eq!(repaired["data"]["moved"], 1, "{repaired}");
 
     let aside = moved_aside(&dir, "activity.json");
     assert_eq!(aside.len(), 1, "{aside:?}");
     let bad: Value = serde_json::from_str(&fs::read_to_string(&aside[0]).unwrap()).unwrap();
-    assert_eq!(bad["events"], json!([unknown]), "{bad}");
+    assert_eq!(bad["events"], json!([]), "{bad}");
     assert_eq!(bad["fragments"], json!(["this line is not json"]), "{bad}");
     assert_eq!(bad["original"], broken, "the whole file is kept");
 
     applied(describe(&dir, &id), "task describe");
+    let written: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(written["events"][1], unknown, "{written}");
     let shown = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
     assert_eq!(shown["data"]["unreadable"], 0, "{shown}");
     let kinds: Vec<&str> = shown["data"]["events"]
@@ -323,42 +325,110 @@ fn a_journal_with_an_unknown_kind_and_a_garbage_line_is_repaired() {
 }
 
 #[test]
-fn a_journal_holding_an_unknown_kind_is_repaired_by_the_human() {
+fn repair_keeps_an_event_of_an_unknown_kind() {
     let (_scratch, dir) = project("unknown-kind");
     let id = create(&dir, "Journaled");
     let path = store(&dir).activity_path();
     let mut journal: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-    let unknown =
-        json!({"at": "2026-11-29T10:00:00Z", "kind": "teleported", "task": id, "by": "human"});
+    let unknown = json!({
+        "at": "2026-11-29T10:00:00Z",
+        "kind": "teleported",
+        "task": id,
+        "by": "human",
+        "context": "from a newer talita",
+    });
     journal["events"]
         .as_array_mut()
         .unwrap()
         .insert(0, unknown.clone());
     fs::write(&path, journal.to_string()).unwrap();
 
-    let refusal = refused(describe(&dir, &id), "task describe", "store.unreadable", 7);
+    // The reader skips the unknown kind without counting it unreadable.
+    let shown = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
+    assert_eq!(shown["data"]["unreadable"], 0, "{shown}");
+    let kinds: Vec<&str> = shown["data"]["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|event| event["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(kinds, ["created"], "{shown}");
+
+    // A later write keeps it in place, unchanged.
+    create(&dir, "Also journaled");
+    let written: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(written["events"][0], unknown, "{written}");
+    let kinds: Vec<&str> = written["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|event| event["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(kinds, ["teleported", "created", "created"]);
+
+    // Repair leaves it in place and writes nothing for a clean journal.
+    let repaired = applied(
+        talita(&dir, &HUMAN, &["journal", "repair"]),
+        "journal repair",
+    );
+    assert_eq!(repaired["data"]["kept"], 3, "{repaired}");
+    assert_eq!(repaired["data"]["moved"], 0, "{repaired}");
+    assert_eq!(repaired["wrote"], json!([]), "{repaired}");
+    assert!(moved_aside(&dir, "activity.json").is_empty());
+    let after: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(after, written, "repair rewrote a clean journal");
+}
+
+#[test]
+fn repair_moves_aside_an_unknown_kind_it_cannot_carry_unchanged() {
+    let (_scratch, dir) = project("hostile-kind");
+    let path = store(&dir).activity_path();
+    let hostile = r#"{"events": [
+      {"kind":"future_x","seq":12345678901234567890123,"dup":1,"dup":2}
+    ]}"#;
+    fs::write(&path, hostile).expect("a hostile journal");
+
+    let shown = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
+    assert_eq!(shown["data"]["unreadable"], 1, "{shown}");
+    assert_eq!(shown["data"]["events"], json!([]), "{shown}");
+
+    let refusal = refused(
+        talita(&dir, &CREATOR, &["task", "create", "--title", "Blocked"]),
+        "task create",
+        "store.unreadable",
+        7,
+    );
     assert_eq!(remedy(&refusal), "talita journal repair");
+    assert_eq!(fs::read_to_string(&path).unwrap(), hostile);
+
     let repaired = applied(
         talita(&dir, &HUMAN, &["journal", "repair"]),
         "journal repair",
     );
     assert_eq!(repaired["data"]["moved"], 1, "{repaired}");
-    let bad: Value =
-        serde_json::from_str(&fs::read_to_string(&moved_aside(&dir, "activity.json")[0]).unwrap())
-            .unwrap();
-    assert_eq!(bad["events"], json!([unknown]));
-    // The whole file stays, so nothing the rewrite drops is lost.
-    assert_eq!(bad["original"], journal.to_string(), "{bad}");
+    let aside = moved_aside(&dir, "activity.json");
+    let bad: Value = serde_json::from_str(&fs::read_to_string(&aside[0]).unwrap()).unwrap();
+    assert_eq!(bad["original"], hostile, "the whole file is kept");
+    create(&dir, "After repair");
+}
 
-    // A clean journal is left as it is.
-    let again = applied(
-        talita(&dir, &HUMAN, &["journal", "repair"]),
-        "journal repair",
-    );
-    assert_eq!(again["data"]["moved"], 0);
-    assert_eq!(again["wrote"], json!([]));
-
-    applied(describe(&dir, &id), "task describe");
+#[test]
+fn journal_repair_help_says_unknown_kinds_stay_in_place() {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_talita"));
+    command
+        .args(["journal", "repair", "--help"])
+        .stdin(Stdio::null());
+    for name in ENVS {
+        command.env_remove(name);
+    }
+    let output = command.output().expect("talita runs");
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stderr.is_empty());
+    let stdout = String::from_utf8(output.stdout).expect("utf-8");
+    assert!(stdout.contains("malformed events"), "{stdout}");
+    assert!(stdout.contains("non-JSON fragments"), "{stdout}");
+    assert!(stdout.contains("activity.json.bad-<stamp>"), "{stdout}");
+    assert!(stdout.contains("unknown kind stay in place"), "{stdout}");
 }
 
 #[test]

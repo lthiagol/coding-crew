@@ -530,7 +530,8 @@ fn a_journal_with_events_it_cannot_read_is_not_rewritten() {
     let (_dir, project) = scratch("unreadable-journal");
     let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
     let path = store.activity_path();
-    let text = r#"{"events": [{"at": "2026-11-23T10:00:00Z", "kind": "from_the_future", "task": "TSK01", "by": "builder"}]}"#;
+    let text =
+        r#"{"events": [{"at": "2026-11-23T10:00:00Z", "kind": "created", "by": "builder"}]}"#;
     fs::create_dir_all(store.root()).expect("a work folder");
     fs::write(&path, text).expect("a journal");
 
@@ -544,6 +545,54 @@ fn a_journal_with_events_it_cannot_read_is_not_rewritten() {
         Err(StoreError::JournalUnreadable(1))
     ));
     assert_eq!(fs::read_to_string(&path).expect("the journal"), text);
+}
+
+#[test]
+fn a_pass_through_event_survives_a_rewrite_in_place() {
+    let (_dir, project) = scratch("pass-through-journal");
+    let store = Store::new(project.join(DATA_DIR).join(WORK_DIR));
+    let path = store.activity_path();
+    let text = r#"{"events": [
+      {"at": "2026-11-23T09:00:00Z", "kind": "created", "task": "TSK01", "by": "planner"},
+      {"at": "2026-11-23T09:30:00Z", "kind": "from_the_future", "task": "TSK01", "by": "builder", "context": "x"},
+      {"at": "2026-11-23T10:00:00Z", "kind": "completed", "task": "TSK01", "by": "reviewer"}
+    ]}"#;
+    fs::create_dir_all(store.root()).expect("a work folder");
+    fs::write(&path, text).expect("a journal");
+
+    let mut journal = Activity::read(&path).expect("the journal");
+    assert_eq!(journal.unreadable, 0);
+    assert_eq!(journal.events.len(), 2);
+    journal.events.push(ActivityEvent {
+        extra: Default::default(),
+        at: "2026-11-23T11:00:00Z".to_string(),
+        kind: EventKind::Commented,
+        task: "TSK01".to_string(),
+        by: "human".to_string(),
+        model: None,
+        harness: None,
+        session: None,
+        note: None,
+    });
+    store
+        .lock()
+        .expect("the project lock")
+        .write_activity(&journal)
+        .expect("the journal");
+
+    let written: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).expect("the journal")).expect("JSON");
+    let kinds: Vec<&str> = written["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|event| event["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        kinds,
+        ["created", "from_the_future", "completed", "commented"]
+    );
+    assert_eq!(written["events"][1]["context"], "x");
 }
 
 #[test]

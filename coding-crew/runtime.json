@@ -1,405 +1,146 @@
 {
-  "started_at": "2026-12-14T05:09:21Z",
-  "updated_at": "2026-12-14T18:13:43Z",
+  "started_at": "2026-12-14T18:24:02Z",
+  "updated_at": "2026-12-14T19:50:56Z",
   "crew": [
     {
       "role": "orchestrator",
-      "model": "claude-opus-5-5",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
       "actor": "orchestrator",
       "state": "idle"
     },
     {
       "role": "reviewer",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-r",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk143-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk143-2",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk148-0",
-      "holds": "TSK148",
-      "since": "2026-12-14T05:48:46Z",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk149-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk129-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk133-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk151-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk151-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk152-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk153-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk153-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk142-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk142-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk142-2",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk142-3",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk144-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk144-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk145-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk145-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk145-2",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk146-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk146-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk147-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk147-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk134-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk135-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk136-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk137-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk137-1",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk137-2",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk137-3",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk137-4",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk139-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-opus-5-5",
-      "actor": "hd72jx-b-tsk140-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk150-0",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "claude-haiku-5-5",
-      "actor": "hd72jx-b-tsk150-1",
+      "model": "minimax-coding-plan/m4-builder",
+      "actor": "vqro5u-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK143",
-      "status": "done",
-      "claimable": false,
-      "overlays": {}
-    },
-    {
       "id": "TSK148",
-      "status": "executing",
-      "claimable": false,
-      "overlays": {}
-    },
-    {
-      "id": "TSK149",
       "status": "done",
       "claimable": false,
       "overlays": {}
     },
     {
-      "id": "TSK129",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK159",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT18"
+      "batch": "BAT21"
     },
     {
-      "id": "TSK133",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK162",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT18"
+      "batch": "BAT21"
     },
     {
-      "id": "TSK151",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK160",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT18"
+      "batch": "BAT22"
     },
     {
-      "id": "TSK152",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK161",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT18"
+      "batch": "BAT22"
     },
     {
-      "id": "TSK153",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK164",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT18"
+      "batch": "BAT22"
     },
     {
-      "id": "TSK142",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK158",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT19"
+      "batch": "BAT22"
     },
     {
-      "id": "TSK144",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK163",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT19"
+      "batch": "BAT23"
     },
     {
-      "id": "TSK145",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK165",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT19"
+      "batch": "BAT23"
     },
     {
-      "id": "TSK146",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK166",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT19"
+      "batch": "BAT23"
     },
     {
-      "id": "TSK147",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK155",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT19"
+      "batch": "BAT24"
     },
     {
-      "id": "TSK134",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK156",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT20"
+      "batch": "BAT24"
     },
     {
-      "id": "TSK135",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK154",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT20"
+      "batch": "BAT24"
     },
     {
-      "id": "TSK136",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK157",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT20"
+      "batch": "BAT24"
     },
     {
-      "id": "TSK137",
-      "status": "done",
-      "claimable": false,
+      "id": "TSK170",
+      "status": "approved",
+      "claimable": true,
       "overlays": {},
-      "batch": "BAT20"
+      "batch": "BAT25"
     },
     {
-      "id": "TSK139",
-      "status": "done",
+      "id": "TSK168",
+      "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT20"
+      "batch": "BAT25"
     },
     {
-      "id": "TSK140",
-      "status": "executing",
-      "claimable": false,
-      "overlays": {
-        "deferred": {
-          "reason": "Waits on the human: inline tables need a Settings screen rule (see the open question); dotted keys could split off.",
-          "by": "claude",
-          "at": "2026-12-14T14:51:45Z"
-        },
-        "cancelled": {
-          "reason": "Split on the human's word (2026-12-14): dotted keys and inline tables become two tasks.",
-          "by": "claude",
-          "at": "2026-12-14T16:17:59Z"
-        }
-      },
-      "batch": "BAT20"
-    },
-    {
-      "id": "TSK150",
-      "status": "done",
+      "id": "TSK169",
+      "status": "approved",
       "claimable": false,
       "overlays": {},
-      "batch": "BAT20"
+      "batch": "BAT25"
     }
   ],
-  "round": {
-    "task": "TSK148",
-    "stage": "self",
-    "number": 0
-  },
   "budget": {
     "spent": 0,
-    "total": 5
+    "total": 0
   },
   "findings": 0,
-  "severities": {
-    "high": 0,
-    "medium": 0,
-    "low": 0
-  },
   "stamp": {
-    "runs": false,
-    "why": "queue done: BAT18-20 and BAT17's rest; TSK148 and TSK140 deferred for the human"
+    "runs": true
   }
 }

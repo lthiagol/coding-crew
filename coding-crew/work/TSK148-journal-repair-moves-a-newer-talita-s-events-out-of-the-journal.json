@@ -7,16 +7,16 @@
   "kind": "bug",
   "promoted_from": "ITM31",
   "created": "2026-12-14T03:08:07Z",
-  "updated": "2026-12-14T16:17:58Z",
-  "revision": 20,
-  "status": "executing",
-  "status_since": "2026-12-14T05:48:46Z",
+  "updated": "2026-12-14T19:50:56Z",
+  "revision": 47,
+  "status": "done",
+  "status_since": "2026-12-14T19:50:56Z",
   "overlays": {},
   "claim": {
-    "by": "hd72jx-b-tsk148-0",
-    "session": "ses-builder-hd72jx-b-tsk148-0-jk2imolt57c2",
-    "at": "2026-12-14T05:48:46Z",
-    "lease_expires_at": "2026-12-14T08:48:46Z"
+    "by": "vqro5u-b-tsk148-1",
+    "session": "ses-builder-vqro5u-b-tsk148-1-p46llrrybdn3",
+    "at": "2026-12-14T18:24:54Z",
+    "lease_expires_at": "2026-12-14T20:24:54Z"
   },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
@@ -42,16 +42,81 @@
       "id": "ACCEPT-02",
       "description": "repair keeps an event of an unknown kind",
       "verification": "cargo test -p coding-crew-talita repair_keeps_an_event_of_an_unknown_kind 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita repair_keeps_an_event_of_an_unknown_kind 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T18:38:21Z",
+          "by": "vqro5u-b-tsk148-1",
+          "session": "ses-builder-vqro5u-b-tsk148-1-p46llrrybdn3",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita repair_keeps_an_event_of_an_unknown_kind 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T19:10:34Z",
+          "by": "vqro5u-b-tsk148-3",
+          "session": "ses-builder-vqro5u-b-tsk148-3-bcy6nlicaard",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita repair_keeps_an_event_of_an_unknown_kind 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T19:35:53Z",
+          "by": "vqro5u-b-tsk148-4",
+          "session": "ses-builder-vqro5u-b-tsk148-4-pn3sxlw4rcvj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T18:44:20Z",
+          "by": "vqro5u-b-tsk148-1",
+          "session": "ses-builder-vqro5u-b-tsk148-1-p46llrrybdn3",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T19:00:56Z",
+          "by": "vqro5u-b-tsk148-2",
+          "session": "ses-builder-vqro5u-b-tsk148-2-dkvmdci7stkj",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T19:15:05Z",
+          "by": "vqro5u-b-tsk148-3",
+          "session": "ses-builder-vqro5u-b-tsk148-3-bcy6nlicaard",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T19:40:34Z",
+          "by": "vqro5u-b-tsk148-4",
+          "session": "ses-builder-vqro5u-b-tsk148-4-pn3sxlw4rcvj",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -66,7 +131,7 @@
         "crates/talita/src/journal.rs",
         "docs/talita/commands.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -77,9 +142,123 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk148-1",
+        "session": "ses-builder-vqro5u-b-tsk148-1-p46llrrybdn3",
+        "verdict": "ok",
+        "at": "2026-12-14T18:44:33Z",
+        "notes": "Pass-through unknown kinds survive reads, writes and repair in place; repaired tests and docs updated.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T18:53:48Z",
+        "notes": "The amended rule is built as specified: an object with a string kind this build does not know is a pass-through, the reader skips it without counting it unreadable, a save and `journal repair` keep it in place, and ADR 0018 plus docs/talita/commands.md are amended. `make check` passes (exit 0). Both new tests fail at HEAD in a throwaway worktree holding only the changed test files, so they test the change. The raul fixture change is a legitimate consequence: the test counts unreadable events and now uses a malformed known-kind event, keeping its intent. One user-facing string was left behind.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T19:04:21Z",
+        "notes": "FIND-01 is fixed: the `journal repair` help now says malformed events and non-JSON fragments move to `activity.json.bad-<stamp>` and unknown kinds stay in place, `docs/talita/commands.md` matches, and `journal_repair_help_says_unknown_kinds_stay_in_place` passes. Probed the boundary cases against the built binary on scratch projects: an unknown kind mixed with malformed events, a non-string kind, a non-object entry, an unknown kind with no other fields, a journal holding only unknown kinds (repair reports kept, moved 0 and writes nothing), an unparsed journal salvaged with unknown kinds in it (they stay in place), and a newer schema_version (repair still refuses). All behave as the amended ADR 0018 says. One edge case is wrong: a pass-through at the end of the journal.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T19:22:53Z",
+        "notes": "FIND-02 is fixed and verified against the built binary: with a journal holding a middle and a trailing unknown kind, three appends all land after the trailing pass-through, the nested content survives, and repair twice neither duplicates nor drops an event. The guards the change could have weakened still hold: a journal holding a malformed event still refuses every write (`store.unreadable`, remedy `talita journal repair`), repair still refuses a newer `schema_version`, and a journal holding only unknown kinds is left untouched (`moved` 0, nothing written). `make check` passes (exit 0). One thing the amended rule now lets through: an older talita rewrites a journal it cannot fully interpret, and the rewrite can silently alter the events it promises to carry through unchanged.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-14T19:50:56Z",
+        "notes": "Ran the built binary and the gate. `make check` exits 0. FIND-03 is really fixed: a journal holding `{\"kind\":\"future_x\",\"seq\":12345678901234567890123,\"dup\":1,\"dup\":2}` is now counted unreadable, `task create` refuses it with `store.unreadable` and the file is byte-identical afterwards, and `journal repair` moves that one entry aside with the whole original text (big integer and both `dup` keys) in `original`; the journal left behind reads clean and appends again. The check does not misfire on what this project writes: the repo's own journal (2943 events) and mock-data's (304) both read `unreadable` 0, and serde_json's own float spellings (`1e+300`, `300.0`, `1.0`, `-0.0`, `1e-7`, u64 max) re-parse to themselves, so a journal talita wrote always reads back. The hand-rolled scanner lines up with serde on every shape I tried: schema_version and unknown top-level keys before `events`, an escaped `events` key, CRLF and tabs, keys and strings containing `,` `]` `}` and escaped quotes, nested arrays, scalar entries, and an empty array. Non-canonical spellings (`1.50`, `1e2`, `1e300`, `3.0e2`, `\\/`), which a rewrite would re-spell, are the ones counted unreadable, as the ADR and commands.md now say. Both criteria are passed and all three earlier findings are fixed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/src/cli.rs:720; defect: the `journal repair` help text still says it moves the events this reader cannot read to a `.bad` file, which the amended ADR 0018 and docs/talita/commands.md now contradict for unknown kinds; scenario: a human runs `talita journal repair --help` on a journal holding a newer talita's unknown-kind event and is told it will be moved aside, while the verb leaves it in place and reports moved 0; fix: reword the doc comment to say malformed events and non-JSON fragments move to `activity.json.bad-<stamp>` and events of an unknown kind stay in place (ADR 0018, amended 2026-12-14).",
+        "created": "2026-12-14T18:53:48Z",
+        "resolved": "2026-12-14T19:01:01Z",
+        "resolution": "Reworded the journal repair help to say malformed events and non-JSON fragments move to activity.json.bad-<stamp> while unknown-kind events stay in place; aligned the commands.md remedy row and added a help test. make check passes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/core/src/activity.rs:328-333; defect: a pass-through with no known event after it is anchored `before: None`, which the serializer emits after every event, so the next write's appended events land before it and the journal stops being in the record's order; scenario: a journal holding [created 09:00, future_tail 09:01] and an older talita runs `task create`; the file becomes [created 09:00, created 19:04, future_tail 09:01] (verified against the built binary), so a newer talita reads its own event after a later one and `journal show --limit 1` returns the stale future_tail instead of the event just written — and the core test `an_unknown_kind_is_a_pass_through_and_keeps_its_place` pins that order while its comment claims the appended event goes after the pass-through; fix: anchor a trailing pass-through as `before: Some(events.len())`, the index the next appended event will take, as `Sorted::take` already does in `crates/talita/src/journal.rs`, so the serializer's `before <= index` rule emits it before the appended event and keeps the append at the end of the journal; update that test's expectation and comment to match.",
+        "created": "2026-12-14T19:04:21Z",
+        "resolved": "2026-12-14T19:15:08Z",
+        "resolution": "A trailing pass-through is now anchored at before: Some(events.len()), so an appended event serializes after it and stays last; updated the core test expectation and comment. make check passes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/core/src/activity.rs:242-247; defect: a pass-through event is held as a `serde_json::Value` and re-emitted from it, so a write normalizes the very event the amendment promises to carry through unchanged — duplicate keys collapse and an integer beyond u64 becomes an f64 — with no `.bad` copy and no signal, where the old rule refused to write such a journal at all; scenario: a damaged or hostile journal holds `{\"kind\":\"future_x\",\"seq\":12345678901234567890123,\"dup\":1,\"dup\":2}` and an older talita runs `task create`; the file now holds `\"seq\": 1.2345678901234568e+22` and only `\"dup\": 2` (verified against the built binary), so the newer talita's event has been altered and the original text is gone, since nothing was moved aside; fix: keep the entry as the file's own text (for example `serde_json::value::RawValue`) and re-emit it verbatim so no key or number is normalized, or treat an entry whose round-trip differs from the file's text as unreadable so the write guard still refuses it.",
+        "created": "2026-12-14T19:22:53Z",
+        "resolved": "2026-12-14T19:40:46Z",
+        "resolution": "An entry whose JSON text would not round-trip unchanged through serde_json::Value (duplicate keys, or a number or string token re-spelled) is now counted unreadable, so the write guard refuses the journal and journal repair moves it aside; added unit and CLI tests for the hostile pass-through case and updated ADR 0018 and commands.md. make check passes.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T19:01:01Z",
+        "after_round": 1,
+        "by": "vqro5u-b-tsk148-2",
+        "session": "ses-builder-vqro5u-b-tsk148-2-dkvmdci7stkj"
+      },
+      {
+        "at": "2026-12-14T19:15:08Z",
+        "after_round": 2,
+        "by": "vqro5u-b-tsk148-3",
+        "session": "ses-builder-vqro5u-b-tsk148-3-bcy6nlicaard"
+      },
+      {
+        "at": "2026-12-14T19:40:49Z",
+        "after_round": 3,
+        "by": "vqro5u-b-tsk148-4",
+        "session": "ses-builder-vqro5u-b-tsk148-4-pn3sxlw4rcvj"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [
     {
@@ -112,6 +291,12 @@
       "author": "claude",
       "body": "Human's word 2026-12-14: amend ADR 0018 (consequence: an older talita keeps unknown-kind events in place; reader skips; repair leaves them) and build the fix. The builder writes the amendment as part of this task.",
       "at": "2026-12-14T16:17:58Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "vqro5u-b-tsk148-1",
+      "body": "Unknown-kind journal events are kept as pass-through in Activity (skipped, not unreadable) and left in place by journal repair; ADR 0018 amended.",
+      "at": "2026-12-14T18:44:33Z"
     }
   ],
   "depends_on": [],
@@ -123,12 +308,47 @@
       "model": "claude-haiku-5-5",
       "native": ""
     },
+    "ses-builder-vqro5u-b-tsk148-1-p46llrrybdn3": {
+      "actor": "vqro5u-b-tsk148-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7a1bea8b-02f1-4634-90e7-d81927cf567a"
+    },
+    "ses-builder-vqro5u-b-tsk148-2-dkvmdci7stkj": {
+      "actor": "vqro5u-b-tsk148-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_1607d035-061f-4749-9811-9bbe0b48cf90"
+    },
+    "ses-builder-vqro5u-b-tsk148-3-bcy6nlicaard": {
+      "actor": "vqro5u-b-tsk148-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_233bb284-495f-46ae-b1c9-b8dfb688ee5c"
+    },
+    "ses-builder-vqro5u-b-tsk148-4-pn3sxlw4rcvj": {
+      "actor": "vqro5u-b-tsk148-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_53390e84-6179-44f5-97ff-622612e2fbaf"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

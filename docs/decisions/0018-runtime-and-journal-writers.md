@@ -4,6 +4,7 @@
 - **Date:** 2026-11-22
 - **Deciders:** coding-crew (the human, 2026-11-22)
 - **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
+- **Amended by:** TSK148 (2026-12-14, the human) — an event of an unknown kind is a pass-through: the reader skips it, and `journal repair` leaves it in place (see the amendment below)
 
 ## Context
 
@@ -191,6 +192,25 @@ as the remedy. Liveness in hugo is later.
   human's session is not recorded (ADR 0015). Replaces the 2026-11-23 line's
   "the actor is not recorded" for the session.
 
+### Amendment 2026-12-14: an unknown journal kind stays in place
+
+An older talita read a newer kind as damage, so `journal repair` moved a newer
+talita's events to `activity.json.bad-<stamp>` (ruled 2026-11-29; superseded).
+The human ruled on 2026-12-14 that the older talita keeps them.
+
+- An event whose `kind` is a string this build does not know is a pass-through:
+  the reader skips it — it is not in the events read and is not counted
+  `unreadable` — and a save carries it through unchanged in its place. An entry
+  whose JSON text would not round-trip unchanged through the reader's value
+  (duplicate keys, a number or string it would re-spell) counts `unreadable`
+  instead, so the write guard refuses the journal.
+- `talita journal repair` leaves unknown-kind events in the journal. It moves
+  only malformed events (no string `kind`, a known kind that does not read, or
+  an entry a rewrite would alter) and non-JSON fragments to
+  `activity.json.bad-<stamp>`.
+- A new journal kind is still a core enum change; this is what an older reader
+  does until it learns the kind.
+
 ## Consequences
 
 ### Positive
@@ -208,10 +228,11 @@ as the remedy. Liveness in hugo is later.
   claims a move that did not happen, and the reverse window — a task written
   with no event — is accepted. It takes a full disk or a vanished permission
   between the two writes.
-- New journal kinds are a core enum change; an older raul counts them as
-  unreadable.
-  An older talita refuses to write over them; `talita journal repair` moves
-  them to `activity.json.bad-<stamp>` (ruled 2026-11-29).
+- New journal kinds are a core enum change; an older reader skips an event of
+  an unknown kind without counting it unreadable, and keeps it in place through
+  a save. `talita journal repair` leaves it where it is (amended 2026-12-14;
+  the 2026-11-29 ruling that moved unknown-kind events to
+  `activity.json.bad-<stamp>` is superseded).
 - A crash leaves `runs: true` until a human or the next run clears it.
 
 ### Follow-up

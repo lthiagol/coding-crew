@@ -1265,7 +1265,7 @@ fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
         2,
     );
 
-    // One event this reader cannot read is counted, and the rest stay.
+    // An unknown kind is skipped and not counted; the rest stay.
     let text = r#"{
       "events": [
         {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "human"},
@@ -1273,10 +1273,10 @@ fn journal_show_filters_keeps_the_order_and_counts_the_unreadable() {
         {"at": "2026-11-03T09:00Z", "kind": "completed", "task": "TSK01", "by": "reviewer"}
       ]
     }"#;
-    fs::write(journal_path(&dir), text).expect("a journal with one bad event");
+    fs::write(journal_path(&dir), text).expect("a journal with one unknown kind");
     let counted = applied(talita(&dir, &[], &["journal", "show"]), "journal show");
     assert_eq!(counted["data"]["events"].as_array().unwrap().len(), 2);
-    assert_eq!(counted["data"]["unreadable"], 1, "{counted}");
+    assert_eq!(counted["data"]["unreadable"], 0, "{counted}");
 
     // A task event that names no task is bad too, to show and to repair;
     // only a batch event may name none.
@@ -1339,7 +1339,7 @@ fn an_unreadable_journal_refuses_every_write() {
     let text = r#"{
       "events": [
         {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "planner"},
-        {"at": "2026-11-02T09:00Z", "kind": "teleported", "task": "TSK01", "by": "builder"}
+        {"at": "2026-11-02T09:00Z", "kind": "created", "by": "builder"}
       ]
     }"#;
     fs::write(journal_path(&dir), text).expect("an unreadable journal");
@@ -1595,7 +1595,7 @@ fn evidence_run_refuses_before_running_on_an_unreadable_journal() {
     let text = r#"{
       "events": [
         {"at": "2026-11-01T09:00Z", "kind": "created", "task": "TSK01", "by": "planner"},
-        {"at": "2026-11-02T09:00Z", "kind": "teleported", "task": "TSK01", "by": "builder"}
+        {"at": "2026-11-02T09:00Z", "kind": "created", "by": "builder"}
       ]
     }"#;
     fs::write(journal_path(&dir), text).expect("an unreadable journal");

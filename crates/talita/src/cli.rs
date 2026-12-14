@@ -717,7 +717,8 @@ enum JournalVerb {
         #[arg(long, value_name = "N")]
         limit: Option<usize>,
     },
-    /// Move the events this reader cannot read to a `.bad` file.
+    /// Move malformed events and non-JSON fragments to `activity.json.bad-<stamp>`;
+    /// events of an unknown kind stay in place.
     Repair,
 }
 

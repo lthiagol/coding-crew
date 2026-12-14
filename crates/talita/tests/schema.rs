@@ -459,6 +459,10 @@ fn journal_repair_keeps_the_journals_unknown_fields() {
             .as_array_mut()
             .unwrap()
             .push(json!({ "kind": "bogus" }));
+        file["events"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({ "at": "2026-11-02T09:00Z", "kind": "created", "by": "human" }));
     });
     let repaired = applied(
         talita(&dir, &HUMAN, &["journal", "repair"]),
@@ -468,6 +472,14 @@ fn journal_repair_keeps_the_journals_unknown_fields() {
     let file = read(&journal);
     assert_eq!(file["future"], json!({ "a": 1 }));
     assert_eq!(file["schema_version"], 1);
+    assert!(
+        file["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|event| event["kind"] == "bogus"),
+        "{file}"
+    );
 }
 
 #[test]
