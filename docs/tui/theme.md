@@ -591,6 +591,10 @@ theme needs, and the document's twenty-seven roles are not in it: they are
 derived, and a key that names one is read no more than any other key the
 theme does not know.
 
+**A name is offered only when it holds no control character.** Only a
+regular file is a theme file: a folder or a pipe under the themes folder is
+not one, and it is not read.
+
 **A file whose name is a preset's name is not a theme.** The preset is not
 shadowed: the built-in preset keeps its name, and while the file sits under
 the home that name is not one of the themes on offer — it comes back when the
