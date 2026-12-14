@@ -463,17 +463,22 @@ one. When the predicate holds, the last round's outcome is the orchestrator's
 to settle, as S5 says,
 OUTFILE or not. An OUTFILE
 with no `VERDICT` line after that last round file is settled only when the last-round predicate
-holds and it names a call refused at the spent budget, with no high finding in
-the refused call's input: the verdict call
+holds and the reviewer replied `last-round`, the reply for a call refused at the
+spent budget, with no high finding in the refused call's input: the verdict call
 itself — `request-changes` or `pass-review` — or any call whose remedy is
 `talita task escalate` (a `round file`, say). That is not a refusal of the
 review, settle it, and the refusal row does not apply. An OUTFILE naming
 `escalate` is not a refused call — `escalate` passes every gate at the spent
 budget — and is not settled here. A refusal naming `task.cancelled` is the
-cancel row whatever round was filed. Any other named
-refusal — `finding dismiss`, a harness permission prompt — keeps the refusal
-row's stop, to the human. Otherwise read the record; an external round with no
-verdict is the Reviewer-gone-after-round-file row, none filed is the
+cancel row whatever round was filed. A reply of `refused` — `finding dismiss`, a
+harness permission prompt — keeps the refusal row's stop, to the human.
+The reply word reaches the orchestrator where the reviewer's final message does;
+in the 3-agent crew the reply stays in the reviewer's pane and `hugo mux` gives
+only a state, so it reads which call the OUTFILE names instead: the verdict call
+or a call whose remedy is `talita task escalate` reads as `last-round`, `finding
+dismiss` or a permission prompt as `refused`.
+Otherwise read the record; an external round with no verdict is the
+Reviewer-gone-after-round-file row, none filed is the
 Reviewer-gone-before-round-file row.
 
 - The mux check, 3-agent, before each review (the `/clear` before a later
@@ -691,7 +696,7 @@ Pane: the done count rises.
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
 | builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab, read from its file (S4). If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
-| reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. A refusal at the spent budget — the verdict call itself (`request-changes`, `pass-review`), or any call whose remedy is `talita task escalate` (a `round file`, say): when the last-round predicate (S5's wait) holds and no high finding is in the refused call's input, settle it (S5); with a high finding open on the task or in the refused call's input, leave it to the reviewer's escalation (S8); with the predicate not holding otherwise (no round filed since the task entered code-review, or no finding open), it is this row's stop. An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
+| reviewer refused a call (OUTFILE has no VERDICT line; the reply is `last-round` or `refused`) | OUTFILE and the reply; 3-agent, the call the OUTFILE names (S5's wait) | `task.cancelled`: the cancel row, whatever round was filed. A `last-round` reply, a refusal at the spent budget — the verdict call itself (`request-changes`, `pass-review`), or any call whose remedy is `talita task escalate` (a `round file`, say): when the last-round predicate (S5's wait) holds and no high finding is in the refused call's input, settle it (S5); with a high finding open on the task or in the refused call's input, leave it to the reviewer's escalation (S8); with the predicate not holding otherwise (no round filed since the task entered code-review, or no finding open), it is this row's stop. An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop. A `refused` reply — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
 | orchestrator died: `runs: true`, `stale: false`, no agent named `orchestrator` in a pane other than the caller's own | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
 | task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs, each read from its file (S4); the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |

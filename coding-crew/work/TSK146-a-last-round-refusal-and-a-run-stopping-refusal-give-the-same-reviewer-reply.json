@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM30",
   "created": "2026-12-14T03:08:06Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T11:07:43Z",
+  "revision": 31,
+  "status": "done",
+  "status_since": "2026-12-14T11:07:43Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk146-0",
+    "session": "ses-builder-hd72jx-b-tsk146-0-y53ifvgtdfgq",
+    "at": "2026-12-14T10:42:41Z",
+    "lease_expires_at": "2026-12-14T13:42:41Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,54 @@
       "id": "ACCEPT-02",
       "description": "the reviewer replies last-round at the spent budget",
       "verification": "cargo test -p coding-crew-talita --test skill reviewer_replies_last_round_at_the_spent_budget 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill reviewer_replies_last_round_at_the_spent_budget 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T10:44:55Z",
+          "by": "hd72jx-b-tsk146-0",
+          "session": "ses-builder-hd72jx-b-tsk146-0-y53ifvgtdfgq",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill reviewer_replies_last_round_at_the_spent_budget 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T10:59:21Z",
+          "by": "hd72jx-b-tsk146-1",
+          "session": "ses-builder-hd72jx-b-tsk146-1-d6xwrgpa6wmb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T10:49:02Z",
+          "by": "hd72jx-b-tsk146-0",
+          "session": "ses-builder-hd72jx-b-tsk146-0-y53ifvgtdfgq",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T11:03:14Z",
+          "by": "hd72jx-b-tsk146-1",
+          "session": "ses-builder-hd72jx-b-tsk146-1-d6xwrgpa6wmb",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -62,7 +106,7 @@
         "docs/talita/flow.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -73,9 +117,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk146-0",
+        "session": "ses-builder-hd72jx-b-tsk146-0-y53ifvgtdfgq",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T10:49:11Z",
+        "notes": "Reflowed two overlong lines in the orchestrator skill's wait paragraph and refusal row, and the hugo table row, after the diff review.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T10:54:30Z",
+        "notes": "Gate make check exit 0. Tests pin the new strings and would fail at HEAD. One finding: the reply word is not observable by the orchestrator in the 3-agent crew.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T11:07:43Z",
+        "notes": "FIND-01 fixed per NOTE-04: reply word keyed where it reaches the orchestrator; 3-agent reads the OUTFILE's named call. Skill, both docs and test agree. make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:681 (also :688, :1072-1083; docs/hugo/orchestrator.md:466 and refusal row; docs/talita/flow.md:301, :463)\ndefect: the wait settles a no-VERDICT OUTFILE only when the reviewer replied `last-round`, but in the 3-agent crew the reply goes to the reviewer's pane and the orchestrator only sees the record, the OUTFILE and hugo mux agent state (no text); reviewer.md:114-117 puts the word in the reply only, not in OUTFILE.\nscenario: 3-agent, last round filed, predicate holds, request-changes refused; reviewer writes OUTFILE naming the call and replies 'OUTFILE and last-round' in its pane; orchestrator sees OUTFILE without the word and agent idle, so cannot tell settle from stop and re-reads the named call, the ambiguity ITM30 asked to remove.\nfix: make the word reach the orchestrator, e.g. (recommended) the reviewer writes it as OUTFILE's last line in place of the absent VERDICT line (REPLY: last-round|refused|cancelled) and the wait, refusal row and docs key on it; else name how the orchestrator reads the reply, or keep the OUTFILE re-read for 3-agent. If this reads as the out-of-scope VERDICT-line alternative, it needs a ruling.",
+        "created": "2026-12-14T10:54:30Z",
+        "resolved": "2026-12-14T10:59:21Z",
+        "resolution": "Per the ruling: the orchestrator keys on the reply word where it reaches it; in the 3-agent crew it reads the OUTFILE's named call (verdict call or escalate-remedy call -> last-round; finding dismiss or permission prompt -> refused). Skill wait and refusal row, hugo doc wait and row, flow.md W-wait and W18a; pinned in reviewer_replies_last_round_at_the_spent_budget.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T11:03:14Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk146-1",
+        "session": "ses-builder-hd72jx-b-tsk146-1-d6xwrgpa6wmb"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -90,15 +190,55 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM30); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:06Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk146-0",
+      "body": "Reviewer replies last-round at the spent budget when the orchestrator settles the refusal, refused for any other refusal, cancelled for a cancel. The orchestrator's wait keys on the reply; the test that pinned the old wording (the_reviewer_handles_a_refused_call and the orchestrator's refusal strings) now pins the new ones. The last-round predicate is referred to, not restated.",
+      "at": "2026-12-14T10:49:10Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "Orchestrator's ruling on FIND-01 (overnight authority): no REPLY line in the OUTFILE (the scope rules out a VERDICT-line alternative). The orchestrator keys on the reviewer's reply word where it receives one (a reviewer whose final message reaches the orchestrator); in the 3-agent crew, where the reply stays in the reviewer's pane, it reads the OUTFILE's named call as before. Say which applies where, in the skill and both docs.",
+      "at": "2026-12-14T10:54:49Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk146-0-y53ifvgtdfgq": {
+      "actor": "hd72jx-b-tsk146-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk146-1-d6xwrgpa6wmb": {
+      "actor": "hd72jx-b-tsk146-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-orchestrator-orchestrator-fgcrichd72jx": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

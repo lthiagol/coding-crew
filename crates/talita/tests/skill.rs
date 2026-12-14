@@ -2789,9 +2789,53 @@ fn the_reviewer_handles_a_refused_call() {
         "A refused call: read `error.gates` and `error.remedy`.",
         "A refusal naming `task.cancelled` means the task was cancelled mid-review",
         "file no round and give no verdict",
-        "`OUTFILE` and `refused`, or `cancelled`",
+        "`OUTFILE` and `last-round` for the refusal the orchestrator settles (above)",
+        "`OUTFILE` and `refused` for any other refusal, or `cancelled`",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+}
+
+#[test]
+fn reviewer_replies_last_round_at_the_spent_budget() {
+    // TSK146: a refusal at the spent budget that the orchestrator settles
+    // replies `last-round`, distinct from `refused`, so the orchestrator's wait
+    // keys on the reply and not on a re-read of OUTFILE and the record.
+    let (_scratch, home) = fresh_home("reviewer-reply");
+    let text = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "Do not chase that refusal: give no transition, write `OUTFILE` naming the refused call, and report back for the orchestrator's settle",
+        "reply with one line: `OUTFILE` and `last-round` for the refusal the orchestrator settles (above)",
+        "`OUTFILE` and `refused` for any other refusal, or `cancelled`",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+    // The reply word is the only one that names the settle; `refused` is
+    // never the reply for it.
+    assert!(
+        !flat.contains("`OUTFILE` and `refused`, or `cancelled`"),
+        "the reviewer still replies `refused` for every refusal:\n{text}"
+    );
+    let orchestrator = skill_text("orchestrator");
+    let flat = orchestrator
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "the reviewer replied `last-round`, the reply for a call refused at the spent budget",
+        "A reply of `refused` — `finding dismiss`, a harness permission prompt — keeps the refusal row's stop, to the human",
+        "A `last-round` reply is a refusal at the spent budget",
+        "A `refused` reply — `finding dismiss`, a harness permission prompt — is this row",
+        // FIND-01: in the 3-agent crew the reply stays in the reviewer's
+        // pane, so the orchestrator reads the OUTFILE's named call instead.
+        "in the 3-agent crew the reply stays in the reviewer's pane and `hugo mux` gives only a state, so it reads which call the OUTFILE names instead: the verdict call or a call whose remedy is `talita task escalate` reads as `last-round`, `finding dismiss` or a permission prompt as `refused`",
+        "is this row (3-agent: the call the OUTFILE names, § Review)",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from the orchestrator skill:\n{orchestrator}"
+        );
     }
 }
 
@@ -3239,11 +3283,11 @@ fn orchestrator_settles_the_last_review_round() {
         "A reviewer still `working` re-arms the wait, even when the last round is filed. Settle on the record only once it has reported back or is gone (`crew leave`d, or out of `hugo mux agent list`)",
         // D1: only a call refused at the spent budget is settled; any
         // other named refusal keeps the refusal row's stop.
-        "An OUTFILE with no `VERDICT` line after that last round file is settled only when the last-round predicate holds and it names a call refused at the spent budget, with no high finding in the refused call's input: the verdict call itself — `request-changes` or `pass-review` — or any call whose remedy is `talita task escalate` (a `round file`, say)",
+        "An OUTFILE with no `VERDICT` line after that last round file is settled only when the last-round predicate holds and the reviewer replied `last-round`, the reply for a call refused at the spent budget, with no high finding in the refused call's input: the verdict call itself — `request-changes` or `pass-review` — or any call whose remedy is `talita task escalate` (a `round file`, say)",
         // D2 (round 4): `escalate` is not among them: it passes every gate at
         // the spent budget, so a refusal of it cannot happen.
         "An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is not settled here",
-        "Any other named refusal — `finding dismiss`, a harness permission prompt — keeps the refusal row's stop, to the human",
+        "A reply of `refused` — `finding dismiss`, a harness permission prompt — keeps the refusal row's stop, to the human",
         // D2: the cancel carve-out survives the override.
         "A refusal naming `task.cancelled` is the cancel row whatever round was filed",
         "refusal row does not apply",
@@ -3300,7 +3344,7 @@ fn orchestrator_settles_the_last_review_round() {
         // was filed.
         "`task.cancelled` is the cancel row above, whatever round was filed",
         // D1: any other named refusal is this row's stop.
-        "Any other named refusal — `finding dismiss`, a harness permission prompt — is this row",
+        "A `refused` reply — `finding dismiss`, a harness permission prompt — is this row",
         // D2 (round 4): `escalate` is not a refused verdict call either.
         "An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop",
     ] {
@@ -3442,7 +3486,7 @@ fn reviewer_does_not_chase_any_escalation_remedy_at_the_last_round() {
         .join(" ");
     for expected in [
         "or any call whose remedy is `talita task escalate` (a `round file`, say)",
-        "A refusal at the spent budget — the verdict call itself",
+        "A `last-round` reply is a refusal at the spent budget — the verdict call itself",
         "with a high finding open on the task or in the refused call's input",
     ] {
         assert!(

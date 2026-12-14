@@ -298,16 +298,21 @@ over a reviewer still `working`: it re-arms the wait.
   or out of `hugo mux agent list`): when the W18a predicate holds, that is the
   last round and the orchestrator settles it (W18a), OUTFILE or not. An OUTFILE with
   no `VERDICT` line after that last round file is settled only when the W18a
-  predicate holds and it names a call refused at the spent budget, with no high
-  finding in the refused call's input: the verdict call
-  itself — `request-changes` or `pass-review` — or any call whose remedy is
-  `talita task escalate` (a `round file`, say). That is not a refusal of the
-  review, settle it, and W26's refusal route does not apply. An OUTFILE naming
-  `escalate` is not a refused call — `escalate` passes every gate at the spent
-  budget — and is not settled here. A refusal naming `task.cancelled` is
-  the cancel row whatever round was filed. Any other named
-  refusal — `finding dismiss`, a harness permission prompt — keeps W26's refusal
-  route's stop, to the human. Otherwise an external round with no verdict is the
+  predicate holds and the reviewer replied `last-round`, the reply for a call
+  refused at the spent budget, with no high finding in the refused call's input:
+  the verdict call itself — `request-changes` or `pass-review` — or any call whose
+  remedy is `talita task escalate` (a `round file`, say). That is not a refusal
+  of the review, settle it, and W26's refusal route does not apply. An OUTFILE
+  naming `escalate` is not a refused call — `escalate` passes every gate at the
+  spent budget — and is not settled here. A refusal naming `task.cancelled` is
+  the cancel row whatever round was filed. A reply of `refused` — `finding
+  dismiss`, a harness permission prompt — keeps W26's refusal route's stop, to
+  the human. The reply word reaches the orchestrator where the reviewer's final
+  message does; in the 3-agent crew the reply stays in the reviewer's pane and
+  `hugo mux` gives only a state, so it reads which call the OUTFILE names
+  instead: the verdict call or a call whose remedy is `talita task escalate`
+  reads as `last-round`, `finding dismiss` or a permission prompt as `refused`.
+  Otherwise an external round with no verdict is the
   Reviewer-gone-after-round-file row, none filed is the
   Reviewer-gone-before-round-file row.
 
@@ -460,13 +465,14 @@ over a reviewer still `working`: it re-arms the wait.
   `code-review`, and the task's open findings — every open finding, an earlier
   round's included — are low or medium, at least one. With it holding and the
   last round's verdict `changes-needed`, the reviewer gives no transition and
-  reports back, a call refused at the spent budget with no high finding in its
-  input — its verdict call,
+  reports back, replying `last-round` for a call refused at the spent budget
+  with no high finding in its input — its verdict call,
   `request-changes` or `pass-review`, or any
   call whose remedy is `talita task escalate`, a `round file` say — or it is gone
   after the round file. An OUTFILE naming `escalate` is not a refused call —
   `escalate` passes every gate at the spent budget — and is not settled here. A
-  refusal of any other call keeps W26's stop; one naming
+  reply of `refused` keeps W26's stop (3-agent: the call the OUTFILE names, as
+  above); one naming
   `task.cancelled` is W24's cancel row, whatever round was filed. **Status** stays `code-review`. Never over a reviewer still
   `working`: it re-arms the wait (W13).
 - **Calls**: `talita task show TSK04` reads the open findings; `talita task

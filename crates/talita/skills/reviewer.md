@@ -113,7 +113,8 @@ is not chased:
 stop. A refusal naming `task.cancelled` means the task was cancelled mid-review:
 file no round and give no verdict. Either way, write `OUTFILE` with no `VERDICT`
 line, naming the call that was refused and its refusal, and reply with one line:
-`OUTFILE` and `refused`, or `cancelled`.
+`OUTFILE` and `last-round` for the refusal the orchestrator settles (above),
+`OUTFILE` and `refused` for any other refusal, or `cancelled`.
 
 One round to a `code-review` entry: the session that filed it gives its verdict,
 and that is your call. A replacement reviewer, in a session of its own, files a
