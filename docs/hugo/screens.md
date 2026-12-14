@@ -338,6 +338,7 @@ model its listing says takes no level is no false effort gap. Until the read
 answers — it is bounded, as the choice's is — `s` refuses with `reading the
 crew's catalogs: try s again`; a read that fails is named in the refusal that
 follows, `builder's harness catalog cannot be read:` and the tool's reason —
+a JSON error's code and message (after any prefix) when the text is one, otherwise
 its first line, cut to a few hundred characters — rather than leaving the
 levels silently unknown. That refusal also says `reading the crew's catalogs
 again: try s again`: `s` reads the failed catalogues again, so the retry is
@@ -524,8 +525,8 @@ still reading `running`: `s` starts the run over its members not done, so the
 member left in flight resumes, and talita's claim gates refuse a member
 another session holds live. A `draft` or `stuck` batch is drawn dim, with its
 status, and takes no mark and no cursor. A batch list talita refuses or cannot give leaves the batches out and
-says so on the note: `talita batch list:` and the error's first line, cut to a
-few hundred characters. The tasks are still queued.
+says so on the note: `talita batch list:` and the error's reason: a JSON error's code and message (after any prefix) when the text is one,
+otherwise its first line, cut to a few hundred characters. The tasks are still queued.
 
 A run's batch row takes its count from talita's list, done batches included,
 so `done · 10 of 10 done` reads talita's count even when the record queues
@@ -746,7 +747,7 @@ in flight, `hugo` on PATH is this hugo, and `talita` is on PATH.
 | an agent has no harness, model or effort | starts nothing: `the orchestrator did not start:` and the gaps, named — `builder has no model` — on the failure slot |
 | an agent's harness is not installed | starts nothing: `the orchestrator did not start:` and `builder's harness is not installed`, on the failure slot. The machine is asked before anything is claimed or started |
 | a command harness's catalogue is being read | starts nothing: `reading the crew's catalogs: try s again`. The read is bounded, so the notice is too |
-| a command harness's catalogue could not be read | starts nothing: `the orchestrator did not start:` and `builder's harness catalog cannot be read: <reason>`, on the failure slot, then `reading the crew's catalogs again: try s again`. The reason is the tool's first line, cut to a few hundred characters. `s` reads the failed catalogues again beside the window, so the retry does not need `r`, which would drop this session's picks and marks |
+| a command harness's catalogue could not be read | starts nothing: `the orchestrator did not start:` and `builder's harness catalog cannot be read: <reason>`, on the failure slot, then `reading the crew's catalogs again: try s again`. The reason is a JSON error's code and message (after any prefix) when the text is one, otherwise the tool's first line, cut to a few hundred characters. `s` reads the failed catalogues again beside the window, so the retry does not need `r`, which would drop this session's picks and marks |
 | the mux already names an orchestrator | starts nothing: `an orchestrator is already running in <mux>` |
 | `hugo` is not on PATH | starts nothing: `the orchestrator did not start:` and `hugo is not on PATH: add <folder> to PATH`, on the failure slot. `<folder>` is the one holding the running hugo |
 | another `hugo` comes first on PATH | starts nothing: `the orchestrator did not start:` and `another hugo comes first on PATH (<path>): put <folder> ahead of it`, on the failure slot |
@@ -755,7 +756,7 @@ in flight, `hugo` on PATH is this hugo, and `talita` is on PATH.
 | `talita` is not on PATH | starts nothing: `the orchestrator did not start:` and `talita is not on PATH: add the folder holding talita to PATH`, on the failure slot |
 | starting | `starting the orchestrator…`, dim. The mux's calls run beside the window, which keeps drawing and taking keys |
 | started | `orchestrator started in tab <id>`, on `semantic.ok` |
-| failed | `the orchestrator did not start:`, the mux's reason, then the tab and, when it may name the orchestrator, the prompt to send by hand, on the failure slot. It reads reason first, is wrapped whole, and the reason is the mux's first line, cut to a few hundred characters, as a failed read's is |
+| failed | `the orchestrator did not start:`, the mux's reason, then the tab and, when it may name the orchestrator, the prompt to send by hand, on the failure slot. It reads reason first, is wrapped whole, and the reason is a JSON error's code and message (after any prefix) when the mux's text is one, otherwise its first line, cut to a few hundred characters, as a failed read's is |
 
 A start confirms the prompt: the mux returns once the orchestrator is seen
 working or blocked. A prompt that fails for any reason other than `agent_blocked` (a
@@ -771,7 +772,8 @@ start has something to say; the panes give up their rows before the note does.
 A failed start reads the mux's reason first, then the tab it left open and the
 prompt to send by hand — and the note is wrapped whole rather than cut at the
 window's edge, so the prompt can be read and sent. The reason is the mux's own
-words only as far as its first line, cut to a few hundred characters with `…`,
+words only as far as a JSON error's code and message (after any prefix) when the text is one, otherwise
+its first line, cut to a few hundred characters with `…`,
 as a failed catalogue read's is: a mux that fails with a command's log names what
 went wrong, not the log, so the note stays a few rows however much the command
 printed. A window too short even for that keeps the note's last rows, under a

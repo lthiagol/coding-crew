@@ -212,8 +212,9 @@ pub fn start(mux: &dyn Mux, req: &LaunchRequest) -> Result<Start> {
     start_orchestrator(mux, req).map(Start::Started)
 }
 
-/// The mux's own words for a failure, held to the size a window can draw: its
-/// first line, cut to [`REASON_LIMIT`] characters with an ellipsis, as a failed
+/// The mux's own words for a failure, held to the size a window can draw: a
+/// JSON error's code and message when the text is one, otherwise its first
+/// line, cut to [`REASON_LIMIT`] characters with an ellipsis, as a failed
 /// catalogue read's reason is. A mux that fails with a command's whole stderr
 /// or stdout is the same kind of text from the same kind of source, and the
 /// note wraps it on every frame.

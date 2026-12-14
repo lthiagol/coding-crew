@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM48",
   "created": "2026-12-14T03:08:08Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T07:20:08Z",
+  "revision": 30,
+  "status": "done",
+  "status_since": "2026-12-14T07:20:08Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk151-0",
+    "session": "ses-builder-hd72jx-b-tsk151-0-a4fxyadey3cr",
+    "at": "2026-12-14T06:52:14Z",
+    "lease_expires_at": "2026-12-14T09:52:14Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,54 @@
       "id": "ACCEPT-02",
       "description": "bounded_reason names a JSON error",
       "verification": "cargo test -p coding-crew-core bounded_reason_names_a_json_error 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-core bounded_reason_names_a_json_error 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T06:53:43Z",
+          "by": "hd72jx-b-tsk151-0",
+          "session": "ses-builder-hd72jx-b-tsk151-0-a4fxyadey3cr",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-core bounded_reason_names_a_json_error 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T07:11:52Z",
+          "by": "hd72jx-b-tsk151-1",
+          "session": "ses-builder-hd72jx-b-tsk151-1-j4hlr5f4wtht",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T06:58:03Z",
+          "by": "hd72jx-b-tsk151-0",
+          "session": "ses-builder-hd72jx-b-tsk151-0-a4fxyadey3cr",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T07:15:45Z",
+          "by": "hd72jx-b-tsk151-1",
+          "session": "ses-builder-hd72jx-b-tsk151-1-j4hlr5f4wtht",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +102,7 @@
       "files": [
         "crates/core/src/catalog.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +113,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk151-0",
+        "session": "ses-builder-hd72jx-b-tsk151-0-a4fxyadey3cr",
+        "verdict": "ok",
+        "at": "2026-12-14T06:59:55Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T07:04:47Z",
+        "notes": "gate make check exit 0; new test fails on HEAD; json_reason parse cost bounded by serde depth limit, no finding",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T07:20:08Z",
+        "notes": "FIND-01 fixed: docs and doc comments describe the JSON-error rule; gate make check exit 0",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:749,758,774 (also 341,527); crates/hugo/src/launch.rs:216; crates/core/src/catalog.rs:438. defect: bounded_reason now names a JSON error by code: message, but screens.md and the doc comments of launch::bounded and Catalogs::fail still say the reason is the first line. scenario: a start failing with pretty-printed herdr JSON now draws 'herdr agent start: pane_not_found: pane w1:p9 not found' while screens.md:758/774 say the mux's first line. fix: say the reason is a JSON error's code and message (after any prefix) when the text is one, else the first line, cut, in those doc lines and comments.",
+        "created": "2026-12-14T07:04:47Z",
+        "resolved": "2026-12-14T07:11:47Z",
+        "resolution": "Reworded the reason in docs/hugo/screens.md (lines 341, 527, 749, 758, 774), the doc comment of launch::bounded and the doc comment of Catalogs::fail: a JSON error's code and message (after any prefix) when the text is one, otherwise the first line, cut to a few hundred characters. Wording only; no code change.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T07:15:52Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk151-1",
+        "session": "ses-builder-hd72jx-b-tsk151-1-j4hlr5f4wtht"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -86,15 +186,42 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM48); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:08Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk151-0",
+      "body": "bounded_reason reads a JSON error's error.code and error.message, with the text before it as the prefix; other text keeps the first-line rule. docs/hugo/screens.md (lines ~749, 758, 774) still describe the first-line rule for reasons: not changed, outside the scope.",
+      "at": "2026-12-14T06:59:55Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk151-0-a4fxyadey3cr": {
+      "actor": "hd72jx-b-tsk151-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk151-1-j4hlr5f4wtht": {
+      "actor": "hd72jx-b-tsk151-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

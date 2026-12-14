@@ -28,23 +28,65 @@ pub const READ_BOUND: Duration = Duration::from_secs(5);
 /// to read, not the tool's log.
 pub const REASON_LIMIT: usize = 240;
 
-/// The reason a failed read is named by: its first line that says something,
-/// cut to [`REASON_LIMIT`] characters with an ellipsis. A tool that fails with
-/// a crash dump or a proxy's error page on stderr names what went wrong on its
-/// first line; the rest is the tool's log, not something the window wraps on
-/// every frame.
+/// The reason a failed read is named by: the JSON error it carries, when the
+/// text is one, else its first line that says something, cut to
+/// [`REASON_LIMIT`] characters with an ellipsis. A tool that fails with a crash
+/// dump or a proxy's error page on stderr names what went wrong on its first
+/// line; the rest is the tool's log, not something the window wraps on every
+/// frame.
 pub fn bounded_reason(text: &str) -> String {
-    let line = text
-        .lines()
-        .map(str::trim)
-        .find(|line| !line.is_empty())
-        .unwrap_or_default();
+    let line = json_reason(text).unwrap_or_else(|| first_line(text).to_string());
     if line.chars().count() <= REASON_LIMIT {
-        return line.to_string();
+        return line;
     }
     let mut cut: String = line.chars().take(REASON_LIMIT).collect();
     cut.push('…');
     cut
+}
+
+/// The first line of `text` that says something, trimmed.
+fn first_line(text: &str) -> &str {
+    text.lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or_default()
+}
+
+/// The reason a JSON error names: its `error.code` and `error.message`, read
+/// from the text, or from the JSON after a prefix such as `herdr agent start: `.
+/// A text that is not a JSON error names no reason here.
+fn json_reason(text: &str) -> Option<String> {
+    let text = text.trim();
+    std::iter::once(0)
+        .chain(text.match_indices(": ").map(|(at, _)| at + 2))
+        .find_map(|at| {
+            let json = &text[at..];
+            if !json.starts_with('{') {
+                return None;
+            }
+            let value: Value = serde_json::from_str(json).ok()?;
+            let error = value.get("error")?;
+            let code = error.get("code").and_then(Value::as_str);
+            let message = error.get("message").and_then(Value::as_str).map(first_line);
+            let named = match (code, message) {
+                (Some(code), Some(message)) => format!("{code}: {message}"),
+                (Some(code), None) => code.to_string(),
+                (None, Some(message)) => message.to_string(),
+                (None, None) => return None,
+            };
+            let head = text[..at]
+                .lines()
+                .last()
+                .unwrap_or_default()
+                .trim()
+                .trim_end_matches(':')
+                .trim();
+            Some(if head.is_empty() {
+                named
+            } else {
+                format!("{head}: {named}")
+            })
+        })
 }
 
 /// The effort levels, lowest first: the order a model's levels are listed in.
@@ -393,8 +435,8 @@ impl Levels {
     }
 
     /// Keep the reason a harness's catalogue could not be read, so a gap can
-    /// name it: its first line, bounded by [`bounded_reason`], wherever the
-    /// text came from.
+    /// name it: a JSON error's code and message when the text is one, otherwise
+    /// its first line, bounded by [`bounded_reason`], wherever the text came from.
     pub fn fail(&mut self, harness: &str, error: String) {
         self.catalogs.remove(harness);
         self.failures
@@ -1083,6 +1125,51 @@ esac
         let why = levels.failure("opencode").expect("the reason");
         assert_eq!(why.chars().count(), REASON_LIMIT + 1, "{why}");
         assert!(why.ends_with('…'), "{why}");
+    }
+
+    #[test]
+    fn bounded_reason_names_a_json_error() {
+        // A pretty-printed JSON error is named by its code and message, not by
+        // its opening brace, with the prefix the caller wrote before it.
+        let pretty = "herdr agent start: {\n  \"error\": {\n    \"code\": \"pane_not_found\",\n    \"message\": \"pane w1:p9 not found\"\n  }\n}";
+        assert_eq!(
+            bounded_reason(pretty),
+            "herdr agent start: pane_not_found: pane w1:p9 not found"
+        );
+        assert_eq!(
+            bounded_reason(
+                "{\n  \"error\": {\"code\": \"agent_blocked\", \"message\": \"agent is blocked\"}\n}"
+            ),
+            "agent_blocked: agent is blocked"
+        );
+        assert_eq!(bounded_reason(r#"{"error":{"message":"boom"}}"#), "boom");
+        assert_eq!(
+            bounded_reason(r#"launch: {"error":{"code":"x"}}"#),
+            "launch: x"
+        );
+
+        // A message of many lines is named by its first line.
+        let many = r#"{"error":{"code":"c","message":"first\nsecond"}}"#;
+        assert_eq!(bounded_reason(many), "c: first");
+
+        // A long message is cut like any reason.
+        let long = format!(r#"{{"error":{{"message":"{}"}}}}"#, "x".repeat(10_000));
+        let why = bounded_reason(&long);
+        assert_eq!(why.chars().count(), REASON_LIMIT + 1, "{why}");
+        assert!(why.ends_with('…'), "{why}");
+    }
+
+    #[test]
+    fn bounded_reason_keeps_the_first_line_of_other_text() {
+        // Text that is not a JSON error keeps the first-line rule.
+        assert_eq!(bounded_reason(r#"{"result":{}}"#), r#"{"result":{}}"#);
+        assert_eq!(bounded_reason("{\n  \"result\": 1\n}"), "{");
+        assert_eq!(
+            bounded_reason("the models are not configured\nmore log"),
+            "the models are not configured"
+        );
+        assert_eq!(bounded_reason("herdr: timed out\n"), "herdr: timed out");
+        assert_eq!(bounded_reason("  \n  "), "");
     }
 
     #[test]
