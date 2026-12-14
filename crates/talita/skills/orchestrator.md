@@ -654,13 +654,14 @@ The reviewer does the rest under its skill (`talita task show`, the diff,
 OUTFILE, `round file`, one verdict verb). With no reviewer in the crew, you do
 the same under the reviewer skill's calls.
 
-**The last round is yours.** When the round just filed is the last of the
-budget — the external rounds of `review.max_rounds` are filed — and the reviewer
-gave no transition, `talita task show <TSK>` still reads `code-review`: read the
-task's open findings, every open finding it lists, an earlier round's included.
-Only low and medium open (at least one): `talita task settle <TSK>`, which turns
-each into an item and closes the task; name the items in the report, then Pass
-and commit and the next task. Any high open: the reviewer escalates instead, and
+**The last round is yours.** The last-round predicate: the budget's last external
+round is filed in this `code-review` (the external rounds of `review.max_rounds`
+are filed, the latest since the task entered `code-review`), and the task's open
+findings — every open finding it lists, an earlier round's included — are low or
+medium, at least one. When it holds and the reviewer gave no transition,
+`talita task show <TSK>` still reads `code-review`: `talita task settle <TSK>`,
+which turns each into an item and closes the task; name the items in the report,
+then Pass and commit and the next task. Any high open: the reviewer escalates instead, and
 `needs-human` is § Needs a human. Settle on the record alone: the OUTFILE is the
 reviewer's report, not the gate. A reviewer still `working` re-arms the wait,
 even when the last round is filed, because a finding it opens outside the round
@@ -674,11 +675,10 @@ The wait is over and the status has not moved to `done`, `remediating` or
 `needs-human`: read `talita round show <TSK>` and `hugo mux agent list`. A reviewer
 still `working` re-arms the wait, even when the last round is filed. Settle on
 the record only once it has reported back or is gone (`crew leave`d, or out of
-`hugo mux agent list`): when the budget's last external round is filed in this
-`code-review` and the task's open findings are low or medium, at least one, that
-is the last round, settled as above with or without an OUTFILE. An OUTFILE with
-no `VERDICT` line after that last round file is settled only when it names a call
-refused at the spent budget, with no high finding open on the task or in
+`hugo mux agent list`): when the last-round predicate above holds, it is settled
+as above with or without an OUTFILE. An OUTFILE with
+no `VERDICT` line after that last round file is settled only when the last-round predicate
+holds and it names a call refused at the spent budget, with no high finding in
 the refused call's input: the verdict call itself —
 `request-changes` or `pass-review` — or any call whose remedy is `talita task
 escalate` (a `round file`, say). That is not a refusal of the review, settle it,
@@ -1047,9 +1047,8 @@ the report.
   (§ Review), so the dead reviewer's tab id is not overwritten and the stop
   closes both (§ Stop).
 - **Reviewer gone after `round file`, before its verdict**: read the record
-  first. When the round just filed is the budget's last and the task's open
-  findings — every open finding, an earlier round's included — are low or
-  medium, at least one, the last round is yours: settle it under
+  first. When the last-round predicate (§ Review) holds, the last round is yours:
+  settle it under
   § Review's last round rule, with or without an OUTFILE, and send no
   replacement, whose round file a spent budget refuses and whose only route is
   the escalation. A high finding open, at the last round or left by an earlier
@@ -1073,10 +1072,12 @@ the report.
 - **Reviewer refused a call** (OUTFILE has no `VERDICT` line, naming the refusal):
   `task.cancelled` is the cancel row above, whatever round was filed. A refusal at
   the spent budget — the verdict call itself (`request-changes` or `pass-review`),
-  or any call whose remedy is `talita task escalate` (a `round file`, say) — is
-  the last round: with no high finding open on the task or in the refused call's
-  input, settle it under § Review; with a high finding there, leave it to the
-  reviewer's escalation (§ Needs a human). An
+  or any call whose remedy is `talita task escalate` (a `round file`, say): when
+  the last-round predicate (§ Review) holds and no high finding is in the refused
+  call's input, settle it under § Review; with a high finding open on the task or
+  in the refused call's input, leave it to the reviewer's escalation (§ Needs a
+  human); with the predicate not holding otherwise (no round filed since the
+  task entered `code-review`, or no finding open), it is this row's stop. An
   OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate
   at the spent budget — and is this row's stop. Any other named refusal —
   `finding dismiss`, a harness permission prompt — is this row:

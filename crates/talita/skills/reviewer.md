@@ -88,23 +88,28 @@ left, equal is spent. Do not read it from `run show`: the runtime counts a round
 in flight while any crew row reviews, a dead row's included, so it reads one
 high and the verdict comes a round early.
 
-File the round and its verdict. When the round you file brings the external
-rounds filed to `review.max_rounds`, it is the last of the budget: when its
-verdict is `changes-needed` and no open finding on the task is high — an earlier
-round's included, as `talita task show` lists them — give no transition: report
-back, and the orchestrator settles it. A high finding stays yours to escalate:
-`talita task escalate <TSK>`.
+File the round and its verdict. The last-round predicate, the orchestrator's
+too: the budget's last external round is filed in this `code-review` (the
+external rounds filed reach `review.max_rounds`, the latest since the task
+entered `code-review`), and the task's open findings — an earlier round's
+included, as `talita task show` lists them — are low or medium, at least one.
+When the round you file brings the external rounds filed to `review.max_rounds`,
+it is the last of the budget: when its verdict is `changes-needed` and the
+predicate holds, give no transition: report back, and the orchestrator settles
+it. A high finding stays yours to escalate: `talita task escalate <TSK>`.
 
 A refused call: read `error.gates` and `error.remedy`. Run the remedy if it is
-a reviewer's call — except a refusal at the budget's last round with no open
-finding on the task high and no high finding in the refused call's own input (a
-round file's findings, a finding open's severity): a verdict call refused there,
-or any call whose remedy is `talita task escalate <TSK>`. The budget's last round is the round you filed
-bringing the external rounds filed to `review.max_rounds`, and a call refused
-once they reach it is at the last round too. Do not chase that refusal: give no
-transition, write `OUTFILE` naming the refused call, and report back for the
-orchestrator's settle. A high finding escalates there, open on the task or
-carried by the refused call's input: `talita task escalate <TSK>`. A refusal of a call that is not a reviewer's is not chased:
+a reviewer's call — except a refusal at the budget's last round, with the
+last-round predicate holding and no high finding in the refused call's own input
+(a round file's findings, a finding open's severity): a verdict call refused
+there, or any call whose remedy is `talita task escalate <TSK>`. Do not chase
+that refusal: give no transition, write `OUTFILE` naming the refused call, and
+report back for the orchestrator's settle. A high finding escalates there, open
+on the task or carried by the refused call's input: `talita task escalate <TSK>`.
+At the spent budget, with the predicate not holding and no high finding (no round
+filed since the task entered `code-review`, or no finding open), the refusal is
+not chased either: stop, as below. A refusal of a call that is not a reviewer's
+is not chased:
 stop. A refusal naming `task.cancelled` means the task was cancelled mid-review:
 file no round and give no verdict. Either way, write `OUTFILE` with no `VERDICT`
 line, naming the call that was refused and its refusal, and reply with one line:

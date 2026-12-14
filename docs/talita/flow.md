@@ -279,29 +279,27 @@ One of four, by the round's verdict and the budget:
 | `ok`, no open finding, no criterion failed (`review.criteria_not_failed`) | `talita task pass-review TSK04` | `code-review` → `done` | `completed` | every row holding `TSK04` released, `idle`; queue `done` | W16 |
 | `changes-needed`, budget left | `talita task request-changes TSK04` | `code-review` → `remediating` | `changes_requested` | derived | W14 |
 | `changes-needed`, budget spent, a high finding open | `talita task escalate TSK04` | `code-review` → `needs-human` | `escalated` | rows released | W18 |
-| `changes-needed`, budget spent, the task's open findings low and medium | none: the reviewer reports back, or its verdict call is refused | stays `code-review` | `round_filed` and `finding_raised` per finding; no verdict event | reviewer `idle` | W18a |
+| `changes-needed`, budget spent, the W18a predicate holds | none: the reviewer reports back, or its verdict call is refused | stays `code-review` | `round_filed` and `finding_raised` per finding; no verdict event | reviewer `idle` | W18a |
 
 Gates on all of them: `review.independent`, `review.round_current`,
 `review.round_owner`. With the budget spent no round can be filed and the
 entry's round is its filer's to give; a replacement whose dead predecessor
 filed the last round escalates when a high finding is open (`talita task
 escalate TSK04` → W18), and that escalation rests on the record it holds (W25).
-Only the task's open findings low or medium: the orchestrator settles it (W18a)
-and sends no replacement, the record alone proving the last round, OUTFILE or
-not. Never over a reviewer still `working`: it re-arms the wait.
+With the W18a predicate holding, the orchestrator settles it and sends no
+replacement, the record alone proving the last round, OUTFILE or not. Never
+over a reviewer still `working`: it re-arms the wait.
 **Hands to**: orchestrator, which waits for `review1.md` and the status.
 
 - The wait is over and the status has not moved to `done`, `remediating` or
   `needs-human`: read `talita round show TSK04` and `hugo mux agent list`. A
   reviewer still `working` re-arms the wait, even when the last round is filed.
   Settle on the record only once it has reported back or is gone (`crew leave`d,
-  or out of `hugo mux agent list`): when the budget's last external round is filed
-  in this `code-review` and the task's open findings — every open finding, an
-  earlier round's included — are low or medium, at least one, that is the last
-  round and the orchestrator settles it (W18a), OUTFILE or not. An OUTFILE with
-  no `VERDICT` line after that last round file is settled only when it names a
-  call refused at the spent budget, with no high finding open on the task or in
-  the refused call's input: the verdict call
+  or out of `hugo mux agent list`): when the W18a predicate holds, that is the
+  last round and the orchestrator settles it (W18a), OUTFILE or not. An OUTFILE with
+  no `VERDICT` line after that last round file is settled only when the W18a
+  predicate holds and it names a call refused at the spent budget, with no high
+  finding in the refused call's input: the verdict call
   itself — `request-changes` or `pass-review` — or any call whose remedy is
   `talita task escalate` (a `round file`, say). That is not a refusal of the
   review, settle it, and W26's refusal route does not apply. An OUTFILE naming
@@ -370,8 +368,8 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   `talita crew assign k3f9ds-r TSK04`, then the full prompt again (W11).
 - **Reviewer**: W12 and W13 again, round `r+1`, same `S_r`. A clean round may
   be `talita round file TSK04 --kind external --focus edge-cases --verdict ok`.
-- Loop W13 → W14 → W15 until `done` (W16, or W18a when the last round leaves
-  only low and medium findings) or a high finding escalates (W18).
+- Loop W13 → W14 → W15 until `done` (W16, or W18a when its last-round predicate
+  holds) or a high finding escalates (W18).
 
 ### W16 Pass and commit — orchestrator
 
@@ -458,10 +456,12 @@ not. Never over a reviewer still `working`: it re-arms the wait.
 
 ### W18a Budget spent, low and medium — orchestrator settles
 
-- The round just filed is the last and its verdict `changes-needed`, the task's
-  open findings — every open finding, an earlier round's included — all low or
-  medium: the reviewer gives no transition and reports back, a call refused at
-  the spent budget with no high finding in its input — its verdict call,
+- **The predicate**: the budget's last external round is filed in this
+  `code-review`, and the task's open findings — every open finding, an earlier
+  round's included — are low or medium, at least one. With it holding and the
+  last round's verdict `changes-needed`, the reviewer gives no transition and
+  reports back, a call refused at the spent budget with no high finding in its
+  input — its verdict call,
   `request-changes` or `pass-review`, or any
   call whose remedy is `talita task escalate`, a `round file` say — or it is gone
   after the round file. An OUTFILE naming `escalate` is not a refused call —
@@ -643,7 +643,7 @@ else stop and report. Never edit the task file.
 | `task re-review` from `S_b0` | `gate.refused` (4), `remediation.session_distinct` | a fix job with a new session (W14) |
 | the verdict from a session other than the round's, budget left | `gate.refused` (4), `review.round_owner` | `talita round file TSK04 --input <round>` (W25) |
 | the verdict from a session other than the round's, budget spent | `gate.refused` (4), `review.round_owner` | `talita task escalate TSK04` (W25) |
-| `round file`, budget spent | `review.budget_spent` (4) | the entry's verdict (W13), or from a session that did not file the entry's round, `talita task escalate TSK04` (W25); with only low and medium open the orchestrator settles it (W18a) |
+| `round file`, budget spent | `review.budget_spent` (4) | the entry's verdict (W13), or from a session that did not file the entry's round, `talita task escalate TSK04` (W25); with the W18a predicate holding and no high finding in the refused call's input the orchestrator settles it (W18a); a high finding open or in that input is the reviewer's escalation (W18); with the predicate not holding otherwise, W26's stop |
 | `task finish` with a step unsettled | `gate.refused` (4), `steps.settled` (every failing gate listed) | settle each gate, then `finish` again |
 | a content write after approval | `section.frozen` (4) | a child task: `task create --parent TSK04` |
 | a write while `runtime.json` does not parse | `store.unreadable` (7) | `talita run refresh --rebuild` (orchestrator or human): the record moves to `runtime.json.bad-<stamp>`, a fresh one is written with no run active |

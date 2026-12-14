@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM29",
   "created": "2026-12-14T03:08:06Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T10:37:33Z",
+  "revision": 39,
+  "status": "done",
+  "status_since": "2026-12-14T10:37:33Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk145-0",
+    "session": "ses-builder-hd72jx-b-tsk145-0-xen5ugeuaqel",
+    "at": "2026-12-14T09:49:27Z",
+    "lease_expires_at": "2026-12-14T12:49:27Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,90 @@
       "id": "ACCEPT-02",
       "description": "the predicate is stated once per file",
       "verification": "cargo test -p coding-crew-talita --test skill last_round_predicate_is_stated_once_per_file 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill last_round_predicate_is_stated_once_per_file 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T09:52:14Z",
+          "by": "hd72jx-b-tsk145-0",
+          "session": "ses-builder-hd72jx-b-tsk145-0-xen5ugeuaqel",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill last_round_predicate_is_stated_once_per_file 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T10:02:40Z",
+          "by": "hd72jx-b-tsk145-0",
+          "session": "ses-builder-hd72jx-b-tsk145-0-xen5ugeuaqel",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill last_round_predicate_is_stated_once_per_file 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T10:17:35Z",
+          "by": "hd72jx-b-tsk145-1",
+          "session": "ses-builder-hd72jx-b-tsk145-1-6uzal3t47apt",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill last_round_predicate_is_stated_once_per_file 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T10:29:09Z",
+          "by": "hd72jx-b-tsk145-2",
+          "session": "ses-builder-hd72jx-b-tsk145-2-5ejeaqd4m7lg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T10:02:23Z",
+          "by": "hd72jx-b-tsk145-0",
+          "session": "ses-builder-hd72jx-b-tsk145-0-xen5ugeuaqel",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T10:06:38Z",
+          "by": "hd72jx-b-tsk145-0",
+          "session": "ses-builder-hd72jx-b-tsk145-0-xen5ugeuaqel",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T10:23:36Z",
+          "by": "hd72jx-b-tsk145-1",
+          "session": "ses-builder-hd72jx-b-tsk145-1-6uzal3t47apt",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T10:33:11Z",
+          "by": "hd72jx-b-tsk145-2",
+          "session": "ses-builder-hd72jx-b-tsk145-2-5ejeaqd4m7lg",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +141,7 @@
         "docs/talita/flow.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -72,9 +152,105 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk145-0",
+        "session": "ses-builder-hd72jx-b-tsk145-0-xen5ugeuaqel",
+        "verdict": "ok",
+        "at": "2026-12-14T10:06:44Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T10:12:48Z",
+        "notes": "Filed by the orchestrator from the Opus reviewer's OUTFILE review1.md (its agent rules let it write only OUTFILE). Gate exit 0; new test fails at HEAD.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T10:28:37Z",
+        "notes": "Filed by the orchestrator from the Opus reviewer's OUTFILE review2.md. FIND-01 and FIND-02 hold; gate exit 0.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T10:37:33Z",
+        "notes": "Filed by the orchestrator from the Opus reviewer OUTFILE review3.md (VERDICT: CLEAN). FIND-03 fixed: reviewer.md scopes the stop to the spent budget; test pins it. Gate exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "Shortened settle conditions without `review.round_current` remain in all three files\n- where: docs/talita/flow.md:646 (W26 `round file`, budget spent: \"with only low and medium open the orchestrator settles it (W18a)\"); crates/talita/skills/orchestrator.md:1072-1079 and docs/hugo/orchestrator.md:692 (the \"reviewer refused a call\" row: \"A refusal at the spent budget ... is the last round: with no high finding open on the task or in the refused call's input, settle it\"); docs/talita/flow.md:371-372 (\"W18a when the last round leaves only low and medium findings\")\n- defect: the outcome says each file states the predicate once and refers to it elsewhere, but these places still state their own condition (no high / only low and medium) that drops \"filed in this code-review\" and \"at least one\", so the drift the task removes survives.\n- scenario: the builder's own premise case, a `code-review` entry with the budget spent and no external round filed since entry -> the reviewer's `round file` is refused `review.budget_spent`, it reports the refusal (reviewer skill: no high open, don't chase) -> the orchestrator's refusal row says \"is the last round ... settle it\" -> `talita task settle` is refused on `review.round_current` (and on `review.findings_exist` when the refused round's findings were never opened). Same failure as the ITM29 premise, through the refusal row instead of the wait.\n- fix: in each place replace the inline condition with a reference to the stated predicate (orchestrator skill § Review, hugo S5 wait, flow W18a), e.g. \"when the last-round predicate holds, settle it; otherwise stop/escalate as ...\"; and say what the orchestrator does when a spent-budget refusal arrives and the predicate does not hold. Extend the test to reject the shortened forms (\"only low and medium open\", \"no high finding open ... settle it\") in the three files, since the current marker count does not catch them.",
+        "created": "2026-12-14T10:12:48Z",
+        "resolved": "2026-12-14T10:17:33Z",
+        "resolution": "Refusal rows (skill, hugo, flow W26), flow W15 loop, and the OUTFILE-settle sentences now take the last round from the predicate, keep TSK144's no-high-in-input condition, and stop when the predicate fails; test rejects settle sentences without the predicate and the shortened forms.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "The reviewer skill defines the last round on its own and can drift from the predicate\n- where: crates/talita/skills/reviewer.md:91-106\n- defect: the reviewer's \"last of the budget\" / \"a call refused once they reach it is at the last round too\" rule decides no-transition on \"no open finding high\" only, without \"filed in this code-review\" or \"at least one\", and no test ties it to the orchestrator's predicate.\n- scenario: (a) a spent-budget entry with no round filed since entry -> the reviewer's refused `round file` counts as \"at the last round\", it gives no transition, and the orchestrator's predicate does not hold (see D1), so neither side moves the task; (b) a last round filed `changes-needed` with no findings and none open -> reviewer gives no transition, predicate's \"at least one\" fails, settle refused `review.findings_exist`.\n- fix: make the reviewer skill refer to the same predicate (or state the two conditions in its wording) and cover reviewer.md in the once-per-file test; out of this task's file list, so settle it as an item.",
+        "created": "2026-12-14T10:12:48Z",
+        "resolved": "2026-12-14T10:17:33Z",
+        "resolution": "Reviewer skill states the predicate once (filed in this code-review, low or medium, at least one) and keys no-transition and the refusal carve-out on it plus no high in the call's input; covered by the once-per-file test and pinned in the reviewer tests.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "The reviewer skill's new stop rule is not scoped to the spent budget\n- where: crates/talita/skills/reviewer.md:108-110\n- defect: \"With the predicate not holding and no high finding (no round filed since the task entered `code-review`, or no finding open), the refusal is not chased either: stop\" names no budget condition, and the predicate never holds while budget is left, so read literally it applies to every refusal before the last round.\n- scenario: round 1 of 5, a replacement reviewer's verdict is refused `review.round_owner` with remedy `talita round file ... --input <round>` (W25, budget left). The predicate does not hold (the budget's last round is not filed) and no high finding is open, so the sentence says stop. It should run the remedy (\"Run the remedy if it is a reviewer's call\"), and the orchestrator's matching row only stops \"at the spent budget\".\n- fix: scope it like the orchestrator row: \"A refusal at the spent budget with the predicate not holding and no high finding ... is not chased either: stop\". Pin that wording in `reviewer_does_not_chase_any_escalation_remedy_at_the_last_round`.",
+        "created": "2026-12-14T10:28:37Z",
+        "resolved": "2026-12-14T10:29:07Z",
+        "resolution": "reviewer.md scopes the stop sentence to the spent budget (\"At the spent budget, with the predicate not holding and no high finding ...\"), as the orchestrator row does; a refusal before the spent budget follows its remedy. Pinned in reviewer_does_not_chase_any_escalation_remedy_at_the_last_round.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T10:23:39Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk145-1",
+        "session": "ses-builder-hd72jx-b-tsk145-1-6uzal3t47apt"
+      },
+      {
+        "at": "2026-12-14T10:33:15Z",
+        "after_round": 2,
+        "by": "hd72jx-b-tsk145-2",
+        "session": "ses-builder-hd72jx-b-tsk145-2-5ejeaqd4m7lg"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
   "notes": [
@@ -89,15 +265,49 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM29); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:06Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk145-0",
+      "body": "Premise holds: the copies that dropped review.round_current (filed in this code-review) were the last-round rule in the orchestrator skill (reviewer-gone row), flow W18a and the hugo orchestrator's reviewer table. Stated the predicate once per file (skill § Review, flow W18a, hugo S5 wait) and replaced the other copies with references. ADR 0025 unchanged.",
+      "at": "2026-12-14T10:06:44Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk145-0-xen5ugeuaqel": {
+      "actor": "hd72jx-b-tsk145-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk145-1-6uzal3t47apt": {
+      "actor": "hd72jx-b-tsk145-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk145-2-5ejeaqd4m7lg": {
+      "actor": "hd72jx-b-tsk145-2",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

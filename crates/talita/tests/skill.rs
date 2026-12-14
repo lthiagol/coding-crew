@@ -3223,7 +3223,8 @@ fn orchestrator_settles_the_last_review_round() {
         "the external rounds of `review.max_rounds` are filed",
         "the reviewer gave no transition",
         "still reads `code-review`",
-        "Only low and medium open",
+        "the budget's last external round is filed in this `code-review`",
+        "are low or medium, at least one. When it holds and the reviewer gave no transition",
         "`talita task settle <TSK>`",
         "turns each into an item and closes the task",
         "name the items in the report",
@@ -3232,13 +3233,13 @@ fn orchestrator_settles_the_last_review_round() {
         "`needs-human` is § Needs a human",
         // The record is the trigger: no OUTFILE is needed for the settle.
         "Settle on the record alone: the OUTFILE is the reviewer's report, not the gate",
-        "that is the last round, settled as above with or without an OUTFILE",
+        "when the last-round predicate above holds, it is settled as above with or without an OUTFILE",
         // D1: the reviewer's liveness is checked ahead of the settle, so a
         // reviewer still making calls is never settled under.
         "A reviewer still `working` re-arms the wait, even when the last round is filed. Settle on the record only once it has reported back or is gone (`crew leave`d, or out of `hugo mux agent list`)",
         // D1: only a call refused at the spent budget is settled; any
         // other named refusal keeps the refusal row's stop.
-        "An OUTFILE with no `VERDICT` line after that last round file is settled only when it names a call refused at the spent budget, with no high finding open on the task or in the refused call's input: the verdict call itself — `request-changes` or `pass-review` — or any call whose remedy is `talita task escalate` (a `round file`, say)",
+        "An OUTFILE with no `VERDICT` line after that last round file is settled only when the last-round predicate holds and it names a call refused at the spent budget, with no high finding in the refused call's input: the verdict call itself — `request-changes` or `pass-review` — or any call whose remedy is `talita task escalate` (a `round file`, say)",
         // D2 (round 4): `escalate` is not among them: it passes every gate at
         // the spent budget, so a refusal of it cannot happen.
         "An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is not settled here",
@@ -3247,7 +3248,7 @@ fn orchestrator_settles_the_last_review_round() {
         "A refusal naming `task.cancelled` is the cancel row whatever round was filed",
         "refusal row does not apply",
         // D3: the gates are task-wide, not the last round's.
-        "the task's open findings, every open finding it lists, an earlier round's included",
+        "the task's open findings — every open finding it lists, an earlier round's included — are low or medium",
     ] {
         assert!(
             review.contains(expected),
@@ -3273,12 +3274,11 @@ fn orchestrator_settles_the_last_review_round() {
     .collect::<Vec<_>>()
     .join(" ");
     for expected in [
-        "the last round is yours",
+        "When the last-round predicate (§ Review) holds, the last round is yours",
         "settle it under § Review's last round rule, with or without an OUTFILE",
         "send no replacement",
         // D3: a high finding left by an earlier round of the entry escalates.
         "A high finding open, at the last round or left by an earlier one, is the replacement's escalation",
-        "the task's open findings — every open finding, an earlier round's included",
     ] {
         assert!(gone.contains(expected), "{expected} is missing:\n{gone}");
     }
@@ -3293,9 +3293,9 @@ fn orchestrator_settles_the_last_review_round() {
     .collect::<Vec<_>>()
     .join(" ");
     for expected in [
-        "or any call whose remedy is `talita task escalate` (a `round file`, say) — is the last round",
-        "with no high finding open on the task or in the refused call's input, settle it under § Review",
-        "with a high finding there, leave it to the reviewer's escalation",
+        "or any call whose remedy is `talita task escalate` (a `round file`, say): when the last-round predicate (§ Review) holds and no high finding is in the refused call's input, settle it under § Review",
+        "with the predicate not holding otherwise (no round filed since the task entered `code-review`, or no finding open), it is this row's stop",
+        "with a high finding open on the task or in the refused call's input, leave it to the reviewer's escalation",
         // D2: the cancel carve-out is the row's first clause, whatever round
         // was filed.
         "`task.cancelled` is the cancel row above, whatever round was filed",
@@ -3311,6 +3311,71 @@ fn orchestrator_settles_the_last_review_round() {
     }
 }
 
+/// TSK145, ADR 0025: the last-round predicate is stated once per file, with
+/// its two conditions. A copy that drops `review.round_current` (the round
+/// filed in this `code-review`) sends the orchestrator to a settle the gate
+/// refuses; every other place refers to the statement.
+#[test]
+fn last_round_predicate_is_stated_once_per_file() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let files = [
+        ("the orchestrator skill", skill_text("orchestrator")),
+        (
+            "docs/hugo/orchestrator.md",
+            fs::read_to_string(docs.join("hugo/orchestrator.md")).expect("hugo's orchestrator"),
+        ),
+        (
+            "docs/talita/flow.md",
+            fs::read_to_string(docs.join("talita/flow.md")).expect("talita's flow"),
+        ),
+        ("the reviewer skill", skill_text("reviewer")),
+    ];
+    for (name, text) in files {
+        let flat = text
+            .replace('`', "")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        for marker in ["filed in this code-review", "low or medium, at least one"] {
+            assert_eq!(
+                flat.matches(marker).count(),
+                1,
+                "{name} must state the last-round predicate once: `{marker}` is not in it exactly once"
+            );
+        }
+        // FIND-01: a sentence that settles at the last round, or at the spent
+        // budget, takes its condition from the predicate (flow names it W18a).
+        for sentence in flat
+            .split(". ")
+            .flat_map(|s| s.split("; "))
+            .flat_map(|s| s.split("| "))
+        {
+            let settles = sentence.contains("settle") && !sentence.contains("not settled");
+            let last = sentence.contains("last round") || sentence.contains("budget");
+            if settles && last {
+                assert!(
+                    sentence.contains("predicate") || sentence.contains("W18a"),
+                    "{name} settles the last round without the predicate: {sentence}"
+                );
+            }
+        }
+        for shortened in [
+            "only low and medium open",
+            "is the last round: with no high finding",
+            "the last round leaves only low and medium",
+            "a call refused once they reach it is at the last round too",
+        ] {
+            assert!(
+                !flat.contains(shortened),
+                "{name} keeps a shortened last-round condition: {shortened}"
+            );
+        }
+    }
+}
+
 #[test]
 fn reviewer_leaves_the_last_round_to_the_orchestrator() {
     // ITM22, ADR 0025: the reviewer files the last round and its verdict and
@@ -3322,7 +3387,8 @@ fn reviewer_leaves_the_last_round_to_the_orchestrator() {
     for expected in [
         "File the round and its verdict",
         "When the round you file brings the external rounds filed to `review.max_rounds`, it is the last of the budget",
-        "when its verdict is `changes-needed` and no open finding on the task is high",
+        "when its verdict is `changes-needed` and the predicate holds, give no transition",
+        "The last-round predicate, the orchestrator's too: the budget's last external round is filed in this `code-review`",
         "an earlier round's included, as `talita task show` lists them",
         "give no transition",
         "report back",
@@ -3360,9 +3426,9 @@ fn reviewer_does_not_chase_any_escalation_remedy_at_the_last_round() {
     let text = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
-        "except a refusal at the budget's last round with no open finding on the task high",
+        "except a refusal at the budget's last round, with the last-round predicate holding and no high finding in the refused call's own input",
         "a verdict call refused there, or any call whose remedy is `talita task escalate <TSK>`",
-        "a call refused once they reach it is at the last round too",
+        "At the spent budget, with the predicate not holding and no high finding (no round filed since the task entered `code-review`, or no finding open), the refusal is not chased either: stop",
         "Do not chase that refusal: give no transition",
         "no high finding in the refused call's own input",
         "A high finding escalates there, open on the task or carried by the refused call's input",
@@ -3377,7 +3443,7 @@ fn reviewer_does_not_chase_any_escalation_remedy_at_the_last_round() {
     for expected in [
         "or any call whose remedy is `talita task escalate` (a `round file`, say)",
         "A refusal at the spent budget — the verdict call itself",
-        "with no high finding open on the task or in the refused call's input",
+        "with a high finding open on the task or in the refused call's input",
     ] {
         assert!(
             flat.contains(expected),

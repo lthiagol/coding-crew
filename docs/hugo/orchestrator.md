@@ -432,17 +432,18 @@ Reviewer:
   - `talita task pass-review TSK04` — `ok`, no open findings → S7.
   - `talita task request-changes TSK04` — `changes-needed`, budget left → S6.
   - `talita task escalate TSK04` — `changes-needed`, a high finding open → S8.
-- At the last round of the budget (the external rounds of `review.max_rounds`
-  are filed), a `changes-needed` verdict with the task's open findings all low
-  or medium gets no transition: the reviewer files the round and its verdict, and
-  reports back. The orchestrator settles it with `talita task settle TSK04`, which turns
-  each open finding into an item and closes the task (`done`, S7); the items are
+- When the last-round predicate (in the wait below) holds, a `changes-needed`
+  verdict at the budget's last round gets no transition: the reviewer files the
+  round and its verdict, and reports back. The orchestrator settles it with
+  `talita task settle TSK04`, which turns each open finding into an item and
+  closes the task (`done`, S7); the items are
   named in the report. The record is the proof, not the OUTFILE: a reviewer gone
-  after its last round file is settled the same way. Never over a reviewer still
+  after its last round file is settled the same way when the
+  predicate holds. Never over a reviewer still
   `working`: it re-arms the wait.
 - When the budget is spent no round can be filed. A replacement whose dead
   predecessor filed the last round escalates when a high finding is open
-  (`talita task escalate TSK04` → S8); with only low and medium open the
+  (`talita task escalate TSK04` → S8); with the predicate holding the
   orchestrator settles as above and no replacement is sent.
 - Focus: round 1 `spec-compliance`; each later round the first unused of
   `edge-cases`, `security`, `empirical`, `design`.
@@ -455,12 +456,14 @@ The wait is over and the status has not moved to `done`, `remediating` or
 `needs-human`: read `talita round show TSK04` and `hugo mux agent list`. A reviewer
 still `working` re-arms the wait, even when the last round is filed. Settle on
 the record only once it has reported back or is gone (`crew leave`d, or out of
-`hugo mux agent list`): the budget's last external round filed in this
-`code-review`, the task's open findings — every open finding, an earlier
-round's included — all low or medium (at least one), is the last round's
-outcome, which the orchestrator settles as S5 says — OUTFILE or not. An OUTFILE
-with no `VERDICT` line after that last round file is settled only when it names
-a call refused at the spent budget, with no high finding open on the task or in
+`hugo mux agent list`): the last-round predicate holds — the budget's last
+external round is filed in this `code-review`, and the task's open findings
+(every open finding, an earlier round's included) are low or medium, at least
+one. When the predicate holds, the last round's outcome is the orchestrator's
+to settle, as S5 says,
+OUTFILE or not. An OUTFILE
+with no `VERDICT` line after that last round file is settled only when the last-round predicate
+holds and it names a call refused at the spent budget, with no high finding in
 the refused call's input: the verdict call
 itself — `request-changes` or `pass-review` — or any call whose remedy is
 `talita task escalate` (a `round file`, say). That is not a refusal of the
@@ -684,11 +687,11 @@ Pane: the done count rises.
 | builder dies, lease passed | `claim show` not live | `talita crew leave <dead>`; S4 with a new session: `talita claim take TSK04 --lease 2h` under that builder's identity, and no `task start` (it is executing). Continue at the first step not done | executing; takeover moves the execution session |
 | reviewer blocks | `hugo mux agent get` says `blocked` | the one rule, as for the builder: `talita crew stall <r>`; `talita run stop --why "<r> blocked"`; ask the human. Never answer the prompt | no round filed |
 | reviewer gone before `round file` | gone from `hugo mux agent list`, or `idle`/`gone` with no OUTFILE after one re-prompt | `talita crew leave <dead>` first, then a new reviewer session under the next suffix (`k3f9ds-r-2`, § Names), `crew join`, and S5; the replacement writes its own tab file (`<round>/reviewer-tab-2`), so the dead reviewer's tab id is not overwritten and S9 closes both | no round filed; re-filing is allowed |
-| reviewer gone after `round file`, before its verdict | gone from `hugo mux agent list` | read the record: if that round is the budget's last, the task's open findings (an earlier round's included) all low or medium (at least one), the orchestrator settles it (S5) and no replacement is sent; a high finding open there, or left by an earlier round, goes to the replacement's escalation and S8. Otherwise re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows; the replacement writes its own tab file, so the dead reviewer's tab id is not overwritten and S9 closes both | code-review; the old round is replaced by the replacement's |
+| reviewer gone after `round file`, before its verdict | gone from `hugo mux agent list` | read the record: if the last-round predicate (S5's wait) holds, the orchestrator settles it (S5) and no replacement is sent; a high finding open there, or left by an earlier round, goes to the replacement's escalation and S8. Otherwise re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows; the replacement writes its own tab file, so the dead reviewer's tab id is not overwritten and S9 closes both | code-review; the old round is replaced by the replacement's |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
 | builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab, read from its file (S4). If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
-| reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. A refusal at the spent budget — the verdict call itself (`request-changes`, `pass-review`), or any call whose remedy is `talita task escalate` (a `round file`, say) — is the last round: with no high finding open on the task or in the refused call's input, settle it (S5); with a high finding there, leave it to the reviewer's escalation (S8). An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
+| reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. A refusal at the spent budget — the verdict call itself (`request-changes`, `pass-review`), or any call whose remedy is `talita task escalate` (a `round file`, say): when the last-round predicate (S5's wait) holds and no high finding is in the refused call's input, settle it (S5); with a high finding open on the task or in the refused call's input, leave it to the reviewer's escalation (S8); with the predicate not holding otherwise (no round filed since the task entered code-review, or no finding open), it is this row's stop. An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
 | orchestrator died: `runs: true`, `stale: false`, no agent named `orchestrator` in a pane other than the caller's own | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
 | task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs, each read from its file (S4); the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |
