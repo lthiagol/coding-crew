@@ -372,6 +372,10 @@ fn rendered_lines(
 
 /// The engine's lines for a document: the markdown parsed at `width`, with the
 /// theme's palette and the icon set's glyphs.
+///
+/// The engine wraps prose, but it lays a word, a header or a nested list id
+/// out whole, however narrow the pane. A line wider than `width` is cut at its
+/// edge and marked, as a label is, so no line is wider than the pane.
 fn render_markdown(
     markdown: &str,
     width: usize,
@@ -391,6 +395,9 @@ fn render_markdown(
         true,
     )
     .lines
+    .into_iter()
+    .map(|line| cut_labels(line.spans, width))
+    .collect()
 }
 
 /// The line that says why a document is not shown: the record is not in the
@@ -871,22 +878,17 @@ mod tests {
     #[test]
     fn the_document_fills_the_pane_at_any_width() {
         // The body is never a blank screen while the record is a task, at
-        // any width the pane can hold.
+        // any width the pane can hold, and nothing is wider than the pane
+        // from 3 columns up. The check can fail: the engine lays a header
+        // or a nested list id out whole in a narrow pane (ITM11).
         let work = mock_work();
-        for width in [100u16, 60, 30, 16, 14, 12] {
+        for width in 3u16..=100 {
             let (rows, _) = draw(&work, &pane("TSK13"), width, 20);
             let body = &rows[1..rows.len() - 1];
             assert!(
                 body.iter().any(|row| !row.trim().is_empty()),
                 "{width}: the body is blank"
             );
-            // Below 16 columns a comment's id, nested at the third list depth,
-            // is wider than the inner width, and so is the header table
-            // below 14 (ITM11). So only the body is checked
-            // there.
-            if width < 16 {
-                continue;
-            }
             // Nothing is wider than the pane: the document is rendered at
             // the pane's own width, inside the border.
             let inner = usize::from(width) - 2;
@@ -894,6 +896,26 @@ mod tests {
                 assert!(line.width() <= inner, "{width}: {line:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_line_wider_than_the_pane_is_cut_and_marked() {
+        // The engine lays a heading wider than a narrow pane out whole; the
+        // pane cuts the line at its edge and marks the cut. The check can
+        // fail: a pass-through leaves the heading `Header` whole at 4 columns.
+        let work = mock_work();
+        let lines = document_lines(&work, &pane("TSK13"), 4, IconSet::Nerd, &theme());
+        let text: Vec<String> = lines
+            .iter()
+            .map(|line| {
+                line.spans
+                    .iter()
+                    .map(|span| span.content.as_ref())
+                    .collect()
+            })
+            .collect();
+        assert!(!text.iter().any(|line| line.contains("Header")), "{text:?}");
+        assert!(text.iter().any(|line| line.ends_with('…')), "{text:?}");
     }
 
     /// Draw the pane, press keys in order, and draw again — the loop a

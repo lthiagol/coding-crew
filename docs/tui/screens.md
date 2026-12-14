@@ -563,8 +563,8 @@ from 40 to 120, writes one file per width, and fails when a line is wider than
 its width. Its default folder is kept after a failure and removed after a pass.
 The gate runs it. The Overview and Batches are pinned byte for byte
 at 40, 60 and 100 columns in `crates/raul/tests/snapshots/`, and so is the detail pane of TSK13 at 100 columns
-(`detail.txt`). The detail document reads at 16 columns and up: below that a comment's id, nested
-at the third list depth, is wider than the pane.
+(`detail.txt`). The detail document reads at every width from 3 columns up: a line the engine lays
+out wider than the pane is cut at its edge and marked with `…`.
 
 ## Not defined yet
 
