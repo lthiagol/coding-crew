@@ -435,6 +435,19 @@ pub fn check(
                 task.external_rounds() as u32 <= task.review.max_rounds,
                 "the review round budget is exhausted",
             );
+            // A failed criterion is a high finding, never a pass (reviewer
+            // skill): the review does not close over it.
+            for criterion in &task.acceptance_criteria {
+                gate(
+                    &mut failures,
+                    "review.criteria_not_failed",
+                    criterion.effective_status() != CriterionStatus::Failed,
+                    &format!(
+                        "{} failed; a failed criterion is a high finding, not a pass",
+                        criterion.id
+                    ),
+                );
+            }
             check_review(&mut failures, task, actor);
         }
         Event::RequestChanges => {

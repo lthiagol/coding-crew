@@ -190,7 +190,7 @@ reports every failing gate, not only the first ([decision 6](decisions.md)).
 | `unapprove` | `task unapprove <TSK> --instructed-by <human> --reason <t>` | approved → groomed | planner | `claim.held` (no live claim) · `human.instructed` (flag present) | clears `planned_by`; removes an expired claim; crew rows holding the task released; thaws intent, scope, criteria | `groomed` (note: `instructed by <human>: <reason>`), then `released` if a claim was removed |
 | `start` | `task start <TSK>` | approved → executing | builder | `overlay.clear` (not blocked or deferred) · `task.claimed` (holder, lease live) · `dependencies.satisfied` | — | `started` |
 | `finish` | `task finish <TSK>` | executing → code-review | builder, claim holder (else `claim.not_holder`) | `steps.settled` · `evidence.attached` · `criteria.proven` · `self_round.filed` · `task.claimed` (new on finish) | crew: builder idle | `review_requested` |
-| `pass-review` | `task pass-review <TSK>` | code-review → done | reviewer | `review.verdict_ok` · `review.no_open_findings` · `review.within_budget` · `review.independent` · `review.round_current` (new) · `review.round_owner` (new) | crew: holds cleared; queue: done | `completed` |
+| `pass-review` | `task pass-review <TSK>` | code-review → done | reviewer | `review.verdict_ok` · `review.no_open_findings` · `review.within_budget` · `review.criteria_not_failed` · `review.independent` · `review.round_current` (new) · `review.round_owner` (new) | crew: holds cleared; queue: done | `completed` |
 | `settle` | `task settle <TSK>` | code-review → done | orchestrator | `review.round_left` (new) · `review.round_current` · `review.findings_exist` · `review.finding_high` (new) | per open finding an item (kind `bug`), the finding `fixed` with resolution `item ITMnn`; crew: holds cleared; queue: done | `item_raised` per item, then `settled` |
 | `request-changes` | `task request-changes <TSK>` | code-review → remediating | reviewer | `review.verdict_changes_needed` · `review.findings_exist` · `review.budget_left` · `review.independent` · `review.round_current` · `review.round_owner` | — | `changes_requested` |
 | `re-review` | `task re-review <TSK>` | remediating → code-review | builder | `review.findings_closed` · `remediation.session_distinct` | appends `review.re_reviews[] {at, after_round, by, session}`; crew: builder idle | `remediated` |
@@ -371,6 +371,7 @@ Verdict rules, checked against the whole round before anything is written:
 | Rule | Code |
 |---|---|
 | external `ok` with an open finding on the task | `review.verdict_mismatch` |
+| external `ok` while a criterion's effective status is `failed` | `review.verdict_mismatch` |
 | external `changes-needed` with no finding in the round | `review.verdict_mismatch` |
 | `--focus` equal to the previous external round's | `review.focus_repeated` (warning in output, not a refusal — [decision 20](decisions.md)) |
 

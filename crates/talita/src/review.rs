@@ -10,8 +10,8 @@ use coding_crew_core::lifecycle::{
     round_filed_in_entry, transition,
 };
 use coding_crew_core::{
-    Actor, Comment, EventKind, Finding, FindingStatus, Focus, Item, ItemKind, Round, RoundKind,
-    Section, Severity, Status, Task, Verdict,
+    Actor, Comment, CriterionStatus, EventKind, Finding, FindingStatus, Focus, Item, ItemKind,
+    Round, RoundKind, Section, Severity, Status, Task, Verdict,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -154,6 +154,26 @@ fn check_filing(task: &Task, actor: &Actor, spec: &RoundSpec, id: &str) -> Resul
                     ),
                 )
                 .remedy(verdict_call(task, actor, id)));
+            }
+            // A failed criterion is a high finding, never a pass (reviewer
+            // skill): an ok round over one would strand pass-review.
+            if spec.verdict == Verdict::Ok
+                && let Some(failed) = task
+                    .acceptance_criteria
+                    .iter()
+                    .find(|c| c.effective_status() == CriterionStatus::Failed)
+            {
+                return Err(Failure::new(
+                    Code::ReviewVerdictMismatch,
+                    format!(
+                        "an ok round is filed while {} failed; a failed criterion is a high finding, not a pass",
+                        failed.id
+                    ),
+                )
+                .remedy(format!(
+                    "talita round file {id} --input <round>: file it changes-needed, with a high finding for {}",
+                    failed.id
+                )));
             }
             match spec.verdict {
                 Verdict::Ok if task.open_findings() > 0 || !spec.findings.is_empty() => {

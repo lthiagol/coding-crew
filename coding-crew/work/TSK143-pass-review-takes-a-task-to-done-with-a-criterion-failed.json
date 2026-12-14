@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM24",
   "created": "2026-12-14T03:08:05Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T05:41:20Z",
+  "revision": 33,
+  "status": "done",
+  "status_since": "2026-12-14T05:41:20Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk143-0",
+    "session": "ses-builder-hd72jx-b-tsk143-0-awatbyyndawx",
+    "at": "2026-12-14T05:09:27Z",
+    "lease_expires_at": "2026-12-14T08:09:27Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -37,16 +43,54 @@
       "id": "ACCEPT-02",
       "description": "pass-review refuses a failed criterion",
       "verification": "cargo test -p coding-crew-talita pass_review_refuses_a_failed_criterion 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita pass_review_refuses_a_failed_criterion 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T05:16:32Z",
+          "by": "hd72jx-b-tsk143-0",
+          "session": "ses-builder-hd72jx-b-tsk143-0-awatbyyndawx",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita pass_review_refuses_a_failed_criterion 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T05:30:57Z",
+          "by": "hd72jx-b-tsk143-2",
+          "session": "ses-builder-hd72jx-b-tsk143-2-khffnzl24i76",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T05:20:28Z",
+          "by": "hd72jx-b-tsk143-0",
+          "session": "ses-builder-hd72jx-b-tsk143-0-awatbyyndawx",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T05:35:50Z",
+          "by": "hd72jx-b-tsk143-2",
+          "session": "ses-builder-hd72jx-b-tsk143-2-khffnzl24i76",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +105,7 @@
         "docs/tasks/task-model.md",
         "docs/talita/flow.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -72,9 +116,76 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk143-0",
+        "session": "ses-builder-hd72jx-b-tsk143-0-awatbyyndawx",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T05:20:33Z",
+        "notes": "Added the gate's remedy and the test's remedy assertion; moved the gate's doc rows to match",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T05:26:19Z",
+        "notes": "make check exit 0; the new test fails at HEAD.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T05:41:20Z",
+        "notes": "",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/src/lifecycle.rs:446, crates/talita/src/review.rs:145-158; defect: pass-review refused by review.criteria_not_failed names `round file --input <round>`, but round file refuses the same session's second round (remedy: pass-review), and request-changes/escalate are refused on review.verdict_changes_needed: a remedy loop; scenario: criterion failed with reason, finish, ok round by the reviewer, pass-review refused -> round file refused review.round_filed, escalate and request-changes refused (verified in a worktree); fix: refuse an ok round in round file while a criterion's effective status is failed (beside the open-findings ReviewVerdictMismatch check, remedy: file it changes-needed with a high finding), keep the pass-review gate as backstop with a remedy that can be taken, and test the ok-round refusal.",
+        "created": "2026-12-14T05:26:19Z",
+        "resolved": "2026-12-14T05:30:52Z",
+        "resolution": "round file refuses an ok round while a criterion is failed (review.verdict_mismatch, remedy: changes-needed with a high finding); pass-review gate kept as backstop, remedy: a replacement reviewer session files the changes-needed round; tests round_file_refuses_an_ok_round_over_a_failed_criterion and pass_review_refuses_a_failed_criterion (criterion turned failed by a hand edit after the ok round)",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/talita/commands.md:193, docs/skills/task-review.md:191-194, docs/skills/task-authoring.md:150-153; defect: the pass-review row and both skill gate tables omit review.criteria_not_failed, so docs do not match the code; scenario: a reviewer reading task-review.md files an ok round over a failed criterion and meets an undocumented gate; fix: add the gate to commands.md:193 and a row to both tables matching docs/tasks/task-model.md:304.",
+        "created": "2026-12-14T05:26:19Z",
+        "resolved": "2026-12-14T05:30:52Z",
+        "resolution": "review.criteria_not_failed added to commands.md pass-review row, task-review.md and task-authoring.md gate tables; the ok-over-failed-criterion rule added to commands.md round-file verdict rules and task-review.md",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T05:35:50Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk143-2",
+        "session": "ses-builder-hd72jx-b-tsk143-2-khffnzl24i76"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -89,15 +200,61 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM24); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:05Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk143-0",
+      "body": "Premise holds: PassReview (lifecycle.rs:419) and Settle (lifecycle.rs:~460) never read criteria. Settle's added gate conflicts with ADR 0025's accepted check list (settle when every open finding is low or medium); stopped before building, see REPORT.",
+      "at": "2026-12-14T05:10:10Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "Orchestrator's ruling (the human's overnight authority): option 1. Build the PassReview gate only (review.criteria_not_failed), with the pass-review rows in task-model.md and flow.md and the test. Settle is not gated: ADR 0025's settle table stands, and a failed criterion is a high finding (reviewer skill), which review.finding_high already refuses at settle. The scope's Settle half is a recorded deviation, not built.",
+      "at": "2026-12-14T05:10:33Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "hd72jx-b-tsk143-0",
+      "body": "Deviation (STP-01): the Settle half of the scope is not built, per the orchestrator's ruling (NOTE-04). Settle is not gated; ADR 0025's settle table stands; ADR 0025 is untouched. Built: review.criteria_not_failed on PassReview, its remedy, the pass-review rows in task-model.md (table and diagram edge) and flow.md W13, and the test pass_review_refuses_a_failed_criterion. Not updated, outside the brief's two files: docs/talita/commands.md:193, docs/skills/task-review.md:194, docs/skills/task-authoring.md:153 (pass-review gate lists). make install not run.",
+      "at": "2026-12-14T05:20:38Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk143-0-awatbyyndawx": {
+      "actor": "hd72jx-b-tsk143-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk143-2-khffnzl24i76": {
+      "actor": "hd72jx-b-tsk143-2",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-orchestrator-orchestrator-fgcrichd72jx": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

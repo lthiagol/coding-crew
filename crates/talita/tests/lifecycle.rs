@@ -1189,6 +1189,119 @@ fn groom_refuses_a_criterion_no_command_can_prove() {
     assert_eq!(done["data"]["status"], "groomed", "{done}");
 }
 
+/// A criterion that failed, with its reason, at finish: finish accepts it.
+fn finished_with_a_failed_criterion(dir: &Path, title: &str) -> String {
+    let id = at_work_with_a_round(dir, title);
+    edit(dir, &id, |task| {
+        task.acceptance_criteria[0].verification = "false".to_string();
+    });
+    applied(
+        talita(dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-01"]),
+        "evidence run",
+    );
+    applied(
+        talita(
+            dir,
+            &RUNNER,
+            &[
+                "criterion",
+                "explain",
+                &id,
+                "ACCEPT-01",
+                "--failure-reason",
+                "it does not work",
+            ],
+        ),
+        "criterion explain",
+    );
+    applied(
+        talita(dir, &RUNNER, &["task", "finish", &id]),
+        "task finish",
+    );
+    id
+}
+
+#[test]
+fn round_file_refuses_an_ok_round_over_a_failed_criterion() {
+    let (_scratch, dir) = project("ok-round-failed-criterion");
+    let id = finished_with_a_failed_criterion(&dir, "A failed criterion");
+    let revision = read(&dir, &id).revision;
+
+    let refusal = refused(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "edge-cases",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+        "review.verdict_mismatch",
+        4,
+    );
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!(
+            "talita round file {id} --input <round>: file it changes-needed, with a high finding for ACCEPT-01"
+        ),
+        "{refusal}"
+    );
+    assert_eq!(read(&dir, &id).revision, revision, "nothing was written");
+
+    // The remedy is taken: changes-needed with a high finding files.
+    file_round(&dir, &id, 1, Verdict::ChangesNeeded, Some("FIND-01"));
+}
+
+#[test]
+fn pass_review_refuses_a_failed_criterion() {
+    let (_scratch, dir) = project("pass-review-failed-criterion");
+
+    // round file refuses an ok round over a failed criterion, so the gate is a
+    // backstop: here the criterion's evidence turns failed after the ok round
+    // is filed, as a hand edit or a round filed by an older talita leaves it.
+    let id = at_work_with_a_round(&dir, "A failed criterion");
+    applied(
+        talita(&dir, &RUNNER, &["evidence", "run", &id, "ACCEPT-01"]),
+        "evidence run",
+    );
+    applied(
+        talita(&dir, &RUNNER, &["task", "finish", &id]),
+        "task finish",
+    );
+    file_round(&dir, &id, 1, Verdict::Ok, None);
+    edit(&dir, &id, |task| {
+        let criterion = &mut task.acceptance_criteria[0];
+        let mut failed = criterion.evidence.last().cloned().expect("evidence");
+        failed.exit_code = Some(1);
+        criterion.evidence.push(failed);
+        criterion.mirror_status();
+    });
+
+    let refusal = refused(
+        talita(&dir, &REVIEWER, &["task", "pass-review", &id]),
+        "task pass-review",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["review.criteria_not_failed"]);
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!(
+            "talita session new --as <actor> --role reviewer, then talita round file {id} --input <round>: changes-needed, with a high finding for ACCEPT-01"
+        ),
+        "{refusal}"
+    );
+    assert_eq!(read(&dir, &id).status, Status::CodeReview);
+}
+
 #[test]
 fn task_escalate_names_the_round_to_file_not_itself() {
     let (_scratch, dir) = project("escalate-remedy");

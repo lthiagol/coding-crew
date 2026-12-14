@@ -443,6 +443,11 @@ fn gate_remedy(task: &Task, actor: &Actor, verb: &str, id: &str, gate: &GateDeta
         "review.verdict_ok" => {
             format!("talita round file {id} --kind external --focus <f> --verdict ok")
         }
+        // The ok round is filed, so this session files no other and cannot
+        // escalate: a replacement reviewer files the changes-needed round.
+        "review.criteria_not_failed" => format!(
+            "talita session new --as <actor> --role reviewer, then talita round file {id} --input <round>: changes-needed, with a high finding for {criterion}"
+        ),
         "review.independent" => "talita session new --as <actor> --role reviewer".to_string(),
         "remediation.session_distinct" => {
             "talita session new --as <actor> --role builder".to_string()

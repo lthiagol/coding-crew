@@ -151,6 +151,7 @@ builder's.
 | `review.findings_exist` | ≥1 open finding | `request_changes` |
 | `review.findings_closed` | no open finding | `re_review` |
 | `review.within_budget` | external rounds ≤ `max_rounds` | `pass_review` |
+| `review.criteria_not_failed` | no criterion's effective status is `failed` (a failed criterion is a high finding, never a pass) | `pass_review` |
 | `review.budget_left` | external rounds < `max_rounds` | `request_changes` |
 | `review.budget_exhausted` | external rounds ≥ `max_rounds` | `escalate` |
 | `review.round_current` | the latest external round was filed at or after the task's `status_since` (its entry into `code-review`) | `pass_review`, `request_changes`, `escalate` |

@@ -192,6 +192,7 @@ The task model's § 3.3, for the reviewer's moves.
 | `review.findings_exist` | ≥1 open finding | `request_changes` |
 | `review.findings_closed` | no open finding | `re_review` |
 | `review.within_budget` | external rounds ≤ `max_rounds` | `pass_review` |
+| `review.criteria_not_failed` | no criterion's effective status is `failed` (a failed criterion is a high finding, never a pass) | `pass_review` |
 | `review.budget_left` | external rounds < `max_rounds` | `request_changes` |
 | `review.budget_exhausted` | external rounds ≥ `max_rounds` | `escalate` |
 | `review.round_current` | the latest external round was filed at or after the task's `status_since` (its entry into `code-review`) | `pass_review`, `request_changes`, `escalate` |
@@ -200,7 +201,8 @@ The task model's § 3.3, for the reviewer's moves.
 | `remediation.session_distinct` | the acting session is not `claim.session`; both are recorded | `re_review` |
 
 `review.verdict` is set by the round. A verdict of `ok` with an open finding is
-refused; a verdict of `changes-needed` with no finding is refused.
+refused, as is `ok` while a criterion is `failed`; a verdict of
+`changes-needed` with no finding is refused.
 
 ## Reading the change
 

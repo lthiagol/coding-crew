@@ -272,7 +272,7 @@ One of four, by the round's verdict and the budget:
 
 | Verdict, budget | Call | Status | Journal | Runtime | Next |
 |---|---|---|---|---|---|
-| `ok`, no open finding | `talita task pass-review TSK04` | `code-review` → `done` | `completed` | every row holding `TSK04` released, `idle`; queue `done` | W16 |
+| `ok`, no open finding, no criterion failed (`review.criteria_not_failed`) | `talita task pass-review TSK04` | `code-review` → `done` | `completed` | every row holding `TSK04` released, `idle`; queue `done` | W16 |
 | `changes-needed`, budget left | `talita task request-changes TSK04` | `code-review` → `remediating` | `changes_requested` | derived | W14 |
 | `changes-needed`, budget spent, a high finding open | `talita task escalate TSK04` | `code-review` → `needs-human` | `escalated` | rows released | W18 |
 | `changes-needed`, budget spent, the task's open findings low and medium | none: the reviewer reports back, or its verdict call is refused | stays `code-review` | `round_filed` and `finding_raised` per finding; no verdict event | reviewer `idle` | W18a |

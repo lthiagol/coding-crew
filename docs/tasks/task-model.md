@@ -218,7 +218,7 @@ stateDiagram-v2
     approved --> groomed : unapprove<br/>claim.held · human.instructed
     approved --> executing : start<br/>overlay.clear · task.claimed (claiming session) · dependencies.satisfied
     executing --> code-review : finish<br/>steps.settled · evidence.attached · criteria.proven · self_round.filed · task.claimed
-    code-review --> done : pass_review<br/>review.verdict_ok · review.no_open_findings · review.within_budget · review.independent · review.round_current · review.round_owner
+    code-review --> done : pass_review<br/>review.verdict_ok · review.no_open_findings · review.within_budget · review.criteria_not_failed · review.independent · review.round_current · review.round_owner
     code-review --> done : settle<br/>review.round_left · review.round_current · review.findings_exist · review.finding_high
     code-review --> remediating : request_changes<br/>review.verdict_changes_needed · review.findings_exist · review.budget_left · review.independent · review.round_current · review.round_owner
     remediating --> code-review : re_review<br/>review.findings_closed · remediation.session_distinct
@@ -301,6 +301,7 @@ fails; a refused transition carries that whole list ([ADR 0014](../decisions/001
 | `review.findings_exist` | ≥1 open finding | `request_changes`, `settle` |
 | `review.findings_closed` | no open finding | `re_review` |
 | `review.within_budget` | external rounds ≤ `max_rounds` | `pass_review` |
+| `review.criteria_not_failed` | no criterion's effective status is `failed` (a failed criterion is a high finding, never a pass) | `pass_review` |
 | `review.budget_left` | external rounds < `max_rounds` | `request_changes` |
 | `review.budget_exhausted` | external rounds ≥ `max_rounds` | `escalate` |
 | `review.round_left` | the external rounds of `max_rounds` are filed | `settle` |
