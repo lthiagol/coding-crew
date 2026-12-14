@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "id": "TSK168",
+  "title": "raul's Backlog sorts like the Tasks tab",
+  "slug": "raul-s-backlog-sorts-like-the-tasks-tab",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-14T18:05:55Z",
+  "updated": "2026-12-14T18:05:56Z",
+  "revision": 15,
+  "status": "approved",
+  "status_since": "2026-12-14T18:05:56Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The Backlog orders its rows the way the Tasks tab does, with keys that fit items and drafts.",
+    "problem": "The Backlog tab has one fixed order (groups by kind, id ascending, crates/raul/src/backlog.rs groups); the Tasks tab's order, pane title and sort-value column (docs/tui/screens.md § Tasks) do not reach it."
+  },
+  "scope": {
+    "in_scope": [
+      "o cycles the sort key id, created, updated, kind, state; O reverses; ties break by id; kind and state sort under group headers in the Backlog's style, id and dates are flat; the default is kind, which keeps today's IDEAS / SMALL TASKS / DRAFTS groups",
+      "the pane title names the sort in force (backlog · sorted by state ↓), narrowing as the Tasks title does",
+      "the right-hand column shows the sort key's value; sorted by id it is the state, a promoted item naming its task (promoted → TSK159); a draft's state is draft",
+      "a [raul.backlog] sort and reverse in the configuration file, read like [raul.tasks], with its Settings row; the Backlog section of docs/tui/screens.md states all of it"
+    ],
+    "out_of_scope": [
+      "the filter line (the next task in the batch)",
+      "talita, item records, the Tasks tab's behaviour"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "o and O order the Backlog by every key named, with group headers for kind and state, and the title and right column follow",
+      "verification": "cargo test -p coding-crew-raul backlog",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "[raul.backlog] sort sets the starting order and an unknown key is named",
+      "verification": "cargo test -p coding-crew-raul config",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "docs/tui/screens.md's Backlog section names the keys and the title",
+      "verification": "awk '/^### Backlog/,/^### Batches/' docs/tui/screens.md | grep -n 'sorted by'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change, its tests and the docs as scoped, reusing the Tasks tab's sort code where it fits",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/backlog.rs",
+        "crates/raul/src/app.rs",
+        "crates/raul/src/config.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "claude-code",
+      "model": "claude-opus-5-5",
+      "native": ""
+    }
+  }
+}

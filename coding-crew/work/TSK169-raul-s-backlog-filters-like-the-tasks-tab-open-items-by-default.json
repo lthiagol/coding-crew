@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "id": "TSK169",
+  "title": "raul's Backlog filters like the Tasks tab, open items by default",
+  "slug": "raul-s-backlog-filters-like-the-tasks-tab-open-items-by-default",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-14T18:06:05Z",
+  "updated": "2026-12-14T18:06:06Z",
+  "revision": 15,
+  "status": "approved",
+  "status_since": "2026-12-14T18:06:06Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The Backlog has the Tasks tab's filter line, and opens filtered to the open items and drafts.",
+    "problem": "The Backlog lists all 59 items, promoted and dismissed included, with no way to narrow them; a cleared backlog (badge 0) still looks full. TSK167 asked for a toggle; the human chose this filter instead (2026-12-14)."
+  },
+  "scope": {
+    "in_scope": [
+      "/ opens the filter line as on the Tasks tab; tokens kind:idea|bug|feature|draft, state:open|promoted|dismissed|draft, tag:<t>, promoted:<TSK>; a plain word matches the id, title or body; same key OR, different keys AND; an unknown key or value is named and matches nothing",
+      "the window opens with the filter state:open state:draft in force and visible; esc clears it and shows every row; a new rule beside the Tasks tab's, whose filter is not saved between runs",
+      "a filtered list says so (12 of 59 · 47 filtered out) and an empty match is named (no item matches); the badge still counts open work only",
+      "docs/tui/screens.md's Backlog section states the filter, its tokens and the default"
+    ],
+    "out_of_scope": [
+      "the sort (TSK168); talita; saving a typed filter between runs"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the Backlog opens showing only open items and drafts, and esc shows the promoted and dismissed ones",
+      "verification": "cargo test -p coding-crew-raul backlog",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "every token named narrows the rows, an unknown one is named, and the filtered count and empty state are drawn",
+      "verification": "cargo test -p coding-crew-raul backlog",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "docs/tui/screens.md's Backlog section names the tokens and the default filter",
+      "verification": "awk '/^### Backlog/,/^### Batches/' docs/tui/screens.md | grep -n 'state:open'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change, its tests and the docs as scoped, reusing the Tasks tab's filter code where it fits",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/backlog.rs",
+        "crates/raul/src/app.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK168"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "claude-code",
+      "model": "claude-opus-5-5",
+      "native": ""
+    }
+  }
+}
