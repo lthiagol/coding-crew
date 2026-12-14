@@ -2594,6 +2594,36 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-13 · BAT05, low priority: light themes, the theme file, the first-round fixture, the dogfood record
+
+Two crews in one batch. TSK02 and TSK03 ran under hugo on rex (orchestrator
+opencode MiniMax-M3.1-Flash, reviewer m4-builder, both medium); the rest ran as
+a claude crew after the human stopped the hugo run (orchestrator Opus 5.5 in the
+session, Haiku 5.5 builders and Opus 5.5 reviewers as subagents, run tag
+`hd72jx`). Four members, four done, no escalation, eleven external rounds.
+- TSK02 (rounds 1–3): three light presets — light, latte, alucard — with their
+  contrast figures recomputed by test. Nord Light cannot hold the 3:1 floor from
+  Nord's published palette (ok 1.51:1, warn 1.16:1, mark 1.48:1); on the human's
+  word it moved to TSK130, which carries the rule-9 question.
+- TSK03 (rounds 1–5, settled): a theme file at
+  `~/.config/coding-crew/themes/<name>.toml` holds the 23 slots as `#rrggbb`;
+  the document roles derive by one mapping; a malformed file is named with its
+  reason and never panics. Round 4 found a gate the builder had reported green
+  red in the tree. The last round's two lows became ITM52 and ITM53.
+- TSK04 (rounds 1–2): TSK31 sits in code-review before its first round and waits
+  on a new done TSK32, so the README's forward-edge rule holds (the human's
+  word); hugo shows it in the mock queue. `mock-data/README.md` is edited by hand.
+- TSK59 (rounds 1–2): `docs/dogfood.md` rows 25–30 record the 2026-12-02 run.
+  The review caught two rows stating caught risks as events.
+
+What the run found, filed as tasks: builders that started on opencode's default
+`build` agent on MiniMax instead of the configured deepseek builder (TSK131); an
+idle reviewer that `hugo mux agent get` reads as `working`, which stalled the
+hugo run twice (TSK132); hugo drawing an unheld code-review row as running
+(TSK133). Under the claude crew, subagents could not write their report files;
+they handed the reports back and the orchestrator saved them. A fix job needs a
+session distinct from the execution session (`remediation.session_distinct`).
+
 ### 2026-12-13 · BAT04, talita hardening: the gates, the bad inputs, the clock and the docs
 
 The seventh crew run under rex: the orchestrator (opencode, MiniMax-M3.1-Flash,
