@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "BAT25",
+  "title": "Closed work folds; the Backlog sorts and filters like the Tasks tab",
+  "slug": "closed-work-folds-the-backlog-sorts-and-filters-like-the-tasks-tab",
+  "tasks": [
+    "TSK170",
+    "TSK168",
+    "TSK169"
+  ],
+  "created": "2026-12-14T18:06:14Z",
+  "updated": "2026-12-14T18:13:43Z",
+  "overlays": {}
+}

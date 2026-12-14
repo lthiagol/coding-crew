@@ -6,10 +6,10 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-14T18:05:55Z",
-  "updated": "2026-12-14T18:05:56Z",
-  "revision": 15,
+  "updated": "2026-12-14T18:13:40Z",
+  "revision": 24,
   "status": "approved",
-  "status_since": "2026-12-14T18:05:56Z",
+  "status_since": "2026-12-14T18:13:40Z",
   "overlays": {},
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
@@ -23,10 +23,11 @@
   },
   "scope": {
     "in_scope": [
-      "o cycles the sort key id, created, updated, kind, state; O reverses; ties break by id; kind and state sort under group headers in the Backlog's style, id and dates are flat; the default is kind, which keeps today's IDEAS / SMALL TASKS / DRAFTS groups",
       "the pane title names the sort in force (backlog · sorted by state ↓), narrowing as the Tasks title does",
       "the right-hand column shows the sort key's value; sorted by id it is the state, a promoted item naming its task (promoted → TSK159); a draft's state is draft",
-      "a [raul.backlog] sort and reverse in the configuration file, read like [raul.tasks], with its Settings row; the Backlog section of docs/tui/screens.md states all of it"
+      "a [raul.backlog] sort and reverse in the configuration file, read like [raul.tasks], with its Settings row; the Backlog section of docs/tui/screens.md states all of it",
+      "o cycles the sort key id, created, updated, kind, state; O reverses; ties break by id; kind and state sort under group headers in the Backlog's style, id and dates are flat; the default is state (OPEN, DRAFT, then PROMOTED and DISMISSED)",
+      "closed work folds as TSK170 built it for Tasks: promoted and dismissed are closed; sorted by state their groups start folded; in other sorts they are hidden behind the same key, counted on a row"
     ],
     "out_of_scope": [
       "the filter line (the next task in the batch)",
@@ -65,6 +66,14 @@
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "the Backlog starts sorted by state with PROMOTED and DISMISSED folded, and in other sorts the closed items are hidden behind TSK170's key",
+      "verification": "cargo test -p coding-crew-raul backlog",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
     }
   ],
   "steps": [
@@ -84,7 +93,8 @@
         "ACCEPT-01",
         "ACCEPT-02",
         "ACCEPT-03",
-        "ACCEPT-04"
+        "ACCEPT-04",
+        "ACCEPT-05"
       ],
       "depends_on": [],
       "deviation": ""
@@ -97,8 +107,17 @@
     "re_reviews": []
   },
   "questions": [],
-  "notes": [],
-  "depends_on": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "Revised on the human's word, 2026-12-14: default sort state, and the closed-work fold from TSK170.",
+      "at": "2026-12-14T18:13:22Z"
+    }
+  ],
+  "depends_on": [
+    "TSK170"
+  ],
   "sessions": {
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",

@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "TSK170",
+  "title": "raul folds closed work on the Tasks and Batches tabs",
+  "slug": "raul-folds-closed-work-on-the-tasks-and-batches-tabs",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-14T18:13:12Z",
+  "updated": "2026-12-14T18:13:13Z",
+  "revision": 16,
+  "status": "approved",
+  "status_since": "2026-12-14T18:13:13Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Closed work is folded by default: a collapsed group header in a grouped view, hidden rows behind one key in a flat sort; the Tasks tab starts sorted by status.",
+    "problem": "The Tasks tab lists every finished and cancelled task beside the live ones, and the Batches tab's CLOSED group is always open, so live work is buried under closed work (human, 2026-12-14)."
+  },
+  "scope": {
+    "in_scope": [
+      "closed is: on Tasks, status done or the cancelled overlay; on Batches, the CLOSED group (done and cancelled)",
+      "Tasks sorted by status: a task with the cancelled overlay leaves its status group for a CANCELLED group after DONE; DONE and CANCELLED start folded (▸ DONE  92); enter on a folded header opens it, and on an open one folds it; the Batches CLOSED group folds the same way",
+      "flat sorts (id, created, updated, priority, effort): closed rows are hidden by default; one key, free on Tasks, Backlog and Batches, shows or hides them, and a row says how many are hidden (92 closed hidden); the key and a folded header are one state per tab, so opening one shows the other",
+      "the Tasks tab's default sort becomes status ([raul.tasks] sort default); the key is named in the footer and the ? overlay; the fold state lives for the session",
+      "docs/tui/screens.md's Tasks and Batches sections state the rule; the fold is built so the Backlog (TSK168) can reuse it"
+    ],
+    "out_of_scope": [
+      "the Backlog tab (TSK168, TSK169); talita; saving the fold state between runs"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Tasks sorted by status draws DONE and CANCELLED folded with their counts, a cancelled task under CANCELLED, and enter on the header opens and folds it",
+      "verification": "cargo test -p coding-crew-raul tasks",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "in a flat sort closed tasks are hidden and counted, and the key shows them; the Batches CLOSED group starts folded and opens the same way",
+      "verification": "cargo test -p coding-crew-raul",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the Tasks tab starts sorted by status when the file names no sort",
+      "verification": "cargo test -p coding-crew-raul config",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "docs/tui/screens.md's Tasks and Batches sections state the fold, the key and the default sort",
+      "verification": "grep -n -i 'fold' docs/tui/screens.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change, its tests and the docs as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/tasks.rs",
+        "crates/raul/src/batches.rs",
+        "crates/raul/src/app.rs",
+        "crates/raul/src/config.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04",
+        "ACCEPT-05"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "claude-code",
+      "model": "claude-opus-5-5",
+      "native": ""
+    }
+  }
+}

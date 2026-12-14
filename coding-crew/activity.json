@@ -27657,6 +27657,119 @@
       "harness": "claude-code",
       "session": "ses-planner-claude-zjth6atpdv5h",
       "batch": "BAT25"
+    },
+    {
+      "at": "2026-12-14T18:13:12Z",
+      "kind": "created",
+      "task": "TSK170",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T18:13:13Z",
+      "kind": "groomed",
+      "task": "TSK170",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T18:13:13Z",
+      "kind": "approved",
+      "task": "TSK170",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T18:13:22Z",
+      "kind": "commented",
+      "task": "TSK168",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T18:13:22Z",
+      "kind": "commented",
+      "task": "TSK169",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T18:13:27Z",
+      "kind": "batch_added",
+      "task": "TSK170",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "batch": "BAT25"
+    },
+    {
+      "at": "2026-12-14T18:13:39Z",
+      "kind": "groomed",
+      "task": "TSK168",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "note": "instructed by human: the human's word, 2026-12-14: closed work folds (TSK170) and Backlog defaults revised"
+    },
+    {
+      "at": "2026-12-14T18:13:39Z",
+      "kind": "groomed",
+      "task": "TSK169",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "note": "instructed by human: the human's word, 2026-12-14: closed work folds (TSK170) and Backlog defaults revised"
+    },
+    {
+      "at": "2026-12-14T18:13:39Z",
+      "kind": "batch_moved",
+      "task": "TSK170",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "note": "first",
+      "batch": "BAT25"
+    },
+    {
+      "at": "2026-12-14T18:13:40Z",
+      "kind": "approved",
+      "task": "TSK168",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T18:13:40Z",
+      "kind": "approved",
+      "task": "TSK169",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T18:13:43Z",
+      "kind": "batch_retitled",
+      "by": "planner",
+      "model": "claude-opus-5-5",
+      "harness": "claude-code",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "batch": "BAT25"
     }
   ]
 }
