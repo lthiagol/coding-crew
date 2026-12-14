@@ -410,10 +410,14 @@ refused `agent.blocked` (the mux rejects a prompt to an agent already blocked
 before any input is sent), the agent has not taken the job: it is dead
 (§ When it goes wrong).
 
-Wait for the job's report file. Poll `hugo mux agent get <name>` until
-`<round>/<TSK>/report<k>.md` exists, and act on the state it gives. The wait has
-no cap: a poll window that expires while the agent is `working` and the task is
-unchanged re-arms the wait. Never end the turn while the agent is `working`.
+Wait for the job to end: the task leaves `executing` (`talita task show <TSK>`),
+or `<round>/<TSK>/report<k>.md` exists while the task is still `executing`.
+Poll both and `hugo mux agent get <name>`, and act on the state they give. The
+status ends the job; REPORT is read for the why, after the grace below. A REPORT
+while still `executing` ends the wait at once, with no grace: the builder stopped
+short (§ When it goes wrong, Builder REPORTs while still executing). The wait
+has no cap while the task is `executing`: a poll window that expires while the
+agent is `working` and the task is unchanged re-arms the wait. Never end the turn while the agent is `working`.
 A wait that sees nothing change for 30 minutes — the agent `working`, the task
 unchanged, no REPORT — is a stall, not silence: `talita note add <TSK> --body
 "<agent> working 30 min with no change: stalled?"`, name it in the report, and
@@ -422,13 +426,14 @@ re-arm the wait.
 - `blocked`: `talita crew stall <agent>`, `talita run stop --why "<agent> blocked"`,
   and ask the human. Never answer the prompt. This is the one rule for a blocked
   agent, here and in § When it goes wrong.
-- `idle` or `gone` with no REPORT: send the prompt once more. Still `idle` or
-  `gone` with no REPORT after that, the agent is dead: close its tab (§ Build's
-  tab id), escalate (below), and take the dead path in § When it goes wrong.
+- `idle` or `gone` with no REPORT while the task is still `executing`: send the
+  prompt once more. Still `idle` or `gone` with no REPORT after that, the agent is
+  dead: close its tab (§ Build's tab id), escalate (below), and take the dead path
+  in § When it goes wrong.
 - `working`: re-arm the wait, as above.
 - Gone from `hugo mux agent list` (`hugo mux agent get <name>` answers
-  `agent.not_found`): the agent is dead, with no REPORT: escalate (below), then
-  § When it goes wrong.
+  `agent.not_found`) with no REPORT while the task is still `executing`: the agent
+  is dead: escalate (below), then § When it goes wrong.
 
 Escalate a dead agent: `talita note add <TSK> --body "<agent> dead, no REPORT"`,
 and put the question to the human in the report, naming the agent and the task.
@@ -436,7 +441,15 @@ and put the question to the human in the report, naming the agent and the task.
 Each poll also reads `talita queue show`: an `overlays.cancelled` on the task is
 the cancel row of § When it goes wrong, with or without a REPORT.
 
-Once REPORT exists, `talita task show <TSK>`: `code-review` means
+**REPORT grace.** The builder writes REPORT after its hand-back, so the task can
+leave `executing` (`remediating` on a fix) before REPORT exists. The grace follows
+only a status change; a REPORT that came first needs none. From that status
+change, wait up to about 5 minutes for `<round>/<TSK>/report<k>.md`, and read it
+when it comes. When the 5 minutes run out with no REPORT, go on:
+`talita note add <TSK> --body "<agent> left no REPORT"`, and name it in the report.
+Close the tab only after REPORT exists or the grace has run out.
+
+Once the wait ends, `talita task show <TSK>`: `code-review` means
 the build is done. Any other status means the builder refused, stopped short, or
 a gate refused its finish: read REPORT and go to § When it goes wrong. Then close
 its tab, read from the file the dispatch wrote (§ Build's tab id).
@@ -720,7 +733,9 @@ In a 1-agent crew you run the job in your own pane, under your own
 talita crew assign <fix-builder> <TSK>
 ```
 
-Wait for REPORT by § Build's rule. Status `code-review` means the fix is done; any other status
+Wait for the job's end by § Build's rule, with `remediating` for `executing`, the
+REPORT grace included. A REPORT while still `remediating` ends the wait with no
+grace: the fix-builder stop-short row of § When it goes wrong (no claim release). Status `code-review` means the fix is done; any other status
 means a refusal: read REPORT and go to § When it goes wrong. Close the tab, read
 from its file (§ Build's tab id); then
 `talita crew leave <fix-builder>`. Back to Review with the next external round, `r+1`.
@@ -1006,7 +1021,7 @@ the report.
   continue at the first step not done. The dead builder's tab, when nothing
   closed it, stays in its file, and the stop closes it (§ Stop).
 - **Builder REPORTs while still executing** (`task finish` refused; `talita task
-  show` reads `executing`): the claim is live but the build is over, so do not
+  show` reads `executing`; the wait ended on REPORT): the claim is live but the build is over, so do not
   wait out the lease. Release it under the builder's identity:
   `S=$(talita claim show <TSK> | jq -er .data.claim.session) || { echo "no live claim"; exit 1; }`, then
   `talita claim release <TSK> --reason "build stopped short" --as <builder> --role builder --session "$S"`;
@@ -1016,6 +1031,13 @@ the report.
   job number `k` (§ Names), its own `session new`, `crew join` and `claim take`,
   its brief naming REPORT, no `task start`, continue at the first step not done.
   Otherwise `talita run stop --why "<TSK> stopped short"` and ask the human.
+- **Fix builder REPORTs while still remediating** (`task re-review` refused;
+  `talita task show` reads `remediating`; the wait ended on REPORT): a fix holds
+  no claim, so release none and take none. `talita crew leave <fix-builder>`;
+  close its tab, read from its file (§ Build's tab id). Read REPORT. If it names
+  a cause a new fix job can mend, run § Fix again with the next job number `k`
+  (§ Names): `crew assign`, no `claim take`. Otherwise
+  `talita run stop --why "<TSK> stopped short"` and ask the human.
 - **Reviewer gone before `round file`** (gone from `hugo mux agent list`, or
   `idle`/`gone` with no OUTFILE after one re-prompt): `talita crew leave <dead>`
   first, then a new reviewer session under the next suffix (`k3f9ds-r-2`,

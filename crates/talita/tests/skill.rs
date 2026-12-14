@@ -2617,6 +2617,134 @@ fn the_builder_says_what_a_self_round_verdict_is_for() {
 }
 
 #[test]
+fn the_builder_skill_writes_report_last() {
+    // TSK142: REPORT came before the hand-back, so the orchestrator read a
+    // REPORT that named a task still executing. The report comes after the
+    // finish or the re-review, and the rules at the top write none.
+    let (_scratch, home) = fresh_home("report-last");
+    let text = stdout_of(&run(Some(&home), &["--skill", "builder"]));
+    let rules = section(&text, "# Skill: builder", "## Your calls");
+    assert!(
+        !rules.contains("Write the report"),
+        "the rules still write REPORT before the hand-back:\n{rules}"
+    );
+
+    let report_at = text
+        .find("## Your report")
+        .unwrap_or_else(|| panic!("no report section:\n{text}"));
+    for hand_back in ["talita task finish <TSK>", "talita task re-review <TSK>"] {
+        let at = text
+            .find(hand_back)
+            .unwrap_or_else(|| panic!("{hand_back} is missing:\n{text}"));
+        assert!(
+            at < report_at,
+            "{hand_back} comes after the report section:\n{text}"
+        );
+    }
+
+    let report = text[report_at..]
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "`REPORT` is your last step, written after your hand-back",
+        "after `talita task finish` has returned on a build",
+        "`talita task re-review` on a fix",
+        "a `REPORT` written first would name a hand-back not yet made",
+        "Reply with one line: the report path.",
+        "A stop short, a refusal or a cancel has no hand-back",
+    ] {
+        assert!(report.contains(expected), "{expected} is missing:\n{text}");
+    }
+}
+
+#[test]
+fn the_orchestrator_waits_for_report_after_the_status_moves() {
+    // TSK142: the status ends the wait, but the builder writes REPORT after its
+    // hand-back. The orchestrator gives REPORT a bounded grace, notes a missing
+    // one, and closes the tab only after that.
+    let (_scratch, home) = fresh_home("orchestrator-report-grace");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let build = section(&text, "### Build", "### Review")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "Wait for the job to end: the task leaves `executing`",
+        "REPORT is read for the why, after the grace below.",
+        "**REPORT grace.** The builder writes REPORT after its hand-back",
+        "wait up to about 5 minutes for `<round>/<TSK>/report<k>.md`",
+        "`talita note add <TSK> --body \"<agent> left no REPORT\"`",
+        "Close the tab only after REPORT exists or the grace has run out.",
+        "`agent.not_found`) with no REPORT while the task is still `executing`",
+        "or `<round>/<TSK>/report<k>.md` exists while the task is still `executing`.",
+        "A REPORT while still `executing` ends the wait at once, with no grace: the builder stopped short",
+    ] {
+        assert!(build.contains(expected), "{expected} is missing:\n{build}");
+    }
+
+    let fix = section(&text, "### Fix", "### Pass and commit")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        fix.contains(
+            "Wait for the job's end by § Build's rule, with `remediating` for `executing`, the REPORT grace included."
+        ),
+        "the fix wait does not take the REPORT grace:\n{fix}"
+    );
+    assert!(
+        fix.contains("A REPORT while still `remediating` ends the wait with no grace"),
+        "the fix wait does not end on a REPORT while remediating:\n{fix}"
+    );
+}
+
+#[test]
+fn a_fix_that_stops_short_releases_no_claim_and_takes_none() {
+    // FIND-04: a fix holds no claim, so its stop-short row neither releases
+    // nor takes one; the takeover is § Fix again with the next job number.
+    let (_scratch, home) = fresh_home("fix-stopped-short");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let row = section(
+        &text,
+        "**Fix builder REPORTs while still remediating**",
+        "- **Reviewer gone before",
+    )
+    .split_whitespace()
+    .collect::<Vec<_>>()
+    .join(" ");
+    for expected in [
+        "a fix holds no claim, so release none and take none.",
+        "`talita crew leave <fix-builder>`",
+        "run § Fix again with the next job number `k` (§ Names): `crew assign`, no `claim take`.",
+        "`talita run stop --why \"<TSK> stopped short\"` and ask the human.",
+    ] {
+        assert!(row.contains(expected), "{expected} is missing:\n{row}");
+    }
+    assert!(
+        !row.contains("claim release <TSK>"),
+        "the fix stop-short row releases a claim:\n{row}"
+    );
+    let build_row = section(
+        &text,
+        "**Builder REPORTs while still executing**",
+        "- **Fix builder REPORTs",
+    );
+    assert!(
+        !build_row.contains("remediating"),
+        "the build stop-short row still covers remediating:\n{build_row}"
+    );
+    let fix = section(&text, "### Fix", "### Pass and commit")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        fix.contains("the fix-builder stop-short row of § When it goes wrong (no claim release)"),
+        "§ Fix does not point at the fix stop-short row:\n{fix}"
+    );
+}
+
+#[test]
 fn the_orchestrator_does_not_fault_a_changes_needed_self_round() {
     // A changes-needed self round before a finish that reached code-review is
     // the builder's fix, not a skipped gate.

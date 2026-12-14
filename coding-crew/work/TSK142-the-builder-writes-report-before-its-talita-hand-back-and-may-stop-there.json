@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM19",
   "created": "2026-12-14T03:08:05Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T09:04:44Z",
+  "revision": 43,
+  "status": "done",
+  "status_since": "2026-12-14T09:04:44Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk142-0",
+    "session": "ses-builder-hd72jx-b-tsk142-0-q6vd2sl7k2do",
+    "at": "2026-12-14T08:15:46Z",
+    "lease_expires_at": "2026-12-14T11:15:46Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -37,16 +43,90 @@
       "id": "ACCEPT-02",
       "description": "the builder skill writes REPORT last",
       "verification": "cargo test -p coding-crew-talita --test skill the_builder_skill_writes_report_last 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_builder_skill_writes_report_last 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T08:17:32Z",
+          "by": "hd72jx-b-tsk142-0",
+          "session": "ses-builder-hd72jx-b-tsk142-0-q6vd2sl7k2do",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_builder_skill_writes_report_last 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T08:31:39Z",
+          "by": "hd72jx-b-tsk142-1",
+          "session": "ses-builder-hd72jx-b-tsk142-1-m7gruhempohf",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_builder_skill_writes_report_last 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T08:44:55Z",
+          "by": "hd72jx-b-tsk142-2",
+          "session": "ses-builder-hd72jx-b-tsk142-2-v3u75fd6vmao",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill the_builder_skill_writes_report_last 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T08:54:12Z",
+          "by": "hd72jx-b-tsk142-3",
+          "session": "ses-builder-hd72jx-b-tsk142-3-ux4xtayw5xxu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T08:21:37Z",
+          "by": "hd72jx-b-tsk142-0",
+          "session": "ses-builder-hd72jx-b-tsk142-0-q6vd2sl7k2do",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T08:35:34Z",
+          "by": "hd72jx-b-tsk142-1",
+          "session": "ses-builder-hd72jx-b-tsk142-1-m7gruhempohf",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T08:48:47Z",
+          "by": "hd72jx-b-tsk142-2",
+          "session": "ses-builder-hd72jx-b-tsk142-2-v3u75fd6vmao",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T08:58:11Z",
+          "by": "hd72jx-b-tsk142-3",
+          "session": "ses-builder-hd72jx-b-tsk142-3-ux4xtayw5xxu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +141,7 @@
         "crates/talita/skills/orchestrator.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -72,9 +152,134 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk142-0",
+        "session": "ses-builder-hd72jx-b-tsk142-0-q6vd2sl7k2do",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T08:21:44Z",
+        "notes": "Reflowed two orchestrator lines and kept the idle/gone wording the prompt test pins.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T08:26:10Z",
+        "notes": "Gate make check exit 0; new test fails on HEAD. Task scope names stale crates/hugo/skills/* paths (skills live in crates/talita/skills/): not a build defect.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T08:40:05Z",
+        "notes": "FIND-01 grace and FIND-02 pin addressed; flow.md W11/W15 match. Gate make check exit 0. Regression: stop-short wait.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T08:53:30Z",
+        "notes": "FIND-03 fixed (both wait ends, Fix mirrors, flow.md matches, test pins). Gate make check exit 0. New: stop-short row widened to remediating uses Build's claim steps.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T09:04:44Z",
+        "notes": "FIND-04 fixed: fix stop-short row releases/takes no claim, Fix again via crew assign; pinned by a_fix_that_stops_short_releases_no_claim_and_takes_none. Gate make check exit 0. Out of scope: docs/hugo/orchestrator.md failure table lacks the remediating stop-short row and the REPORT grace; recommend filing an item.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:413-416, :442-445, :725-727; defect: the wait ends when the task leaves executing/remediating and the tab closes at once, but the builder writes REPORT only after finish/re-review returns; scenario: task finish -> code-review -> orchestrator poll ends wait and closes tab -> builder killed before report<k>.md, REPORT lost; fix: after the status moves, keep waiting for REPORT with a bounded grace (~5 min), then go on and note a missing REPORT; close the tab only after; same for Fix; pin it in the skill test; align docs/talita/flow.md W11/W15.",
+        "created": "2026-12-14T08:26:10Z",
+        "resolved": "2026-12-14T08:30:55Z",
+        "resolution": "Build and Fix waits end on the task leaving executing (remediating); a REPORT grace of about 5 minutes follows, a missing REPORT is noted with talita note add, and the tab closes only after REPORT or the grace (orchestrator.md Build, Fix; flow.md W11, W15).",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/tests/skill.rs:2619; defect: only the builder skill is pinned, the orchestrator's status-keyed wait has no assertion; scenario: revert orchestrator.md:413-416 to the old REPORT-only wait -> make check stays green; fix: add an orchestrator-skill assertion for the status-ended wait (executing/remediating), REPORT read for the why, and the REPORT grace with its missing-REPORT note.",
+        "created": "2026-12-14T08:26:10Z",
+        "resolved": "2026-12-14T08:30:55Z",
+        "resolution": "the_orchestrator_waits_for_report_after_the_status_moves pins the Build wait, the REPORT grace with its missing-REPORT note, the tab close order and the Fix pointer.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:413-417, :426-433, :448-451, :1018; defect: the round-1 end condition 'or report<k>.md exists' was dropped, so the wait ends only when the task leaves executing and no bullet covers an agent idle/gone WITH a REPORT while still executing; scenario: task finish refused (or W8 claim mismatch) -> builder writes report0.md, goes idle, task stays executing -> wait has no cap, idle/gone bullet needs no REPORT, stall rule needs working -> orchestrator never ends the wait; 'Builder REPORTs while still executing' is unreachable, breaking the out-of-scope stop-short path; fix: restore the second end condition (REPORT exists while still executing/remediating ends the wait, no grace, go to When it goes wrong), pin it in the_orchestrator_waits_for_report_after_the_status_moves, mirror in flow.md W11/W15.",
+        "created": "2026-12-14T08:40:05Z",
+        "resolved": "2026-12-14T08:43:47Z",
+        "resolution": "Build wait ends on the task leaving executing (then the REPORT grace) or on REPORT while still executing (no grace, stop-short path); Fix the same with remediating (orchestrator.md Build, Fix, When it goes wrong; flow.md W11, W15); pinned in the_orchestrator_waits_for_report_after_the_status_moves.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:1023-1033, reached from :736-738; defect: the stop-short row now covers remediating but keeps Build's steps (claim release under the builder's identity, takeover via claim take), while Fix (:694-696) holds no claim and claim take refuses remediating; scenario: fix builder's re-review refused -> writes report1.md, task stays remediating -> orchestrator releases the execution session's claim as the fix builder and the takeover's claim take is refused claim.status; fix: split the row: remediating -> no claim release, crew leave the fix builder, close tab, read REPORT, take over by re-running Fix with the next k (crew assign, no claim take), else run stop and ask the human; pin the remediating branch in the skill test.",
+        "created": "2026-12-14T08:53:30Z",
+        "resolved": "2026-12-14T08:54:11Z",
+        "resolution": "Stop-short split: executing keeps claim release and claim take; new 'Fix builder REPORTs while still remediating' row releases and takes no claim, crew leave, then Fix again with the next k or run stop; § Fix points at it; flow.md W15 matches; pinned in a_fix_that_stops_short_releases_no_claim_and_takes_none.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T08:35:38Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk142-1",
+        "session": "ses-builder-hd72jx-b-tsk142-1-m7gruhempohf"
+      },
+      {
+        "at": "2026-12-14T08:48:47Z",
+        "after_round": 2,
+        "by": "hd72jx-b-tsk142-2",
+        "session": "ses-builder-hd72jx-b-tsk142-2-v3u75fd6vmao"
+      },
+      {
+        "at": "2026-12-14T09:00:19Z",
+        "after_round": 3,
+        "by": "hd72jx-b-tsk142-3",
+        "session": "ses-builder-hd72jx-b-tsk142-3-ux4xtayw5xxu"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
   "notes": [
@@ -89,15 +294,56 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM19); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:05Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk142-0",
+      "body": "Builder skill: REPORT moved after the hand-back (new section at the end); orchestrator Build and Fix waits end on task status, REPORT read for the why. Pinned by the_builder_skill_writes_report_last. Existing wait tests unchanged in substance; skill suite 82 passed; make check exit 0.",
+      "at": "2026-12-14T08:21:44Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk142-0-q6vd2sl7k2do": {
+      "actor": "hd72jx-b-tsk142-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk142-1-m7gruhempohf": {
+      "actor": "hd72jx-b-tsk142-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk142-2-v3u75fd6vmao": {
+      "actor": "hd72jx-b-tsk142-2",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk142-3-ux4xtayw5xxu": {
+      "actor": "hd72jx-b-tsk142-3",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

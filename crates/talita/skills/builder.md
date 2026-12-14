@@ -27,8 +27,7 @@ will check your change afterwards.
   recommendation in the report.
 - Finish by running the project's gate. It must pass; if something cannot be
   fixed, say why instead of faking it.
-- Write the report to `REPORT`: per item, done or not done, the files touched,
-  the test added, and the gate's result. Reply with one line: the report path.
+- Write `REPORT` last: see § Your report.
 
 ## Your calls
 
@@ -95,3 +94,16 @@ The focus is one of `spec-compliance`, `edge-cases`, `security`, `empirical`,
 `design`. A refusal names its gates; do not go around it by editing the task
 file. A refusal naming `task.cancelled` means the task was cancelled: stop, write
 `REPORT` naming it, and touch nothing else.
+
+## Your report
+
+`REPORT` is your last step, written after your hand-back: after `talita task
+finish` has returned on a build, or `talita task re-review` on a fix. The
+orchestrator ends your job when the task leaves its dispatched status, and reads
+`REPORT` for the why; a `REPORT` written first would name a hand-back not yet made.
+
+Per item: done or not done, the files touched, the test added, and the gate's
+result. Reply with one line: the report path.
+
+A stop short, a refusal or a cancel has no hand-back: `REPORT` names what is left
+and you stop, as above.

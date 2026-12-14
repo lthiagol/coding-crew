@@ -209,8 +209,12 @@ Conventions in the step blocks:
 
 ### W11 Dispatch the review — orchestrator
 
-- **Calls**: waits for `report0.md`; `talita task show TSK04` reads
-  `code-review` (any other status: § 3); `hugo mux tab close <tab>`. Once per run:
+- **Calls**: waits for the task to leave `executing`, then for `report0.md` for
+  up to about 5 minutes; a `report0.md` while still `executing` ends the wait
+  with no grace (stop-short, § 3); a missing one is noted (`talita note add TSK04 --body
+  "<agent> left no REPORT"`). `talita task show TSK04` reads `code-review` (any
+  other status: § 3); `hugo mux tab close <tab>` only once REPORT exists or the
+  grace has run out. Once per run:
   `hugo mux agent list`, `talita session new --as k3f9ds-r --role reviewer` with
   `--model <m> --harness <h> --native-session <N_r>`
   (`S_r`; `N_r=$(hugo --native-id --harness <h>)`),
@@ -230,7 +234,7 @@ Conventions in the step blocks:
   `REPORT` of the last builder job (`REPORT=report0.md`, job `k` = 0),
   `OUTFILE=<round>/review1.md`, `INPUT=<round>/round1.json`,
   `FOCUS=spec-compliance`. A task resumed straight into Review, with no builder job in
-  this run, names no REPORT and says so. **Hands to**: reviewer.
+  this run, names no REPORT and says so; it waits for none. **Hands to**: reviewer.
 
 2- and 1-agent crews: the orchestrator reviews. Once per run
 `talita session new --as orchestrator --role reviewer` (`S_ro`); each round
@@ -354,8 +358,10 @@ not. Never over a reviewer still `working`: it re-arms the wait.
 
 ### W15 Next round — orchestrator, then reviewer
 
-- **Orchestrator**: waits for `report1.md`, reads `code-review`, closes the
-  tab, `talita crew leave k3f9ds-b-tsk04-1`, writes `review-brief2.md`, the external
+- **Orchestrator**: waits for the task to leave `remediating`, then for
+  `report1.md` with W11's grace (a `report1.md` while still `remediating` ends
+  the wait with no grace: the fix stopped short, § 3; no claim release, `crew leave`, then Fix again with the next `k` or `run stop`), reads `code-review`, closes the tab (once REPORT
+  exists or the grace has run out), `talita crew leave k3f9ds-b-tsk04-1`, writes `review-brief2.md`, the external
   round `r` = 2's brief (the `REPORT` of the last builder job, `report1.md`;
   `OUTFILE=review2.md`, `INPUT=round2.json`, `FOCUS=edge-cases`: the first
   unused of `edge-cases`, `security`, `empirical`, `design`),
