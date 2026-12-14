@@ -89,8 +89,8 @@ pub struct CuratedModel {
 pub enum Listing {
     /// One model id per line, with an optional ` - label`. No levels.
     Lines,
-    /// `opencode api --standalone model.list`: JSON, one entry per model, with
-    /// its `variants` as the levels.
+    /// `opencode api model.list --param types=chat`: JSON, one entry per
+    /// model, with its `variants` as the levels.
     Opencode,
     /// `pi --list-models`: a table whose columns are `provider`, `model`,
     /// `context`, `max-out`, `thinking` and `images`. One model per row, the
@@ -172,10 +172,12 @@ const OPENCODE: Harness = Harness {
             args: &["models"],
             listing: Listing::Lines,
         },
-        // The levels each model takes: `model.list` names them as variants,
-        // and an empty or failing answer leaves them unknown.
+        // The levels each model takes: `model.list` names them as variants
+        // when asked for the chat types. The background service has settled
+        // after `models`, where a standalone server answers before it does;
+        // an empty or failing answer still leaves them unknown.
         efforts: Some(Command {
-            args: &["api", "--standalone", "model.list"],
+            args: &["api", "model.list", "--param", "types=chat"],
             listing: Listing::Opencode,
         }),
     },
@@ -465,7 +467,8 @@ mod tests {
     #[test]
     fn opencode_lists_its_models_from_its_own_command() {
         // The ids come from `opencode models`, the user-facing command; the
-        // levels come from `model.list`, which names them as variants.
+        // levels come from `model.list` for the chat types, which names them
+        // as variants.
         assert_eq!(
             find("opencode").expect("opencode").models,
             Models::Command {
@@ -474,7 +477,7 @@ mod tests {
                     listing: Listing::Lines,
                 },
                 efforts: Some(Command {
-                    args: &["api", "--standalone", "model.list"],
+                    args: &["api", "model.list", "--param", "types=chat"],
                     listing: Listing::Opencode,
                 }),
             }

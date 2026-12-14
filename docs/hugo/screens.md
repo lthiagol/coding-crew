@@ -309,7 +309,9 @@ format may change when it does. Its shape is
 [tasks/task-model.md § 11.3](../tasks/task-model.md#113-the-configuration-provisional).
 A file that reads but holds what the flow does not run — a table of a name that
 is no role, or a crew the flow does not run — is used as it is, and the sidebar
-names each warning on its own line above the groups, on the warning slot.
+names each warning on its own line above the groups, on the warning slot. An
+agent whose model's levels the catalogue could not answer gets one
+`<role>: model levels unknown` line there too.
 
 The configuration file is `~/.config/coding-crew/config.toml`, and its format
 is **TOML**: it is the one file a human edits, and a comment is how a

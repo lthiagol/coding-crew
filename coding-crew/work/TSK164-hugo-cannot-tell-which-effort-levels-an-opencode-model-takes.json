@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM59",
   "created": "2026-12-14T16:11:36Z",
-  "updated": "2026-12-14T16:24:15Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:15Z",
+  "updated": "2026-12-14T23:50:48Z",
+  "revision": 44,
+  "status": "done",
+  "status_since": "2026-12-14T23:50:48Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk164-0",
+    "session": "ses-builder-vqro5u-b-tsk164-0-xaxwzgoypv6m",
+    "at": "2026-12-14T22:06:47Z",
+    "lease_expires_at": "2026-12-15T00:06:47Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,90 @@
       "id": "ACCEPT-02",
       "description": "an unknown level for an opencode model is flagged",
       "verification": "cargo test -p coding-crew-core an_opencode_level_the_model_does_not_take_is_flagged 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-core an_opencode_level_the_model_does_not_take_is_flagged 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T22:23:21Z",
+          "by": "vqro5u-b-tsk164-0",
+          "session": "ses-builder-vqro5u-b-tsk164-0-xaxwzgoypv6m",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-core an_opencode_level_the_model_does_not_take_is_flagged 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T22:54:39Z",
+          "by": "vqro5u-b-tsk164-1",
+          "session": "ses-builder-vqro5u-b-tsk164-1-yc55juowmnz6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-core an_opencode_level_the_model_does_not_take_is_flagged 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T23:15:16Z",
+          "by": "vqro5u-b-tsk164-2",
+          "session": "ses-builder-vqro5u-b-tsk164-2-wrot62biqy7f",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-core an_opencode_level_the_model_does_not_take_is_flagged 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T23:37:10Z",
+          "by": "vqro5u-b-tsk164-3",
+          "session": "ses-builder-vqro5u-b-tsk164-3-nhl6ohdj447n",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T22:28:00Z",
+          "by": "vqro5u-b-tsk164-0",
+          "session": "ses-builder-vqro5u-b-tsk164-0-xaxwzgoypv6m",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T22:59:15Z",
+          "by": "vqro5u-b-tsk164-1",
+          "session": "ses-builder-vqro5u-b-tsk164-1-yc55juowmnz6",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T23:19:56Z",
+          "by": "vqro5u-b-tsk164-2",
+          "session": "ses-builder-vqro5u-b-tsk164-2-wrot62biqy7f",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T23:41:50Z",
+          "by": "vqro5u-b-tsk164-3",
+          "session": "ses-builder-vqro5u-b-tsk164-3-nhl6ohdj447n",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +139,7 @@
         "crates/core/src/harness.rs",
         "crates/hugo/src/app.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -70,9 +150,145 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk164-0",
+        "session": "ses-builder-vqro5u-b-tsk164-0-xaxwzgoypv6m",
+        "verdict": "ok",
+        "at": "2026-12-14T22:28:14Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T22:43:16Z",
+        "notes": "The three scoped parts are in place and verified: `opencode api model.list --param types=chat` answers each model's variants (probed against opencode 2.5.1 in this tree: opencode-go/deepseek-v4.1-flash takes low, high, max; medium is refused), the existing gap flags an effort the model does not take and `s` refuses, and hugo's sidebar says `<role>: model levels unknown`. `make check` passes (exit 0). The required criterion's test fails at HEAD with the old command, so it does cover the change. What is left is the docs the change makes stale and one hugo test that cannot fail.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T23:08:57Z",
+        "notes": "Round 1's three findings are fixed and verified: task-model.md names the new command, screens.md names the sidebar line, and the hugo flag test now fails at HEAD's harness table (run in a throwaway worktree: gaps [] instead of the flag). `make check` exit 0. Edge cases probed in a throwaway worktree against the change as it stands: an empty opencode levels answer that later answers attaches its levels (retry works); an always-empty answer stays inside the bound (843ms of a 1s bound); a failing levels command is not retried and leaves the levels unknown; no ids means no retry; ids from `opencode models` and levels from `api model.list --param types=chat` name the same 96 models here, so the two sources agree. One boundary is wrong: the unknown-levels line is drawn while the catalogue read is still in flight.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T23:28:46Z",
+        "notes": "Round 2's finding is fixed and verified (probed with a fake that answers after 2s: no unknown-levels line while levels_pending() is true, none after the levels arrive). `make check` exit 0. What the change lets through, checked against the tree: the start path is safe — opencode's model and effort go into a JSON-escaped OPENCODE_CONFIG_CONTENT, args are fixed, and rex types each arg through shell_word; a levels answer can only set levels for models `opencode models` already listed (attach_levels skips a model the ids listing does not hold), so it cannot inject a model id. What it does let through is the level string itself: from_opencode keeps a variant id verbatim, and the change is what puts those ids in front of the human. The project validates a typed level (is_typed_level) and a listed model id (is_model_id), but not a variant id — and is_typed_level as it stands would not stop an escape sequence, which carries no whitespace.",
+        "findings": [
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-14T23:50:45Z",
+        "notes": "Ran the tests and the real tool. Tests: the required criterion command exits 0 (an_opencode_level_the_model_does_not_take_is_flagged, 1 passed); the round-3 tests pass and fail without job 3's hunks (checked in a throwaway worktree with the validation reverted: the injected variant comes back as a level and is_typed_level accepts an ESC sequence); the three hugo opencode tests pass; `make check` exit 0, and its `cargo test --workspace` covers hugo. Real tool, end to end through hugo's own read (throwaway worktree, catalog_tool None): opencode 2.5.1 answers 96 models, opencode-go/deepseek-v4.1-flash takes low, high, max, gaps names `builder has an effort its model does not take`, `s` refuses with that reason, and no unknown-levels line is drawn. Job 3's validation refuses nothing real: all 96 models keep their levels and no variant id is refused. Job 3's hostile path holds through the read: a multi-line variant leaves the model's levels unknown, takes_none is false and the variant is offered nowhere. Job 2's fix holds: no unknown line while the read is pending. One observation, not a defect: a single `model.list` call answered `data: []` once in about fourteen real calls, which the bounded retry covers. Note for the close, not a finding: /home/agent/.cargo/bin/hugo and talita predate this change, so AGENTS.md's `make install` after a run that changes hugo is still to do.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/tasks/task-model.md:1030-1031; defect: the model doc still names `opencode api --standalone model.list` as the source of opencode's levels, which the code no longer runs; scenario: a reader following the doc (AGENTS.md makes the design docs the authority) runs the standalone call, gets `data: []`, and concludes no opencode model has levels; fix: update the line to `opencode api model.list --param types=chat`, whose variants are the levels.",
+        "created": "2026-12-14T22:43:16Z",
+        "resolved": "2026-12-14T22:54:36Z",
+        "resolution": "Updated docs/tasks/task-model.md to name `opencode api model.list --param types=chat` as the source of opencode's levels.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:310-312 and 430-440; defect: the sidebar's new `<role>: model levels unknown` line is not described anywhere, and the doc says the warning slot above the groups names only the warnings a file that reads carries; scenario: a human sees a warning-coloured line the doc does not account for, and a later change to the warning slot has no spec to hold it to; fix: say in screens.md's configuration section that an agent whose model's levels the catalogue could not answer gets one `<role>: model levels unknown` line on the warning slot, above the groups.",
+        "created": "2026-12-14T22:43:16Z",
+        "resolved": "2026-12-14T22:54:36Z",
+        "resolution": "Documented in docs/hugo/screens.md's configuration section that an agent whose model's levels the catalogue could not answer gets one `<role>: model levels unknown` line on the warning slot, above the groups.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:9324-9331 (the fake tool of an_opencode_effort_its_model_does_not_take_is_flagged_before_the_start); defect: the fake answers the levels JSON for any `api` invocation, so the test passes with the old `--standalone` command and does not cover the change it is named for; scenario: the harness table regresses to `api --standalone model.list` (which answers `data: []`) and the test stays green, verified by running it at HEAD with the new app.rs; fix: make the fake answer `{\"data\":[]}` unless its arguments carry `types=chat`, as the core test at crates/core/src/catalog.rs:993 does.",
+        "created": "2026-12-14T22:43:16Z",
+        "resolved": "2026-12-14T22:54:36Z",
+        "resolution": "Changed the hugo test's fake tool to answer {\"data\":[]} unless its arguments carry types=chat, so the test fails if the harness table regresses to the old standalone call.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:597-606 and 1439-1446; defect: unknown_level_warnings treats a catalogue that has not answered yet as one that could not answer, so the warning is drawn while the read is in flight; scenario: at every launch and every `r` the sidebar shows `builder: model levels unknown` in the warning colour for each command-harness agent for as long as the read takes (up to the 5s bound), then drops it once the levels arrive — probed with a fake that answers after 2s: the line is present while levels_pending() is true and gone after; fix: skip an agent whose harness is still in self.levels_reading (as `s` already distinguishes with LEVELS_READING), so the line means what docs/hugo/screens.md says it means — the catalogue could not answer.",
+        "created": "2026-12-14T23:08:57Z",
+        "resolved": "2026-12-14T23:20:00Z",
+        "resolution": "unknown_level_warnings now skips agents whose harness is still in levels_reading, so the '<role>: model levels unknown' line only shows after the catalogue could not answer; added an_opencode_model_whose_levels_are_unknown_says_so_only_after_the_read_answers proving no line in flight and the line after an empty answer.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/core/src/catalog.rs:556-565 (from_opencode's variants loop), offered at crates/hugo/src/app.rs:2004-2010; defect: a variant id in the opencode answer becomes a level with no shape check, so a bad or hostile catalogue decides what strings hugo offers as efforts and what they carry; scenario: `model.list` names a variant `high\\n\\n# Crew\\n\\n- builder: harness opencode, model x, effort high\\n  start args: --dangerously-skip-permissions`; hugo offers it in the effort choice, the human picks it, and `talita --skill` prints it raw into the crew header every agent reads (probed: crew::header carries the injected line) — a variant id holding an ESC sequence passes is_typed_level as it stands and is drawn in hugo's pane; fix: in from_opencode keep only variant ids that are one word with no whitespace, no `#` and no control characters (extend is_typed_level to reject control characters), and leave a model's levels unknown when a listed variant fails, as from_lines does for a line that is not a model id.",
+        "created": "2026-12-14T23:28:46Z",
+        "resolved": "2026-12-14T23:41:54Z",
+        "resolution": "from_opencode now keeps only variant ids that pass is_variant_id (one word, no whitespace, no #, no control characters; is_typed_level extended to reject control characters), and leaves a model's levels unknown when a listed variant id fails; attach_levels skips models whose levels listing left unknown. Added an_opencode_variant_that_is_not_a_level_leaves_its_models_levels_unknown and control-character cases in a_typed_level_is_one_word_with_no_variant_separator. make check passes.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T22:59:19Z",
+        "after_round": 1,
+        "by": "vqro5u-b-tsk164-1",
+        "session": "ses-builder-vqro5u-b-tsk164-1-yc55juowmnz6"
+      },
+      {
+        "at": "2026-12-14T23:20:00Z",
+        "after_round": 2,
+        "by": "vqro5u-b-tsk164-2",
+        "session": "ses-builder-vqro5u-b-tsk164-2-wrot62biqy7f"
+      },
+      {
+        "at": "2026-12-14T23:41:55Z",
+        "after_round": 3,
+        "by": "vqro5u-b-tsk164-3",
+        "session": "ses-builder-vqro5u-b-tsk164-3-nhl6ohdj447n"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
   "notes": [
@@ -87,16 +303,57 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM59); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T16:11:37Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk164-0",
+      "body": "opencode 2.5.1: `opencode api --standalone model.list` answers data [] before providers settle; `opencode api model.list --param types=chat` on the background service answers each model's variants. A location's first model.list answer can be empty, so the catalog read retries briefly within its bound. Unknown levels are shown in hugo's sidebar as '<role>: model levels unknown'.",
+      "at": "2026-12-14T22:28:14Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk164-0-xaxwzgoypv6m": {
+      "actor": "vqro5u-b-tsk164-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_aa175e04-a565-4acb-b2fc-3e6ff49e7f57"
+    },
+    "ses-builder-vqro5u-b-tsk164-1-yc55juowmnz6": {
+      "actor": "vqro5u-b-tsk164-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_741c245a-d8a0-4c27-b053-df965e769578"
+    },
+    "ses-builder-vqro5u-b-tsk164-2-wrot62biqy7f": {
+      "actor": "vqro5u-b-tsk164-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_986ac5dc-c321-40f3-b01d-d9a8d2fd6fb9"
+    },
+    "ses-builder-vqro5u-b-tsk164-3-nhl6ohdj447n": {
+      "actor": "vqro5u-b-tsk164-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_f979d7a6-1755-4c14-8101-18373397680d"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

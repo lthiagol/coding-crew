@@ -1028,9 +1028,9 @@ starts it as, how its models are listed, and how a model and an effort become
 the arguments that start it. The levels belong to the model, not the harness,
 and come from the same listing: `claude` holds a curated table, with five
 levels for Opus, Sonnet and Fable and three for Haiku; `opencode` reads
-`opencode api --standalone model.list`, whose variants are the levels; `pi`
-reads `pi --list-models`, a table whose model ids are `provider/model` and
-whose `thinking` column says whether the model thinks: a model that thinks
+`opencode api model.list --param types=chat`, whose variants are the levels;
+`pi` reads `pi --list-models`, a table whose model ids are `provider/model`
+and whose `thinking` column says whether the model thinks: a model that thinks
 takes pi's levels, `off` through `max`, and one that does not takes `off`
 alone. A model that lists no level takes no effort. Nothing else is a harness.
 

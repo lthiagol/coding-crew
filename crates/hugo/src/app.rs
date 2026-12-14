@@ -590,6 +590,28 @@ pub struct App {
     talita_program: Option<String>,
 }
 
+/// The warnings for agents whose model's levels are not known, so their
+/// efforts cannot be checked: one line per such agent, naming its role. An
+/// agent with no model, or with a harness the table does not hold, says that
+/// instead.
+fn unknown_level_warnings(
+    config: &Config,
+    levels: &pick::Levels,
+    reading: impl Fn(&str) -> bool,
+) -> Vec<String> {
+    config
+        .agents
+        .iter()
+        .filter(|agent| {
+            !agent.model.is_empty()
+                && harness::find(&agent.harness).is_some()
+                && !reading(&agent.harness)
+                && levels.of(agent).is_none()
+        })
+        .map(|agent| format!("{}: model levels unknown", agent.role.as_str()))
+        .collect()
+}
+
 /// The row the cursor starts on: the builder's harness, when the crew has a
 /// builder; otherwise the orchestrator's, the first row.
 fn first_cursor(config: &Config) -> usize {
@@ -1419,8 +1441,18 @@ impl App {
         } else {
             usize::MAX
         };
+        let mut config = self.config.clone();
+        if let Some(session) = self.session() {
+            for warning in unknown_level_warnings(session, &self.levels, |harness| {
+                self.levels_reading.iter().any(|(name, _)| *name == harness)
+            }) {
+                if !config.warnings.contains(&warning) {
+                    config.warnings.push(warning);
+                }
+            }
+        }
         let drawn = sidebar::lines(
-            &self.config,
+            &config,
             self.session(),
             &self.levels,
             &self.theme,
@@ -9294,6 +9326,120 @@ mod tests {
                 "{START_FAILED}: builder has an effort its model does not take"
             )))
         );
+    }
+
+    #[test]
+    fn an_opencode_effort_its_model_does_not_take_is_flagged_before_the_start() {
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "opencode-levels-flag",
+            "#!/bin/sh\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/deepseek-v4.1-flash ;;\n\
+             api)\n\
+             case \"$*\" in\n\
+             *\"types=chat\"*) echo '{\"data\":[{\"providerID\":\"opencode-go\",\"id\":\"deepseek-v4.1-flash\",\"variants\":[{\"id\":\"low\"},{\"id\":\"high\"},{\"id\":\"max\"}]}]}' ;;\n\
+             *) echo '{\"data\":[]}' ;;\n\
+             esac\n\
+             ;;\n\
+             esac\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool);
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/deepseek-v4.1-flash".to_string();
+        config.agents[1].effort = Some("medium".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        assert_eq!(
+            window.gaps(),
+            ["builder has an effort its model does not take"]
+        );
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            !window.start_pending(),
+            "s started on an effort the model does not take"
+        );
+        assert_eq!(
+            window.note,
+            Some(Note::Failed(format!(
+                "{START_FAILED}: builder has an effort its model does not take"
+            )))
+        );
+    }
+
+    #[test]
+    fn an_opencode_model_whose_levels_are_unknown_says_so_only_after_the_read_answers() {
+        // While the read is in flight the levels are not known to be unknown:
+        // the line waits for the answer, and shows once the catalogue could
+        // not answer (here an empty answer, which leaves the levels unknown).
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "opencode-levels-reading",
+            "#!/bin/sh\n\
+             dir=$(dirname \"$0\")\n\
+             while [ ! -e \"$dir/release\" ]; do sleep 0.01; done\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/deepseek-v4.1-flash ;;\n\
+             api) printf '%s' '{\"data\":[]}' ;;\n\
+             esac\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool.clone());
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/deepseek-v4.1-flash".to_string();
+        config.agents[1].effort = Some("medium".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        assert!(window.levels_pending(), "the crew's catalogs were not read");
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let text = text_of(&rows);
+        assert!(
+            !text.contains("builder: model levels unknown"),
+            "the line was drawn while the read was in flight: {text}"
+        );
+        release(&tool);
+        wait_for_levels(&mut window);
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let text = text_of(&rows);
+        assert!(text.contains("builder: model levels unknown"), "{text}");
+    }
+
+    #[test]
+    fn an_opencode_model_whose_levels_are_unknown_says_so_in_the_sidebar() {
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "opencode-levels-unknown",
+            "#!/bin/sh\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/deepseek-v4.1-flash ;;\n\
+             api) printf '%s' '{\"data\":[]}' ;;\n\
+             esac\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool);
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/deepseek-v4.1-flash".to_string();
+        config.agents[1].effort = Some("medium".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let text = text_of(&rows);
+        assert!(text.contains("builder: model levels unknown"), "{text}");
     }
 
     #[test]
