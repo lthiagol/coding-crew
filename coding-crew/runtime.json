@@ -1,35 +1,15 @@
 {
-  "started_at": "2026-12-13T08:50:10Z",
-  "updated_at": "2026-12-14T00:28:19Z",
+  "started_at": "2026-12-14T00:32:32Z",
+  "updated_at": "2026-12-14T00:32:43Z",
   "crew": [
     {
       "role": "orchestrator",
-      "model": "minimax-coding-plan/MiniMax-M3.1-Flash",
+      "model": "claude-opus-5-5",
       "actor": "orchestrator",
-      "state": "idle"
-    },
-    {
-      "role": "reviewer",
-      "model": "minimax-coding-plan/m4-builder",
-      "actor": "usr4mq-r",
       "state": "idle"
     }
   ],
   "queue": [
-    {
-      "id": "TSK02",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT05"
-    },
-    {
-      "id": "TSK03",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT05"
-    },
     {
       "id": "TSK04",
       "status": "approved",
@@ -43,6 +23,18 @@
       "claimable": true,
       "overlays": {},
       "batch": "BAT05"
+    },
+    {
+      "id": "TSK131",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {}
+    },
+    {
+      "id": "TSK132",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {}
     }
   ],
   "budget": {

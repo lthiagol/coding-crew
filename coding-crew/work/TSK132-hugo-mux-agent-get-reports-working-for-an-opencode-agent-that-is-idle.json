@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "TSK132",
+  "title": "hugo mux agent get reports working for an opencode agent that is idle",
+  "slug": "hugo-mux-agent-get-reports-working-for-an-opencode-agent-that-is-idle",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-13T23:10:32Z",
+  "updated": "2026-12-14T00:27:30Z",
+  "revision": 10,
+  "status": "approved",
+  "status_since": "2026-12-14T00:27:30Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-d4geqdpofvn3",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo mux agent get reports idle once an opencode agent has finished its turn, so a run waiting on idle moves on.",
+    "problem": "On 2026-12-13 the reviewer usr4mq-r finished TSK03 round 2 at about 19:20, but rex program_status (and hugo mux agent get) stayed working for 50 minutes while its pane sat idle with one leftover background shell; the orchestrator's prompt-when-idle waiter never fired and BAT05 stalled."
+  },
+  "scope": {
+    "in_scope": [
+      "find why the state stays working (suspect: the opencode agent-state plugin counts a leftover background shell as work) and make an agent whose turn is done read idle",
+      "a waiter on idle that sees no change for a long time reports it as a stall to the orchestrator instead of waiting silently to its deadline"
+    ],
+    "out_of_scope": [
+      "the builder-agent mix-up, which TSK131 holds"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a test shows an agent with a finished turn and a lingering background shell is read idle",
+      "verification": "cargo test -p coding-crew-hugo agent_with_a_lingering_shell_reads_idle 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "reproduce on the rex backend, fix the state read, test it",
+      "done_when": "both criteria pass",
+      "files": [
+        "crates/hugo/src/mux/rex.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-d4geqdpofvn3": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-claude-k5qc4gvmurrd": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

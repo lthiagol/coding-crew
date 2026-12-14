@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK131",
+  "title": "opencode builders sometimes start on the default build agent, not the configured builder",
+  "slug": "opencode-builders-sometimes-start-on-the-default-build-agent-not-the-configured-builder",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-13T21:12:25Z",
+  "updated": "2026-12-14T00:27:30Z",
+  "revision": 12,
+  "status": "approved",
+  "status_since": "2026-12-14T00:27:30Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-d4geqdpofvn3",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Every agent hugo starts in opencode runs the agent and model the crew config names, and a start that lands on another agent is caught, not run.",
+    "problem": "On 2026-12-13, 3 of 4 BAT05 builder sessions ran opencode's built-in build agent on MiniMax-M3.1-Flash#default, though the pane's OPENCODE_CONFIG_CONTENT named builder on opencode-go/deepseek-v4.1-flash#medium; the same env started by hand gets the builder agent."
+  },
+  "scope": {
+    "in_scope": [
+      "find why the session is created on the build agent (suspect: the brief is sent before opencode has loaded the agent from OPENCODE_CONFIG_CONTENT) and fix the start so the configured agent is used",
+      "after a start, check the agent the harness reports (pane footer or session export) and refuse or restart on a mismatch",
+      "the effort: deepseek-v4.1-flash sessions record variant default though the config asks medium; settle whether the level is dropped or unsupported"
+    ],
+    "out_of_scope": [
+      "the claude and pi harnesses"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a test proves the opencode start does not send the brief before the configured agent is in effect, and that a mismatch is reported",
+      "verification": "cargo test -p coding-crew-hugo opencode_start_uses_the_configured_agent 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "reproduce with hugo mux agent start on the rex backend, fix the start ordering or add the agent check, test it",
+      "done_when": "both criteria pass",
+      "files": [
+        "crates/hugo/src/mux/rex.rs",
+        "crates/core/src/harness.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "Evidence: opencode session list + session export, 2026-12-13. Builders correct overnight (BAT16, BAT04: builder deepseek#default). BAT05: 06:34, 17:17, 18:08 on build/MiniMax-M3.1-Flash; 16:57 on builder/deepseek. Reviewer and orchestrator always correct. Process env of the 18:08 builder (pid 4135616) held the right OPENCODE_CONFIG_CONTENT.",
+      "at": "2026-12-13T21:12:25Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-d4geqdpofvn3": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-planner-claude-k5qc4gvmurrd": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
