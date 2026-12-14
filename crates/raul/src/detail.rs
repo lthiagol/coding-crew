@@ -27,7 +27,6 @@ use syntect::highlighting::{
 };
 use syntect::parsing::SyntaxSet;
 
-use coding_crew_core::escape_literal;
 use coding_crew_engine::{MarkdownTheme, parse_markdown_with_width, syntax_set};
 
 use crate::data::Work;
@@ -397,10 +396,7 @@ fn render_markdown(
 /// The line that says why a document is not shown: the record is not in the
 /// folder.
 fn notice_lines(detail: &Detail, width: usize, theme: &Theme) -> Vec<Line<'static>> {
-    let line = format!(
-        "the record {} is not in the work folder",
-        escape_literal(&detail.id)
-    );
+    let line = format!("the record {} is not in the work folder", detail.id);
     // A notice is said quietly: both take `text.dim`, the paint the
     // doc gives the empty state and other secondary text.
     vec![Line::from(Span::styled(
@@ -429,8 +425,9 @@ fn markdown_theme(theme: &Theme, icons: IconSet) -> MarkdownTheme {
 
 /// The block's title: the id and the title of the record, both labels.
 ///
-/// A label is a field the document must not interpret, so both are escaped
-/// by the projection's own rule. The title is `text.strong` — a title that
+/// Both labels are drawn raw: the border is plain spans, not markdown, so a
+/// title's markdown characters show as typed. The document escapes the title
+/// in its own projection. The title is `text.strong` — a title that
 /// matters. The labels are cut on grapheme boundaries: a long title is
 /// never cut through a grapheme, and a cut title is never shown as if it
 /// were the whole one. The title leads with a rule after the corner, as every
@@ -453,13 +450,10 @@ fn header_labels(
         ));
         labels.push(Span::raw(" "));
     }
-    labels.push(Span::styled(escape_literal(&detail.id), theme.text.normal));
+    labels.push(Span::styled(detail.id.clone(), theme.text.normal));
     if let Some(title) = work.record_title(&detail.id) {
         labels.push(Span::styled(" · ".to_string(), theme.text.dim));
-        labels.push(Span::styled(
-            escape_literal(&title),
-            block_title_style(theme),
-        ));
+        labels.push(Span::styled(title, block_title_style(theme)));
     }
     labels.push(Span::raw(" "));
     cut_labels(labels, width)
@@ -797,21 +791,17 @@ mod tests {
     }
 
     #[test]
-    fn the_title_is_escaped() {
-        // A field that must not be interpreted is escaped by the
-        // projection's own rule, wherever it is shown. The pane's header
-        // shows the escape raw: markdown cannot interpret the title there.
-        // In the document, the same escape keeps the title text: the code
-        // span, the emphasis and the link do not happen — the characters
-        // survive, so no markdown shape replaced them.
+    fn the_title_is_drawn_raw() {
+        // The border is plain spans, not markdown: the title shows as typed,
+        // with no escape in it. In the document, the title is escaped by the
+        // projection's own rule, so the code span, the emphasis and the link
+        // do not happen — the characters survive, so no markdown shape
+        // replaced them.
         let work = titled_work("fix: `code` *bold* [link]");
         let (rows, _) = draw(&work, &pane("TSK01"), 100, 40);
         let header = &rows[0];
-        assert!(
-            header.contains(r"fix: \`code\` \*bold\* \[link\]"),
-            "{header:?}"
-        );
-        assert!(!header.contains("`code`"), "{header:?}");
+        assert!(header.contains("fix: `code` *bold* [link]"), "{header:?}");
+        assert!(!header.contains(r"\`"), "{header:?}");
         let body = document(&work, &pane("TSK01"), 98, &theme());
         assert!(
             body.contains("fix: `code` *bold* [link]"),
@@ -1886,6 +1876,17 @@ mod tests {
         assert!(text.contains("TSK99"), "{text}");
         assert!(text.contains("not in the work folder"), "{text}");
         assert!(!text.contains("Header"), "{text}");
+    }
+
+    #[test]
+    fn a_notice_shows_the_id_raw() {
+        // The id is a plain span in the notice, not markdown: a dot shows as
+        // typed. The check can fail: an escaped id reads `TSK03\.1`.
+        let work = mock_work();
+        let (rows, _) = draw(&work, &pane("TSK03.1"), 100, 40);
+        let text = text_of(&rows);
+        assert!(text.contains("the record TSK03.1 is not"), "{text}");
+        assert!(!text.contains(r"\."), "{text}");
     }
 
     #[test]

@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM03",
   "created": "2026-12-14T03:08:03Z",
-  "updated": "2026-12-14T04:19:28Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:28Z",
+  "updated": "2026-12-14T12:42:56Z",
+  "revision": 24,
+  "status": "done",
+  "status_since": "2026-12-14T12:42:56Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk136-0",
+    "session": "ses-builder-hd72jx-b-tsk136-0-thppkkaz2mcr",
+    "at": "2026-12-14T12:17:26Z",
+    "lease_expires_at": "2026-12-14T15:17:26Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-02",
       "description": "the border title draws raw",
       "verification": "cargo test -p coding-crew-raul the_title_is_drawn_raw 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul the_title_is_drawn_raw 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T12:25:07Z",
+          "by": "hd72jx-b-tsk136-0",
+          "session": "ses-builder-hd72jx-b-tsk136-0-thppkkaz2mcr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T12:29:03Z",
+          "by": "hd72jx-b-tsk136-0",
+          "session": "ses-builder-hd72jx-b-tsk136-0-thppkkaz2mcr",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -57,7 +83,7 @@
       "files": [
         "crates/raul/src/detail.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -68,9 +94,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk136-0",
+        "session": "ses-builder-hd72jx-b-tsk136-0-thppkkaz2mcr",
+        "verdict": "ok",
+        "at": "2026-12-14T12:29:16Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T12:42:56Z",
+        "notes": "escape_literal dropped from the plain-span border title and notice only; the document projection keeps its escape (still asserted). Titles are single-line by talita, so dropping oneline is safe. Both new/changed tests fail at HEAD. Gate exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -85,15 +136,35 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM03); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:03Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk136-0",
+      "body": "Premise held: detail.rs header_labels and notice_lines passed the id and title through escape_literal into plain spans. Dropped it there; the document keeps its escape. Test the_title_is_escaped flipped to the_title_is_drawn_raw; added a_notice_shows_the_id_raw. No ADR change: ADR 0009 covers the markdown projection only.",
+      "at": "2026-12-14T12:29:16Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk136-0-thppkkaz2mcr": {
+      "actor": "hd72jx-b-tsk136-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }
