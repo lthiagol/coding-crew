@@ -29,13 +29,13 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │   model   claude-haiku-5-5   ││╰────────────────────────────────────────────────────────────────╯│
 │   effort  high               ││╭─ 󰚇 queue ──────────────────────────────────────────────────────╮│
 │ 󰈈 reviewer                   │││the run's tasks, in order                                       ││
-│   harness claude             │││2 of 6 done · 2 running                                         ││
+│   harness claude             │││2 of 6 done · 1 running                                         ││
 │   model   claude-opus-5-5    │││   TSK22  The terminal column table is generated from its…  done││
 │   effort  medium             │││   TSK25  The settings announcement names its hidden grou…  done││
 │ MUX ─────────────────────────│││   TSK14  The Needs you row cu…  running · review · round 2 of 5││
 │   mux     auto               │││ [ ] TSK29  The fixtures keep their gates  queued               ││
 │ ROUNDS ──────────────────────│││   TSK07  The review nests under its rou…  queued  not claimable││
-│ 5 build-and-fix rounds       │││   TSK31  The review state says a task awaits…  running · review││
+│ 5 build-and-fix rounds       │││   TSK31  The review state says a task awaits…  waiting · review││
 │ ORDER ───────────────────────││╰────────────────────────────────────────────────────────────────╯│
 │ 1 groom · planner            ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
 │   groomed → approved         │││where the task in flight is in its build/review loop            ││
@@ -224,7 +224,7 @@ task in `needs-human` or in `done` reads `✓ build · ○ review`.
 the run's tasks, and the round's task is named as the review, not counted
 again.
 
-The queue's row is an id, the task's title and a status, one of four words. The
+The queue's row is an id, the task's title and a status, one of five words. The
 title is talita's, from `task list`, and is the queue's label, not task content:
 notes, intent and criteria stay raul's. It follows the id, cut with `…` to the
 columns the row leaves. The title gives way first: it is the first thing a
@@ -239,6 +239,7 @@ one, shows no title.
 |---|---|
 | queued | `queued`: approved and waiting |
 | running | `running · build`, or `running · review` in code review; with the task in flight, ` · round 2 of 5` after it. A row too narrow for that reads the short form, `review · 2/5`. A held task is running whatever its status |
+| waiting | `waiting · review`: in code review with no agent holding it. It is not counted as running, and is picked as any claimable task |
 | done | `done` |
 | stuck | `stuck · cancelled` when cancelled, else `stuck · needs-human`, or `stuck · blocked` (`deferred`) when an overlay holds it |
 
@@ -547,6 +548,7 @@ that batch's one row, in the place of its first member:
 | none in flight, some waiting | `queued · 1 of 3 done` |
 | every member done | `done · 3 of 3 done` |
 | a member stuck | `stuck · TSK41 · needs-human`, as a task row's stuck word. The run stopped on it; the rest of the batch stays queued |
+| a member waiting for a reviewer | `waiting · TSK41 · review · 1 of 3 done`, as a task row's waiting word, then the batch's count. A stuck member still reads first |
 
 The tally counts tasks, a batch's members among them: `1 of 4 done` with a
 batch of three and one loose task. The title gives way first, then the

@@ -1289,7 +1289,8 @@ impl App {
                 .queue
                 .iter()
                 .filter(|item| {
-                    is_pickable(runtime, item) && stage_of(runtime, item) == Stage::Running
+                    is_pickable(runtime, item)
+                        && matches!(stage_of(runtime, item), Stage::Running | Stage::Waiting)
                 })
                 .map(|item| item.id.clone())
                 .collect(),
@@ -3617,6 +3618,12 @@ impl App {
                 stuck_why(item).unwrap_or_default()
             );
             (Stage::Stuck, word.clone(), word)
+        } else if let Some(item) = find(Stage::Waiting) {
+            (
+                Stage::Waiting,
+                format!("waiting · {} · review · {count}", item.id),
+                format!("waiting · {} · {count}", item.id),
+            )
         } else if stages.iter().all(|stage| *stage == Stage::Done) {
             let word = format!("done · {count}");
             (Stage::Done, word.clone(), word)
@@ -4696,7 +4703,9 @@ fn flow_names(steps: &[FlowStep], width: usize) -> Option<Vec<String>> {
 enum Stage {
     /// Waiting for an agent: approved, with no hold.
     Queued,
-    /// An agent holds it, or it is in review or being fixed.
+    /// In code review with no agent holding it: waiting for a reviewer.
+    Waiting,
+    /// An agent holds it, or it is being built or fixed.
     Running,
     /// Finished.
     Done,
@@ -4704,19 +4713,19 @@ enum Stage {
     Stuck,
 }
 
-/// Where a queue row stands. A held task is running, whatever its status.
+/// Where a queue row stands. A held task is running, whatever its status; an
+/// unheld one in code review is waiting for a reviewer.
 fn stage_of(runtime: &Runtime, item: &QueueItem) -> Stage {
     if item.status == Status::Done {
         Stage::Done
     } else if stuck_why(item).is_some() {
         Stage::Stuck
     } else if runtime.is_held(&item.id)
-        || matches!(
-            item.status,
-            Status::Executing | Status::CodeReview | Status::Remediating
-        )
+        || matches!(item.status, Status::Executing | Status::Remediating)
     {
         Stage::Running
+    } else if item.status == Status::CodeReview {
+        Stage::Waiting
     } else {
         Stage::Queued
     }
@@ -4747,14 +4756,19 @@ fn is_pickable(runtime: &Runtime, item: &QueueItem) -> bool {
     item.batch().is_none()
         && item.claimable
         && !runtime.is_held(&item.id)
-        && matches!(stage_of(runtime, item), Stage::Queued | Stage::Running)
+        && matches!(
+            stage_of(runtime, item),
+            Stage::Queued | Stage::Waiting | Stage::Running
+        )
 }
 
 /// The words of a queue row: `queued`, `running · build` (with the round when
-/// the task is the one in flight), `done`, or `stuck · <why>`.
+/// the task is the one in flight), `waiting · review`, `done`, or
+/// `stuck · <why>`.
 fn stage_text(runtime: &Runtime, item: &QueueItem, stage: Stage) -> String {
     match stage {
         Stage::Queued => "queued".to_string(),
+        Stage::Waiting => format!("waiting · {}", step_word(item)),
         Stage::Done => "done".to_string(),
         Stage::Stuck => format!("stuck · {}", stuck_why(item).unwrap_or_default()),
         Stage::Running => {
@@ -4825,6 +4839,7 @@ pub fn round_of(number: u32, max: u32) -> String {
 fn stage_style(theme: &Theme, stage: Stage) -> Style {
     match stage {
         Stage::Queued => phase_style(theme, Status::Approved),
+        Stage::Waiting => phase_style(theme, Status::CodeReview),
         Stage::Running => phase_style(theme, Status::Executing),
         Stage::Done => phase_style(theme, Status::Done),
         Stage::Stuck => theme.semantic.warn,
@@ -6214,6 +6229,65 @@ mod tests {
             .expect("the queue row");
         assert!(item.contains("running · build"), "{item}");
         assert!(text.contains("0 of 1 done · 1 running"), "{text}");
+    }
+
+    #[test]
+    fn an_unheld_row_in_code_review_waits_for_a_reviewer_and_is_no_running_task() {
+        // No agent holds TSK29 in review: it reads waiting, the tally counts it
+        // as no running task, and `s` still hands it over. Held, it runs.
+        let mut runtime = runtime();
+        runtime.round = None;
+        runtime.crew[2].holds = None;
+        runtime.queue = vec![queue_item("TSK29", Status::CodeReview)];
+        assert!(is_pickable(&runtime, &runtime.queue[0]));
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let text = rows.join("\n");
+        assert!(text.contains("TSK29  waiting · review"), "{text}");
+        assert!(text.contains("0 of 1 done"), "{text}");
+        assert!(!text.contains("running · review"), "{text}");
+        assert!(!text.contains("1 running"), "{text}");
+        runtime.crew[2] = member(
+            Role::Reviewer,
+            "opencode-go/glm-5.3#high",
+            Some("TSK29"),
+            Some("2026-11-10T16:00Z"),
+            AgentState::Reviewing,
+        );
+        let (rows, _) = render_runtime(100, 40, &runtime);
+        let text = rows.join("\n");
+        assert!(text.contains("TSK29  running · review"), "{text}");
+        assert!(text.contains("0 of 1 done · 1 running"), "{text}");
+    }
+
+    #[test]
+    fn an_unheld_batch_member_in_code_review_reads_waiting_in_the_batch_row() {
+        let mut runtime = runtime();
+        let mut first = queue_item("TSK41", Status::CodeReview);
+        first.set_batch(Some("BAT01"));
+        let mut second = queue_item("TSK42", Status::Approved);
+        second.set_batch(Some("BAT01"));
+        runtime.queue = vec![first, second];
+        let mut window = app();
+        window.batches = HashMap::from([(
+            "BAT01".to_string(),
+            batch_row(
+                "BAT01",
+                "The Batches tab",
+                "running",
+                1,
+                &["TSK40", "TSK41", "TSK42"],
+            ),
+        )]);
+        let line = window.batch_run_line(&runtime, "BAT01", 120);
+        let text: String = line
+            .spans
+            .iter()
+            .map(|span| span.content.as_ref())
+            .collect();
+        assert!(
+            text.contains("BAT01  The Batches tab  waiting · TSK41 · review · 1 of 3 done"),
+            "{text}"
+        );
     }
 
     #[test]
@@ -11931,6 +12005,13 @@ esac
         let mut second = queue_item("TSK42", Status::Approved);
         second.set_batch(Some("BAT01"));
         runtime.queue = vec![first, second, queue_item("TSK29", Status::Approved)];
+        runtime.crew[2] = member(
+            Role::Reviewer,
+            "opencode-go/glm-5.3#high",
+            Some("TSK41"),
+            Some("2026-11-10T16:00Z"),
+            AgentState::Reviewing,
+        );
         let mut window = app();
         window.batches = HashMap::from([(
             "BAT01".to_string(),

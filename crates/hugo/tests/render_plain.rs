@@ -235,7 +235,7 @@ fn the_crew_leads_the_main_pane_the_shell_has_content() {
     // The runtime record is read from the mock project's coding-crew folder,
     // discovered from the current directory like the store is.
     let text = screen(100, 40);
-    assert!(text.contains("2 of 6 done · 2 running"), "{text}");
+    assert!(text.contains("2 of 6 done · 1 running"), "{text}");
     let runtime = coding_crew_core::Runtime::read(&mock_project().join("coding-crew/runtime.json"))
         .expect("the runtime record");
     let mut facts = vec![

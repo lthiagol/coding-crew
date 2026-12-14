@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-14T01:41:33Z",
-  "updated": "2026-12-14T04:19:28Z",
-  "revision": 10,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:28Z",
+  "updated": "2026-12-14T06:46:56Z",
+  "revision": 21,
+  "status": "done",
+  "status_since": "2026-12-14T06:46:56Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk133-0",
+    "session": "ses-builder-hd72jx-b-tsk133-0-hbiaxgzxnobc",
+    "at": "2026-12-14T06:30:16Z",
+    "lease_expires_at": "2026-12-14T09:30:16Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-01",
       "description": "the mock screen's tally no longer counts TSK31 as running",
       "verification": "! grep -q '2 running' crates/hugo/tests/snapshots/screen-100.txt",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -q '2 running' crates/hugo/tests/snapshots/screen-100.txt",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T06:36:47Z",
+          "by": "hd72jx-b-tsk133-0",
+          "session": "ses-builder-hd72jx-b-tsk133-0-hbiaxgzxnobc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T06:41:49Z",
+          "by": "hd72jx-b-tsk133-0",
+          "session": "ses-builder-hd72jx-b-tsk133-0-hbiaxgzxnobc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +84,7 @@
         "crates/hugo/src/app.rs",
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -69,19 +95,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk133-0",
+        "session": "ses-builder-hd72jx-b-tsk133-0-hbiaxgzxnobc",
+        "verdict": "ok",
+        "at": "2026-12-14T06:41:55Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T06:46:56Z",
+        "notes": "Unheld code-review rows read waiting · review and leave the running tally; held stay running; pick and hand-over unchanged. No ADR fixes the queue-row word set: screens.md is its record and the task's scope names the waiting word. ADR 0024's batch running status is talita's derived status, not hugo's in-run batch row. Gate green.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "hd72jx-b-tsk133-0",
+      "body": "Unheld code-review rows read waiting · review (Stage::Waiting), not running; the tally counts held rows only. Batch member waiting reads waiting · <id> · review · <count>. Pins, snapshots and docs/hugo/screens.md follow.",
+      "at": "2026-12-14T06:41:55Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk133-0-hbiaxgzxnobc": {
+      "actor": "hd72jx-b-tsk133-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }
