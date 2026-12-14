@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM55",
+  "title": "hugo's rustdoc warns on an unresolved link to captioned and an unclosed dir tag",
+  "slug": "hugo-s-rustdoc-warns-on-an-unresolved-link-to-captioned-and-an-unclosed-dir-tag",
+  "kind": "bug",
+  "status": "open",
+  "body": "Seen in TSK152 (2026-12-14): cargo doc -p coding-crew-hugo --no-deps still warns 'unresolved link to captioned' and 'unclosed HTML tag dir'. make check does not run rustdoc.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-14T07:42:02Z",
+  "updated": "2026-12-14T07:42:02Z",
+  "dismissed_reason": ""
+}
