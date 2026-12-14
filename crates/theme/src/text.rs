@@ -95,11 +95,35 @@ pub fn pad(text: &str, width: usize) -> String {
     format!("{text}{}", " ".repeat(width - length))
 }
 
+/// The text as it is drawn: a tab or a line break is one space, and the other
+/// control characters are dropped.
+///
+/// ratatui draws no control character, so a measure that counts one and a
+/// cut that lands beside it disagree about the row, and a terminal escape in
+/// a title, a name or a path would reach the terminal. The rule is written
+/// here once, for raul and the theme crate alike.
+pub fn printable(text: &str) -> String {
+    text.chars()
+        .filter_map(|c| match c {
+            '\t' | '\n' | '\r' => Some(' '),
+            c if c.is_control() => None,
+            c => Some(c),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;
+
+    #[test]
+    fn the_printable_text_keeps_no_control_character() {
+        assert_eq!(printable("\u{7}e\u{301}\u{1b}]0;x\u{7}"), "e\u{301}]0;x");
+        assert_eq!(printable("plain title"), "plain title");
+        assert_eq!(printable("a\nb\tc\r\nd"), "a b c  d");
+    }
 
     #[test]
     fn a_tail_keeps_the_end_and_marks_the_cut() {

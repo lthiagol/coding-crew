@@ -7,7 +7,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::text::text_width;
+use crate::text::{printable, text_width};
 use coding_crew_core::config::home_at;
 use coding_crew_core::{Reason, Role, Status};
 use coding_crew_engine::MarkdownTheme;
@@ -1452,8 +1452,8 @@ impl ThemeError {
     ///
     /// The line is clean: the name, the reason and the path are drawn, and a
     /// control character in any of them — a terminal escape above all — would
-    /// reach the terminal. The project's own rule for drawn text applies, the
-    /// one `printable()` in crates/raul/src/data.rs applies to a title.
+    /// reach the terminal. The project's rule for drawn text applies: each
+    /// part goes through `printable()` in crates/theme/src/text.rs.
     pub fn line(&self) -> String {
         match self {
             ThemeError::Unknown { name, themes } => {
@@ -1471,24 +1471,6 @@ impl ThemeError {
             ),
         }
     }
-}
-
-/// The text as it is drawn: a tab or a line break is one space, and the other
-/// control characters are dropped.
-///
-/// This is the project's own rule for drawn text — `printable()` in
-/// crates/raul/src/data.rs applies it to a title — and it is the same rule
-/// here: ratatui draws no control character, so a measure that counts one and
-/// a cut that lands beside it disagree, and a terminal escape in a name or in
-/// a path would reach the terminal.
-fn printable(text: &str) -> String {
-    text.chars()
-        .filter_map(|c| match c {
-            '\t' | '\n' | '\r' => Some(' '),
-            c if c.is_control() => None,
-            c => Some(c),
-        })
-        .collect()
 }
 
 impl std::fmt::Display for ThemeError {

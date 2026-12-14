@@ -13,6 +13,7 @@ use coding_crew_core::store::Store;
 use coding_crew_core::store::{ACTIVITY_FILE, activity_path, by_number, is_newer};
 use coding_crew_core::task::by_urgency;
 use coding_crew_core::{Activity, ActivityError, Item, ItemKind, Status, Task};
+pub(crate) use coding_crew_theme::text::printable;
 
 // The human lane's vocabulary is the model's, beside the statuses it names.
 pub use coding_crew_core::Reason;
@@ -372,22 +373,6 @@ impl Work {
         depths.insert(task.id.clone(), depth);
         depth
     }
-}
-
-/// The text a title shows: a tab or a line break is one space, and the other
-/// control characters are dropped.
-///
-/// ratatui draws no control character, so a measure that counts one and a
-/// cut that lands beside it disagree about the row. The titles are cleaned
-/// once, here, and every screen measures and cuts the same text.
-pub(crate) fn printable(text: &str) -> String {
-    text.chars()
-        .filter_map(|c| match c {
-            '\t' | '\n' | '\r' => Some(' '),
-            c if c.is_control() => None,
-            c => Some(c),
-        })
-        .collect()
 }
 
 /// One record per task id: the newer copy, by core's rule. A crash between a
@@ -816,13 +801,6 @@ mod tests {
             work.task("TSK05").map(|task| task.status),
             Some(Status::Executing)
         );
-    }
-
-    #[test]
-    fn a_title_keeps_no_control_character() {
-        assert_eq!(printable("\u{7}e\u{301}\u{1b}]0;x\u{7}"), "e\u{301}]0;x");
-        assert_eq!(printable("plain title"), "plain title");
-        assert_eq!(printable("a\nb\tc\r\nd"), "a b c  d");
     }
 
     #[test]
