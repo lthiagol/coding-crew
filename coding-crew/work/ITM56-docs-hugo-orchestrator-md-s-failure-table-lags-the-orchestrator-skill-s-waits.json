@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM56",
+  "title": "docs/hugo/orchestrator.md's failure table lags the orchestrator skill's waits",
+  "slug": "docs-hugo-orchestrator-md-s-failure-table-lags-the-orchestrator-skill-s-waits",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK142's review (2026-12-14): the table (~line 688) has only the executing stop-short row; it lacks the remediating row, the 5-minute REPORT grace, and the two ways the Build and Fix waits end (status moved, or REPORT while not moved). TSK142's scope also named crates/hugo/skills/*, a stale path (skills live in crates/talita/skills/).",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-14T09:09:59Z",
+  "updated": "2026-12-14T09:09:59Z",
+  "dismissed_reason": ""
+}
