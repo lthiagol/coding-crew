@@ -24894,6 +24894,47 @@
       "model": "claude-opus-5-5",
       "harness": "claude",
       "session": "ses-reviewer-hd72jx-r-vv4gycc2teys"
+    },
+    {
+      "at": "2026-12-14T05:08:26Z",
+      "kind": "claimed",
+      "task": "TSK141",
+      "by": "builder",
+      "model": "claude-haiku-5-5",
+      "harness": "claude",
+      "session": "ses-builder-hd72jx-b-tsk141-0-ci7a33pj2q3a"
+    },
+    {
+      "at": "2026-12-14T05:08:26Z",
+      "kind": "started",
+      "task": "TSK141",
+      "by": "builder",
+      "model": "claude-haiku-5-5",
+      "harness": "claude",
+      "session": "ses-builder-hd72jx-b-tsk141-0-ci7a33pj2q3a"
+    },
+    {
+      "at": "2026-12-14T05:09:16Z",
+      "kind": "commented",
+      "task": "TSK141",
+      "by": "orchestrator",
+      "session": "ses-orchestrator-orchestrator-fgcrichd72jx"
+    },
+    {
+      "at": "2026-12-14T05:09:16Z",
+      "kind": "cancelled",
+      "task": "TSK141",
+      "by": "planner",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "note": "Not a defect: ADR 0020 keeps a claim through done, for remediation.session_distinct. Found by its builder, 2026-12-14."
+    },
+    {
+      "at": "2026-12-14T05:09:16Z",
+      "kind": "released",
+      "task": "TSK141",
+      "by": "planner",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "note": "Not a defect: ADR 0020 keeps a claim through done, for remediation.session_distinct. Found by its builder, 2026-12-14."
     }
   ]
 }

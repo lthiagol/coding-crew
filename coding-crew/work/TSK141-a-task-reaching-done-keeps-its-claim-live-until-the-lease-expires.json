@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM13",
   "created": "2026-12-14T03:08:04Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
-  "overlays": {},
+  "updated": "2026-12-14T05:09:16Z",
+  "revision": 17,
+  "status": "executing",
+  "status_since": "2026-12-14T05:08:26Z",
+  "overlays": {
+    "cancelled": {
+      "reason": "Not a defect: ADR 0020 keeps a claim through done, for remediation.session_distinct. Found by its builder, 2026-12-14.",
+      "by": "claude",
+      "at": "2026-12-14T05:09:16Z"
+    }
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -87,10 +93,30 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM13); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:05Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "Builder stopped before any change: the fix contradicts ADR 0020 (a claim stays through done; remediation.session_distinct reads it). Orchestrator's call under the human's overnight authority: keep ADR 0020 as written; TSK141 is not a defect and is cancelled. A narrower 'claim show reads a done task's claim as not live' would need an ADR amendment: the human's call.",
+      "at": "2026-12-14T05:09:16Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk141-0-ci7a33pj2q3a": {
+      "actor": "hd72jx-b-tsk141-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-orchestrator-orchestrator-fgcrichd72jx": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
