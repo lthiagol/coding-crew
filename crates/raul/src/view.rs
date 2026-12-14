@@ -142,9 +142,8 @@ pub struct View {
 }
 
 impl View {
-    /// The index of the first row the pane shows, for the tests that check
-    /// the window the keys moved.
-    #[cfg(test)]
+    /// The index of the first row the pane shows: where the next settle
+    /// walks from.
     pub fn first(&self) -> usize {
         self.first
     }
@@ -184,12 +183,25 @@ impl View {
         &mut self,
         ids: &[String],
         selected: Option<&str>,
+        window: impl FnMut(usize) -> (Lines, bool, Vec<usize>, bool),
+    ) -> (Vec<Line<'static>>, bool) {
+        self.draw_within(ids, selected, ids.len(), window)
+    }
+
+    /// [`View::draw`] for a tab whose window never shows more than `reach`
+    /// rows: a long jump of the cursor starts the settle `reach` rows above
+    /// it, not a row at a time from where the window was.
+    pub fn draw_within(
+        &mut self,
+        ids: &[String],
+        selected: Option<&str>,
+        reach: usize,
         mut window: impl FnMut(usize) -> (Lines, bool, Vec<usize>, bool),
     ) -> (Vec<Line<'static>>, bool) {
         let cursor = selected
             .and_then(|id| ids.iter().position(|other| other == id))
             .unwrap_or(0);
-        let first = self.settle(ids.len(), cursor, |first| {
+        let first = self.settle(ids.len(), cursor, reach, |first| {
             let (_, _, shown, whole) = window(first);
             (shown, whole)
         });
@@ -221,10 +233,14 @@ impl View {
     /// draws a row — one content row and a row taller than it — it settles at
     /// the top and the tab shows what it can: the cut announcement, and no
     /// row.
+    ///
+    /// No window shows more than `reach` rows, so none that starts further
+    /// than `reach` rows above the cursor holds it: the walk starts there.
     fn settle(
         &mut self,
         total: usize,
         cursor: usize,
+        reach: usize,
         mut shown: impl FnMut(usize) -> (Vec<usize>, bool),
     ) -> usize {
         if total == 0 {
@@ -246,6 +262,7 @@ impl View {
         if cursor < first {
             first = cursor;
         }
+        first = first.max(cursor.saturating_sub(reach));
         let (mut rows, mut whole) = shown(first);
         while !(rows.contains(&cursor) && whole) && first < cursor {
             first += 1;
@@ -284,13 +301,13 @@ mod tests {
         let mut view = View::default();
         // The cursor on the fourth row of a three-row window moves the
         // window one row, not all the way to the cursor.
-        assert_eq!(view.settle(10, 3, three_row_window(10)), 1);
+        assert_eq!(view.settle(10, 3, 10, three_row_window(10)), 1);
         assert_eq!(view.first, 1);
         assert_eq!(view.page, 3);
         // The cursor on the first row returns the window to the top.
-        assert_eq!(view.settle(10, 0, three_row_window(10)), 0);
+        assert_eq!(view.settle(10, 0, 10, three_row_window(10)), 0);
         // The window clamps at the last row.
-        assert_eq!(view.settle(10, 9, three_row_window(10)), 7);
+        assert_eq!(view.settle(10, 9, 10, three_row_window(10)), 7);
         assert_eq!(view.first, 7);
         assert_eq!(view.page, 3);
     }
@@ -302,7 +319,7 @@ mod tests {
             page: 3,
             ..View::default()
         };
-        assert_eq!(view.settle(0, 0, |_| (Vec::new(), true)), 0);
+        assert_eq!(view.settle(0, 0, 0, |_| (Vec::new(), true)), 0);
         assert_eq!(view.first, 0);
         assert_eq!(view.page, 0);
     }
@@ -317,7 +334,7 @@ mod tests {
             let rows = (first..(first + 3).min(10)).collect();
             (rows, first >= 8)
         };
-        assert_eq!(view.settle(10, 9, shown), 8);
+        assert_eq!(view.settle(10, 9, 10, shown), 8);
         assert_eq!(view.first, 8);
         assert_eq!(view.page, 2);
     }
@@ -329,7 +346,7 @@ mod tests {
             page: 3,
             ..View::default()
         };
-        assert_eq!(view.settle(10, 0, |_| ((0..10).collect(), true)), 0);
+        assert_eq!(view.settle(10, 0, 10, |_| ((0..10).collect(), true)), 0);
         assert_eq!(view.first, 0);
         assert_eq!(view.page, 10);
     }

@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM04",
   "created": "2026-12-14T03:08:03Z",
-  "updated": "2026-12-14T04:19:28Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:28Z",
+  "updated": "2026-12-14T14:17:40Z",
+  "revision": 50,
+  "status": "done",
+  "status_since": "2026-12-14T14:17:40Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk137-0",
+    "session": "ses-builder-hd72jx-b-tsk137-0-etmdtmmshcuu",
+    "at": "2026-12-14T12:49:30Z",
+    "lease_expires_at": "2026-12-14T15:49:30Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,108 @@
       "id": "ACCEPT-02",
       "description": "a long jump is bounded",
       "verification": "cargo test -p coding-crew-raul a_long_jump_on_path_is_bounded 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul a_long_jump_on_path_is_bounded 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T12:55:07Z",
+          "by": "hd72jx-b-tsk137-0",
+          "session": "ses-builder-hd72jx-b-tsk137-0-etmdtmmshcuu",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul a_long_jump_on_path_is_bounded 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T13:13:19Z",
+          "by": "hd72jx-b-tsk137-1",
+          "session": "ses-builder-hd72jx-b-tsk137-1-kz4cu6uch56a",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul a_long_jump_on_path_is_bounded 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T13:25:08Z",
+          "by": "hd72jx-b-tsk137-2",
+          "session": "ses-builder-hd72jx-b-tsk137-2-wge6ehocryep",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul a_long_jump_on_path_is_bounded 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T13:49:31Z",
+          "by": "hd72jx-b-tsk137-3",
+          "session": "ses-builder-hd72jx-b-tsk137-3-u5jbaskansg2",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul a_long_jump_on_path_is_bounded 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T14:07:58Z",
+          "by": "hd72jx-b-tsk137-4",
+          "session": "ses-builder-hd72jx-b-tsk137-4-buplolhglluv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T12:58:59Z",
+          "by": "hd72jx-b-tsk137-0",
+          "session": "ses-builder-hd72jx-b-tsk137-0-etmdtmmshcuu",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T13:17:15Z",
+          "by": "hd72jx-b-tsk137-1",
+          "session": "ses-builder-hd72jx-b-tsk137-1-kz4cu6uch56a",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 2,
+          "summary": "// pane's lines and a few more windows.",
+          "at": "2026-12-14T13:25:09Z",
+          "by": "hd72jx-b-tsk137-2",
+          "session": "ses-builder-hd72jx-b-tsk137-2-wge6ehocryep",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T13:49:29Z",
+          "by": "hd72jx-b-tsk137-3",
+          "session": "ses-builder-hd72jx-b-tsk137-3-u5jbaskansg2",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T14:12:26Z",
+          "by": "hd72jx-b-tsk137-4",
+          "session": "ses-builder-hd72jx-b-tsk137-4-buplolhglluv",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +156,7 @@
         "crates/raul/src/view.rs",
         "crates/raul/src/path.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +167,174 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk137-0",
+        "session": "ses-builder-hd72jx-b-tsk137-0-etmdtmmshcuu",
+        "verdict": "ok",
+        "at": "2026-12-14T12:59:02Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T13:05:52Z",
+        "notes": "Gate green. Pieces built once per draw: fine. The reach clamp is unsound on Path (D1).",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T13:23:34Z",
+        "notes": "Gate green. FIND-01's tall-row case is fixed. The spine argument has a narrow-width hole (D2), and branch jumps are still unbounded although a sound bound exists (D1).",
+        "findings": [
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T13:35:40Z",
+        "notes": "Gate green. The FIND-02/03 fixes are sound for their cases. ACCEPT-03 is recorded failed (D1), and a short branch under a long spine is still unbounded (D2).",
+        "findings": [
+          "FIND-04",
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T13:59:07Z",
+        "notes": "Gate green; criteria passed. The floor is sound and the exhaustive equality test is good, but the floor gives up at any wrapped spine row (D1).",
+        "findings": [
+          "FIND-06"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T14:17:40Z",
+        "notes": "Gate green; criteria passed; FIND-01..06 fixed. BRANCH_ROOM = FORK+2 checked against layout: a cut row of <= 4 lines leaves no room for a branch row, so the floor is sound and tight.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/view.rs:266 (reach clamp), crates/raul/src/path.rs:474 (reach = rows_height); defect: the claim that no window starting more than reach rows above the cursor holds it is false on Path: layout cuts the spine at a tall wrapped row and still draws branches in the room left, so a window far above a branch cursor holds it; scenario: 30 spine tasks with TSK010's title wrapping to many lines plus code-review TSK900, cursor on TSK900 from first=0. The old walk settles at first=0 (heading, TSK000-009, REVIEW, TSK900); the new one settles at first=30 on 100x20 (only REVIEW and TSK900, EXECUTION 30 hidden) and first=17 on 80x18. The window no longer moves the least it can, and the new test only counts layouts; fix: Path supplies a sound floor: cursor-reach for a spine cursor, no clamp (or a bounded spine check) for a branch cursor within reach of its branch start. Add a test that the settled window equals the old walk's. The alternative, accepting the new window, is a spec change for the human.",
+        "created": "2026-12-14T13:05:52Z",
+        "resolved": "2026-12-14T13:13:18Z",
+        "resolution": "Path gives settle a sound floor (settle_reach): pane lines above a spine cursor; no clamp (old walk) for a branch cursor, since a cut spine lets a far window hold it. Test a_jump_settles_where_the_old_walk_did compares with View::draw on the reviewer's case and a spine cursor at 100x20 and 80x18.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/path.rs:597 settle_reach (ids.len() for a branch cursor); defect: a branch cursor still walks a row at a time, so the outcome (a jump to the last row of a 400-task Path is bounded) holds only for an all-spine Path; scenario: 200 approved + 200 code-review tasks, 100x20, jump to the last row: 14706 layouts, the same as before the fix; fix: a sound floor exists. A spine-start window holds branch row c only if it shows every branch row from spine.len() to c, which needs c - spine.len() < height. A branch-start window shows rows contiguously from its first. So when c >= spine.len()+height, start at c-height; otherwise walk. Add the 200+200 case to the bounded test with a walked_first check.",
+        "created": "2026-12-14T13:23:34Z",
+        "resolved": "2026-12-14T13:25:05Z",
+        "resolution": "settle_reach: a branch cursor at c >= spine+height settles from c-height (spine windows reach branch rows from the first; branch windows show rows in order, one line each at the least); nearer the fork it walks. Bounded test adds 200 approved + 200 code-review with a walked_first check; equality test adds branch cursors.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/path.rs:597 settle_reach spine case; spine rows too wide are filtered out of pieces (~path.rs:1135); defect: a filtered spine row costs zero lines, so the safety argument (each spine row takes at least one line) is false; scenario: spine TSK100..TSK130 plus TSK99 (low priority, last), 11x12 terminal: TSK100 rows are dropped for width and TSK99 fits. A jump to TSK99 settles at first=21, while the old walk gives 0; fix: add the number of filtered spine rows to the reach, or skip the clamp when any spine row was filtered, and add the case to a_jump_settles_where_the_old_walk_did.",
+        "created": "2026-12-14T13:23:34Z",
+        "resolved": "2026-12-14T13:25:05Z",
+        "resolution": "settle_reach adds the spine rows filtered out of pieces (too wide) to the spine reach. Equality test adds TSK100..TSK130 + low TSK99 at 11x12.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: TSK137 ACCEPT-03 (make check); defect: the criterion is recorded failed, with stale evidence from a run made before the fmt/clippy fixes; scenario: talita task show TSK137 lists ACCEPT-03 failed, although make check exits 0 now; fix: record a passing make check run as ACCEPT-03's evidence in the fix job.",
+        "created": "2026-12-14T13:35:40Z",
+        "resolved": "2026-12-14T13:51:41Z",
+        "resolution": "make check re-run as ACCEPT-03 evidence after the final code: passed.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/path.rs settle_reach, the arm for cursor - spine < height (returns ids.len()); defect: a jump to the last row of a short branch under a long spine walks a row at a time from the old window. This is the common Path shape. My round-2 claim that this walk is short was wrong; scenario: 395 approved + 5 code-review tasks, 100x20, jump from the top to the last row: 14782 layouts, settling at first=386; fix: a window starting at spine row f draws branch row c only if it draws the spine whole (f >= spine-height) or cuts it at a spine row k>=f that has more than one line (a one-line row is cut only with no room left), so f >= k-height. Start at max(old first, min(spine, k_next) - height), where k_next is the first multi-line spine row at or after the old first. Add the 395+5 case to the bounded test with a walked_first check.",
+        "created": "2026-12-14T13:35:40Z",
+        "resolved": "2026-12-14T13:51:41Z",
+        "resolution": "settle_reach: a branch cursor within height of the fork settles from the first spine row f>=old with fewer than height drawn one-line spine rows between f and the first multi-line one (drawn rows, so too-wide rows cost nothing). Bounded test adds 395+5 at 100x20 with walked_first; new every_jump_settles_where_the_old_walk_did checks equality over 8 shapes, 4 pane sizes, every cursor, from the top and from the carried window.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/path.rs settle_reach, branch arm take_while(lines.len() <= 1); defect: a 2-4 line spine row below the old first stops the count, so the floor falls back to the old first and the walk is unbounded again, although such a row cannot open room for a branch row; scenario: 395 approved + 5 code-review tasks, 100x20, TSK003's title 20 words (2 lines): a jump from the top to the last row takes 14782 layouts, against 418 without the long title (both settle at 386, equal to the old walk). One long title near the top of a 400-task Path is likely; fix: a branch row follows a spine cut only with room r >= 4 (the fork's 2, plus a header and a row), and a row is cut only when its lines exceed r. So stop the count at the first drawn spine row with lines.len() > 4, deriving the 4 from layout's fork and header arithmetic, and add the two-line case to the bounded test. The exhaustive equality test then checks the new threshold.",
+        "created": "2026-12-14T13:59:07Z",
+        "resolved": "2026-12-14T14:07:56Z",
+        "resolution": "settle_reach stops the drawn-spine count at the first row with more than BRANCH_ROOM lines (FORK + header + row = 4, consts layout now uses for the fork); layout cuts a spine row only when its lines exceed the room left. Bounded test adds 395+5 with TSK003 two lines (fails at 14782 layouts on the old threshold); equality test adds 2-, 3-, 4-, 5-line spine row shapes.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T13:17:17Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk137-1",
+        "session": "ses-builder-hd72jx-b-tsk137-1-kz4cu6uch56a"
+      },
+      {
+        "at": "2026-12-14T13:25:12Z",
+        "after_round": 2,
+        "by": "hd72jx-b-tsk137-2",
+        "session": "ses-builder-hd72jx-b-tsk137-2-wge6ehocryep"
+      },
+      {
+        "at": "2026-12-14T13:51:41Z",
+        "after_round": 3,
+        "by": "hd72jx-b-tsk137-3",
+        "session": "ses-builder-hd72jx-b-tsk137-3-u5jbaskansg2"
+      },
+      {
+        "at": "2026-12-14T14:12:30Z",
+        "after_round": 4,
+        "by": "hd72jx-b-tsk137-4",
+        "session": "ses-builder-hd72jx-b-tsk137-4-buplolhglluv"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
   "notes": [
@@ -86,15 +349,63 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM04); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:03Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk137-0",
+      "body": "Premise held: a jump to row 400 took 14668 layouts. Path now builds pieces once a draw and settles from reach=pane lines above the cursor (View::draw_within); other tabs keep draw (reach = all rows).",
+      "at": "2026-12-14T12:59:02Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk137-0-etmdtmmshcuu": {
+      "actor": "hd72jx-b-tsk137-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk137-1-kz4cu6uch56a": {
+      "actor": "hd72jx-b-tsk137-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk137-2-wge6ehocryep": {
+      "actor": "hd72jx-b-tsk137-2",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk137-3-u5jbaskansg2": {
+      "actor": "hd72jx-b-tsk137-3",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk137-4-buplolhglluv": {
+      "actor": "hd72jx-b-tsk137-4",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

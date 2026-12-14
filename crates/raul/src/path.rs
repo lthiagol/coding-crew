@@ -36,6 +36,11 @@ const BORDER: usize = 2;
 const GAP: usize = 3;
 /// The name of the spine, for the announcement.
 const SPINE: &str = "EXECUTION";
+/// The lines the fork takes: a bar and the fork line.
+const FORK: usize = 2;
+/// The least room a branch row is drawn in under a cut spine: the fork, the
+/// branch header and the row.
+const BRANCH_ROOM: usize = FORK + 2;
 
 /// The branches of the tree, in the order they are drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -468,8 +473,12 @@ pub fn render_view(
     // them: a file that could not be read is never silently left out.
     let unreadable = unreadable_lines(work, theme, width, height);
     let rows_height = height.saturating_sub(unreadable.len());
-    let (mut rows, announced) = view.draw(&ids, selected, |first| {
-        window(&tree, width, rows_height, theme, icons, selected, first)
+    // The pieces are built once a draw, and the settle starts where no
+    // window above it can hold the cursor (see `settle_reach`).
+    let pieces = pieces(&tree, width, theme, icons, selected);
+    let reach = settle_reach(&tree, &pieces, &ids, selected, rows_height, view.first());
+    let (mut rows, announced) = view.draw_within(&ids, selected, reach, |first| {
+        window_of(&pieces, &ids, width, rows_height, theme, selected, first)
     });
     rows.extend(unreadable);
     frame.render_widget(
@@ -585,7 +594,89 @@ fn lines(
         .lines
 }
 
+/// How far above the cursor the settle of a Path window starts.
+///
+/// A window holds a spine row only with every spine row from its first to
+/// it, one line each at the least, save the rows too wide to draw: a spine
+/// cursor reaches the pane's lines and those rows. Branch rows are drawn in
+/// order from the first branch row (a window in the spine) or from the
+/// window's first (a window in the branches), one line each at the least: a
+/// window holds branch row `c` only if `c - spine < height` or its first is
+/// above `c - height`. Nearer the fork, a window in the spine draws a branch
+/// row only when the spine under its first is drawn whole or cut at a row of
+/// more than [`BRANCH_ROOM`] lines: a row is cut only when its lines exceed
+/// the room left, and a branch row needs that much room. The drawn spine
+/// rows from its first to that row take a line each, and leave one for the
+/// cursor. The walk starts from `old`, so that row is the first one at or
+/// after `old`.
+fn settle_reach(
+    tree: &Tree,
+    pieces: &[Piece],
+    ids: &[String],
+    selected: Option<&str>,
+    height: usize,
+    old: usize,
+) -> usize {
+    let spine = tree.spine.len();
+    let cursor = selected.and_then(|id| ids.iter().position(|other| other == id));
+    let drawn = pieces.iter().find_map(|piece| match piece {
+        Piece::Head(head) => Some(&head.spine),
+        _ => None,
+    });
+    match cursor {
+        Some(cursor) if cursor >= spine => {
+            if cursor - spine >= height {
+                return height;
+            }
+            let old = old.min(cursor);
+            let Some(drawn) = drawn else {
+                return ids.len();
+            };
+            // The drawn spine rows from `old` to the first one too tall to
+            // leave a branch row room when cut.
+            let rows: Vec<usize> = drawn
+                .iter()
+                .filter(|chunk| chunk.row >= old)
+                .take_while(|chunk| chunk.lines.len() <= BRANCH_ROOM)
+                .map(|chunk| chunk.row)
+                .collect();
+            // A window holds the cursor only with fewer than `height` of
+            // them under its first.
+            let floor = match rows.len().checked_sub(height) {
+                Some(index) if height > 0 => rows[index] + 1,
+                _ => old,
+            };
+            cursor - floor.min(cursor)
+        }
+        _ => height + spine.saturating_sub(drawn.map_or(0, Vec::len)),
+    }
+}
+
+/// [`window_of`] with the tree's pieces built for this one window.
+#[cfg(test)]
+fn window(
+    tree: &Tree,
+    width: usize,
+    height: usize,
+    theme: &Theme,
+    icons: IconSet,
+    selected: Option<&str>,
+    first: usize,
+) -> (Lines, bool, Vec<usize>, bool) {
+    let pieces = pieces(tree, width, theme, icons, selected);
+    window_of(
+        &pieces,
+        &tree.row_ids(),
+        width,
+        height,
+        theme,
+        selected,
+        first,
+    )
+}
+
 /// The lines of the tree, from the row at `first`, and the rows they show.
+/// `pieces` are the tree's, built once a draw; `all` are its rows.
 ///
 /// The tree is taller than a pane now and then. What does not fit is said
 /// out loud: a count is never shown without the group it counts, and a
@@ -604,17 +695,15 @@ fn lines(
 /// the pane painted the announcement itself; when it did not, the window's
 /// caller carries the hidden count to the footer. An announcement is cut
 /// only between whole entries, never inside a group's name and count.
-fn window(
-    tree: &Tree,
+fn window_of(
+    pieces: &[Piece],
+    all: &[String],
     width: usize,
     height: usize,
     theme: &Theme,
-    icons: IconSet,
     selected: Option<&str>,
     first: usize,
 ) -> (Lines, bool, Vec<usize>, bool) {
-    let pieces = pieces(tree, width, theme, icons, selected);
-    let all = tree.row_ids();
     // FINISHED is cut only from a window that has to reach the end: the
     // cursor on the last row. Any other cursor on screen needs no scroll.
     let at_end = selected.is_some_and(|id| all.last().is_some_and(|last| last == id));
@@ -629,7 +718,7 @@ fn window(
     for bars in [true, false] {
         for capacity in (0..=height).rev() {
             let (shown, dropped, rows, finished_left_out) =
-                layout(&pieces, capacity, width, bars, theme, first);
+                layout(pieces, capacity, width, bars, theme, first);
             let has_cursor = selected.is_none_or(|id| {
                 rows.iter()
                     .any(|index| all.get(*index).is_some_and(|other| other == id))
@@ -687,7 +776,7 @@ fn window(
     if let Some(id) = selected
         && !best.as_ref().is_some_and(|best| best.has_cursor)
         && let Some(cursor) = all.iter().position(|other| other == id)
-        && let Some(chunk) = cursor_chunk(&pieces, cursor)
+        && let Some(chunk) = cursor_chunk(pieces, cursor)
         && chunk.lines.len() - chunk.lead <= height
     {
         return (
@@ -710,6 +799,12 @@ fn window(
     )
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The layouts made on this thread, for the test that bounds a jump.
+    static LAYOUTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// The tree, laid out in `capacity` rows.
 ///
 /// What does not fit is returned, so that it can be named: the branches that
@@ -723,6 +818,8 @@ fn layout(
     theme: &Theme,
     first: usize,
 ) -> (Lines, Vec<Dropped>, Vec<usize>, bool) {
+    #[cfg(test)]
+    LAYOUTS.with(|count| count.set(count.get() + 1));
     let mut out = Lines::default();
     let mut dropped: Vec<Dropped> = Vec::new();
     let mut shown_rows: Vec<usize> = Vec::new();
@@ -829,8 +926,8 @@ fn layout(
         // drawn once, before the first branch that is shown.
         let fork_rows = if forked {
             0
-        } else if room >= 2 {
-            2
+        } else if room >= FORK {
+            FORK
         } else if room == 1 {
             1
         } else {
@@ -2411,6 +2508,284 @@ mod tests {
         let text = text_of(&rows);
         assert!(text.contains("EXECUTION ("), "{rows:?}");
         assert!(rows.iter().all(|row| !row.contains("FINISHED")), "{rows:?}");
+    }
+
+    /// The first row of the window the old walk settles at, a row at a time
+    /// from the top, the cursor on `selected`.
+    fn walked_first(work: &Work, width: u16, height: u16, selected: &str) -> usize {
+        walked_from(work, width, height, selected, View::default())
+    }
+
+    /// [`walked_first`] from the window `view` was left at.
+    fn walked_from(work: &Work, width: u16, height: u16, selected: &str, mut view: View) -> usize {
+        let tree = tree(work, now());
+        let ids = tree.row_ids();
+        let width = usize::from(width) - BORDER;
+        let height = usize::from(height) - BORDER;
+        let pieces = pieces(&tree, width, &theme(), IconSet::Nerd, Some(selected));
+        view.draw(&ids, Some(selected), |first| {
+            window_of(
+                &pieces,
+                &ids,
+                width,
+                height,
+                &theme(),
+                Some(selected),
+                first,
+            )
+        });
+        view.first()
+    }
+
+    #[test]
+    fn a_jump_settles_where_the_old_walk_did() {
+        // A tall row cuts the spine, and a branch is drawn in the room left:
+        // a window far above the branch cursor holds it. The settle starts
+        // near the cursor only where no window above that start holds it.
+        let mut tasks: Vec<Task> = (0..30)
+            .map(|index| approved_at(&format!("TSK{index:03}"), Priority::Normal, &[]))
+            .collect();
+        tasks[10].title = "a title that wraps ".repeat(30);
+        let mut review = Task::new("TSK900", "in review");
+        review.status = Status::CodeReview;
+        tasks.push(review);
+        let work = work_with(tasks);
+        for (width, height) in [(100u16, 20u16), (80, 18)] {
+            for cursor in ["TSK900", "TSK029"] {
+                let mut view = View::default();
+                draw_with(&work, width, height, now(), None, &mut view);
+                assert_eq!(view.first(), 0);
+                draw_with(&work, width, height, now(), Some(cursor), &mut view);
+                assert_eq!(
+                    view.first(),
+                    walked_first(&work, width, height, cursor),
+                    "{cursor} at {width}x{height}"
+                );
+            }
+        }
+        // A branch cursor far below the fork settles from the pane's lines
+        // above it.
+        let mut tasks: Vec<Task> = (0..30)
+            .map(|index| approved_at(&format!("TSK{index:03}"), Priority::Normal, &[]))
+            .collect();
+        tasks.extend((900..960).map(|index| {
+            let mut review = Task::new(format!("TSK{index}"), "in review");
+            review.status = Status::CodeReview;
+            review
+        }));
+        let work = work_with(tasks);
+        for (width, height) in [(100u16, 20u16), (80, 18)] {
+            for cursor in ["TSK959", "TSK930", "TSK905"] {
+                let mut view = View::default();
+                draw_with(&work, width, height, now(), None, &mut view);
+                draw_with(&work, width, height, now(), Some(cursor), &mut view);
+                assert_eq!(
+                    view.first(),
+                    walked_first(&work, width, height, cursor),
+                    "{cursor} at {width}x{height}"
+                );
+            }
+        }
+        // Spine rows too wide for the pane are not drawn: they cost no line.
+        let mut tasks: Vec<Task> = (100..=130)
+            .map(|index| approved_at(&format!("TSK{index}"), Priority::Normal, &[]))
+            .collect();
+        tasks.push(approved_at("TSK99", Priority::Low, &[]));
+        let work = work_with(tasks);
+        let mut view = View::default();
+        draw_with(&work, 11, 12, now(), None, &mut view);
+        draw_with(&work, 11, 12, now(), Some("TSK99"), &mut view);
+        assert_eq!(view.first(), walked_first(&work, 11, 12, "TSK99"));
+    }
+
+    #[test]
+    fn a_long_jump_on_path_is_bounded() {
+        // A jump to the last of 400 live rows settles in about as many layouts
+        // as the pane has lines, not one walk a row at a time from the top:
+        // on the spine, and on a branch.
+        let spine: Vec<Task> = (0..400)
+            .map(|index| approved_at(&format!("TSK{index:03}"), Priority::Normal, &[]))
+            .collect();
+        let mut branched: Vec<Task> = (0..200)
+            .map(|index| approved_at(&format!("TSK{index:03}"), Priority::Normal, &[]))
+            .collect();
+        branched.extend((200..400).map(|index| {
+            let mut review = Task::new(format!("TSK{index:03}"), "in review");
+            review.status = Status::CodeReview;
+            review
+        }));
+        // A short branch under a long spine.
+        let mut short: Vec<Task> = (0..395)
+            .map(|index| approved_at(&format!("TSK{index:03}"), Priority::Normal, &[]))
+            .collect();
+        short.extend((395..400).map(|index| {
+            let mut review = Task::new(format!("TSK{index:03}"), "in review");
+            review.status = Status::CodeReview;
+            review
+        }));
+        // The same, with a two-line spine row near the top.
+        let mut wrapped = short.clone();
+        wrapped[3].title = "word ".repeat(24).trim_end().to_string();
+        for tasks in [spine, branched, short, wrapped] {
+            a_long_jump_is_bounded(&work_with(tasks));
+        }
+    }
+
+    #[test]
+    fn every_jump_settles_where_the_old_walk_did() {
+        // Over Path shapes, pane sizes and every cursor, from the top and
+        // from where the previous cursor left the window, the settle starts
+        // no lower than the old walk a row at a time would settle.
+        let spine = |count: usize| -> Vec<Task> {
+            (0..count)
+                .map(|index| approved_at(&format!("TSK{index:03}"), Priority::Normal, &[]))
+                .collect()
+        };
+        let branch = |from: usize, count: usize, status: Status| -> Vec<Task> {
+            (from..from + count)
+                .map(|index| {
+                    let mut task = Task::new(format!("TSK{index:03}"), "a branch task");
+                    task.status = status;
+                    task
+                })
+                .collect()
+        };
+        let tall = |mut tasks: Vec<Task>, at: usize| -> Vec<Task> {
+            tasks[at].title = "a title that wraps ".repeat(12);
+            tasks
+        };
+        // Spine rows of `lines` lines at 100 columns.
+        let wrap = |mut tasks: Vec<Task>, at: &[usize], lines: usize| -> Vec<Task> {
+            for &index in at {
+                tasks[index].title = "word ".repeat(16 * lines - 8).trim_end().to_string();
+            }
+            tasks
+        };
+        let shapes: Vec<(&str, Vec<Task>)> = vec![
+            ("all spine", spine(18)),
+            (
+                "short branch",
+                [spine(18), branch(500, 3, Status::CodeReview)].concat(),
+            ),
+            (
+                "long branch",
+                [spine(8), branch(500, 14, Status::CodeReview)].concat(),
+            ),
+            (
+                "several branches",
+                [
+                    spine(10),
+                    branch(500, 4, Status::CodeReview),
+                    branch(600, 6, Status::Executing),
+                    branch(700, 3, Status::Remediating),
+                ]
+                .concat(),
+            ),
+            (
+                "tall early",
+                [tall(spine(18), 2), branch(500, 4, Status::CodeReview)].concat(),
+            ),
+            (
+                "tall late",
+                [tall(spine(18), 12), branch(500, 4, Status::CodeReview)].concat(),
+            ),
+            (
+                "tall at fork",
+                [tall(spine(18), 17), branch(500, 4, Status::CodeReview)].concat(),
+            ),
+            (
+                "two-line rows",
+                [
+                    wrap(spine(18), &[2, 9], 2),
+                    branch(500, 4, Status::CodeReview),
+                ]
+                .concat(),
+            ),
+            (
+                "three-line rows",
+                [
+                    wrap(spine(18), &[2, 9], 3),
+                    branch(500, 4, Status::CodeReview),
+                ]
+                .concat(),
+            ),
+            (
+                "four-line rows",
+                [
+                    wrap(spine(18), &[2, 9], 4),
+                    branch(500, 4, Status::CodeReview),
+                ]
+                .concat(),
+            ),
+            (
+                "five-line rows",
+                [
+                    wrap(spine(18), &[2, 9], 5),
+                    branch(500, 4, Status::CodeReview),
+                ]
+                .concat(),
+            ),
+            (
+                "too wide",
+                [
+                    (100..=115)
+                        .map(|index| approved_at(&format!("TSK{index}"), Priority::Normal, &[]))
+                        .collect(),
+                    vec![approved_at("TSK99", Priority::Low, &[])],
+                    branch(500, 3, Status::CodeReview),
+                ]
+                .concat(),
+            ),
+        ];
+        for (name, tasks) in shapes {
+            let work = work_with(tasks);
+            let ids = row_ids(&work, now());
+            for (width, height) in [(11u16, 12u16), (40, 10), (80, 18), (100, 20)] {
+                let mut carried = View::default();
+                draw_with(&work, width, height, now(), None, &mut carried);
+                for (step, cursor) in ids.iter().chain(ids.iter().rev()).enumerate() {
+                    let walked = walked_from(&work, width, height, cursor, carried.clone());
+                    draw_with(&work, width, height, now(), Some(cursor), &mut carried);
+                    assert_eq!(
+                        carried.first(),
+                        walked,
+                        "{name}: {cursor} at {width}x{height}"
+                    );
+                    if step >= ids.len() {
+                        continue;
+                    }
+                    let mut view = View::default();
+                    draw_with(&work, width, height, now(), None, &mut view);
+                    draw_with(&work, width, height, now(), Some(cursor), &mut view);
+                    assert_eq!(
+                        view.first(),
+                        walked_first(&work, width, height, cursor),
+                        "{name}: jump to {cursor} at {width}x{height}"
+                    );
+                }
+            }
+        }
+    }
+
+    fn a_long_jump_is_bounded(work: &Work) {
+        let ids = row_ids(work, now());
+        assert!(ids.len() >= 400, "{}", ids.len());
+        let last = ids.last().cloned().expect("a row");
+        let height = 20u16;
+        let mut view = View::default();
+        draw_with(work, 100, height, now(), None, &mut view);
+        LAYOUTS.with(|count| count.set(0));
+        let rows = inner(&draw_with(work, 100, height, now(), Some(&last), &mut view));
+        assert!(rows.iter().any(|row| row.contains(&last)), "{rows:?}");
+        // Each window tries every capacity twice; the walk tries at most the
+        // pane's lines and a few more windows.
+        let per_window = 2 * (usize::from(height) + 1);
+        let layouts = LAYOUTS.with(std::cell::Cell::get);
+        assert!(
+            layouts <= per_window * (usize::from(height) + 4),
+            "{layouts} layouts"
+        );
+        assert_eq!(view.first(), walked_first(work, 100, height, &last));
     }
 
     #[test]
