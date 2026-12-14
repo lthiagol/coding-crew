@@ -18,6 +18,21 @@ it was built is in [`DONE.md`](DONE.md).
 - Core: `CODING_CREW_CEILING_DIRECTORIES` stops project discovery above the
   folders it names, as `GIT_CEILING_DIRECTORIES` does; `make test` sets it, so
   the suite passes with a `coding-crew/` folder above `TMPDIR`.
+- Theme: three light presets (light, latte, alucard), their contrast figures
+  recomputed by test; a theme file at `~/.config/coding-crew/themes/<name>.toml`
+  names the 23 slots as `#rrggbb`, and a malformed one is named with its reason.
+- hugo: pi is the third harness (ADR 0028).
+- hugo: the audit mode lists a run's agents and resumes their sessions; the
+  crew pane lists every role, live, absent or not used; the round section opens
+  with the flow and the agent at work.
+- hugo: `mux check` names the caller's tab, and the orchestrator closes the
+  run's tabs at the stop.
+- talita and hugo name the commit they were built from (`talita --version`,
+  hugo's header).
+- hugo: `mux agent start --agent <name>` waits on rex until opencode runs that
+  agent, and the start fails after 30 s on another.
+- talita: `round file` refuses an ok round while a criterion is failed, and
+  `pass-review` refuses while one is (`review.criteria_not_failed`).
 
 ### Changed
 
@@ -38,6 +53,21 @@ it was built is in [`DONE.md`](DONE.md).
   when its task leaves `executing`. Briefs keep two counters and prompt the
   reviewer each round.
 - raul: the Tasks tab names the sort in force.
+- Skills: the builder writes REPORT after its hand-back; the orchestrator's
+  waits end on the task's status, with a 5-minute REPORT grace.
+- Skills: the last-round predicate is stated once per skill and doc; at the
+  spent budget a refused reviewer call with no high finding is settled, not
+  escalated, and the reviewer replies `last-round` or `refused`.
+- talita: the gates hold across edits, reopens and sessions, and bad input is
+  refused cleanly; the clock overrides live only in debug builds.
+- hugo: a code-review row no agent holds reads `waiting · review` and leaves
+  the running tally; a batch reads talita's count, done batches included.
+- hugo: after a failed catalogue read the footer offers `s retry`; the start
+  names what failed and refuses what will fail; the model picker lists
+  opencode's models from `opencode models`.
+- raul: a long jump on Path settles in a bounded number of layouts.
+- raul: the detail document cuts each line to the pane, so it fits from 3
+  columns up.
 
 ### Fixed
 
@@ -56,6 +86,15 @@ it was built is in [`DONE.md`](DONE.md).
 - raul: the review state is drawn as the derived doc lists it.
 - raul: Settings saves any file and never panics.
 - raul finds the project from any path it is given.
+- hugo: under rex, an opencode agent at its prompt reads idle though its
+  status still says working; an opencode builder no longer starts on the
+  default `build` agent and model.
+- hugo: `mux tab close` refuses a tab id that reads as a flag.
+- talita: a batch write is refused while another batch file is unreadable;
+  `settle` titles an item by its finding's defect, not its `where:` line.
+- Core: a JSON failure is named by its error code and message, not its opening
+  brace.
+- raul: the detail border title and notice draw the id raw.
 
 ## v0.1.11 (2026-12-04)
 
