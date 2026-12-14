@@ -96,12 +96,15 @@ back, and the orchestrator settles it. A high finding stays yours to escalate:
 `talita task escalate <TSK>`.
 
 A refused call: read `error.gates` and `error.remedy`. Run the remedy if it is
-a reviewer's call — except a verdict call refused at the budget's last round,
-the round you filed bringing the external rounds filed to `review.max_rounds`,
-with no open finding on the task high: do not chase that refusal; give no
+a reviewer's call — except a refusal at the budget's last round with no open
+finding on the task high and no high finding in the refused call's own input (a
+round file's findings, a finding open's severity): a verdict call refused there,
+or any call whose remedy is `talita task escalate <TSK>`. The budget's last round is the round you filed
+bringing the external rounds filed to `review.max_rounds`, and a call refused
+once they reach it is at the last round too. Do not chase that refusal: give no
 transition, write `OUTFILE` naming the refused call, and report back for the
-orchestrator's settle. Only a high finding open escalates there: `talita task
-escalate <TSK>`. A refusal of a call that is not a reviewer's is not chased:
+orchestrator's settle. A high finding escalates there, open on the task or
+carried by the refused call's input: `talita task escalate <TSK>`. A refusal of a call that is not a reviewer's is not chased:
 stop. A refusal naming `task.cancelled` means the task was cancelled mid-review:
 file no round and give no verdict. Either way, write `OUTFILE` with no `VERDICT`
 line, naming the call that was refused and its refusal, and reply with one line:

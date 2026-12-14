@@ -677,12 +677,14 @@ the record only once it has reported back or is gone (`crew leave`d, or out of
 `hugo mux agent list`): when the budget's last external round is filed in this
 `code-review` and the task's open findings are low or medium, at least one, that
 is the last round, settled as above with or without an OUTFILE. An OUTFILE with
-no `VERDICT` line after that last round file is settled only when it names the
-verdict call itself — `request-changes` or `pass-review` — refused at the spent
-budget, with no high finding open: that is not a refusal of the review, settle
-it, and § When it goes wrong's refusal row does not apply. An OUTFILE naming
-`escalate` is not a refused verdict call — `escalate` passes every gate at the
-spent budget — and is not settled here. A refusal naming `task.cancelled` is the
+no `VERDICT` line after that last round file is settled only when it names a call
+refused at the spent budget, with no high finding open on the task or in
+the refused call's input: the verdict call itself —
+`request-changes` or `pass-review` — or any call whose remedy is `talita task
+escalate` (a `round file`, say). That is not a refusal of the review, settle it,
+and § When it goes wrong's refusal row does not apply. An OUTFILE naming
+`escalate` is not a refused call — `escalate` passes every gate at the spent
+budget — and is not settled here. A refusal naming `task.cancelled` is the
 cancel row whatever round was filed. Any other
 named refusal — `finding dismiss`, a harness permission prompt — keeps the
 refusal row's stop, to the human. Otherwise an external round with no verdict is
@@ -1069,12 +1071,13 @@ the report.
   the task file and the two records and revert its code (§ Every other exit leaves the
   tree clean), then `talita queue drop <TSK>`; go on to the next task.
 - **Reviewer refused a call** (OUTFILE has no `VERDICT` line, naming the refusal):
-  `task.cancelled` is the cancel row above, whatever round was filed. After the
-  budget's last round file a refusal of the verdict call itself —
-  `request-changes` or `pass-review`, refused at the spent budget — is the last
-  round: with no high finding open, settle it under § Review; with a high finding
-  open, leave it to the replacement's escalation (§ Needs a human). An OUTFILE
-  naming `escalate` is not a refused verdict call — `escalate` passes every gate
+  `task.cancelled` is the cancel row above, whatever round was filed. A refusal at
+  the spent budget — the verdict call itself (`request-changes` or `pass-review`),
+  or any call whose remedy is `talita task escalate` (a `round file`, say) — is
+  the last round: with no high finding open on the task or in the refused call's
+  input, settle it under § Review; with a high finding there, leave it to the
+  reviewer's escalation (§ Needs a human). An
+  OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate
   at the spent budget — and is this row's stop. Any other named refusal —
   `finding dismiss`, a harness permission prompt — is this row:
   `talita run stop --why "<reviewer> refused"`, and ask the human. Never force it.

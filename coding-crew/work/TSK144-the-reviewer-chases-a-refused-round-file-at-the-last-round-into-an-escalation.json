@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM28",
   "created": "2026-12-14T03:08:05Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T09:44:15Z",
+  "revision": 30,
+  "status": "done",
+  "status_since": "2026-12-14T09:44:15Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk144-0",
+    "session": "ses-builder-hd72jx-b-tsk144-0-yvlr5cytmfnk",
+    "at": "2026-12-14T09:10:01Z",
+    "lease_expires_at": "2026-12-14T12:10:01Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,54 @@
       "id": "ACCEPT-02",
       "description": "the reviewer does not chase an escalation remedy at the last round",
       "verification": "cargo test -p coding-crew-talita --test skill reviewer_does_not_chase_any_escalation_remedy_at_the_last_round 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill reviewer_does_not_chase_any_escalation_remedy_at_the_last_round 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T09:21:21Z",
+          "by": "hd72jx-b-tsk144-0",
+          "session": "ses-builder-hd72jx-b-tsk144-0-yvlr5cytmfnk",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill reviewer_does_not_chase_any_escalation_remedy_at_the_last_round 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T09:35:49Z",
+          "by": "hd72jx-b-tsk144-1",
+          "session": "ses-builder-hd72jx-b-tsk144-1-7ixl37waai2y",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T09:25:15Z",
+          "by": "hd72jx-b-tsk144-0",
+          "session": "ses-builder-hd72jx-b-tsk144-0-yvlr5cytmfnk",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T09:39:40Z",
+          "by": "hd72jx-b-tsk144-1",
+          "session": "ses-builder-hd72jx-b-tsk144-1-7ixl37waai2y",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -62,7 +106,7 @@
         "docs/talita/flow.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -73,9 +117,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk144-0",
+        "session": "ses-builder-hd72jx-b-tsk144-0-yvlr5cytmfnk",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T09:25:21Z",
+        "notes": "Fixed the settle test's old-text asserts and rustfmt layout of the new test after the first gate run; the rules now cover any call whose remedy is task escalate at the spent budget.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T09:30:40Z",
+        "notes": "Gate green. One high: the carve-out drops a high finding carried by the refused call.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T09:44:15Z",
+        "notes": "FIND-01 fixed: a high finding in the refused call input escalates; mirrored in orchestrator skill and docs; gate green.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "high",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/reviewer.md:98-106 (mirrored in orchestrator.md and docs/hugo/orchestrator.md, docs/talita/flow.md); defect: the carve-out tests 'no open finding on the task high', but a refused call's own findings are never opened, so a high finding carried by a refused round file input (or a refused finding open, whose review.round_current remedy at a spent budget is task escalate) does not count and is no longer escalated; scenario: round 5 filed with only medium open, its reviewer dies, a replacement finds a high defect, its round file is refused review.budget_spent with remedy task escalate -> no transition, orchestrator settles to done, the high defect recorded nowhere (breaks ADR 0025); fix: count the refused call's own findings: a refusal whose input carries a high finding escalates; only one with no high open and none in the refused call is reported back for the settle; mirror in orchestrator.md and docs, assert in the skill test.",
+        "created": "2026-12-14T09:30:40Z",
+        "resolved": "2026-12-14T09:35:48Z",
+        "resolution": "The carve-out now counts the refused call's own input: a refusal carrying a high finding escalates; only one with no high open and none in its input is reported back for the settle. Mirrored in orchestrator.md, docs/hugo/orchestrator.md, docs/talita/flow.md; pinned in the skill tests.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T09:39:53Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk144-1",
+        "session": "ses-builder-hd72jx-b-tsk144-1-7ixl37waai2y"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -90,15 +190,42 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM28); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:06Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk144-0",
+      "body": "Premise holds: talita round file at a spent budget (review.budget_spent) and gate_refusal's round_owner/round_current remedy are 'task escalate' for a non-owner; reviewer.md and the orchestrator's settle rules carved out only verdict calls. Fixed in reviewer.md, orchestrator.md, docs/hugo/orchestrator.md, docs/talita/flow.md (W13, W18a, W26 row); no ADR change (ADR 0025 holds: high stays the reviewer's). Test: reviewer_does_not_chase_any_escalation_remedy_at_the_last_round.",
+      "at": "2026-12-14T09:25:21Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk144-0-yvlr5cytmfnk": {
+      "actor": "hd72jx-b-tsk144-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk144-1-7ixl37waai2y": {
+      "actor": "hd72jx-b-tsk144-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

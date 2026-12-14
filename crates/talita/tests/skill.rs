@@ -3236,12 +3236,12 @@ fn orchestrator_settles_the_last_review_round() {
         // D1: the reviewer's liveness is checked ahead of the settle, so a
         // reviewer still making calls is never settled under.
         "A reviewer still `working` re-arms the wait, even when the last round is filed. Settle on the record only once it has reported back or is gone (`crew leave`d, or out of `hugo mux agent list`)",
-        // D1: only a verdict call refused at the spent budget is settled; any
+        // D1: only a call refused at the spent budget is settled; any
         // other named refusal keeps the refusal row's stop.
-        "An OUTFILE with no `VERDICT` line after that last round file is settled only when it names the verdict call itself — `request-changes` or `pass-review` — refused at the spent budget, with no high finding open",
+        "An OUTFILE with no `VERDICT` line after that last round file is settled only when it names a call refused at the spent budget, with no high finding open on the task or in the refused call's input: the verdict call itself — `request-changes` or `pass-review` — or any call whose remedy is `talita task escalate` (a `round file`, say)",
         // D2 (round 4): `escalate` is not among them: it passes every gate at
         // the spent budget, so a refusal of it cannot happen.
-        "An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is not settled here",
+        "An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is not settled here",
         "Any other named refusal — `finding dismiss`, a harness permission prompt — keeps the refusal row's stop, to the human",
         // D2: the cancel carve-out survives the override.
         "A refusal naming `task.cancelled` is the cancel row whatever round was filed",
@@ -3293,16 +3293,16 @@ fn orchestrator_settles_the_last_review_round() {
     .collect::<Vec<_>>()
     .join(" ");
     for expected in [
-        "After the budget's last round file a refusal of the verdict call itself — `request-changes` or `pass-review`, refused at the spent budget — is the last round",
-        "with no high finding open, settle it under § Review",
-        "with a high finding open, leave it to the replacement's escalation",
+        "or any call whose remedy is `talita task escalate` (a `round file`, say) — is the last round",
+        "with no high finding open on the task or in the refused call's input, settle it under § Review",
+        "with a high finding there, leave it to the reviewer's escalation",
         // D2: the cancel carve-out is the row's first clause, whatever round
         // was filed.
         "`task.cancelled` is the cancel row above, whatever round was filed",
         // D1: any other named refusal is this row's stop.
         "Any other named refusal — `finding dismiss`, a harness permission prompt — is this row",
         // D2 (round 4): `escalate` is not a refused verdict call either.
-        "An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is this row's stop",
+        "An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop",
     ] {
         assert!(
             refused.contains(expected),
@@ -3336,10 +3336,10 @@ fn reviewer_leaves_the_last_round_to_the_orchestrator() {
         // D1 (round 4): the budget's last round is carved out of the remedy
         // rule — a refused verdict call there is not chased into round file and
         // escalate; the reviewer reports back and the orchestrator settles it.
-        "Run the remedy if it is a reviewer's call — except a verdict call refused at the budget's last round",
-        "do not chase that refusal",
+        "Run the remedy if it is a reviewer's call — except a refusal at the budget's last round",
+        "Do not chase that refusal",
         "give no transition, write `OUTFILE` naming the refused call, and report back for the orchestrator's settle",
-        "Only a high finding open escalates there",
+        "A high finding escalates there, open on the task or carried by the refused call's input",
     ] {
         assert!(flat.contains(expected), "{expected} is missing:\n{text}");
     }
@@ -3349,6 +3349,41 @@ fn reviewer_leaves_the_last_round_to_the_orchestrator() {
         !flat.contains("the external rounds filed equal"),
         "the last-round trigger is stated before the round is filed:\n{text}"
     );
+}
+
+#[test]
+fn reviewer_does_not_chase_any_escalation_remedy_at_the_last_round() {
+    // TSK144: a refused `round file` at a spent budget names `task escalate` as
+    // its remedy too. With only low or medium findings open the reviewer must
+    // not chase it; the orchestrator settles the task, in both skills.
+    let (_scratch, home) = fresh_home("reviewer-escalate-remedy");
+    let text = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "except a refusal at the budget's last round with no open finding on the task high",
+        "a verdict call refused there, or any call whose remedy is `talita task escalate <TSK>`",
+        "a call refused once they reach it is at the last round too",
+        "Do not chase that refusal: give no transition",
+        "no high finding in the refused call's own input",
+        "A high finding escalates there, open on the task or carried by the refused call's input",
+    ] {
+        assert!(flat.contains(expected), "{expected} is missing:\n{text}");
+    }
+    let orchestrator = skill_text("orchestrator");
+    let flat = orchestrator
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "or any call whose remedy is `talita task escalate` (a `round file`, say)",
+        "A refusal at the spent budget — the verdict call itself",
+        "with no high finding open on the task or in the refused call's input",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing from the orchestrator skill"
+        );
+    }
 }
 
 #[test]

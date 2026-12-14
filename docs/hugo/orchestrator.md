@@ -460,11 +460,13 @@ the record only once it has reported back or is gone (`crew leave`d, or out of
 round's included — all low or medium (at least one), is the last round's
 outcome, which the orchestrator settles as S5 says — OUTFILE or not. An OUTFILE
 with no `VERDICT` line after that last round file is settled only when it names
-the verdict call itself — `request-changes` or `pass-review` — refused at the
-spent budget, with no high finding open: that is not a refusal of
-the review, settle it, and the refusal row does not apply. An OUTFILE naming
-`escalate` is not a refused verdict call — `escalate` passes every gate at the
-spent budget — and is not settled here. A refusal naming `task.cancelled` is the
+a call refused at the spent budget, with no high finding open on the task or in
+the refused call's input: the verdict call
+itself — `request-changes` or `pass-review` — or any call whose remedy is
+`talita task escalate` (a `round file`, say). That is not a refusal of the
+review, settle it, and the refusal row does not apply. An OUTFILE naming
+`escalate` is not a refused call — `escalate` passes every gate at the spent
+budget — and is not settled here. A refusal naming `task.cancelled` is the
 cancel row whatever round was filed. Any other named
 refusal — `finding dismiss`, a harness permission prompt — keeps the refusal
 row's stop, to the human. Otherwise read the record; an external round with no
@@ -686,7 +688,7 @@ Pane: the done count rises.
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
 | builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab, read from its file (S4). If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
-| reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. After the budget's last round file a refusal of the verdict call itself — `request-changes`, `pass-review` — is the last round: with no high finding open, settle it (S5); with a high finding open, leave it to the replacement's escalation (S8). An OUTFILE naming `escalate` is not a refused verdict call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
+| reviewer refused a call (OUTFILE has no VERDICT line, naming the refusal) | OUTFILE | `task.cancelled`: the cancel row, whatever round was filed. A refusal at the spent budget — the verdict call itself (`request-changes`, `pass-review`), or any call whose remedy is `talita task escalate` (a `round file`, say) — is the last round: with no high finding open on the task or in the refused call's input, settle it (S5); with a high finding there, leave it to the reviewer's escalation (S8). An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop. Any other named refusal — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
 | orchestrator died: `runs: true`, `stale: false`, no agent named `orchestrator` in a pane other than the caller's own | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
 | task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs, each read from its file (S4); the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |
 | a talita refusal | the envelope's `error.gates` and `error.remedy` | act on the remedy if it is the orchestrator's; otherwise stop. Do not force it | unchanged |

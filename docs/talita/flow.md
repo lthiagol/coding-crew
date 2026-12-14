@@ -299,12 +299,14 @@ not. Never over a reviewer still `working`: it re-arms the wait.
   in this `code-review` and the task's open findings — every open finding, an
   earlier round's included — are low or medium, at least one, that is the last
   round and the orchestrator settles it (W18a), OUTFILE or not. An OUTFILE with
-  no `VERDICT` line after that last round file is settled only when it names the
-  verdict call itself — `request-changes` or `pass-review` — refused at the spent
-  budget, with no high finding open: that is not a refusal of the
+  no `VERDICT` line after that last round file is settled only when it names a
+  call refused at the spent budget, with no high finding open on the task or in
+  the refused call's input: the verdict call
+  itself — `request-changes` or `pass-review` — or any call whose remedy is
+  `talita task escalate` (a `round file`, say). That is not a refusal of the
   review, settle it, and W26's refusal route does not apply. An OUTFILE naming
-  `escalate` is not a refused verdict call — `escalate` passes every gate at the
-  spent budget — and is not settled here. A refusal naming `task.cancelled` is
+  `escalate` is not a refused call — `escalate` passes every gate at the spent
+  budget — and is not settled here. A refusal naming `task.cancelled` is
   the cancel row whatever round was filed. Any other named
   refusal — `finding dismiss`, a harness permission prompt — keeps W26's refusal
   route's stop, to the human. Otherwise an external round with no verdict is the
@@ -458,11 +460,13 @@ not. Never over a reviewer still `working`: it re-arms the wait.
 
 - The round just filed is the last and its verdict `changes-needed`, the task's
   open findings — every open finding, an earlier round's included — all low or
-  medium: the reviewer gives no transition and reports back, its verdict call —
-  `request-changes` or `pass-review` — is refused at the spent budget, or it is
-  gone after the round file. An OUTFILE naming `escalate` is not a refused
-  verdict call — `escalate` passes every gate at the spent budget — and is not
-  settled here. A refusal of any other call keeps W26's stop; one naming
+  medium: the reviewer gives no transition and reports back, a call refused at
+  the spent budget with no high finding in its input — its verdict call,
+  `request-changes` or `pass-review`, or any
+  call whose remedy is `talita task escalate`, a `round file` say — or it is gone
+  after the round file. An OUTFILE naming `escalate` is not a refused call —
+  `escalate` passes every gate at the spent budget — and is not settled here. A
+  refusal of any other call keeps W26's stop; one naming
   `task.cancelled` is W24's cancel row, whatever round was filed. **Status** stays `code-review`. Never over a reviewer still
   `working`: it re-arms the wait (W13).
 - **Calls**: `talita task show TSK04` reads the open findings; `talita task
@@ -639,6 +643,7 @@ else stop and report. Never edit the task file.
 | `task re-review` from `S_b0` | `gate.refused` (4), `remediation.session_distinct` | a fix job with a new session (W14) |
 | the verdict from a session other than the round's, budget left | `gate.refused` (4), `review.round_owner` | `talita round file TSK04 --input <round>` (W25) |
 | the verdict from a session other than the round's, budget spent | `gate.refused` (4), `review.round_owner` | `talita task escalate TSK04` (W25) |
+| `round file`, budget spent | `review.budget_spent` (4) | the entry's verdict (W13), or from a session that did not file the entry's round, `talita task escalate TSK04` (W25); with only low and medium open the orchestrator settles it (W18a) |
 | `task finish` with a step unsettled | `gate.refused` (4), `steps.settled` (every failing gate listed) | settle each gate, then `finish` again |
 | a content write after approval | `section.frozen` (4) | a child task: `task create --parent TSK04` |
 | a write while `runtime.json` does not parse | `store.unreadable` (7) | `talita run refresh --rebuild` (orchestrator or human): the record moves to `runtime.json.bad-<stamp>`, a fresh one is written with no run active |
