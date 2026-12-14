@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "BAT23",
+  "title": "raul: test-ceiling and dotted keys",
+  "slug": "raul-test-ceiling-and-dotted-keys",
+  "tasks": [
+    "TSK163",
+    "TSK165"
+  ],
+  "created": "2026-12-14T16:24:23Z",
+  "updated": "2026-12-14T16:24:23Z",
+  "overlays": {}
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "BAT22",
+  "title": "hugo: docs, rustdoc, opencode levels, the batch row",
+  "slug": "hugo-docs-rustdoc-opencode-levels-the-batch-row",
+  "tasks": [
+    "TSK160",
+    "TSK161",
+    "TSK164",
+    "TSK158"
+  ],
+  "created": "2026-12-14T16:24:23Z",
+  "updated": "2026-12-14T16:24:23Z",
+  "overlays": {}
+}

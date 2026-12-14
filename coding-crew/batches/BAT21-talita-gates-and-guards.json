@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "BAT21",
+  "title": "talita gates and guards",
+  "slug": "talita-gates-and-guards",
+  "tasks": [
+    "TSK159",
+    "TSK162"
+  ],
+  "created": "2026-12-14T16:24:23Z",
+  "updated": "2026-12-14T16:24:23Z",
+  "overlays": {}
+}

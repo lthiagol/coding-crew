@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "BAT24",
+  "title": "ADRs: stuck members, later rounds, run next, run hold",
+  "slug": "adrs-stuck-members-later-rounds-run-next-run-hold",
+  "tasks": [
+    "TSK155",
+    "TSK156",
+    "TSK154",
+    "TSK157"
+  ],
+  "created": "2026-12-14T16:24:23Z",
+  "updated": "2026-12-14T16:24:23Z",
+  "overlays": {}
+}
