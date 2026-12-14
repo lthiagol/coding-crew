@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "id": "TSK167",
+  "title": "raul's Backlog hides settled items behind a toggle",
+  "slug": "raul-s-backlog-hides-settled-items-behind-a-toggle",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-14T18:00:39Z",
+  "updated": "2026-12-14T18:00:57Z",
+  "revision": 14,
+  "status": "approved",
+  "status_since": "2026-12-14T18:00:57Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "By default the Backlog tab shows only open items and draft tasks; one key shows the settled items again, and the same key hides them.",
+    "problem": "raul's Backlog tab lists every item, the promoted and dismissed ones included (crates/raul/src/backlog.rs groups), so a backlog with nothing open (badge 0) still shows 59 rows; the human reads it as not cleared."
+  },
+  "scope": {
+    "in_scope": [
+      "rows: by default only open items and drafts; a key on the Backlog tab toggles the settled (promoted, dismissed) items in and out, named in the footer and the ? overlay",
+      "group counts, the empty-tab text and the hidden-rows announcement follow what is shown; the badge keeps counting open work only",
+      "docs/tui/screens.md Backlog section states the default and the key; tests for both states"
+    ],
+    "out_of_scope": [
+      "talita, item statuses, other tabs",
+      "persisting the toggle in Settings"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "by default the Backlog tab draws no promoted or dismissed item, and the toggle key draws them again",
+      "verification": "cargo test -p coding-crew-raul backlog",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "docs/tui/screens.md names the default and the key",
+      "verification": "grep -n -i 'settled' docs/tui/screens.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change, its tests and the screens.md text as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/backlog.rs",
+        "crates/raul/src/app.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14: hide settled items behind a toggle (Recommended option). Key choice is the builder's, from keys free on the tab.",
+      "at": "2026-12-14T18:00:50Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "claude-code",
+      "model": "claude-opus-5-5",
+      "native": ""
+    }
+  }
+}
