@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-02T19:33:36Z",
-  "updated": "2026-12-14T04:19:28Z",
-  "revision": 15,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:28Z",
+  "updated": "2026-12-14T04:35:09Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-14T04:35:09Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk66-0",
+    "session": "ses-builder-hd72jx-b-tsk66-0-2sbloncrbjer",
+    "at": "2026-12-14T04:20:37Z",
+    "lease_expires_at": "2026-12-14T07:20:37Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -37,16 +43,36 @@
       "id": "ACCEPT-01",
       "description": "The lock test passes 200 runs in a row",
       "verification": "for i in $(seq 200); do cargo test -q -p coding-crew-core --lib config::tests::a_write_waits_for_the_lock_and_writes_nothing_while_it_is_held -- --exact >/dev/null 2>&1 || exit 1; done && echo 'lock test passed 200 runs'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "for i in $(seq 200); do cargo test -q -p coding-crew-core --lib config::tests::a_write_waits_for_the_lock_and_writes_nothing_while_it_is_held -- --exact >/dev/null 2>&1 || exit 1; done && echo 'lock test passed 200 runs'",
+          "exit_code": 0,
+          "summary": "lock test passed 200 runs",
+          "at": "2026-12-14T04:24:50Z",
+          "by": "hd72jx-b-tsk66-0",
+          "session": "ses-builder-hd72jx-b-tsk66-0-2sbloncrbjer",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "The gate is green",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T04:29:04Z",
+          "by": "hd72jx-b-tsk66-0",
+          "session": "ses-builder-hd72jx-b-tsk66-0-2sbloncrbjer",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -60,7 +86,7 @@
         "crates/core/src/config.rs",
         "crates/core/src/store.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -71,9 +97,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk66-0",
+        "session": "ses-builder-hd72jx-b-tsk66-0-2sbloncrbjer",
+        "verdict": "ok",
+        "at": "2026-12-14T04:29:10Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T04:35:09Z",
+        "notes": "Opus high-effort reviewer, filed by the orchestrator from OUTFILE review1.md (VERDICT: CLEAN). Gate exit 0; the 300 s wait hides no store defect (the test asserts names, not timing; a leak still fails); fork sharing holds for flock (store::acquire uses File::try_lock); both tests still test their names. The macOS fork race is a hypothesis, not reproduced.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -82,10 +133,23 @@
       "author": "planner",
       "body": "Reproduced on Linux CI on 2026-12-13: run 49063977558 (70d3720, TSK128, which touches no core code) failed two_writers_of_one_configuration_do_not_collide at crates/core/src/config.rs:2290 with ConfigError::Locked for five of eight writers, the core suite taking 29 s under load (LOCK_WAIT is 10 s). The deferral's reason (macOS-only, unverifiable) no longer holds.",
       "at": "2026-12-13T03:57:38Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "hd72jx-b-tsk66-0",
+      "body": "Two timing assumptions in the tests, no store defect. (1) two_writers: 8 writers queue on the lock behind each other's fsync; under load (CI 29 s suite) 3 writes filled lock_wait()'s 10 s and 5 got Locked. With TALITA_LOCK_WAIT=1ms it fails 39/50 locally, showing the wait is the bound. The test now waits 300 s, since the wait bounds no claim of it. (2) a_write_waits: after drop(held) it retried with Duration::ZERO, but a test thread forking meanwhile shares the lock's open file until exec, so the flock can outlive drop. The write now waits LOCK_WAIT.",
+      "at": "2026-12-14T04:29:10Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk66-0-2sbloncrbjer": {
+      "actor": "hd72jx-b-tsk66-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -112,6 +176,13 @@
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

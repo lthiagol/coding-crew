@@ -1463,9 +1463,13 @@ mod tests {
             fs::read_to_string(&path).expect("the file"),
             "round_limit = 1\n"
         );
-        // Once it is released the same write goes through.
+        // Once it is released the same write goes through. It waits as a real
+        // writer does: a test thread that forks while `held` is open carries
+        // the lock's open file into its child until the child execs, so the
+        // lock can outlive `drop` for a moment.
         drop(held);
-        Config::write_text_waiting(&path, "round_limit = 2\n", Duration::ZERO).expect("the write");
+        Config::write_text_waiting(&path, "round_limit = 2\n", store::LOCK_WAIT)
+            .expect("the write");
         assert_eq!(
             fs::read_to_string(&path).expect("the file"),
             "round_limit = 2\n"
@@ -2277,6 +2281,9 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
     fn two_writers_of_one_configuration_do_not_collide() {
         // Two instances on a fresh home wrote to one fixed temporary name:
         // the loser's rename failed. Each write has its own name now.
+        // The writers queue on the lock behind each other's fsync, which a
+        // loaded disk can stretch past `lock_wait()`: the wait here bounds no
+        // claim of the test, so it is long.
         let scratch = tempfile::tempdir().expect("a scratch folder");
         let dir = scratch.path();
         let path = dir.join(CONFIG_FILE);
@@ -2288,7 +2295,8 @@ gates = [{ from = \"groomed\", to = \"approved\" }]
                     round_limit: n,
                     ..Config::default()
                 };
-                config.write(&path).expect("a concurrent write");
+                Config::write_text_waiting(&path, &config.to_toml(), Duration::from_secs(300))
+                    .expect("a concurrent write");
             }));
         }
         for handle in handles {
