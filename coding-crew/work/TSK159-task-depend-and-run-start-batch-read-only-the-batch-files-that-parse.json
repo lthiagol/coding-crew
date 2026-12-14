@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM54",
   "created": "2026-12-14T16:11:34Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-14T20:21:21Z",
+  "revision": 24,
+  "status": "done",
+  "status_since": "2026-12-14T20:21:21Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk159-0",
+    "session": "ses-builder-vqro5u-b-tsk159-0-hawwrjwv72ma",
+    "at": "2026-12-14T20:01:38Z",
+    "lease_expires_at": "2026-12-14T22:01:38Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-02",
       "description": "task depend and run start --batch refuse while a batch file is unreadable",
       "verification": "cargo test -p coding-crew-talita a_batch_read_is_refused_while_a_batch_file_is_unreadable 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita a_batch_read_is_refused_while_a_batch_file_is_unreadable 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T20:08:54Z",
+          "by": "vqro5u-b-tsk159-0",
+          "session": "ses-builder-vqro5u-b-tsk159-0-hawwrjwv72ma",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T20:13:31Z",
+          "by": "vqro5u-b-tsk159-0",
+          "session": "ses-builder-vqro5u-b-tsk159-0-hawwrjwv72ma",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +85,7 @@
         "crates/talita/src/batch.rs",
         "docs/talita/commands.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -70,9 +96,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk159-0",
+        "session": "ses-builder-vqro5u-b-tsk159-0-hawwrjwv72ma",
+        "verdict": "ok",
+        "at": "2026-12-14T20:13:44Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-14T20:21:19Z",
+        "notes": "task depend now reads batches through batch::batches, which refuses with store.unreadable and the git checkout remedy while any batch file does not read or parse; run start --batch goes through batch::load, which carries the same guard before loading the named batch. batch show and the write path keep load_one, so batch show still reports only its own file's damage. The new test fails at HEAD in a throwaway worktree (task depend applied instead of refusing) and passes in the tree; make check exits 0 and the whole coding-crew-talita suite passes. commands.md rows for the remedy table, the batch refusals and run start match the behaviour. No failed criteria.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -87,16 +138,36 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM54); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T16:11:34Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk159-0",
+      "body": "Batched reads now share batch::batches/load guards: unreadable batch files refuse task depend and run start --batch with store.unreadable and the checkout remedy; batch show keeps reporting only its own file's damage.",
+      "at": "2026-12-14T20:13:41Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk159-0-hawwrjwv72ma": {
+      "actor": "vqro5u-b-tsk159-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_2559bf4c-f611-4165-bdb3-e44ca04e3163"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

@@ -557,8 +557,9 @@ pub fn depend(call: &Call, id: &str, on: &[String]) -> Result<Done, Failure> {
                 format!("the dependency closes a cycle: {}", path.join(" → ")),
             ));
         }
-        // An open batch holding the task keeps its order (TM § 10a.3).
-        let batches = call.project.store.list_batches()?;
+        // An open batch holding the task keeps its order (TM § 10a.3), and
+        // a damaged batch file could hold it unseen.
+        let batches = crate::batch::batches(&call.project.store)?;
         let by_id: coding_crew_core::batch::Tasks =
             tasks.into_iter().map(|t| (t.id.clone(), t)).collect();
         let now = coding_crew_core::now_rfc3339();

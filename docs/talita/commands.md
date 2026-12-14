@@ -116,6 +116,7 @@ Every `conflict.lock` and `store.unreadable` refusal names its remedy:
 | the journal does not parse, or holds a malformed event | `talita journal repair` |
 | a file talita writes over (task, item, journal, record) names a `schema_version` newer than talita knows; `journal repair` and `run refresh --rebuild` refuse it too | `upgrade talita` |
 | a task or item file does not read or parse (the task or item itself, a dependency `claim take` or `task start` reads, a task `task depend` reaches from `--on`, or a queued task or its dependency the record's `claimable` reads) | `git checkout -- <path>`, the path shell-quoted: task and item files are committed |
+| a batch file does not read or parse (every batch write, `task depend`, or `run start --batch` reads the batch files as a whole, since a damaged file's members would look free) | `git checkout -- <path>`, the path shell-quoted |
 | `item promote` wrote the item as promoted, the task was refused, and putting the item back failed too: the item names a task that does not exist (the refusal names both causes) | `git checkout -- <item file>`, the path shell-quoted |
 
 The damaged file's name is in the message. Repairs move damage aside to
@@ -463,7 +464,7 @@ Refusals, each with its remedy:
 | `batch.member_open` (4) | the task is already a member of another open batch; the message names it | `talita batch remove <other> --task <TSK>` |
 | `batch.member_status` (4) | an added task is started, done or cancelled; or a removed member has started | none: a started member stays; a done one is no new work |
 | `batch.cancelled` (4) | the batch is cancelled | `talita batch create` |
-| `store.unreadable` (7) | a batch file does not parse: every batch write refuses, naming the file, since its members would look free | `git checkout -- <path>`, the path shell-quoted |
+| `store.unreadable` (7) | a batch file does not parse: every batch write, `task depend` and `run start --batch` refuse, naming the file, since its members would look free | `git checkout -- <path>`, the path shell-quoted |
 
 A task named in `--task` that does not
 exist is `task.not_found` (3). `task depend` on a member of an open batch
@@ -490,7 +491,7 @@ touches a task file or the journal.
 
 | Verb | Synopsis | Writes |
 |---|---|---|
-| `run start` | `run start [--task <TSK>]… [--batch <BAT>]…` | new `runtime.json`: `started_at` now, the queue from the `--task` and `--batch` flags in the order given (one id each: `--task TSK01 --task TSK02`); a `--batch` adds its members not done, in its order, each row carrying `batch: <BAT>`, an empty crew, `stamp.runs: true`. Refuses `run.active` if a record with `runs: true` exists (remedy `talita run stop --why <t>`); `task.not_found` for an unknown id; `batch.not_found` (3) for an unknown batch, `batch.cancelled` (4) for a cancelled one, and `input.invalid` (2) for a task named twice, by `--task` or through a batch |
+| `run start` | `run start [--task <TSK>]… [--batch <BAT>]…` | new `runtime.json`: `started_at` now, the queue from the `--task` and `--batch` flags in the order given (one id each: `--task TSK01 --task TSK02`); a `--batch` adds its members not done, in its order, each row carrying `batch: <BAT>`, an empty crew, `stamp.runs: true`. Refuses `run.active` if a record with `runs: true` exists (remedy `talita run stop --why <t>`); `task.not_found` for an unknown id; `batch.not_found` (3) for an unknown batch, `batch.cancelled` (4) for a cancelled one, `store.unreadable` (7) while any batch file does not parse (remedy `git checkout -- <path>`), and `input.invalid` (2) for a task named twice, by `--task` or through a batch |
 | `run stop` | `run stop --why <t>` | `stamp {runs: false, why}`; every crew row `idle`, keeping its hold |
 | `run show` | `run show` | the record, plus `stale` against its `updated_at` (read) |
 | `run refresh` | `run refresh [--rebuild]` | recomputes every derived field and writes the record. Repair after a crash. A record that does not parse is `store.unreadable` (7), remedy `talita run refresh --rebuild`. `--rebuild` moves it to `runtime.json.bad-<stamp>` and writes a fresh one: `stamp {runs: false, why: rebuilt}`, empty crew and queue, derived fields recomputed; `data` adds `moved_aside`. The human may call `--rebuild` too (`--role human`) |

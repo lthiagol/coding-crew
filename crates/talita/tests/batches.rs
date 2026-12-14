@@ -696,3 +696,73 @@ fn a_batch_write_is_refused_while_a_batch_file_is_unreadable() {
         4,
     );
 }
+
+#[test]
+fn a_batch_read_is_refused_while_a_batch_file_is_unreadable() {
+    let (_scratch, dir) = project("batch-read-unreadable");
+    let [a, b, c, d] = ["A", "B", "C", "D"].map(|t| create(&dir, t));
+    batch_create(&dir, "One", &[&a]);
+    applied(
+        talita(
+            &dir,
+            &CREATOR,
+            &["batch", "cancel", "BAT01", "--reason", "r"],
+        ),
+        "batch cancel",
+    );
+    batch_create(&dir, "Two", &[&b]);
+    let files = batch_files(&dir);
+    let damaged = dir.join("coding-crew/batches").join(&files[0]);
+    let original = fs::read_to_string(&damaged).expect("the batch file");
+    fs::write(&damaged, "{").expect("damage the batch file");
+    let restore = format!("git checkout -- {}", damaged.display());
+
+    // `task depend` reads all batch files: a damaged one could hide a member.
+    let refusal = refused(
+        talita(&dir, &CREATOR, &["task", "depend", &c, "--on", &d]),
+        "task depend",
+        "store.unreadable",
+        7,
+    );
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains(&files[0]),
+        "{refusal}"
+    );
+    assert_eq!(refusal["error"]["remedy"], restore.as_str());
+    assert!(
+        Store::for_project(&dir)
+            .load(&c)
+            .unwrap()
+            .depends_on
+            .is_empty()
+    );
+
+    // `run start --batch` refuses even when the damaged file is not the batch named.
+    let refusal = refused(
+        talita(&dir, &ORCH, &["run", "start", "--batch", "BAT02"]),
+        "run start",
+        "store.unreadable",
+        7,
+    );
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains(&files[0]),
+        "{refusal}"
+    );
+    assert_eq!(refusal["error"]["remedy"], restore.as_str());
+
+    fs::write(&damaged, original).expect("restore the batch file");
+    applied(
+        talita(&dir, &CREATOR, &["task", "depend", &c, "--on", &d]),
+        "task depend",
+    );
+    applied(
+        talita(&dir, &ORCH, &["run", "start", "--batch", "BAT02"]),
+        "run start",
+    );
+}

@@ -63,9 +63,35 @@ pub fn failure(batch: &str, error: BatchError) -> Failure {
     }
 }
 
-/// One batch by id: an id no file holds is `batch.not_found`; a file that
-/// does not parse is `store.unreadable`, named with its git remedy.
+fn unreadable(path: &std::path::Path, error: &str) -> Failure {
+    Failure::new(
+        Code::StoreUnreadable,
+        format!("{} does not parse: {error}", path.display()),
+    )
+    .remedy(unreadable_remedy(path, error))
+}
+
+/// Every batch that parses, refusing while any batch file does not parse: a
+/// damaged file's members would look free.
+pub fn batches(store: &Store) -> Result<Vec<Batch>, Failure> {
+    if let Some((_, path, error)) = store.unreadable_batches()?.into_iter().next() {
+        return Err(unreadable(&path, &error));
+    }
+    Ok(store.list_batches()?)
+}
+
+/// One batch by id for a write or `run start`: an id no file holds is
+/// `batch.not_found`; a file that does not parse is `store.unreadable`,
+/// named with its git remedy. Refuses while any batch file does not parse.
 pub fn load(store: &Store, id: &str) -> Result<Batch, Failure> {
+    if let Some((_, path, error)) = store.unreadable_batches()?.into_iter().next() {
+        return Err(unreadable(&path, &error));
+    }
+    load_one(store, id)
+}
+
+/// One batch by id, naming it when that file does not parse.
+fn load_one(store: &Store, id: &str) -> Result<Batch, Failure> {
     match store.load_batch(id) {
         Ok(Some(batch)) => Ok(batch),
         Ok(None) => {
@@ -146,16 +172,9 @@ impl<'a> Write<'a> {
         let journal = read_journal(&lock)?;
         let record = runtime::before_write(&lock)?;
         let tasks = tasks(&lock)?;
-        let batches = lock.list_batches()?;
         // A file that does not parse is not in `batches`, so its members would
         // look free: refuse every batch write until the file is restored.
-        if let Some((_, path, error)) = lock.unreadable_batches()?.into_iter().next() {
-            return Err(Failure::new(
-                Code::StoreUnreadable,
-                format!("{} does not parse: {error}", path.display()),
-            )
-            .remedy(unreadable_remedy(&path, &error.to_string())));
-        }
+        let batches = batches(&lock)?;
         Ok(Self {
             lock,
             journal,
@@ -168,7 +187,7 @@ impl<'a> Write<'a> {
 
     /// The batch `id`, refused when cancelled.
     fn load(&self, id: &str) -> Result<Batch, Failure> {
-        let batch = load(&self.lock, id)?;
+        let batch = load_one(&self.lock, id)?;
         check_writable(&batch).map_err(|e| failure(id, e))?;
         Ok(batch)
     }
@@ -386,7 +405,7 @@ pub fn cancel(call: &Call, id: &str, reason: &str) -> Result<Done, Failure> {
 
 /// `batch show`: the file as stored, its derived status and its members.
 pub fn show(project: &Project, id: &str) -> Result<Done, Failure> {
-    let batch = load(&project.store, id)?;
+    let batch = load_one(&project.store, id)?;
     let tasks = tasks(&project.store)?;
     let now = coding_crew_core::now_rfc3339();
     let done = |dependency: &str| {
