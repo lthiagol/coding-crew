@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM07",
   "created": "2026-12-14T03:08:03Z",
-  "updated": "2026-12-14T04:19:28Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:28Z",
+  "updated": "2026-12-14T05:00:50Z",
+  "revision": 23,
+  "status": "done",
+  "status_since": "2026-12-14T05:00:50Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk138-0",
+    "session": "ses-builder-hd72jx-b-tsk138-0-gvll3md7ttza",
+    "at": "2026-12-14T04:39:12Z",
+    "lease_expires_at": "2026-12-14T07:39:12Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-02",
       "description": "a batch write is refused while a batch file is unreadable",
       "verification": "cargo test -p coding-crew-talita a_batch_write_is_refused_while_a_batch_file_is_unreadable 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita a_batch_write_is_refused_while_a_batch_file_is_unreadable 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T04:49:50Z",
+          "by": "hd72jx-b-tsk138-0",
+          "session": "ses-builder-hd72jx-b-tsk138-0-gvll3md7ttza",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T04:53:44Z",
+          "by": "hd72jx-b-tsk138-0",
+          "session": "ses-builder-hd72jx-b-tsk138-0-gvll3md7ttza",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +84,7 @@
         "crates/talita/src/batch.rs",
         "docs/talita/commands.md"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +95,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk138-0",
+        "session": "ses-builder-hd72jx-b-tsk138-0-gvll3md7ttza",
+        "verdict": "ok",
+        "at": "2026-12-14T04:55:52Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T05:00:50Z",
+        "notes": "Every batch write refuses store.unreadable via Write::open; test fails at HEAD, passes with fix; make check 0. STP-01 in-progress is a record wart, no gate reads it. task depend and run start --batch reading the parsed-only list are out of scope: follow-up item recommended.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -86,15 +137,35 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM07); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:04Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk138-0",
+      "body": "Premise checked: Write::open in crates/talita/src/batch.rs reads lock.list_batches(), which skips unparsable files, so check_member_open cannot see a member of a damaged batch. Decision 17 (docs/talita/decisions.md) says talita refuses writes to a broken file, so the fix is a store.unreadable refusal in Write::open, and no ADR changes.",
+      "at": "2026-12-14T04:39:53Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk138-0-gvll3md7ttza": {
+      "actor": "hd72jx-b-tsk138-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

@@ -637,3 +637,62 @@ fn run_start_with_a_batch_queues_its_open_members_in_order() {
         4,
     );
 }
+
+#[test]
+fn a_batch_write_is_refused_while_a_batch_file_is_unreadable() {
+    let (_scratch, dir) = project("unreadable");
+    let [a, b] = ["A", "B"].map(|t| create(&dir, t));
+    batch_create(&dir, "One", &[&a]);
+    let file = dir.join("coding-crew/batches").join(&batch_files(&dir)[0]);
+    let original = fs::read_to_string(&file).expect("the batch file");
+    fs::write(&file, "{").expect("damage the batch file");
+
+    // A is a member of BAT01, which no longer parses: it must not look free.
+    let refusal = refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["batch", "create", "--title", "Two", "--task", &a],
+        ),
+        "batch create",
+        "store.unreadable",
+        7,
+    );
+    assert!(
+        refusal["error"]["remedy"]
+            .as_str()
+            .unwrap()
+            .starts_with("git checkout -- "),
+        "{refusal}"
+    );
+    refused(
+        talita(&dir, &CREATOR, &["batch", "add", "BAT01", "--task", &b]),
+        "batch add",
+        "store.unreadable",
+        7,
+    );
+    refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["batch", "cancel", "BAT01", "--reason", "r"],
+        ),
+        "batch cancel",
+        "store.unreadable",
+        7,
+    );
+    assert_eq!(batch_files(&dir).len(), 1, "no batch was written");
+
+    // Restored, the file is in the one-open-batch rule again: A is still held.
+    fs::write(&file, original).expect("restore the batch file");
+    refused(
+        talita(
+            &dir,
+            &CREATOR,
+            &["batch", "create", "--title", "Two", "--task", &a],
+        ),
+        "batch create",
+        "batch.member_open",
+        4,
+    );
+}

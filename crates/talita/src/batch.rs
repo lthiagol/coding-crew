@@ -147,6 +147,15 @@ impl<'a> Write<'a> {
         let record = runtime::before_write(&lock)?;
         let tasks = tasks(&lock)?;
         let batches = lock.list_batches()?;
+        // A file that does not parse is not in `batches`, so its members would
+        // look free: refuse every batch write until the file is restored.
+        if let Some((_, path, error)) = lock.unreadable_batches()?.into_iter().next() {
+            return Err(Failure::new(
+                Code::StoreUnreadable,
+                format!("{} does not parse: {error}", path.display()),
+            )
+            .remedy(unreadable_remedy(&path, &error.to_string())));
+        }
         Ok(Self {
             lock,
             journal,

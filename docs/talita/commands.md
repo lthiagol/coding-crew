@@ -462,6 +462,7 @@ Refusals, each with its remedy:
 | `batch.member_open` (4) | the task is already a member of another open batch; the message names it | `talita batch remove <other> --task <TSK>` |
 | `batch.member_status` (4) | an added task is started, done or cancelled; or a removed member has started | none: a started member stays; a done one is no new work |
 | `batch.cancelled` (4) | the batch is cancelled | `talita batch create` |
+| `store.unreadable` (7) | a batch file does not parse: every batch write refuses, naming the file, since its members would look free | `git checkout -- <path>`, the path shell-quoted |
 
 A task named in `--task` that does not
 exist is `task.not_found` (3). `task depend` on a member of an open batch
