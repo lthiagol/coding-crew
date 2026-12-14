@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "TSK172",
+  "title": "hugo's screen design: a sidebar that fits the models, flat panes, a queue table",
+  "slug": "hugo-s-screen-design-a-sidebar-that-fits-the-models-flat-panes-a-queue-table",
+  "children": [],
+  "kind": "task",
+  "created": "2026-12-14T21:47:46Z",
+  "updated": "2026-12-14T21:47:47Z",
+  "revision": 15,
+  "status": "groomed",
+  "status_since": "2026-12-14T21:47:47Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "docs/hugo/screens.md describes a layout that fits the models, aligns the crew and queue as tables, and uses the window's height; the human approves it and build tasks are planned from it.",
+    "problem": "Seen live on rex at about 150 columns (2026-12-14 run): the 30-column sidebar cuts every model id (minimax-coding-pla…), ORDER spends 14 static lines; the flow box nests five boxes (││╭, a subtitle row each); the crew table uses about 60 of 118 columns and the spinner shifts its state column; the queue has no columns, so statuses start at a different x per row and 'done · 2 of 2 done' repeats itself; round, budget and findings are three boxes for one task's state; about 40 rows stay empty."
+  },
+  "scope": {
+    "in_scope": [
+      "sidebar: width fits the longest model id, capped at a third of the window; provider and model on their own line, wrapping at the slash; harness and effort on one line; ORDER folded behind a key; MUX and ROUNDS on one line",
+      "the flow pane: no box around boxes and no subtitle rows; three peer panes at wide widths (queue tallest, crew, in flight), one column when narrow, each width rule stated",
+      "queue as a table: status icon, id, title (takes the rest, cut with …), status in a fixed column, progress n/m for a batch; the running batch opens to its members; a done batch folds to one row, the rule TSK170 gives raul's tabs",
+      "crew as a table: columns sized to their content, the spinner in its own slot so every state lines up; model ids shortened in the table, full in the sidebar",
+      "one in-flight panel replaces round, budget and findings: the stage path, round n of limit with its bar, open findings by severity, and how long the agent has held it",
+      "the queue takes the free height; the screen's narrow-width rules (what gives way first) are restated for the new panes"
+    ],
+    "out_of_scope": [
+      "building it: this task changes docs/hugo/screens.md (and design-record.md if a recorded choice moves) only",
+      "raul; the audit mode's own screen"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "docs/hugo/screens.md states each in-scope point, with a text sketch at a wide and a narrow width",
+      "verification": "grep -c -i -E 'in flight|progress|fold|sidebar' docs/hugo/screens.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "write the design into docs/hugo/screens.md as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "docs/hugo/screens.md",
+        "docs/hugo/design-record.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14: redesign as a design task first, groom only; a done batch folds in hugo's queue like TSK170's rule. Observations from a rex capture of hugo e0ab071 during the BAT21-25 run.",
+      "at": "2026-12-14T21:47:47Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "claude-code",
+      "model": "claude-opus-5-5",
+      "native": ""
+    }
+  }
+}
