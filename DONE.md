@@ -2594,6 +2594,24 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-14 · BAT18, hugo and the run: talita's batch count, the waiting row, failure reasons, doc links, the retry key
+
+The claude crew, run tag `hd72jx`: Haiku 5.5 builders, Opus 5.5 reviewers. Five
+members, five done, seven external rounds.
+- TSK129 (round 1): hugo keeps every batch talita lists, so a done batch run over
+  two runs reads talita's count (10 of 10), not the last run's queue (8 of 8).
+- TSK133 (round 1): a code-review row no agent holds reads `waiting · review` and
+  leaves the running tally; a fifth queue-row word in docs/hugo/screens.md.
+- TSK151 (rounds 1–2): `bounded_reason` names a JSON failure by `code: message`
+  after any prefix; the docs and two doc comments say so (round 1's finding).
+- TSK152 (round 1): the `REASON_LIMIT` doc links resolve; "note row" is gone.
+  Two older rustdoc warnings in hugo are ITM55.
+- TSK153 (rounds 1–2): after a failed catalogue read the footer offers `s retry`;
+  one predicate decides the label and what `s` does (round 1's finding).
+
+One builder ran the gate in the background for 45 minutes and kept waking after
+its report; from then on builders run the gate in the foreground (about 4 min).
+
 ### 2026-12-14 · BAT17, talita correctness: the lock tests, the batch guard, the criteria gate, the item titles
 
 The claude crew (orchestrator Opus 5.5, Haiku 5.5 and Opus 5.5 builders, Opus 5.5
