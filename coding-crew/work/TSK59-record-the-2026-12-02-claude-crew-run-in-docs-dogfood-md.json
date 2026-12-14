@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-02T13:55:16Z",
-  "updated": "2026-12-12T02:33:34Z",
-  "revision": 17,
-  "status": "approved",
-  "status_since": "2026-12-12T02:33:34Z",
+  "updated": "2026-12-14T02:08:24Z",
+  "revision": 34,
+  "status": "done",
+  "status_since": "2026-12-14T02:08:24Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk59-0",
+    "session": "ses-builder-hd72jx-b-tsk59-0-3n55ikp5ks7y",
+    "at": "2026-12-14T01:41:44Z",
+    "lease_expires_at": "2026-12-14T03:41:44Z"
+  },
   "planned_by": "ses-planner-planner-cvase5ckxbb6",
   "meta": {
     "priority": "low",
@@ -34,16 +40,54 @@
       "id": "ACCEPT-01",
       "description": "docs/dogfood.md has new rows from 25 on, together naming TSK48, TSK46, TSK51, TSK53, TSK56 and TSK41",
       "verification": "for t in TSK48 TSK46 TSK51 TSK53 TSK56 TSK41; do awk -F\"|\" -v t=\"$t\" '$2+0>=25 && index($0,t){f=1} END{exit !f}' docs/dogfood.md || exit 1; done && echo \"DF rows from 25 name TSK48 TSK46 TSK51 TSK53 TSK56 TSK41\"",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "for t in TSK48 TSK46 TSK51 TSK53 TSK56 TSK41; do awk -F\"|\" -v t=\"$t\" '$2+0>=25 && index($0,t){f=1} END{exit !f}' docs/dogfood.md || exit 1; done && echo \"DF rows from 25 name TSK48 TSK46 TSK51 TSK53 TSK56 TSK41\"",
+          "exit_code": 0,
+          "summary": "DF rows from 25 name TSK48 TSK46 TSK51 TSK53 TSK56 TSK41",
+          "at": "2026-12-14T01:42:53Z",
+          "by": "hd72jx-b-tsk59-0",
+          "session": "ses-builder-hd72jx-b-tsk59-0-3n55ikp5ks7y",
+          "manual": false
+        },
+        {
+          "command": "for t in TSK48 TSK46 TSK51 TSK53 TSK56 TSK41; do awk -F\"|\" -v t=\"$t\" '$2+0>=25 && index($0,t){f=1} END{exit !f}' docs/dogfood.md || exit 1; done && echo \"DF rows from 25 name TSK48 TSK46 TSK51 TSK53 TSK56 TSK41\"",
+          "exit_code": 0,
+          "summary": "DF rows from 25 name TSK48 TSK46 TSK51 TSK53 TSK56 TSK41",
+          "at": "2026-12-14T01:56:15Z",
+          "by": "hd72jx-b-tsk59-1",
+          "session": "ses-builder-hd72jx-b-tsk59-1-qr23zcb3et7i",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T01:51:09Z",
+          "by": "hd72jx-b-tsk59-0",
+          "session": "ses-builder-hd72jx-b-tsk59-0-3n55ikp5ks7y",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T02:00:08Z",
+          "by": "hd72jx-b-tsk59-1",
+          "session": "ses-builder-hd72jx-b-tsk59-1-qr23zcb3et7i",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -56,7 +100,7 @@
       "files": [
         "docs/dogfood.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -67,14 +111,91 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk59-0",
+        "session": "ses-builder-hd72jx-b-tsk59-0-3n55ikp5ks7y",
+        "verdict": "ok",
+        "at": "2026-12-14T01:51:13Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T01:55:47Z",
+        "notes": "see review1; facts of rows 27-30 verified; gate green",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T02:08:24Z",
+        "notes": "FIND-01 fixed: rows 25-26 worded as risks the review caught; gate green",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/dogfood.md:33-34; defect: rows 25 and 26 record latent review findings (TSK48 FIND-01, TSK46 FIND-01) as events that happened: no claim under session \"null\" ever occurred and no run hung; scenario: a reader counts row 25 as a real recurrence of DF 17; fix: word both as risks the review caught (\"would make the session null and talita would claim under it\", \"would keep the run waiting forever\").",
+        "created": "2026-12-14T01:55:47Z",
+        "resolved": "2026-12-14T01:56:13Z",
+        "resolution": "Rows 25 and 26 reworded as risks the review caught: 'would make the session null and talita would claim under it', 'would keep the run waiting forever'. Row format kept.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T02:00:15Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk59-1",
+        "session": "ses-builder-hd72jx-b-tsk59-1-qr23zcb3et7i"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "hd72jx-b-tsk59-0",
+      "body": "Six DF rows (25-30) added to docs/dogfood.md: TSK48 jq null capture (review FIND-01), TSK46 stop rule (review FIND-01, high), TSK51 task show per candidate, TSK53 prose verifications, TSK56 silent verification summary, the conflict audit's cancelled-overlay tasks TSK41/TSK42 (open: ITM18). The word 'stall' is not in any record, so row 27 describes what TSK51 says. Gate passed: make check exit 0.",
+      "at": "2026-12-14T01:51:13Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk59-0-3n55ikp5ks7y": {
+      "actor": "hd72jx-b-tsk59-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk59-1-qr23zcb3et7i": {
+      "actor": "hd72jx-b-tsk59-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-creator-creator-3cszjmqovpnw": {
       "actor": "creator",
       "role": "planner",
@@ -101,6 +222,13 @@
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

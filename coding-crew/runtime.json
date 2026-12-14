@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-14T00:32:32Z",
-  "updated_at": "2026-12-14T01:41:34Z",
+  "updated_at": "2026-12-14T02:08:24Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -25,6 +25,18 @@
       "model": "claude-haiku-5-5",
       "actor": "hd72jx-b-tsk04-1",
       "state": "idle"
+    },
+    {
+      "role": "builder",
+      "model": "claude-haiku-5-5",
+      "actor": "hd72jx-b-tsk59-0",
+      "state": "idle"
+    },
+    {
+      "role": "builder",
+      "model": "claude-haiku-5-5",
+      "actor": "hd72jx-b-tsk59-1",
+      "state": "idle"
     }
   ],
   "queue": [
@@ -37,8 +49,8 @@
     },
     {
       "id": "TSK59",
-      "status": "approved",
-      "claimable": true,
+      "status": "done",
+      "claimable": false,
       "overlays": {},
       "batch": "BAT05"
     },

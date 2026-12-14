@@ -30,3 +30,9 @@ The sandbox runs before this are in `examples/DOGFOOD.md`.
 | 22 | hugo queue | a task that depends on another queued task (TSK21 on TSK20) cannot be marked | TSK46 |
 | 23 | herdr | a just-started agent loses its name for a moment (`gone`, then back), so watchers by name see false exits | logged; herdr |
 | 24 | TSK20, TSK22 reviews | reviewers end their turn with `make check` in a background shell, or write their round file before filing it | TSK21 |
+| 25 | TSK48 review | a failed `jq` capture in the draft would make the session the literal `null`, and talita would claim under it (repeats DF 17) | TSK48 (`7cdfd75`): captures use `jq -er` and stop the block |
+| 26 | TSK46 review | the draft's stop rule would never stop: a task waiting on a skipped dependency would keep the run waiting forever (high) | TSK46 (`db2ea0d`) |
+| 27 | hugo queue | hugo ran one `talita task show` per candidate task, held down by a 30 s cache, because `task list` carried no priority or `depends_on` | TSK51 (`aeb54e7`) |
+| 28 | grooming TSK47-50 | criteria written as prose ('read both', 'make check green') are not commands: `evidence run` exits non-zero on them, and each finish needed a criterion explain by hand | TSK53 (`db503f3`) |
+| 29 | TSK51 finish | a verification that prints nothing recorded no summary, so the criterion read failed at exit 0 and finish was refused | TSK56 (`aa184df`): `evidence run` fills the summary; docs in TSK87 (`86164c5`) |
+| 30 | conflict audit (`96e7126`) | the audit cancelled TSK41 and TSK42, but both still read `executing` with a cancelled overlay | open: ITM18 (a cancelled task shows its old status); TSK41 and TSK42 replaced by TSK48 and TSK49 |
