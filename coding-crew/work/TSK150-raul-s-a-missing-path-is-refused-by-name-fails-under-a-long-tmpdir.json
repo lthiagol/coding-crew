@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM45",
   "created": "2026-12-14T03:08:07Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T15:24:50Z",
+  "revision": 31,
+  "status": "done",
+  "status_since": "2026-12-14T15:24:50Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk150-0",
+    "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr",
+    "at": "2026-12-14T14:51:47Z",
+    "lease_expires_at": "2026-12-14T17:51:47Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,54 @@
       "id": "ACCEPT-02",
       "description": "the test passes under a long TMPDIR",
       "verification": "mkdir -p /tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa && TMPDIR=/tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cargo test -p coding-crew-raul --test render_plain a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "mkdir -p /tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa && TMPDIR=/tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cargo test -p coding-crew-raul --test render_plain a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T14:52:34Z",
+          "by": "hd72jx-b-tsk150-0",
+          "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr",
+          "manual": false
+        },
+        {
+          "command": "mkdir -p /tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa && TMPDIR=/tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cargo test -p coding-crew-raul --test render_plain a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T15:15:23Z",
+          "by": "hd72jx-b-tsk150-1",
+          "session": "ses-builder-hd72jx-b-tsk150-1-rnqwa7ti4iyh",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T15:03:20Z",
+          "by": "hd72jx-b-tsk150-0",
+          "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T15:19:46Z",
+          "by": "hd72jx-b-tsk150-1",
+          "session": "ses-builder-hd72jx-b-tsk150-1-rnqwa7ti4iyh",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +102,7 @@
         "crates/raul/tests/render_plain.rs",
         "Makefile"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +113,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk150-0",
+        "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr",
+        "verdict": "ok",
+        "at": "2026-12-14T15:03:25Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T15:08:45Z",
+        "notes": "make check rc 0; the test passes under a ~260-char TMPDIR and still asserts the full path. One low: the test-ceiling comment left behind is false.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T15:24:50Z",
+        "notes": "FIND-01 fixed: the test-ceiling comment names raul and the follow-up (ITM58). make check rc 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: Makefile:73-74; defect: with the caveat gone, the comment says only core, talita and hugo have tests that walk from a temp project, which is false: raul's render_plain tests build one and walk from it, and nothing explains raul's absence; scenario: a reader takes raul as outside test-ceiling because it never walks, so a raul walk regression under a coding-crew/ above TMPDIR goes unchecked with no recorded reason; fix: make the comment true: reword it to name raul as not yet run here (recommended, with adding raul filed as a follow-up item), or add raul to the package list.",
+        "created": "2026-12-14T15:08:45Z",
+        "resolved": "2026-12-14T15:09:10Z",
+        "resolution": "Reworded the test-ceiling comment in the Makefile: it names raul's render_plain walks and says raul is not yet run under the ceiling; adding raul is a follow-up. Raul not added to the package list.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T15:19:58Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk150-1",
+        "session": "ses-builder-hd72jx-b-tsk150-1-rnqwa7ti4iyh"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -86,15 +186,42 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM45); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:08Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk150-0",
+      "body": "Premise confirmed: the named path wraps mid-word inside the 100-column box with border chars between the pieces, so the whole-path contains failed under a long TMPDIR. Fix: compare the path with whitespace and box borders removed on both sides, so the full path is still asserted. Dropped the Makefile caveat on raul in test-ceiling. Open: raul is still not in test-ceiling; adding it is a separate call.",
+      "at": "2026-12-14T15:03:25Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr": {
+      "actor": "hd72jx-b-tsk150-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk150-1-rnqwa7ti4iyh": {
+      "actor": "hd72jx-b-tsk150-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

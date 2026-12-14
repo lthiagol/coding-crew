@@ -26970,6 +26970,114 @@
       "by": "planner",
       "session": "ses-planner-claude-zjth6atpdv5h",
       "note": "Waits on the human: inline tables need a Settings screen rule (see the open question); dotted keys could split off."
+    },
+    {
+      "at": "2026-12-14T14:51:47Z",
+      "kind": "claimed",
+      "task": "TSK150",
+      "by": "builder",
+      "model": "claude-haiku-5-5",
+      "harness": "claude",
+      "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr"
+    },
+    {
+      "at": "2026-12-14T14:51:47Z",
+      "kind": "started",
+      "task": "TSK150",
+      "by": "builder",
+      "model": "claude-haiku-5-5",
+      "harness": "claude",
+      "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr"
+    },
+    {
+      "at": "2026-12-14T15:03:25Z",
+      "kind": "commented",
+      "task": "TSK150",
+      "by": "builder",
+      "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr"
+    },
+    {
+      "at": "2026-12-14T15:03:25Z",
+      "kind": "round_filed",
+      "task": "TSK150",
+      "by": "builder",
+      "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr",
+      "note": "self, spec-compliance, ok"
+    },
+    {
+      "at": "2026-12-14T15:03:25Z",
+      "kind": "review_requested",
+      "task": "TSK150",
+      "by": "builder",
+      "session": "ses-builder-hd72jx-b-tsk150-0-7moggyfcmthr"
+    },
+    {
+      "at": "2026-12-14T15:08:45Z",
+      "kind": "round_filed",
+      "task": "TSK150",
+      "by": "reviewer",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+      "note": "external 1, spec-compliance, changes-needed"
+    },
+    {
+      "at": "2026-12-14T15:08:45Z",
+      "kind": "finding_raised",
+      "task": "TSK150",
+      "by": "reviewer",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+      "note": "raised FIND-01"
+    },
+    {
+      "at": "2026-12-14T15:08:47Z",
+      "kind": "changes_requested",
+      "task": "TSK150",
+      "by": "reviewer",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-reviewer-hd72jx-r-vv4gycc2teys"
+    },
+    {
+      "at": "2026-12-14T15:09:10Z",
+      "kind": "finding_resolved",
+      "task": "TSK150",
+      "by": "builder",
+      "model": "claude-haiku-5-5",
+      "harness": "claude",
+      "session": "ses-builder-hd72jx-b-tsk150-1-rnqwa7ti4iyh",
+      "note": "fixed FIND-01"
+    },
+    {
+      "at": "2026-12-14T15:19:58Z",
+      "kind": "remediated",
+      "task": "TSK150",
+      "by": "builder",
+      "model": "claude-haiku-5-5",
+      "harness": "claude",
+      "session": "ses-builder-hd72jx-b-tsk150-1-rnqwa7ti4iyh",
+      "note": "after round 1"
+    },
+    {
+      "at": "2026-12-14T15:24:50Z",
+      "kind": "round_filed",
+      "task": "TSK150",
+      "by": "reviewer",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+      "note": "external 2, spec-compliance, ok"
+    },
+    {
+      "at": "2026-12-14T15:24:50Z",
+      "kind": "completed",
+      "task": "TSK150",
+      "by": "reviewer",
+      "model": "claude-opus-5-5",
+      "harness": "claude",
+      "session": "ses-reviewer-hd72jx-r-vv4gycc2teys"
     }
   ]
 }

@@ -70,10 +70,9 @@ test: ## Run the test suite in a fresh temp folder under $TMPDIR (default /tmp),
 	fi; \
 	rm -rf "$${tmp:?}"; exit $$rc
 
-# Only the crates whose tests walk from a temp project: core's store, talita's
-# CLI and hugo's runtime. raul's plain render names a whole temp path on one
-# line of a fixed-width render, so it goes red under a long TMPDIR whatever the
-# ceiling does; that sensitivity is not this check's to carry.
+# The crates here walk from a temp project: core's store, talita's CLI and
+# hugo's runtime. raul's render_plain tests walk too, but raul is not yet run
+# under the ceiling (a follow-up item adds it).
 test-ceiling: ## Run the crates that walk from a temp project with a coding-crew/ folder above it, as a machine that has one would
 	outer=$$(mktemp -d "$${TMPDIR:-/tmp}/cc-ceil.XXXXXX") || exit 1; \
 	trap 'rm -rf "$${outer:?}"' EXIT; \

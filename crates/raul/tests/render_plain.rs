@@ -620,9 +620,16 @@ fn a_missing_path_is_refused_by_name() {
         text.contains("no coding-crew folder found"),
         "the path that is not there is not refused: {text}"
     );
+    // The path wraps inside the box: both sides are compared with the
+    // whitespace and the borders taken out.
     let named = missing.display().to_string();
+    let flat: String = text
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '│')
+        .collect();
+    let named_flat: String = named.chars().filter(|c| !c.is_whitespace()).collect();
     assert!(
-        text.contains(&named),
+        flat.contains(&named_flat),
         "the path it looked in, {named}, is not named: {text}"
     );
     assert!(
