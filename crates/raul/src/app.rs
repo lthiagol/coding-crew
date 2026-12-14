@@ -769,7 +769,11 @@ impl App {
     /// Repaint the window from the Settings draft: the theme and the icons at
     /// once, and the Tasks order when the draft's changed.
     fn apply_look(&mut self) {
-        self.theme = Theme::preset(self.settings.theme());
+        // A theme that cannot be read keeps the one the window last painted,
+        // and the pane names it.
+        if let Some(theme) = self.settings.theme() {
+            self.theme = theme;
+        }
         self.icons = self.settings.icons();
         if self.settings.picking() {
             // The first preview of an open pick takes the order the session
@@ -893,7 +897,12 @@ impl App {
             Constraint::Length(1),
             Constraint::Length(u16::from(self.notice.is_some())),
             Constraint::Min(0),
-            Constraint::Length(u16::from(note.is_some())),
+            // The note is one line, or two when the pane has two things to
+            // say: the refusal and the theme.
+            Constraint::Length(
+                note.as_ref()
+                    .map_or(0, |lines| u16::try_from(lines.len()).unwrap_or(2)),
+            ),
             Constraint::Length(1),
             Constraint::Length(u16::try_from(footer_rows).unwrap_or(2)),
         ])
@@ -1044,8 +1053,18 @@ impl App {
             }
             return;
         }
-        if let Some(note) = note {
-            frame.render_widget(note, rows[5]);
+        if let Some(lines) = note {
+            // Each line of the note takes a row of its own: the pane says two
+            // things when it has two, and the second is not cut away.
+            for (index, line) in lines.iter().enumerate() {
+                let row = Rect {
+                    x: rows[5].x,
+                    y: rows[5].y + u16::try_from(index).unwrap_or(0),
+                    width: rows[5].width,
+                    height: 1,
+                };
+                frame.render_widget(line.clone(), row);
+            }
         }
         self.draw_footer(frame, &rows, work, now, hidden);
 
@@ -1440,14 +1459,18 @@ impl App {
     /// The note above the footer's rule: the filter line while it is typed
     /// or in force, or the Settings tab's refusal or save. None when there
     /// is nothing to say.
-    fn note(&self, width: u16, work: &Work, now: &str) -> Option<Line<'static>> {
+    ///
+    /// The Settings tab says two things when it has two: the refusal a save
+    /// wrote, and the theme that could not be read. They are two lines, and
+    /// the refusal comes first: it is what the human is acting on.
+    fn note(&self, width: u16, work: &Work, now: &str) -> Option<Vec<Line<'static>>> {
         if self.settings.asking() || self.settings.editing() {
             return None;
         }
         if self.tab == Tab::Batches
             && let Some(line) = self.batch_note()
         {
-            return Some(line);
+            return Some(vec![line]);
         }
         if self.typing || (self.tab == Tab::Tasks && self.filter_in_force()) {
             let spans = self
@@ -1455,16 +1478,25 @@ impl App {
                 .into_iter()
                 .flat_map(|(_, spans, _)| spans)
                 .collect::<Vec<_>>();
-            return Some(Line::from(spans));
+            return Some(vec![Line::from(spans)]);
         }
-        let notice = self
-            .settings
-            .notice()
-            .filter(|_| self.tab == Tab::Settings)?;
-        Some(Line::from(Span::styled(
-            notice.to_string(),
-            self.theme.semantic.warn,
-        )))
+        if self.tab != Tab::Settings {
+            return None;
+        }
+        let mut lines = Vec::new();
+        if let Some(notice) = self.settings.notice() {
+            lines.push(Line::from(Span::styled(
+                notice.to_string(),
+                self.theme.semantic.warn,
+            )));
+        }
+        if let Some(theme) = self.settings.theme_notice() {
+            lines.push(Line::from(Span::styled(
+                theme.to_string(),
+                self.theme.semantic.error,
+            )));
+        }
+        (!lines.is_empty()).then_some(lines)
     }
 
     /// The Batches tab's note: the line being typed, the call running, what
@@ -2444,7 +2476,7 @@ mod tests {
         app.settings = panel;
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
-        assert_eq!(app.theme.preset, Preset::Nord);
+        assert_eq!(app.theme.preset, Some(Preset::Nord));
         // The rule under the tab bar is the new theme's border.
         let (_, paint) = render(&mut app, 100, 20);
         assert_eq!(
@@ -2562,6 +2594,45 @@ mod tests {
                 .contains("theme = \"nord\""),
             "w did not save before quitting"
         );
+    }
+
+    #[test]
+    fn the_settings_tab_says_why_a_save_was_refused_and_which_theme_cannot_be_read() {
+        let work = mock_work();
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
+        let (home, panel) = settings_panel("theme-notice");
+        // A theme file under the home that cannot be read.
+        let dir = coding_crew_theme::themes_dir(home.path());
+        std::fs::create_dir_all(&dir).expect("the themes folder");
+        std::fs::write(dir.join("broken.toml"), "[colors]\n").expect("the theme file");
+        app.settings = panel;
+        // The draft names the theme file: the picker offers it, after the
+        // presets.
+        app.settings.begin("raul.theme");
+        assert!(app.settings.picking(), "the picker did not open");
+        app.settings.step_pick(8);
+        app.settings.keep_pick();
+        // Someone else writes the file: the save is refused.
+        let path = coding_crew_core::config::config_path(home.path());
+        std::fs::write(
+            &path,
+            coding_crew_core::config::Config::default()
+                .to_toml()
+                .replace("round_limit = 5", "round_limit = 6"),
+        )
+        .expect("someone else's edit");
+        app.on_key(key(KeyCode::Char('w')), &work, now());
+        let rows = render(&mut app, 100, 20).0;
+        let refusal = rows
+            .iter()
+            .position(|row| row.contains("the file changed on disk"))
+            .expect("the refusal is not on a line");
+        let theme = rows
+            .iter()
+            .position(|row| row.contains("the theme has no value for"))
+            .expect("the theme is not on a line");
+        // The two notices are two lines: the refusal keeps the line it wrote.
+        assert_ne!(refusal, theme, "the two notices share a line: {rows:?}");
     }
 
     #[test]
@@ -2749,13 +2820,17 @@ mod tests {
             assert!(shown.contains(preset), "{preset} is not listed: {shown}");
         }
         app.on_key(key(KeyCode::Down), &work, now());
-        assert_eq!(app.theme.preset, Preset::Nord, "the cursor did not preview");
+        assert_eq!(
+            app.theme.preset,
+            Some(Preset::Nord),
+            "the cursor did not preview"
+        );
         // The keys that leave the tab wait until the pick closes.
         app.on_key(key(KeyCode::Right), &work, now());
         assert_eq!(app.tab, Tab::Settings, "a tab key worked under the pick");
         app.on_key(key(KeyCode::Esc), &work, now());
         assert!(!app.settings.picking(), "esc did not close the picker");
-        assert_eq!(app.theme.preset, Preset::Dark, "esc kept the preview");
+        assert_eq!(app.theme.preset, Some(Preset::Dark), "esc kept the preview");
         assert!(!app.settings.unsaved());
     }
 
@@ -2792,7 +2867,7 @@ mod tests {
         app.selection = Some("raul.theme".to_string());
         pick_next(&mut app, &work);
         assert!(!app.settings.picking());
-        assert_eq!(app.theme.preset, Preset::Nord);
+        assert_eq!(app.theme.preset, Some(Preset::Nord));
         assert!(app.settings.unsaved(), "keep did not keep the choice");
     }
 
@@ -3009,7 +3084,7 @@ mod tests {
                         // From the Dark theme, a step back stays on the first
                         // choice and a step forward is the next one.
                         let expected = if step < 0 { Preset::Dark } else { Preset::Nord };
-                        assert_eq!(app.theme.preset, expected, "{}", named(binding));
+                        assert_eq!(app.theme.preset, Some(expected), "{}", named(binding));
                         assert!(app.settings.picking(), "{} closed the pick", named(binding));
                     }
                     Act::KeepPick => {
@@ -3017,7 +3092,7 @@ mod tests {
                     }
                     Act::DropPick => {
                         assert!(!app.settings.picking(), "{} kept the pick", named(binding));
-                        assert_eq!(app.theme.preset, Preset::Dark, "{}", named(binding));
+                        assert_eq!(app.theme.preset, Some(Preset::Dark), "{}", named(binding));
                     }
                     Act::Begin => {
                         assert!(app.settings.editing(), "{} did not start", named(binding));
@@ -3034,7 +3109,7 @@ mod tests {
                             "{} kept the change",
                             named(binding)
                         );
-                        assert_eq!(app.theme.preset, Preset::Dark, "{}", named(binding));
+                        assert_eq!(app.theme.preset, Some(Preset::Dark), "{}", named(binding));
                     }
                     Act::Reload => match scope {
                         // The question's own key drops the draft; r in the
@@ -4890,7 +4965,7 @@ mod tests {
         assert!(!app.settings.asking(), "q asked about quitting");
         assert!(app.settings.editing(), "a key closed the value");
         assert!(app.settings.unsaved(), "w saved or r reloaded the change");
-        assert_eq!(app.theme.preset, Preset::Nord, "u undid the change");
+        assert_eq!(app.theme.preset, Some(Preset::Nord), "u undid the change");
         assert_eq!(app.tab, Tab::Settings, "a digit or h changed the tab");
         let typed = app.settings.typing().expect("the value");
         assert!(typed.ends_with("qwur2h"), "{typed}");
@@ -5519,7 +5594,7 @@ mod tests {
             click_at(&mut app, &work, column, row);
             assert_eq!(
                 app.theme.preset,
-                Preset::Nord,
+                Some(Preset::Nord),
                 "{width}: the click did not preview"
             );
             assert!(
@@ -5533,7 +5608,7 @@ mod tests {
             );
             assert_eq!(
                 app.theme.preset,
-                Preset::Nord,
+                Some(Preset::Nord),
                 "{width}: the kept choice was lost"
             );
         }
@@ -5556,7 +5631,7 @@ mod tests {
         );
         assert_eq!(
             app.theme.preset,
-            Preset::Dark,
+            Some(Preset::Dark),
             "a click outside moved the pick"
         );
     }
@@ -5578,7 +5653,7 @@ mod tests {
         );
         assert_eq!(
             app.theme.preset,
-            Preset::Dracula,
+            Some(Preset::Dracula),
             "the wheel did not preview"
         );
     }

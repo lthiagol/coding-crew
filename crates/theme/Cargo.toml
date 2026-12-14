@@ -11,3 +11,9 @@ license.workspace = true
 coding-crew-core.workspace = true
 coding-crew-engine.workspace = true
 ratatui.workspace = true
+# A theme file is TOML: the human edits it, and it carries a comment.
+toml.workspace = true
+
+[dev-dependencies]
+# The tests write a theme file under a scratch home.
+tempfile.workspace = true

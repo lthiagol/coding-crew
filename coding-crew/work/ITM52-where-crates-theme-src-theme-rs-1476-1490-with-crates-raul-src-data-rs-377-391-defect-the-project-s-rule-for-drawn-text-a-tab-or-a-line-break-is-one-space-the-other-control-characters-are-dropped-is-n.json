@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM52",
+  "title": "where: crates/theme/src/theme.rs:1476-1490 with crates/raul/src/data.rs:377-391; defect: the project's rule for drawn text - a tab or a line break is one space, the other control characters are dropped - is now written twice, once in raul and once in the theme crate, each with a doc comment pointing at the other, and only raul's copy has tests of its own; scenario: the rule changes in raul (a title starts keeping a soft hyphen, say) and the theme crate's copy keeps the old one, so an error line and a title are cleaned differently in the same window, with nothing failing; fix: put the rule once where the text helpers live - crates/theme/src/text.rs already owns measuring and cutting text the way ratatui draws it - and have raul's printable() call it, since raul already depends on the theme crate.",
+  "slug": "where-crates-theme-src-theme-rs-1476-1490-with-crates-raul-src-data-rs-377-391-defect-the-project-s-rule-for-drawn-text-a-tab-or-a-line-break-is-one-space-the-other-control-characters-are-dropped-is-n",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK03, finding FIND-12 (low), at the last review round.\n\nwhere: crates/theme/src/theme.rs:1476-1490 with crates/raul/src/data.rs:377-391; defect: the project's rule for drawn text - a tab or a line break is one space, the other control characters are dropped - is now written twice, once in raul and once in the theme crate, each with a doc comment pointing at the other, and only raul's copy has tests of its own; scenario: the rule changes in raul (a title starts keeping a soft hyphen, say) and the theme crate's copy keeps the old one, so an error line and a title are cleaned differently in the same window, with nothing failing; fix: put the rule once where the text helpers live - crates/theme/src/text.rs already owns measuring and cutting text the way ratatui draws it - and have raul's printable() call it, since raul already depends on the theme crate.",
+  "scope": [
+    "crates/theme/src/theme.rs:1476-1490 with crates/raul/src/data.rs:377-391; defect: the project's rule for drawn text - a tab or a line break is one space, the other control characters are dropped - is now written twice, once in raul and once in the theme crate, each with a doc comment pointing at the other, and only raul's copy has tests of its own; scenario: the rule changes in raul (a title starts keeping a soft hyphen, say) and the theme crate's copy keeps the old one, so an error line and a title are cleaned differently in the same window, with nothing failing; fix: put the rule once where the text helpers live - crates/theme/src/text.rs already owns measuring and cutting text the way ratatui draws it - and have raul's printable() call it, since raul already depends on the theme crate."
+  ],
+  "tags": [],
+  "created": "2026-12-14T00:28:19Z",
+  "updated": "2026-12-14T00:28:19Z",
+  "dismissed_reason": ""
+}

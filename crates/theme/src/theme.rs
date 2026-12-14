@@ -4,7 +4,11 @@
 //! domain knows nothing about this: `crates/core` never names a colour, and
 //! a phase names a slot, never a colour.
 
+use std::fs;
+use std::path::{Path, PathBuf};
+
 use crate::text::text_width;
+use coding_crew_core::config::home_at;
 use coding_crew_core::{Reason, Role, Status};
 use coding_crew_engine::MarkdownTheme;
 use ratatui::style::{Color, Modifier, Style};
@@ -74,10 +78,9 @@ pub enum Slot {
 impl Slot {
     /// Every slot, in the order of the spec.
     ///
-    /// The list and the names are the keys of the theme file format,
-    /// which comes later: they are pinned by the tests, and nothing draws
-    /// a slot by name yet.
-    #[allow(dead_code)]
+    /// The list and the names are the keys of the theme file format:
+    /// they are pinned by the tests, and a theme file names its slots
+    /// with them.
     pub const ALL: [Slot; 23] = [
         Slot::ChromeTitle,
         Slot::ChromeTabActive,
@@ -105,7 +108,6 @@ impl Slot {
     ];
 
     /// The name of the slot, as the spec writes it.
-    #[allow(dead_code)]
     pub fn name(&self) -> &'static str {
         match self {
             Slot::ChromeTitle => "chrome.title",
@@ -132,6 +134,23 @@ impl Slot {
             Slot::RoleRunner => "role.runner",
             Slot::RoleReviewer => "role.reviewer",
         }
+    }
+
+    /// The slot of a name, if there is one.
+    ///
+    /// The name is the one a theme file uses: `chrome.title`. A name that
+    /// is not a slot's is none: a theme file that holds one has a key
+    /// the theme does not read.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Slot::ALL.iter().copied().find(|slot| slot.name() == name)
+    }
+
+    /// The slot's place in [`Slot::ALL`].
+    fn place(&self) -> usize {
+        Slot::ALL
+            .iter()
+            .position(|slot| slot == self)
+            .expect("the slot is in the list")
     }
 }
 
@@ -181,8 +200,11 @@ pub struct Roles {
 /// The colours raul and hugo paint with, one per slot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Theme {
-    /// The preset the colours came from: the theme in use.
-    pub preset: Preset,
+    /// The preset the theme is one of, when it is one of ours. A theme file
+    /// is none of them: its colours are its own.
+    pub preset: Option<Preset>,
+    /// The document's palette, painted from the theme's own colours.
+    document: DocPalette,
     pub chrome: Chrome,
     pub text: Text,
     pub semantic: Semantic,
@@ -194,7 +216,53 @@ impl Theme {
     pub fn preset(preset: Preset) -> Self {
         let style = |slot: Slot| style_of(preset, slot);
         Theme {
-            preset,
+            preset: Some(preset),
+            document: document_palette(preset),
+            chrome: Chrome {
+                title: style(Slot::ChromeTitle),
+                tab_active: style(Slot::ChromeTabActive),
+                tab_inactive: style(Slot::ChromeTabInactive),
+                tab_index: style(Slot::ChromeTabIndex),
+                border: style(Slot::ChromeBorder),
+                border_focus: style(Slot::ChromeBorderFocus),
+                footer: style(Slot::ChromeFooter),
+                key: style(Slot::ChromeKey),
+                surface: style(Slot::ChromeSurface),
+            },
+            text: Text {
+                normal: style(Slot::TextNormal),
+                dim: style(Slot::TextDim),
+                strong: style(Slot::TextStrong),
+                selected: style(Slot::TextSelected),
+                selected_bg: style(Slot::TextSelectedBg),
+            },
+            semantic: Semantic {
+                ok: style(Slot::SemanticOk),
+                warn: style(Slot::SemanticWarn),
+                error: style(Slot::SemanticError),
+                info: style(Slot::SemanticInfo),
+                human: style(Slot::SemanticHuman),
+                agent: style(Slot::SemanticAgent),
+            },
+            roles: Roles {
+                orchestrator: style(Slot::RoleOrchestrator),
+                runner: style(Slot::RoleRunner),
+                reviewer: style(Slot::RoleReviewer),
+            },
+        }
+    }
+
+    /// The theme of a theme file: the file's own colours, and the document's
+    /// palette derived from them.
+    ///
+    /// The file holds the chrome's twenty-three slots and nothing else: the
+    /// document's twenty-seven roles are derived from the slots by one fixed
+    /// mapping, [`document_of`].
+    fn file(colours: Colours) -> Self {
+        let style = |slot: Slot| style_of_colours(&colours, slot);
+        Theme {
+            preset: None,
+            document: document_of(&colours),
             chrome: Chrome {
                 title: style(Slot::ChromeTitle),
                 tab_active: style(Slot::ChromeTabActive),
@@ -258,14 +326,15 @@ impl Theme {
         }
     }
 
-    /// The document's palette in this theme's preset.
+    /// The document's palette in this theme.
     ///
     /// The document — the markdown pane — has a palette of its own: the
     /// twenty-seven [`DocRole`]s are not the chrome's [`Slot`]s. The two
     /// vocabularies sit side by side, and this theme's preset paints both from
-    /// the same family palette.
+    /// the same family palette. A theme file paints its own twenty-seven
+    /// roles from its own slots, by one fixed mapping.
     pub fn document(&self) -> DocPalette {
-        document_palette(self.preset)
+        self.document
     }
 
     /// The style a document role paints outside the engine: its colour, and
@@ -274,7 +343,7 @@ impl Theme {
     pub fn document_style(&self, role: DocRole) -> Style {
         let style = Style::new().fg(self.document().paint(role, DocSide::One));
         match self.preset {
-            Preset::Terminal => style.add_modifier(terminal_attribute(role)),
+            Some(Preset::Terminal) => style.add_modifier(terminal_attribute(role)),
             _ => style,
         }
     }
@@ -1052,6 +1121,492 @@ fn style_of(preset: Preset, slot: Slot) -> Style {
         Preset::Latte => latte_style(slot),
         Preset::Alucard => alucard_style(slot),
         Preset::Terminal => terminal_style(slot),
+    }
+}
+
+/// The folder the theme files live in, under the tool's configuration home.
+const THEMES_DIR: &str = "themes";
+
+/// The extension of a theme file.
+const THEME_EXTENSION: &str = "toml";
+
+/// The folder the theme files live in, under a user's home folder.
+///
+/// The path is `~/.config/coding-crew/themes/`: the tool's configuration
+/// home, and a folder of its own inside it.
+pub fn themes_dir(home: &Path) -> PathBuf {
+    home_at(home).join(THEMES_DIR)
+}
+
+/// The themes on offer: the presets, then the theme files under the home.
+///
+/// The presets come first, in their own order, and the files follow in name
+/// order. The list is what a picker shows and what an unknown name is
+/// measured against. A file under the home that takes a preset's name is not
+/// a theme: the name is refused with the file named when it is used, and
+/// while that file sits under the home the preset's name is not on offer
+/// either, so every name on offer is a name that resolves.
+pub fn theme_names(home: Option<&Path>) -> Vec<String> {
+    let mut names: Vec<String> = Preset::ALL
+        .iter()
+        .map(|preset| preset.name().to_string())
+        .filter(|name| shadowing_file(home, name).is_none())
+        .collect();
+    names.extend(theme_files(home));
+    names
+}
+
+/// The theme files under a user's home folder, by name.
+///
+/// The name of a file is its own name without the extension: `mine.toml` is
+/// the theme `mine`. A file that is not a theme file is not a theme, and a
+/// home with no themes folder has none. Only a regular file is a theme file:
+/// a folder or a pipe under the themes folder is not one, and it is not read.
+/// A name that holds a control character is not offered either: the listing is
+/// drawn, and an escape in a name would reach the terminal. A file whose name
+/// is a preset's name is not one either: the preset is there already, and it
+/// is the one used — and the file is named when the name is used, so it is
+/// never silently ignored.
+pub fn theme_files(home: Option<&Path>) -> Vec<String> {
+    let Some(home) = home else {
+        return Vec::new();
+    };
+    let Ok(entries) = fs::read_dir(themes_dir(home)) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+            if path.extension().and_then(|extension| extension.to_str()) != Some(THEME_EXTENSION) {
+                return None;
+            }
+            // Only a regular file is a theme file: a folder or a pipe under
+            // the themes folder is not one.
+            if !is_regular_file(&path) {
+                return None;
+            }
+            let name = path.file_stem()?.to_string_lossy().into_owned();
+            // A name that holds a control character is not offered: the
+            // listing is drawn, and an escape in a name would reach the
+            // terminal.
+            if name.chars().any(char::is_control) {
+                return None;
+            }
+            Some(name)
+        })
+        .filter(|name| Preset::parse(name).is_none())
+        .collect();
+    names.sort();
+    names
+}
+
+/// The theme of a name: one of the presets, or a file under the themes folder.
+///
+/// A name that is neither is an error that names the themes on offer; a file
+/// that cannot be read or parsed is an error that names the file and the
+/// reason. A preset's name with a file of that name under the home is an
+/// error that names the file: the preset is not shadowed, and the file is
+/// never silently ignored. The name is a file's own name: a name with a path
+/// in it names no theme, and never a file outside the themes folder.
+pub fn theme_of(home: Option<&Path>, name: &str) -> Result<Theme, ThemeError> {
+    if let Some(preset) = Preset::parse(name) {
+        // A file under the themes folder whose name is a preset's name is not
+        // a theme: the preset is not shadowed, and the file is named so it is
+        // never silently ignored.
+        if let Some(path) = shadowing_file(home, name) {
+            return Err(shadowed(&path, name));
+        }
+        return Ok(Theme::preset(preset));
+    }
+    if !is_theme_name(name) {
+        return Err(ThemeError::unknown(name, theme_names(home)));
+    }
+    let Some(home) = home else {
+        return Err(ThemeError::unknown(name, theme_names(None)));
+    };
+    let path = themes_dir(home).join(format!("{name}.{THEME_EXTENSION}"));
+    if !path.exists() {
+        return Err(ThemeError::unknown(name, theme_names(Some(home))));
+    }
+    theme_of_file(&path)
+}
+
+/// The theme of a theme file: its own colours, and the document's palette
+/// derived from them.
+///
+/// A file that cannot be read, cannot be parsed, or does not hold every slot
+/// is an error that names the file and the reason. A file that is not a
+/// regular file is an error too: a pipe under the themes folder would block
+/// the read, and a folder is not a file. So is a file whose own name is a
+/// preset's name: the preset is not shadowed, and the file is named so it is
+/// never silently ignored.
+pub fn theme_of_file(path: &Path) -> Result<Theme, ThemeError> {
+    // The metadata is asked before anything is read: a pipe under the themes
+    // folder would block the read, and a folder is not a file.
+    if !is_regular_file(path) {
+        return Err(ThemeError::file(
+            path,
+            "the theme file is not a regular file",
+        ));
+    }
+    if let Some(name) = path.file_stem().and_then(|stem| stem.to_str())
+        && Preset::parse(name).is_some()
+    {
+        return Err(shadowed(path, name));
+    }
+    let text =
+        fs::read_to_string(path).map_err(|error| ThemeError::file(path, format!("{error}")))?;
+    theme_from_text(path, &text)
+}
+
+/// The file under the themes folder whose name is a preset's name.
+///
+/// The preset is not shadowed, so the file is not a theme. It is named when
+/// the name is used, so it is never silently ignored. Only a regular file is
+/// one: a pipe or a folder under the themes folder does not take the preset's
+/// name out of the list of themes on offer.
+fn shadowing_file(home: Option<&Path>, name: &str) -> Option<PathBuf> {
+    let home = home?;
+    let path = themes_dir(home).join(format!("{name}.{THEME_EXTENSION}"));
+    is_regular_file(&path).then_some(path)
+}
+
+/// Whether a path is a regular file.
+///
+/// The metadata is asked before anything is read: a pipe under the themes
+/// folder would block the read, and a folder is not a file.
+fn is_regular_file(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
+}
+
+/// The error a file under a preset's name is refused with.
+///
+/// The reason leads and the file follows it, as the file's other errors do:
+/// the name is a preset's, and the file is not the theme that name means.
+fn shadowed(path: &Path, name: &str) -> ThemeError {
+    ThemeError::file(
+        path,
+        format!("the file is not the theme {name}: {name} is a preset"),
+    )
+}
+
+/// Whether a name is a theme file's own name: one word, with no path in it.
+fn is_theme_name(name: &str) -> bool {
+    !name.is_empty()
+        && Path::new(name)
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
+}
+
+/// The theme of a theme file's text.
+///
+/// The file holds the chrome's twenty-three slots under a `[colors]` table,
+/// and nothing else: the document's twenty-seven roles are derived from the
+/// slots by one fixed mapping. A slot with no value, or a value that is not a
+/// colour, is refused by name.
+fn theme_from_text(path: &Path, text: &str) -> Result<Theme, ThemeError> {
+    let document: toml::Value = toml::from_str(text).map_err(|error| {
+        ThemeError::file(path, format!("syntax error{}", location(text, &error)))
+    })?;
+    let table = document
+        .as_table()
+        .ok_or_else(|| ThemeError::file(path, "the theme is not a table"))?;
+    // The `[theme]` table names the preset the theme was written for. It never
+    // paints: the file's own slots are the whole theme. Its value is read and
+    // left alone: a theme written for leaf names a preset of leaf's, and the
+    // file is read here all the same. Only a value that is not a word is
+    // refused.
+    if let Some(theme) = table.get("theme") {
+        let theme = theme
+            .as_table()
+            .ok_or_else(|| ThemeError::file(path, "the [theme] table is not a table"))?;
+        if let Some(preset) = theme.get("preset")
+            && preset.as_str().is_none()
+        {
+            return Err(ThemeError::file(path, "the preset is not a word"));
+        }
+    }
+    let colours = table
+        .get("colors")
+        .ok_or_else(|| ThemeError::file(path, "the theme has no [colors] table"))?;
+    let colours = colours
+        .as_table()
+        .ok_or_else(|| ThemeError::file(path, "the [colors] table is not a table"))?;
+    let mut slots = Colours::empty();
+    for (key, value) in colours {
+        // A slot is written as a dotted key (`chrome.title`), which TOML
+        // holds as a table of its own, or as a quoted one (`"chrome.title"`),
+        // which it holds flat. Both are read.
+        if let Some(slot) = Slot::from_name(key) {
+            let colour = colour_of(path, key, value)?;
+            slots.set(slot, colour);
+            continue;
+        }
+        let Some(group) = value.as_table() else {
+            continue;
+        };
+        for (name, value) in group {
+            let key = format!("{key}.{name}");
+            let Some(slot) = Slot::from_name(&key) else {
+                continue;
+            };
+            let colour = colour_of(path, &key, value)?;
+            slots.set(slot, colour);
+        }
+    }
+    // Every slot gets a value: a theme that leaves one unset falls back to
+    // the default, and the screen changes between presets.
+    for slot in Slot::ALL {
+        if slots.get(slot).is_none() {
+            return Err(ThemeError::file(
+                path,
+                format!("the theme has no value for {}", slot.name()),
+            ));
+        }
+    }
+    Ok(Theme::file(slots))
+}
+
+/// Where in a theme file a parse error sits, in words: ` at line 3, column 5`.
+fn location(text: &str, error: &toml::de::Error) -> String {
+    let at = error.span().map(|span| span.start).unwrap_or_default();
+    let before = text.get(..at).unwrap_or(text);
+    let line = before.matches('\n').count() + 1;
+    let column = before
+        .rsplit('\n')
+        .next()
+        .map(|line| line.chars().count())
+        .unwrap_or(0)
+        + 1;
+    format!(" at line {line}, column {column}: {}", error.message())
+}
+
+/// The colour of a slot's value, or the reason the value is not one.
+fn colour_of(path: &Path, key: &str, value: &toml::Value) -> Result<Color, ThemeError> {
+    let text = value
+        .as_str()
+        .ok_or_else(|| ThemeError::file(path, format!("the value for {key} is not a colour")))?;
+    colour_value(text).ok_or_else(|| {
+        ThemeError::file(path, format!("the value for {key} is not a colour: {text}"))
+    })
+}
+
+/// The colour of a hex value: `#rrggbb`.
+///
+/// The six digits are checked as bytes, before anything is sliced: a value
+/// whose bytes are not character boundaries is refused, not cut, and a value
+/// that carries a sign or any other byte that is not a hex digit is refused
+/// as well.
+fn colour_value(text: &str) -> Option<Color> {
+    let hex = text.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    // The bytes are ASCII, so every slice is on a character boundary.
+    let red = u8::from_str_radix(&hex[0..2], 16).ok()?;
+    let green = u8::from_str_radix(&hex[2..4], 16).ok()?;
+    let blue = u8::from_str_radix(&hex[4..6], 16).ok()?;
+    Some(Color::Rgb(red, green, blue))
+}
+
+/// A theme that could not be used.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ThemeError {
+    /// The name is neither a preset nor a theme file.
+    Unknown {
+        /// The name that was asked for.
+        name: String,
+        /// The themes on offer.
+        themes: Vec<String>,
+    },
+    /// The file could not be read, or could not be parsed.
+    File {
+        /// The file the theme is in.
+        file: PathBuf,
+        /// Why the file could not be used.
+        reason: String,
+    },
+}
+
+impl ThemeError {
+    /// An error for a name that is no theme.
+    fn unknown(name: &str, themes: Vec<String>) -> Self {
+        ThemeError::Unknown {
+            name: name.to_string(),
+            themes,
+        }
+    }
+
+    /// An error for a file that could not be used.
+    fn file(path: &Path, reason: impl Into<String>) -> Self {
+        ThemeError::File {
+            file: path.to_path_buf(),
+            reason: reason.into(),
+        }
+    }
+
+    /// The line that names the error.
+    ///
+    /// The reason leads and the file follows it, as the configuration's own
+    /// errors do: a long home folder must not push the reason out of a pane.
+    ///
+    /// The line is clean: the name, the reason and the path are drawn, and a
+    /// control character in any of them — a terminal escape above all — would
+    /// reach the terminal. The project's own rule for drawn text applies, the
+    /// one `printable()` in crates/raul/src/data.rs applies to a title.
+    pub fn line(&self) -> String {
+        match self {
+            ThemeError::Unknown { name, themes } => {
+                let themes: Vec<String> = themes.iter().map(|theme| printable(theme)).collect();
+                format!(
+                    "unknown theme {}: the themes are {}",
+                    printable(name),
+                    themes.join(", ")
+                )
+            }
+            ThemeError::File { file, reason } => format!(
+                "{} · {}",
+                printable(reason),
+                printable(&file.display().to_string())
+            ),
+        }
+    }
+}
+
+/// The text as it is drawn: a tab or a line break is one space, and the other
+/// control characters are dropped.
+///
+/// This is the project's own rule for drawn text — `printable()` in
+/// crates/raul/src/data.rs applies it to a title — and it is the same rule
+/// here: ratatui draws no control character, so a measure that counts one and
+/// a cut that lands beside it disagree, and a terminal escape in a name or in
+/// a path would reach the terminal.
+fn printable(text: &str) -> String {
+    text.chars()
+        .filter_map(|c| match c {
+            '\t' | '\n' | '\r' => Some(' '),
+            c if c.is_control() => None,
+            c => Some(c),
+        })
+        .collect()
+}
+
+impl std::fmt::Display for ThemeError {
+    /// The error is the line that names it.
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.line())
+    }
+}
+
+/// The colours of the twenty-three slots, in the order of [`Slot::ALL`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Colours {
+    slots: [Option<Color>; 23],
+}
+
+impl Colours {
+    /// The colours of a theme that holds none yet.
+    fn empty() -> Self {
+        Colours { slots: [None; 23] }
+    }
+
+    /// The colour of a slot, when the theme has one.
+    fn get(&self, slot: Slot) -> Option<Color> {
+        self.slots[slot.place()]
+    }
+
+    /// The colour of a slot: a theme that is used holds every slot.
+    fn colour(&self, slot: Slot) -> Color {
+        self.get(slot)
+            .expect("the theme has a value for every slot")
+    }
+
+    /// Give a slot a value.
+    fn set(&mut self, slot: Slot, colour: Color) {
+        self.slots[slot.place()] = Some(colour);
+    }
+}
+
+/// The style of a slot in a theme file.
+///
+/// The file gives every slot one colour. A slot that paints a background
+/// takes it as its background; a slot that paints a word takes it as its
+/// foreground. The mark is the one pair: the accent on the surface, as the
+/// presets paint it. The four slots that are bold in every palette stay bold.
+fn style_of_colours(colours: &Colours, slot: Slot) -> Style {
+    let colour = colours.colour(slot);
+    let style = match slot {
+        Slot::ChromeSurface | Slot::TextSelectedBg => Style::new().bg(colour),
+        // The mark: the accent whole, with the surface on it.
+        Slot::TextSelected => Style::new()
+            .fg(colours.colour(Slot::ChromeSurface))
+            .bg(colour),
+        _ => Style::new().fg(colour),
+    };
+    match slot {
+        Slot::ChromeTitle | Slot::ChromeTabActive | Slot::ChromeKey | Slot::TextStrong => {
+            style.add_modifier(Modifier::BOLD)
+        }
+        _ => style,
+    }
+}
+
+/// The document's palette derived from a theme file's slots.
+///
+/// One fixed mapping: the file holds the chrome's twenty-three slots, and the
+/// document's twenty-seven roles are derived from them. The mapping is
+/// written down in docs/tui/theme.md, and the test below holds the two
+/// together.
+fn document_of(colours: &Colours) -> DocPalette {
+    let at = |slot: Slot| colours.colour(slot);
+    DocPalette {
+        heading_section: at(Slot::ChromeBorderFocus),
+        heading_item: at(Slot::RoleRunner),
+        heading_finding: at(Slot::ChromeKey),
+        text: TextPaint {
+            body: at(Slot::TextNormal),
+            emphasis: at(Slot::TextStrong),
+        },
+        list_depth_1: at(Slot::SemanticOk),
+        list_depth_2: at(Slot::ChromeBorderFocus),
+        list_depth_3: at(Slot::TextDim),
+        quote: at(Slot::SemanticAgent),
+        alert_note: at(Slot::SemanticInfo),
+        alert_tip: at(Slot::SemanticOk),
+        alert_important: at(Slot::RoleReviewer),
+        alert_warning: at(Slot::SemanticWarn),
+        alert_caution: at(Slot::SemanticError),
+        link: at(Slot::SemanticAgent),
+        code: CodePaint {
+            text: at(Slot::SemanticWarn),
+            chip: at(Slot::ChromeSurface),
+        },
+        rule: RulePaint {
+            line: at(Slot::ChromeBorder),
+            header: at(Slot::TextStrong),
+        },
+        selection: SelectionPaint {
+            foreground: at(Slot::ChromeSurface),
+            background: at(Slot::TextSelected),
+        },
+        search: SearchPaint {
+            hit: at(Slot::ChromeBorder),
+            current: at(Slot::TextSelected),
+        },
+        task: TaskPaint {
+            done: at(Slot::SemanticOk),
+            open: at(Slot::TextDim),
+        },
+        syntax: SyntaxPaint {
+            keyword: at(Slot::RoleReviewer),
+            string: at(Slot::RoleRunner),
+            number: at(Slot::ChromeBorderFocus),
+            function: at(Slot::SemanticAgent),
+            type_name: at(Slot::ChromeKey),
+            comment: at(Slot::TextDim),
+            variable: at(Slot::TextNormal),
+            tag: at(Slot::SemanticOk),
+        },
     }
 }
 
@@ -4802,7 +5357,12 @@ mod tests {
             ]
         );
         for preset in Preset::ALL {
-            assert_eq!(Theme::preset(preset).preset, preset, "{}", preset.name());
+            assert_eq!(
+                Theme::preset(preset).preset,
+                Some(preset),
+                "{}",
+                preset.name()
+            );
             let kind = match preset {
                 Preset::Terminal => PresetKind::Terminal,
                 _ => PresetKind::Palette,
@@ -6531,5 +7091,533 @@ mod tests {
             }
             assert_ne!(*one, role("link_text"), "an alert shares the link's role");
         }
+    }
+
+    /// The slot every document role takes in a theme file.
+    ///
+    /// One fixed mapping: the file holds the chrome's twenty-three slots, and
+    /// the document's twenty-seven roles are derived from them. The doc
+    /// states the mapping, and the test below holds the three together.
+    const DOC_SLOTS: [(DocRole, DocSide, Slot); 33] = [
+        (
+            DocRole::HeadingSection,
+            DocSide::One,
+            Slot::ChromeBorderFocus,
+        ),
+        (DocRole::HeadingItem, DocSide::One, Slot::RoleRunner),
+        (DocRole::HeadingFinding, DocSide::One, Slot::ChromeKey),
+        (DocRole::Text, DocSide::One, Slot::TextNormal),
+        (DocRole::Text, DocSide::Two, Slot::TextStrong),
+        (DocRole::ListDepth1, DocSide::One, Slot::SemanticOk),
+        (DocRole::ListDepth2, DocSide::One, Slot::ChromeBorderFocus),
+        (DocRole::ListDepth3, DocSide::One, Slot::TextDim),
+        (DocRole::Quote, DocSide::One, Slot::SemanticAgent),
+        (DocRole::AlertNote, DocSide::One, Slot::SemanticInfo),
+        (DocRole::AlertTip, DocSide::One, Slot::SemanticOk),
+        (DocRole::AlertImportant, DocSide::One, Slot::RoleReviewer),
+        (DocRole::AlertWarning, DocSide::One, Slot::SemanticWarn),
+        (DocRole::AlertCaution, DocSide::One, Slot::SemanticError),
+        (DocRole::Link, DocSide::One, Slot::SemanticAgent),
+        (DocRole::Code, DocSide::One, Slot::SemanticWarn),
+        (DocRole::Code, DocSide::Two, Slot::ChromeSurface),
+        (DocRole::Rule, DocSide::One, Slot::ChromeBorder),
+        (DocRole::Rule, DocSide::Two, Slot::TextStrong),
+        (DocRole::Selection, DocSide::One, Slot::ChromeSurface),
+        (DocRole::Selection, DocSide::Two, Slot::TextSelected),
+        (DocRole::Search, DocSide::One, Slot::ChromeBorder),
+        (DocRole::Search, DocSide::Two, Slot::TextSelected),
+        (DocRole::Task, DocSide::One, Slot::SemanticOk),
+        (DocRole::Task, DocSide::Two, Slot::TextDim),
+        (DocRole::SyntaxKeyword, DocSide::One, Slot::RoleReviewer),
+        (DocRole::SyntaxString, DocSide::One, Slot::RoleRunner),
+        (DocRole::SyntaxNumber, DocSide::One, Slot::ChromeBorderFocus),
+        (DocRole::SyntaxFunction, DocSide::One, Slot::SemanticAgent),
+        (DocRole::SyntaxType, DocSide::One, Slot::ChromeKey),
+        (DocRole::SyntaxComment, DocSide::One, Slot::TextDim),
+        (DocRole::SyntaxVariable, DocSide::One, Slot::TextNormal),
+        (DocRole::SyntaxTag, DocSide::One, Slot::SemanticOk),
+    ];
+
+    /// A theme file's text: the `[theme]` table and every one of the slots.
+    fn theme_file_text() -> String {
+        let mut text = String::from("[theme]\npreset = \"nord\"\n\n[colors]\n");
+        for (index, slot) in Slot::ALL.iter().enumerate() {
+            text.push_str(&format!(
+                "{} = \"{}\"\n",
+                slot.name(),
+                slot_colour_of(index)
+            ));
+        }
+        text
+    }
+
+    /// The colour the file gives the slot at `index`: one channel apart each
+    /// time, so every slot holds a colour of its own.
+    fn slot_colour_of(index: usize) -> String {
+        let value = (index * 10) as u8;
+        format!("#{value:02x}{value:02x}{value:02x}")
+    }
+
+    /// The colour the file gives the slot at `index`.
+    fn slot_rgb(index: usize) -> Color {
+        let value = (index * 10) as u8;
+        Color::Rgb(value, value, value)
+    }
+
+    /// A scratch home, removed when the guard drops.
+    fn scratch_home(name: &str) -> (tempfile::TempDir, PathBuf) {
+        let scratch = tempfile::Builder::new()
+            .prefix(&format!("theme-{name}-"))
+            .tempdir()
+            .expect("a scratch home");
+        let home = scratch.path().to_path_buf();
+        (scratch, home)
+    }
+
+    /// The theme file under a home, written with the text given.
+    fn write_theme(home: &Path, name: &str, text: &str) -> PathBuf {
+        let dir = themes_dir(home);
+        fs::create_dir_all(&dir).expect("the themes folder");
+        let path = dir.join(format!("{name}.toml"));
+        fs::write(&path, text).expect("the theme file");
+        path
+    }
+
+    /// The colour a slot paints in a theme file: its foreground, or its
+    /// background when it paints one.
+    fn slot_colour(theme: &Theme, slot: Slot) -> Color {
+        let style = theme.slot(slot);
+        match slot {
+            Slot::ChromeSurface | Slot::TextSelectedBg | Slot::TextSelected => {
+                style.bg.expect("the slot paints a background")
+            }
+            _ => style.fg.expect("the slot paints a foreground"),
+        }
+    }
+
+    /// A theme file is listed beside the presets and used by its name, and its
+    /// document palette is derived from its own slots.
+    #[test]
+    fn theme_file_is_listed_and_used_by_name() {
+        let (_scratch, home) = scratch_home("listed");
+        write_theme(&home, "mine", &theme_file_text());
+
+        // The file is listed: a picker offers it beside the presets.
+        assert_eq!(theme_files(Some(&home)), vec!["mine".to_string()]);
+        let names = theme_names(Some(&home));
+        assert_eq!(names.len(), Preset::ALL.len() + 1, "{names:?}");
+        assert_eq!(names.last().map(String::as_str), Some("mine"));
+
+        // It is used by name: this is the resolution raul and hugo call.
+        let theme = theme_of(Some(&home), "mine").expect("the theme file");
+        assert_eq!(theme.preset, None, "a theme file is none of the presets");
+        // Every slot holds the file's own colour.
+        for (index, slot) in Slot::ALL.iter().enumerate() {
+            let colour = slot_rgb(index);
+            assert_eq!(slot_colour(&theme, *slot), colour, "{}", slot.name());
+        }
+        // The mark is the accent, with the surface on it.
+        assert_eq!(
+            theme.slot(Slot::TextSelected).fg,
+            theme.slot(Slot::ChromeSurface).bg,
+            "the mark's foreground is the surface"
+        );
+        // The document's palette is derived from the slots, not from a preset.
+        let document = theme.document();
+        assert_eq!(
+            document.paint(DocRole::HeadingSection, DocSide::One),
+            slot_colour(&theme, Slot::ChromeBorderFocus),
+        );
+        assert_eq!(
+            document.paint(DocRole::Selection, DocSide::Two),
+            slot_colour(&theme, Slot::TextSelected),
+        );
+        assert_eq!(
+            document.paint(DocRole::Code, DocSide::Two),
+            slot_colour(&theme, Slot::ChromeSurface),
+        );
+        // A preset is still a preset, and the presets are still the presets.
+        assert_eq!(
+            theme_of(Some(&home), "nord").expect("the preset").preset,
+            Some(Preset::Nord)
+        );
+    }
+
+    /// A theme file that cannot be used is named with the file and the error,
+    /// and never panics.
+    #[test]
+    fn theme_file_malformed_is_named() {
+        let (_scratch, home) = scratch_home("malformed");
+
+        // A file that is not TOML at all.
+        let path = write_theme(&home, "broken", "this is not toml\n");
+        let error = theme_of(Some(&home), "broken").expect_err("the file is broken");
+        let line = error.line();
+        assert!(line.contains(&*path.to_string_lossy()), "{line}");
+        assert!(line.contains("syntax error"), "{line}");
+        assert!(!line.contains('\n'), "the error is one line: {line}");
+
+        // A file that is TOML but holds no slots.
+        let path = write_theme(&home, "empty", "[colors]\n");
+        let error = theme_of(Some(&home), "empty").expect_err("the file holds no slots");
+        let line = error.line();
+        assert!(line.contains(&*path.to_string_lossy()), "{line}");
+        assert!(line.contains("chrome.title"), "{line}");
+
+        // A file with a value that is not a colour.
+        let text =
+            theme_file_text().replace("chrome.title = \"#000000\"", "chrome.title = \"blue\"");
+        let path = write_theme(&home, "colour", &text);
+        let error = theme_of(Some(&home), "colour").expect_err("the value is not a colour");
+        let line = error.line();
+        assert!(line.contains(&*path.to_string_lossy()), "{line}");
+        assert!(line.contains("chrome.title"), "{line}");
+
+        // A value that is six bytes and not six hex digits: the bytes are not
+        // character boundaries, and the value is refused, not cut.
+        let text =
+            theme_file_text().replace("chrome.title = \"#000000\"", "chrome.title = \"#中中\"");
+        let path = write_theme(&home, "cjk", &text);
+        let error = theme_of(Some(&home), "cjk").expect_err("the value is not a colour");
+        let line = error.line();
+        assert!(line.contains(&*path.to_string_lossy()), "{line}");
+        assert!(line.contains("chrome.title"), "{line}");
+        assert!(!line.contains('\n'), "the error is one line: {line}");
+
+        // A value that carries a sign is not a colour either.
+        let text =
+            theme_file_text().replace("chrome.title = \"#000000\"", "chrome.title = \"#+0a0b0\"");
+        let path = write_theme(&home, "signed", &text);
+        let error = theme_of(Some(&home), "signed").expect_err("the value is not a colour");
+        let line = error.line();
+        assert!(line.contains(&*path.to_string_lossy()), "{line}");
+        assert!(line.contains("chrome.title"), "{line}");
+        assert!(!line.contains('\n'), "the error is one line: {line}");
+
+        // A name that is no theme names the themes on offer.
+        let error = theme_of(Some(&home), "mocha").expect_err("there is no mocha");
+        let line = error.line();
+        assert!(line.contains("unknown theme mocha"), "{line}");
+        assert!(line.contains("nord"), "{line}");
+    }
+
+    /// The document's roles are derived from a theme file's slots by one fixed
+    /// mapping, and the mapping is the one the doc states.
+    #[test]
+    fn the_document_roles_of_a_theme_file_are_derived_from_its_slots() {
+        let (_scratch, home) = scratch_home("mapping");
+        write_theme(&home, "mine", &theme_file_text());
+        let theme = theme_of(Some(&home), "mine").expect("the theme file");
+        let document = theme.document();
+        for (role, side, slot) in DOC_SLOTS {
+            assert_eq!(
+                document.paint(role, side),
+                slot_colour(&theme, slot),
+                "{} {} takes {}",
+                role.name(),
+                role.side_name(side),
+                slot.name()
+            );
+        }
+        // Every role of the document is in the mapping, and every side of it.
+        for role in DocRole::ALL {
+            let sides: &[DocSide] = if role.carries_a_pair() {
+                &[DocSide::One, DocSide::Two]
+            } else {
+                &[DocSide::One]
+            };
+            for side in sides {
+                assert!(
+                    DOC_SLOTS
+                        .iter()
+                        .any(|(known, known_side, _)| *known == role && *known_side == *side),
+                    "{} {} is not in the mapping",
+                    role.name(),
+                    role.side_name(*side)
+                );
+            }
+        }
+        // The mapping is the one the doc states, row for row.
+        let documented = documented_mapping();
+        assert_eq!(documented.len(), DOC_SLOTS.len(), "{documented:?}");
+        for ((role, side, slot), (stated_role, stated_side, stated_slot)) in
+            DOC_SLOTS.iter().zip(documented.iter())
+        {
+            assert_eq!(stated_role, role.name(), "{stated_role}");
+            assert_eq!(stated_side, role.side_name(*side), "{stated_role}");
+            assert_eq!(stated_slot, slot.name(), "{stated_role}");
+        }
+    }
+
+    /// The mapping the theme doc states, read from the doc's own table.
+    fn documented_mapping() -> Vec<(String, String, String)> {
+        let section = THEME
+            .split_once("## The theme file")
+            .expect("the theme doc has a theme file section")
+            .1;
+        let section = section
+            .split_once("\n## ")
+            .map_or(section, |(head, _)| head);
+        section
+            .lines()
+            .filter(|line| line.trim_start().starts_with("| `document."))
+            .filter_map(|line| {
+                let mut parts = line.split('|').map(str::trim);
+                parts.next()?;
+                let role = parts.next()?.trim_matches('`');
+                let side = parts.next()?.trim_matches('`');
+                let slot = parts.next()?.trim_matches('`');
+                Some((role.to_string(), side.to_string(), slot.to_string()))
+            })
+            .collect()
+    }
+
+    /// The theme doc states the file's path, its format and its rules.
+    #[test]
+    fn the_theme_doc_states_the_theme_file() {
+        assert!(
+            THEME.contains("themes/<name>.toml"),
+            "the doc does not name where a theme file lives"
+        );
+        assert!(
+            THEME.contains("[colors]") && THEME.contains("[theme]"),
+            "the doc does not state the file's format"
+        );
+        assert!(
+            THEME.to_lowercase().contains("every slot"),
+            "the doc does not state that every slot needs a value"
+        );
+        assert!(
+            THEME.contains("never paints"),
+            "the doc does not say that the preset key does not paint"
+        );
+        assert!(
+            THEME.contains("A file whose name is a preset's name is not a theme"),
+            "the doc does not state what a file under a preset's name is"
+        );
+        assert!(
+            THEME.contains("line of its own"),
+            "the doc does not say that the theme's error has a line of its own"
+        );
+        // The example is the palette doc's example: the two do not drift.
+        let example = |doc: &str| {
+            doc.split_once("```toml")
+                .and_then(|(_, rest)| rest.split_once("```"))
+                .map(|(block, _)| block.trim().to_string())
+                .expect("the doc has a theme file example")
+        };
+        assert_eq!(
+            example(THEME),
+            example(PALETTES),
+            "the two docs' theme file examples differ"
+        );
+    }
+
+    /// A file whose name is a preset's name is not a theme: the preset is not
+    /// shadowed, and the file is named so it is never silently ignored.
+    #[test]
+    fn a_file_under_a_presets_name_is_not_a_theme_and_is_named() {
+        let (_scratch, home) = scratch_home("shadow");
+        let path = write_theme(&home, "nord", &theme_file_text());
+        // The file is not a theme file: the listing does not offer it.
+        assert_eq!(theme_files(Some(&home)), Vec::<String>::new());
+        // The name is refused, and the file is named with the reason.
+        let error = theme_of(Some(&home), "nord").expect_err("the file is not the theme");
+        let line = error.line();
+        assert!(line.contains(&*path.to_string_lossy()), "{line}");
+        assert!(line.contains("nord"), "{line}");
+        assert!(line.contains("is a preset"), "{line}");
+        assert!(!line.contains('\n'), "the error is one line: {line}");
+        // The file itself is refused the same way.
+        let error = theme_of_file(&path).expect_err("the file is not a theme");
+        assert!(
+            error.line().contains(&*path.to_string_lossy()),
+            "{}",
+            error.line()
+        );
+    }
+
+    /// The themes on offer are the themes that resolve: a preset's name is not
+    /// offered while a file of that name sits under the themes folder, and
+    /// every name on offer is a name that resolves.
+    #[test]
+    fn the_themes_on_offer_are_the_themes_that_resolve() {
+        let (_scratch, home) = scratch_home("offer");
+        // A file under a preset's name, and a theme file of its own.
+        write_theme(&home, "nord", &theme_file_text());
+        write_theme(&home, "mine", &theme_file_text());
+        let names = theme_names(Some(&home));
+        // The preset's name is not on offer while the file sits there.
+        assert!(!names.contains(&"nord".to_string()), "{names:?}");
+        // The theme file is.
+        assert!(names.contains(&"mine".to_string()), "{names:?}");
+        // Every name on offer resolves: none of them is refused.
+        for name in &names {
+            assert!(
+                theme_of(Some(&home), name).is_ok(),
+                "{name} is on offer and does not resolve"
+            );
+        }
+        // The name that is not on offer is refused, with the file named.
+        let error = theme_of(Some(&home), "nord").expect_err("the file is not the theme");
+        assert!(error.line().contains("is a preset"), "{}", error.line());
+        // The file goes, and the preset's name is on offer again.
+        fs::remove_file(themes_dir(&home).join("nord.toml")).expect("the file");
+        assert!(
+            theme_names(Some(&home)).contains(&"nord".to_string()),
+            "the preset's name is on offer again"
+        );
+    }
+
+    /// A theme file written for leaf names a preset of leaf's: the key never
+    /// paints, and the file is read here all the same.
+    #[test]
+    fn a_theme_file_with_leafs_preset_key_is_read() {
+        let (_scratch, home) = scratch_home("leaf");
+        // Leaf's own default preset, as docs/tui/palettes.md records it.
+        let text = theme_file_text().replace("preset = \"nord\"", "preset = \"ocean\"");
+        write_theme(&home, "ocean", &text);
+        let theme = theme_of(Some(&home), "ocean").expect("the theme file");
+        assert_eq!(theme.preset, None, "a theme file is none of the presets");
+        // Every slot holds the file's own colour: the key changed nothing.
+        for (index, slot) in Slot::ALL.iter().enumerate() {
+            assert_eq!(
+                slot_colour(&theme, *slot),
+                slot_rgb(index),
+                "{}",
+                slot.name()
+            );
+        }
+        // A key that is not a word is still refused.
+        let text = theme_file_text().replace("preset = \"nord\"", "preset = 7");
+        let path = write_theme(&home, "seven", &text);
+        let error = theme_of(Some(&home), "seven").expect_err("the preset is not a word");
+        assert!(error.line().contains("not a word"), "{}", error.line());
+        assert!(
+            error.line().contains(&*path.to_string_lossy()),
+            "{}",
+            error.line()
+        );
+    }
+
+    /// A theme name is a file's own name: it never names a path.
+    #[test]
+    fn a_theme_name_is_a_file_name_and_never_a_path() {
+        let (_scratch, home) = scratch_home("name");
+        write_theme(&home, "mine", &theme_file_text());
+        for name in ["../mine", "sub/mine", "", "."] {
+            let error = theme_of(Some(&home), name).expect_err("the name is not a file's name");
+            let line = error.line();
+            assert!(line.contains("unknown theme"), "{line}");
+            assert!(
+                line.contains("mine"),
+                "the themes on offer are named: {line}"
+            );
+        }
+    }
+
+    /// A theme file whose name holds a control character is not offered, and
+    /// the error that names it carries none: the listing and the error are
+    /// drawn, and an escape in a name would reach the terminal.
+    #[test]
+    fn a_theme_file_with_a_control_character_is_not_offered_and_is_named_cleanly() {
+        let (_scratch, home) = scratch_home("control");
+
+        // A file whose name holds a terminal escape: a legal file name.
+        let name = "bad\u{1b}[2J\u{1b}[1;1Hgotcha";
+        write_theme(&home, name, "this is not toml\n");
+
+        // The listing does not offer it: a name that holds a control
+        // character is not drawn.
+        let offered = theme_files(Some(&home));
+        assert!(
+            !offered.iter().any(|offered| offered == name),
+            "the name is on offer: {offered:?}"
+        );
+        let names = theme_names(Some(&home));
+        assert!(
+            !names.iter().any(|offered| offered == name),
+            "the name is on offer: {names:?}"
+        );
+
+        // The error that names the file is clean: no control character is in
+        // the line, and the file is named all the same.
+        let error = theme_of(Some(&home), name).expect_err("the file is not toml");
+        let line = error.line();
+        assert!(!line.chars().any(char::is_control), "{line:?}");
+        assert!(line.contains("syntax error"), "{line}");
+        assert!(line.contains("gotcha.toml"), "{line}");
+
+        // A value that holds a decoded escape is refused by name, and the
+        // reason is clean too.
+        let text = theme_file_text().replace(
+            "chrome.title = \"#000000\"",
+            "chrome.title = \"\\u001B[2J\\u001B[1;1Hgotcha\"",
+        );
+        write_theme(&home, "escape", &text);
+        let error = theme_of(Some(&home), "escape").expect_err("the value is not a colour");
+        let line = error.line();
+        assert!(!line.chars().any(char::is_control), "{line:?}");
+        assert!(line.contains("chrome.title"), "{line}");
+    }
+
+    /// A theme file that is not a regular file is not offered and is not read:
+    /// a pipe under the themes folder would block the read, and a folder is
+    /// not a file.
+    #[test]
+    fn a_theme_file_that_is_not_a_regular_file_is_not_offered_and_is_not_read() {
+        let (_scratch, home) = scratch_home("pipe");
+        let dir = themes_dir(&home);
+        fs::create_dir_all(&dir).expect("the themes folder");
+
+        // A folder under the themes folder: not a file.
+        fs::create_dir(dir.join("folder.toml")).expect("the folder");
+
+        // A pipe under the themes folder: not a file either, and a read of it
+        // blocks until a writer opens it. The writer is a thread, so a read
+        // that is not refused loads a theme and fails the test, instead of
+        // hanging it.
+        let pipe = dir.join("pipe.toml");
+        let writer = if make_fifo(&pipe) {
+            let text = theme_file_text();
+            Some(std::thread::spawn(move || {
+                use std::io::Write;
+                if let Ok(mut file) = fs::OpenOptions::new().write(true).open(&pipe) {
+                    let _ = file.write_all(text.as_bytes());
+                }
+            }))
+        } else {
+            None
+        };
+
+        // Neither is offered: the listing holds the theme files only.
+        let offered = theme_files(Some(&home));
+        assert!(!offered.contains(&"folder".to_string()), "{offered:?}");
+        assert!(!offered.contains(&"pipe".to_string()), "{offered:?}");
+
+        // Neither is read: the folder is refused with the file and the reason.
+        let error = theme_of(Some(&home), "folder").expect_err("a folder is not a theme file");
+        let line = error.line();
+        assert!(line.contains("regular file"), "{line}");
+        assert!(line.contains("folder.toml"), "{line}");
+
+        // And the pipe is refused the same way, without blocking.
+        if writer.is_some() {
+            let error = theme_of(Some(&home), "pipe").expect_err("a pipe is not a theme file");
+            let line = error.line();
+            assert!(line.contains("regular file"), "{line}");
+            assert!(line.contains("pipe.toml"), "{line}");
+        }
+    }
+
+    /// A pipe under the themes folder, if the machine can make one.
+    ///
+    /// A pipe is a file that is not a regular one, and a read of it blocks
+    /// until a writer opens it.
+    fn make_fifo(path: &Path) -> bool {
+        std::process::Command::new("mkfifo")
+            .arg(path)
+            .output()
+            .is_ok_and(|output| output.status.success())
     }
 }

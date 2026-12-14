@@ -37,15 +37,15 @@ use coding_crew_core::config::user_home;
 use coding_crew_core::screen::{plain_text, restore, setup};
 use coding_crew_core::store::{DATA_DIR, WORK_DIR, absolute};
 use coding_crew_core::{Store, StoreError};
+use coding_crew_theme::IconSet;
 use coding_crew_theme::icons::ENV as ICONS_ENV;
-use coding_crew_theme::{IconSet, Preset};
 use config::Look;
 use data::{Missing, Work};
 use detail::Detail;
 use settings::Overrides;
 use tabs::Tab;
 
-const USAGE: &str = "usage: raul [--version] [--theme dark|nord|catppuccin|dracula|light|latte|alucard|terminal] [--icons nerd|unicode] [--render --plain [--width N] [--height N] [--tab NAME] [--detail TASK-ID]] [work-folder]";
+const USAGE: &str = "usage: raul [--version] [--theme NAME] [--icons nerd|unicode] [--render --plain [--width N] [--height N] [--tab NAME] [--detail TASK-ID]] [work-folder]";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
 /// The rows of a plain render when --height is not given.
@@ -59,22 +59,25 @@ const SETTLE: Duration = Duration::from_millis(50);
 
 fn main() -> Result<()> {
     let options = parse_args(std::env::args().skip(1))?;
-    let loaded = config::load(user_home().as_deref());
+    let home = user_home();
+    let loaded = config::load(home.as_deref());
     let env = std::env::var(ICONS_ENV).ok();
     let look = config::resolve(
-        options.theme,
+        options.theme.as_deref(),
         options.icons.as_deref(),
         env.as_deref(),
         &loaded,
-    )?;
+        home.as_deref(),
+    )
+    .map_err(|error| anyhow::anyhow!("{error}\n{USAGE}"))?;
     // The Settings tab shows the file, and says which values the flag and the
     // environment override.
     let overrides = Overrides {
-        theme: options.theme,
+        theme: options.theme.clone(),
         icons: options.icons.clone(),
         env_icons: env.filter(|name| !name.is_empty()),
     };
-    let panel = settings::Panel::open(user_home().as_deref(), overrides);
+    let panel = settings::Panel::open(home.as_deref(), overrides);
 
     if options.render {
         return render_plain(options, look, panel);
@@ -96,9 +99,10 @@ struct Options {
     shown: PathBuf,
     /// Why the folder is not there, when it is not.
     reason: Missing,
-    /// The palette the flag names, when one does. The file's or the default
-    /// is used otherwise: see `config::resolve`.
-    theme: Option<Preset>,
+    /// The palette the flag names, when one does. The name is a preset's, or
+    /// a theme file's own: the file's or the default is used otherwise: see
+    /// `config::resolve`.
+    theme: Option<String>,
     /// The icon set the flag names, when one does, by its name.
     icons: Option<String>,
     /// Print the screen as text and exit.
@@ -120,7 +124,7 @@ struct Options {
 /// with a flag.
 fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Options> {
     let mut root: Option<PathBuf> = None;
-    let mut preset: Option<Preset> = None;
+    let mut theme: Option<String> = None;
     let mut icons: Option<String> = None;
     let mut render = false;
     let mut plain = false;
@@ -144,10 +148,10 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Options> {
                 let Some(name) = args.next() else {
                     bail!("--theme needs a name\n{USAGE}");
                 };
-                preset = Some(preset_of(&name)?);
+                theme = Some(name);
             }
             other if other.starts_with("--theme=") => {
-                preset = Some(preset_of(&other["--theme=".len()..])?);
+                theme = Some(other["--theme=".len()..].to_string());
             }
             "--icons" => {
                 let Some(name) = args.next() else {
@@ -255,7 +259,7 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Options> {
         root,
         shown,
         reason,
-        theme: preset,
+        theme,
         icons,
         render,
         width,
@@ -271,14 +275,6 @@ fn dimension(flag: &str, value: &str) -> Result<u16> {
         Ok(number) if number > 0 && number <= MAX_DIMENSION => Ok(number),
         _ => bail!("{flag} needs a positive number up to {MAX_DIMENSION}, not {value}\n{USAGE}"),
     }
-}
-
-/// The preset of a name.
-fn preset_of(name: &str) -> Result<Preset> {
-    Preset::parse(name).ok_or_else(|| {
-        let names: Vec<&str> = Preset::ALL.iter().map(|preset| preset.name()).collect();
-        anyhow::anyhow!("unknown theme {name}: the themes are {}", names.join(", "))
-    })
 }
 
 /// The tab of a name.
@@ -577,30 +573,31 @@ mod tests {
 
     #[test]
     fn the_theme_is_chosen_with_a_flag() {
-        for (name, preset) in [
-            ("nord", Preset::Nord),
-            ("catppuccin", Preset::Catppuccin),
-            ("dracula", Preset::Dracula),
-            ("light", Preset::Light),
-            ("latte", Preset::Latte),
-            ("alucard", Preset::Alucard),
-            ("terminal", Preset::Terminal),
+        // The name is a preset's, or a theme file's own: the file that holds
+        // it is read when the look is resolved.
+        for name in [
+            "dark",
+            "nord",
+            "catppuccin",
+            "dracula",
+            "light",
+            "latte",
+            "alucard",
+            "terminal",
+            "mine",
         ] {
             for args in [
                 vec!["--theme".to_string(), name.to_string()],
                 vec![format!("--theme={name}")],
             ] {
                 let options = parse_args(args.into_iter()).expect("the options");
-                assert_eq!(options.theme, Some(preset), "{name}");
+                assert_eq!(options.theme.as_deref(), Some(name), "{name}");
             }
         }
     }
 
     #[test]
-    fn an_unknown_theme_is_refused() {
-        let error = parse_args(["--theme".to_string(), "mocha".to_string()].into_iter())
-            .expect_err("mocha is not a theme yet");
-        assert!(error.to_string().contains("mocha"), "{error}");
+    fn a_theme_needs_a_name() {
         let error =
             parse_args(["--theme".to_string()].into_iter()).expect_err("a theme needs a name");
         assert!(error.to_string().contains("--theme"), "{error}");

@@ -41,7 +41,7 @@ use coding_crew_theme::chrome;
 use coding_crew_theme::icons::ENV as ICONS_ENV;
 use coding_crew_theme::picker::{self, Row};
 use coding_crew_theme::text::{cut_to, text_width};
-use coding_crew_theme::{DocRole, Icon, IconSet, Preset, Theme};
+use coding_crew_theme::{DocRole, Icon, IconSet, Theme, theme_names, theme_of};
 
 /// The columns the border of the block takes.
 const BORDER: usize = 2;
@@ -62,8 +62,8 @@ const LINES: &str = "lines";
 /// file, and the tab says so on the line they override.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Overrides {
-    /// `--theme`, when the flag names a palette.
-    pub theme: Option<Preset>,
+    /// `--theme`, when the flag names a palette or a theme file.
+    pub theme: Option<String>,
     /// `--icons`, by its name.
     pub icons: Option<String>,
     /// `CODING_CREW_ICONS`, when it names a set.
@@ -180,13 +180,11 @@ impl Field {
     /// is the levels its model takes, or, for a model the catalogue does not
     /// list, the harness's levels, `none` and `type a level…`; when the levels
     /// cannot be read, `type a level…` alone.
-    fn options(self, config: &Config, levels: &Levels) -> Vec<String> {
+    fn options(self, config: &Config, levels: &Levels, themes: &[String]) -> Vec<String> {
         let words = |words: &[&str]| words.iter().map(|word| word.to_string()).collect();
         match self {
-            Field::Theme => Preset::ALL
-                .iter()
-                .map(|preset| preset.name().to_string())
-                .collect(),
+            // The presets, then the theme files under the home.
+            Field::Theme => themes.to_vec(),
             Field::Icons => IconSet::ALL
                 .iter()
                 .map(|set| set.name().to_string())
@@ -263,7 +261,13 @@ impl Field {
     /// Check a text and write it into `config`. The error is the reason the
     /// text is not a value the file can hold, in words. A model's effort is
     /// kept only when the model takes it, as `levels` say.
-    fn apply(self, config: &mut Config, text: &str, levels: &Levels) -> Result<(), String> {
+    fn apply(
+        self,
+        config: &mut Config,
+        text: &str,
+        levels: &Levels,
+        themes: &[String],
+    ) -> Result<(), String> {
         let text = text.trim();
         match self {
             Field::Round => {
@@ -276,7 +280,7 @@ impl Field {
                 config.round_limit = value;
             }
             Field::AgentHarness(role) => {
-                let name = choice(text, &self.options(config, levels))?;
+                let name = choice(text, &self.options(config, levels, themes))?;
                 if let Some(agent) = agent_mut(config, role) {
                     // A harness whose models are read switches as hugo's does:
                     // the model and the effort stay only where it lists them.
@@ -307,7 +311,7 @@ impl Field {
                     .and_then(|agent| levels.of(agent))
                     .is_some();
                 let effort = if listed {
-                    choice(text, &self.options(config, levels))?
+                    choice(text, &self.options(config, levels, themes))?
                 } else {
                     let level = filled(text, "effort")?;
                     if !is_typed_level(&level) {
@@ -326,7 +330,7 @@ impl Field {
                 }
             }
             Field::StepRole(index) => {
-                let name = choice(text, &self.options(config, levels))?;
+                let name = choice(text, &self.options(config, levels, themes))?;
                 if let (Some(step), Some(role)) = (config.order.get_mut(index), role_of(&name)) {
                     step.role = role;
                 }
@@ -338,11 +342,18 @@ impl Field {
                     step.gates = gates;
                 }
             }
-            Field::Theme => config.raul.theme = choice(text, &self.options(config, levels))?,
-            Field::Icons => config.raul.icons = choice(text, &self.options(config, levels))?,
-            Field::Sort => config.raul.tasks.sort = choice(text, &self.options(config, levels))?,
+            Field::Theme => {
+                config.raul.theme = choice(text, &self.options(config, levels, themes))?
+            }
+            Field::Icons => {
+                config.raul.icons = choice(text, &self.options(config, levels, themes))?
+            }
+            Field::Sort => {
+                config.raul.tasks.sort = choice(text, &self.options(config, levels, themes))?
+            }
             Field::Reverse => {
-                config.raul.tasks.reverse = choice(text, &self.options(config, levels))? == "true";
+                config.raul.tasks.reverse =
+                    choice(text, &self.options(config, levels, themes))? == "true";
             }
         }
         Ok(())
@@ -456,8 +467,11 @@ pub struct Panel {
     edit: Option<Edit>,
     /// The choice open in the picker, when one is.
     pick: Option<Pick>,
-    /// Why the last save was refused, in a line.
+    /// Why the last save was refused, or what the picker said, in a line.
     notice: Option<String>,
+    /// Which theme could not be read, in a line. It has a field of its own,
+    /// so a refusal keeps the line it wrote.
+    theme_notice: Option<String>,
     /// The file changed on disk since it was read: a reload is offered.
     stale: bool,
     /// A question about unsaved changes is open: the footer asks it.
@@ -466,6 +480,8 @@ pub struct Panel {
     overrides: Overrides,
     /// The levels each harness's models take, as the reads so far have said.
     levels: Levels,
+    /// The themes on offer: the presets, then the theme files under the home.
+    themes: Vec<String>,
     /// How a harness's models are read. The window reads them with the
     /// catalogue's bounded read; a test stands its own in.
     reader: fn(&Harness) -> Result<Catalog, String>,
@@ -490,10 +506,12 @@ impl Panel {
             edit: None,
             pick: None,
             notice: None,
+            theme_notice: None,
             stale: false,
             asking: None,
             overrides,
             levels: Levels::new(),
+            themes: theme_names(home),
             reader: Catalog::read,
         };
         let Some(home) = home else {
@@ -585,16 +603,40 @@ impl Panel {
         self.notice.as_deref()
     }
 
+    /// The line the theme that could not be read says, when there is one.
+    ///
+    /// It is a line of its own: the refusal a save wrote keeps the line it
+    /// wrote, and the theme's own line says what the theme is.
+    pub fn theme_notice(&self) -> Option<&str> {
+        self.theme_notice.as_deref()
+    }
+
     /// Whether the file changed on disk since it was read.
     pub fn stale(&self) -> bool {
         self.stale
     }
 
     /// The theme the window paints with: the flag's, then the draft's.
-    pub fn theme(&self) -> Preset {
-        self.overrides
+    ///
+    /// A theme that cannot be read is named on the pane's own line, and the
+    /// window keeps the theme it last painted: `None` says so. The line is
+    /// the theme's own: a refusal a save wrote keeps the line it wrote.
+    pub fn theme(&mut self) -> Option<Theme> {
+        let name = self
+            .overrides
             .theme
-            .unwrap_or_else(|| Preset::parse(&self.draft.raul.theme).unwrap_or(Preset::Dark))
+            .clone()
+            .unwrap_or_else(|| self.draft.raul.theme.clone());
+        match theme_of(self.home.as_deref(), &name) {
+            Ok(theme) => {
+                self.theme_notice = None;
+                Some(theme)
+            }
+            Err(error) => {
+                self.theme_notice = Some(error.line());
+                None
+            }
+        }
     }
 
     /// The icon set the window draws: the flag's, the environment's, then the
@@ -652,6 +694,9 @@ impl Panel {
     /// are read first, when they are not known yet; a read that fails says why
     /// and leaves `type an id…` or `type a level…` as the only entry.
     fn open_pick(&mut self, field: Field) {
+        // The themes on offer are read again: a theme file the human has
+        // written since the window opened is in the list.
+        self.themes = theme_names(self.home.as_deref());
         let mut read_error = None;
         match field {
             Field::AgentModel(role) | Field::AgentEffort(role) => {
@@ -667,7 +712,7 @@ impl Panel {
         if let Some(error) = &read_error {
             self.notice = Some(format!("the model catalog cannot be read: {error}"));
         }
-        let options = field.options(&self.draft, &self.levels);
+        let options = field.options(&self.draft, &self.levels, &self.themes);
         if options.is_empty() {
             self.notice = Some(match field {
                 Field::AgentEffort(role) => match agent_of(&self.draft, role) {
@@ -718,7 +763,11 @@ impl Panel {
             return;
         }
         let mut draft = pick.before.clone();
-        if pick.field.apply(&mut draft, option, &self.levels).is_ok() {
+        if pick
+            .field
+            .apply(&mut draft, option, &self.levels, &self.themes)
+            .is_ok()
+        {
             self.draft = draft;
         }
         self.notice = None;
@@ -755,7 +804,11 @@ impl Panel {
             return;
         }
         let mut draft = pick.before.clone();
-        if pick.field.apply(&mut draft, &option, &self.levels).is_ok() {
+        if pick
+            .field
+            .apply(&mut draft, &option, &self.levels, &self.themes)
+            .is_ok()
+        {
             self.draft = draft;
         }
     }
@@ -779,7 +832,7 @@ impl Panel {
         let mut draft = self.draft.clone();
         if edit
             .field
-            .apply(&mut draft, &edit.text, &self.levels)
+            .apply(&mut draft, &edit.text, &self.levels, &self.themes)
             .is_ok()
         {
             self.draft = draft;
@@ -846,7 +899,7 @@ impl Panel {
     /// Why a text is not a value the file can hold, when it is not.
     fn reason(&self, field: Field, text: &str) -> Option<String> {
         field
-            .apply(&mut self.draft.clone(), text, &self.levels)
+            .apply(&mut self.draft.clone(), text, &self.levels, &self.themes)
             .err()
     }
 
@@ -1298,8 +1351,9 @@ impl Panel {
             Field::Theme => self
                 .overrides
                 .theme
-                .filter(|preset| preset.name() != current)
-                .map(|preset| format!("(overridden by --theme {})", preset.name())),
+                .as_ref()
+                .filter(|name| name.as_str() != current)
+                .map(|name| format!("(overridden by --theme {name})")),
             Field::Icons => match (&self.overrides.icons, &self.overrides.env_icons) {
                 (Some(flag), _) => {
                     (flag != current).then(|| format!("(overridden by --icons {flag})"))
@@ -1873,7 +1927,7 @@ mod tests {
 
     use super::*;
     use coding_crew_core::harness::CuratedModel;
-    use coding_crew_theme::DocSide;
+    use coding_crew_theme::{DocSide, Preset};
 
     /// The defaults, with a comment past a value and a long comment on top: every
     /// token kind the tab paints.
@@ -1900,6 +1954,11 @@ mod tests {
             .expect("a scratch home");
         let home = scratch.path().to_path_buf();
         (scratch, home)
+    }
+
+    /// The preset the panel paints with, when it paints with one.
+    fn preset_of(panel: &mut Panel) -> Option<Preset> {
+        panel.theme().and_then(|theme| theme.preset)
     }
 
     /// A panel over a fresh file of the defaults.
@@ -2464,14 +2523,66 @@ mod tests {
     }
 
     #[test]
+    fn the_theme_picker_lists_the_theme_files_beside_the_presets() {
+        let (_scratch, home) = scratch("theme-files");
+        // A theme file under the home, beside the presets.
+        let dir = coding_crew_theme::themes_dir(&home);
+        fs::create_dir_all(&dir).expect("the themes folder");
+        fs::write(dir.join("mine.toml"), "[colors]\n").expect("the theme file");
+        let mut panel = Panel::open(Some(&home), Overrides::default());
+        panel.begin("raul.theme");
+        let options = panel.pick.as_ref().expect("the pick").options.clone();
+        assert!(
+            options.contains(&"nord".to_string()),
+            "the presets are in the list: {options:?}"
+        );
+        assert_eq!(
+            options.last().map(String::as_str),
+            Some("mine"),
+            "the theme file is in the list: {options:?}"
+        );
+    }
+
+    #[test]
+    fn a_refusal_keeps_its_line_when_the_theme_cannot_be_read() {
+        let (mut panel, _, _scratch) = panel("theme-refusal");
+        // A theme file under the home that cannot be read, written after the
+        // pane read the themes on offer.
+        let home = panel.home.clone().expect("the home");
+        let dir = coding_crew_theme::themes_dir(&home);
+        fs::create_dir_all(&dir).expect("the themes folder");
+        fs::write(dir.join("broken.toml"), "[colors]\n").expect("the theme file");
+        // The draft names it: the pane does not offer it, so the save is
+        // refused and the refusal is on the pane's line.
+        panel.draft.raul.theme = "broken".to_string();
+        assert!(!panel.save(), "the save was not refused");
+        let refusal = panel.notice().expect("the refusal").to_string();
+        assert!(refusal.starts_with("not saved:"), "{refusal}");
+        // The theme that cannot be read is named on a line of its own.
+        assert!(panel.theme().is_none(), "the theme was painted");
+        let theme = panel.theme_notice().expect("the theme's line").to_string();
+        assert!(theme.contains("broken.toml"), "{theme}");
+        // The refusal keeps the line it wrote.
+        assert_eq!(panel.notice(), Some(refusal.as_str()));
+    }
+
+    #[test]
     fn a_pick_previews_each_choice_and_keep_keeps_it() {
         let (mut panel, path, _scratch) = panel("picker-preview");
         panel.begin("raul.theme");
         panel.step_pick(1);
-        assert_eq!(panel.theme(), Preset::Nord, "the cursor did not preview");
+        assert_eq!(
+            preset_of(&mut panel),
+            Some(Preset::Nord),
+            "the cursor did not preview"
+        );
         assert!(panel.unsaved());
         panel.keep_pick();
-        assert_eq!(panel.theme(), Preset::Nord, "keep dropped the choice");
+        assert_eq!(
+            preset_of(&mut panel),
+            Some(Preset::Nord),
+            "keep dropped the choice"
+        );
         // Nothing is written until save.
         assert!(
             fs::read_to_string(&path)
@@ -2487,11 +2598,19 @@ mod tests {
         let (mut panel, _, _scratch) = panel("picker-ends");
         panel.begin("raul.theme");
         panel.step_pick(-1);
-        assert_eq!(panel.theme(), Preset::Dark, "the top moved past its end");
+        assert_eq!(
+            preset_of(&mut panel),
+            Some(Preset::Dark),
+            "the top moved past its end"
+        );
         panel.step_pick(99);
-        assert_eq!(panel.theme(), Preset::Terminal, "the list ran past its end");
+        assert_eq!(
+            preset_of(&mut panel),
+            Some(Preset::Terminal),
+            "the list ran past its end"
+        );
         panel.step_pick(-99);
-        assert_eq!(panel.theme(), Preset::Dark);
+        assert_eq!(preset_of(&mut panel), Some(Preset::Dark));
         panel.keep_pick();
     }
 
@@ -2500,10 +2619,14 @@ mod tests {
         let (mut panel, _, _scratch) = panel("picker-restore");
         panel.begin("raul.theme");
         panel.step_pick(2);
-        assert_eq!(panel.theme(), Preset::Catppuccin);
+        assert_eq!(preset_of(&mut panel), Some(Preset::Catppuccin));
         panel.drop_pick();
         assert!(!panel.picking());
-        assert_eq!(panel.theme(), Preset::Dark, "esc kept the preview");
+        assert_eq!(
+            preset_of(&mut panel),
+            Some(Preset::Dark),
+            "esc kept the preview"
+        );
         assert!(!panel.unsaved(), "esc left a change in the draft");
     }
 
@@ -3117,11 +3240,11 @@ mod tests {
     fn a_flag_that_overrides_a_value_says_so_on_its_line() {
         let (_scratch, home) = scratch("override");
         let overrides = Overrides {
-            theme: Some(Preset::Nord),
+            theme: Some("nord".to_string()),
             icons: None,
             env_icons: Some("unicode".to_string()),
         };
-        let panel = Panel::open(Some(&home), overrides);
+        let mut panel = Panel::open(Some(&home), overrides);
         let rows = draw(&panel, 100, 200, None);
         assert!(
             row_with(&rows, "theme = \"dark\"").contains("(overridden by --theme nord)"),
@@ -3133,7 +3256,7 @@ mod tests {
                 .contains("(overridden by CODING_CREW_ICONS=unicode)"),
         );
         // The window paints with the flag, not the file.
-        assert_eq!(panel.theme(), Preset::Nord);
+        assert_eq!(preset_of(&mut panel), Some(Preset::Nord));
         assert_eq!(panel.icons(), IconSet::Unicode);
     }
 
@@ -3141,7 +3264,7 @@ mod tests {
     fn a_flag_equal_to_the_file_overrides_nothing() {
         let (_scratch, home) = scratch("agree");
         let overrides = Overrides {
-            theme: Some(Preset::Dark),
+            theme: Some("dark".to_string()),
             ..Overrides::default()
         };
         let panel = Panel::open(Some(&home), overrides);
@@ -3155,7 +3278,7 @@ mod tests {
         choose(&mut panel, "raul.icons", 1);
         assert_eq!(panel.icons(), IconSet::Unicode);
         choose(&mut panel, "raul.theme", 1);
-        assert_eq!(panel.theme(), Preset::Nord);
+        assert_eq!(preset_of(&mut panel), Some(Preset::Nord));
         choose(&mut panel, "raul.tasks.sort", 1);
         assert_eq!(
             panel.order_changed(),
@@ -3217,7 +3340,7 @@ mod tests {
         assert!(panel.unsaved());
         panel.undo();
         assert!(!panel.unsaved());
-        assert_eq!(panel.theme(), Preset::Dark);
+        assert_eq!(preset_of(&mut panel), Some(Preset::Dark));
     }
 
     #[test]

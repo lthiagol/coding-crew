@@ -240,9 +240,9 @@ engine through that theme and not through `MarkdownTheme`.
 | `alucard` | the Dracula family's palette, the Alucard Classic variant |
 | `terminal` | no colours of our own — the terminal's palette is used |
 
-The preset is chosen with a flag for now:
-`raul --theme dark|nord|catppuccin|dracula|light|latte|alucard|terminal`. A
-theme file on disk is later.
+The preset is chosen with a name, on the command line or in the
+configuration: `raul --theme dark|nord|catppuccin|dracula|light|latte|alucard|terminal`.
+A theme file on disk is chosen the same way, by its own name.
 
 The `dark` preset is ours, hand-tuned, and its values are written down in
 [palettes.md](palettes.md), with their roles and their contrast. The `nord`
@@ -527,6 +527,143 @@ the paint matters, one of the colour presets is the one: the `dark`, `nord`,
 `catppuccin` or `dracula` preset on a dark terminal, and the `light`, `latte`
 or `alucard` preset on a light one.
 
+## The theme file
+
+A theme of the user's own is a file under the tool's configuration home,
+named by its own name: `~/.config/coding-crew/themes/<name>.toml`. It is
+picked by that name, with `--theme` and in raul's Settings, beside the
+presets. The name is a file's own name: a name with a path in it names no
+theme.
+
+The format is leaf's: a `[theme]` table and a `[colors]` table.
+
+```toml
+# coding-crew theme
+[theme]
+preset = "nord"
+
+[colors]
+chrome.title = "#eceff4"
+chrome.tab_active = "#e5e9f0"
+chrome.tab_inactive = "#81a1c1"
+chrome.tab_index = "#434c5e"
+chrome.border = "#4c566a"
+chrome.border_focus = "#88c0d0"
+# the footer's labels borrow the muted text: the dimmed chrome is a border grade
+chrome.footer = "#d8dee9"
+chrome.key = "#ebcb8b"
+chrome.surface = "#20242d"
+text.normal = "#e5e9f0"
+text.dim = "#d8dee9"
+text.strong = "#eceff4"
+text.selected = "#88c0d0"
+text.selected_bg = "#2a343d"
+semantic.ok = "#a3be8c"
+semantic.warn = "#ebcb8b"
+semantic.error = "#bf616a"
+# the neutral: no grey is left, so the information takes the main foreground
+semantic.info = "#e5e9f0"
+semantic.human = "#88c0d0"
+semantic.agent = "#8fbcbb"
+role.orchestrator = "#b48ead"
+role.runner = "#d08770"
+role.reviewer = "#81a1c1"
+```
+
+The `[theme]` table names the preset the theme was written for. It is
+optional, and it never paints: a base preset with overrides is not a thing
+here, so the file's own slots are the whole theme. Its value is read and
+left alone — a theme written for leaf names a preset of leaf's (`ocean` is
+leaf's own default, as [palettes.md](palettes.md) records it), and the
+format is leaf's, so a theme written for leaf is read here all the same.
+Only a value that is not a word is refused.
+
+**Every slot gets a value.** A theme that leaves a slot unset falls back to
+the default, and the screen changes between presets — which breaks the rule
+that a theme changes the paint and never the words. A file with a slot
+missing is refused, and the slot is named.
+
+**Every value is a colour.** A value is `#rrggbb`. A value that is not one is
+refused, and the slot is named.
+
+**A key that is not a slot is not read.** The file may hold more than the
+theme needs, and the document's twenty-seven roles are not in it: they are
+derived, and a key that names one is read no more than any other key the
+theme does not know.
+
+**A file whose name is a preset's name is not a theme.** The preset is not
+shadowed: the built-in preset keeps its name, and while the file sits under
+the home that name is not one of the themes on offer — it comes back when the
+file goes. The file is named all the same, so it is never silently ignored:
+the name it takes is refused with the file and the reason, as any other file
+that cannot be used is. A user whose file is `dark.toml` learns that `dark`
+is the preset and not their file. A file's name is its own: rename the file
+to use it.
+
+**A file that cannot be used is named.** The file and the error are named: on
+the notice line, with the default preset in use, when the configuration names
+it; and in the refusal, when the command line does. In raul's Settings the
+theme's error has a line of its own, under the refusal a save wrote: the two
+are apart, so a refusal keeps the line it wrote and both are said.
+
+**A slot's colour paints what the slot paints.** `chrome.surface` and
+`text.selected_bg` are backgrounds; every other slot paints a word, and the
+colour is its foreground. The mark is the one pair: `text.selected` is the
+accent, with the surface on it.
+
+The four slots that are bold in every palette — `chrome.title`,
+`chrome.tab_active`, `chrome.key` and `text.strong` — are bold in a theme
+file too: the file holds colours, and the attributes are the slots' own.
+
+### The document's palette, derived
+
+A theme file holds the chrome's twenty-three slots. The document's
+twenty-seven roles are derived from them, by one fixed mapping, and the
+mapping is in `crates/theme`:
+
+| role | side | the slot it takes |
+|---|---|---|
+| `document.heading.section` | — | `chrome.border_focus` |
+| `document.heading.item` | — | `role.runner` |
+| `document.heading.finding` | — | `chrome.key` |
+| `document.text` | body | `text.normal` |
+| `document.text` | emphasis | `text.strong` |
+| `document.list.1` | — | `semantic.ok` |
+| `document.list.2` | — | `chrome.border_focus` |
+| `document.list.3` | — | `text.dim` |
+| `document.quote` | — | `semantic.agent` |
+| `document.alert.note` | — | `semantic.info` |
+| `document.alert.tip` | — | `semantic.ok` |
+| `document.alert.important` | — | `role.reviewer` |
+| `document.alert.warning` | — | `semantic.warn` |
+| `document.alert.caution` | — | `semantic.error` |
+| `document.link` | — | `semantic.agent` |
+| `document.code` | text | `semantic.warn` |
+| `document.code` | chip | `chrome.surface` |
+| `document.rule` | line | `chrome.border` |
+| `document.rule` | header | `text.strong` |
+| `document.selection` | foreground | `chrome.surface` |
+| `document.selection` | background | `text.selected` |
+| `document.search` | hit | `chrome.border` |
+| `document.search` | match | `text.selected` |
+| `document.task` | done | `semantic.ok` |
+| `document.task` | open | `text.dim` |
+| `document.syntax.keyword` | — | `role.reviewer` |
+| `document.syntax.string` | — | `role.runner` |
+| `document.syntax.number` | — | `chrome.border_focus` |
+| `document.syntax.function` | — | `semantic.agent` |
+| `document.syntax.type` | — | `chrome.key` |
+| `document.syntax.comment` | — | `text.dim` |
+| `document.syntax.variable` | — | `text.normal` |
+| `document.syntax.tag` | — | `semantic.ok` |
+
+The mapping is the one the presets follow: the three headings take three
+chromatic slots, the quote and the link take the second accent, the alerts
+take the semantic colours, and the code's tokens take the roles' own hues.
+Two roles are the theme's own backgrounds: the code's chip is the surface,
+and the mark's foreground is the surface too — the mark is the accent whole,
+with the theme's own darkest step on it.
+
 ## The icons
 
 The icons are one table, `crates/theme/src/icons.rs`, with each icon's glyph
@@ -559,6 +696,10 @@ font, so the font does not gate it.
    names them, a preset decides what they look like, and the rules above bind
    them as they bind the chrome's. The chrome and the document keep their own
    vocabularies, and neither paints with the other's.
+6. **A theme file holds every slot, and every value is a colour.** A theme
+   that leaves a slot unset is refused, and so is a value that is not a
+   colour: both are named. A theme file's document palette is derived from
+   its slots by one fixed mapping.
 
 ## Not yet
 
@@ -566,5 +707,3 @@ font, so the font does not gate it.
   the other flavours of one family, and `nord-light`, whose palette the
   family's own page publishes for a dark background. Their palettes are
   recorded in [palettes.md](palettes.md).
-- **a theme file on disk.** The preset is a flag for now; a file comes with
-  the catalog.

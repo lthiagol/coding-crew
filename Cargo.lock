@@ -329,6 +329,8 @@ dependencies = [
  "coding-crew-core",
  "coding-crew-engine",
  "ratatui",
+ "tempfile",
+ "toml",
 ]
 
 [[package]]

@@ -15,7 +15,7 @@ use std::path::Path;
 
 use anyhow::{Result, anyhow};
 use coding_crew_core::config::{ConfigFile, Raul, config_path, home_at};
-use coding_crew_theme::{IconSet, Preset, Theme};
+use coding_crew_theme::{IconSet, Preset, Theme, theme_of};
 
 use crate::tasks::{Key, Order};
 
@@ -84,20 +84,32 @@ fn read(home: &Path) -> Result<Raul> {
 /// in the file that raul cannot use is named in `problem` and replaced by its
 /// default, so the rest of the file still applies. The file's values are
 /// checked even when a flag beats them.
+///
+/// A theme is named by a word: one of the presets, or a theme file under the
+/// tool's configuration home. A file that cannot be read is named with the
+/// file and the error, and the default preset is used.
 pub fn resolve(
-    theme: Option<Preset>,
+    theme: Option<&str>,
     icons: Option<&str>,
     env: Option<&str>,
     loaded: &Loaded,
+    home: Option<&Path>,
 ) -> Result<Look> {
     let raul = &loaded.raul;
     let mut problems: Vec<String> = loaded.problem.iter().cloned().collect();
-    let file_theme = match preset_in_file(&raul.theme) {
-        Ok(preset) => preset,
+    let file_theme = match theme_of(home, &raul.theme) {
+        Ok(theme) => theme,
         Err(error) => {
-            problems.push(error.to_string());
-            Preset::Dark
+            problems.push(format!("{FILE} [raul] theme: {}", error.line()));
+            Theme::preset(Preset::Dark)
         }
+    };
+    let theme = match theme {
+        // The flag is explicit: a theme it cannot use is refused, and the
+        // tool says why. A value in the file is a setting: a value that
+        // cannot be used is named above, and the default preset is used.
+        Some(name) => theme_of(home, name).map_err(|error| anyhow!("{}", error.line()))?,
+        None => file_theme,
     };
     let file_icons = match icon_set_in_file(&raul.icons) {
         Ok(_) => Some(raul.icons.as_str()),
@@ -115,23 +127,13 @@ pub fn resolve(
     };
     let icons = IconSet::choose(icons, env, file_icons).map_err(|error| anyhow!("{error}"))?;
     Ok(Look {
-        theme: Theme::preset(theme.unwrap_or(file_theme)),
+        theme,
         icons,
         order: Order {
             key,
             reverse: raul.tasks.reverse,
         },
         problem: (!problems.is_empty()).then(|| problems.join("; ")),
-    })
-}
-
-fn preset_in_file(name: &str) -> Result<Preset> {
-    Preset::parse(name).ok_or_else(|| {
-        let names: Vec<&str> = Preset::ALL.iter().map(|preset| preset.name()).collect();
-        anyhow!(
-            "{FILE} [raul] theme: unknown theme {name}: the themes are {}",
-            names.join(", ")
-        )
     })
 }
 
@@ -158,6 +160,7 @@ fn key_in_file(name: &str) -> Result<Key> {
 #[cfg(test)]
 mod tests {
     use coding_crew_core::config::{CONFIG_FILE, Config, RaulTasks};
+    use ratatui::style::Color;
 
     use super::*;
 
@@ -187,8 +190,14 @@ mod tests {
 
     #[test]
     fn the_defaults_are_the_look_without_a_flag_or_a_file() {
-        let look =
-            resolve(None, None, None, &with_raul("dark", "nerd", "id", false)).expect("the look");
+        let look = resolve(
+            None,
+            None,
+            None,
+            &with_raul("dark", "nerd", "id", false),
+            None,
+        )
+        .expect("the look");
         assert_eq!(
             look,
             Look {
@@ -203,30 +212,30 @@ mod tests {
     #[test]
     fn the_flag_beats_the_file_for_the_theme() {
         let raul = with_raul("dracula", "nerd", "id", false);
-        let look = resolve(Some(Preset::Nord), None, None, &raul).expect("the look");
+        let look = resolve(Some("nord"), None, None, &raul, None).expect("the look");
         assert_eq!(look.theme, Theme::preset(Preset::Nord));
-        let look = resolve(None, None, None, &raul).expect("the look");
+        let look = resolve(None, None, None, &raul, None).expect("the look");
         assert_eq!(look.theme, Theme::preset(Preset::Dracula));
     }
 
     #[test]
     fn the_flag_beats_the_environment_and_the_environment_beats_the_file() {
         let raul = with_raul("dark", "nerd", "id", false);
-        let flag = resolve(None, Some("unicode"), Some("nerd"), &raul).expect("the look");
+        let flag = resolve(None, Some("unicode"), Some("nerd"), &raul, None).expect("the look");
         assert_eq!(flag.icons, IconSet::Unicode);
-        let env = resolve(None, None, Some("unicode"), &raul).expect("the look");
+        let env = resolve(None, None, Some("unicode"), &raul, None).expect("the look");
         assert_eq!(env.icons, IconSet::Unicode);
         let file = with_raul("dark", "unicode", "id", false);
-        let file = resolve(None, None, None, &file).expect("the look");
+        let file = resolve(None, None, None, &file, None).expect("the look");
         assert_eq!(file.icons, IconSet::Unicode);
-        let empty = resolve(None, None, Some(""), &raul).expect("the look");
+        let empty = resolve(None, None, Some(""), &raul, None).expect("the look");
         assert_eq!(empty.icons, IconSet::Nerd, "an empty variable is unset");
     }
 
     #[test]
     fn the_file_sets_the_tasks_order() {
         let raul = with_raul("dark", "nerd", "created", true);
-        let look = resolve(None, None, None, &raul).expect("the look");
+        let look = resolve(None, None, None, &raul, None).expect("the look");
         assert_eq!(
             look.order,
             Order {
@@ -241,10 +250,11 @@ mod tests {
         // The flag still beats the file's theme, and the bad value is named
         // beside the look raul starts with.
         let theme = resolve(
-            Some(Preset::Nord),
+            Some("nord"),
             None,
             None,
             &with_raul("mocha", "nerd", "id", false),
+            None,
         )
         .expect("the look");
         assert_eq!(theme.theme, Theme::preset(Preset::Nord));
@@ -260,6 +270,7 @@ mod tests {
             Some("unicode"),
             None,
             &with_raul("dark", "emoji", "id", false),
+            None,
         )
         .expect("the look");
         assert_eq!(icons.icons, IconSet::Unicode);
@@ -274,6 +285,7 @@ mod tests {
             None,
             None,
             &with_raul("dark", "nerd", "colour", false),
+            None,
         )
         .expect("the look");
         assert_eq!(sort.order.key, Key::Id);
@@ -288,7 +300,7 @@ mod tests {
     #[test]
     fn a_bad_value_falls_back_alone_and_the_rest_of_the_file_applies() {
         let raul = with_raul("mocha", "nerd", "created", true);
-        let look = resolve(None, None, None, &raul).expect("the look");
+        let look = resolve(None, None, None, &raul, None).expect("the look");
         assert_eq!(look.theme, Theme::preset(Preset::Dark));
         assert_eq!(
             look.order,
@@ -308,21 +320,86 @@ mod tests {
             raul: Raul::default(),
             problem: Some("config.toml: syntax error".to_string()),
         };
-        let look = resolve(None, None, None, &loaded).expect("the look");
+        let look = resolve(None, None, None, &loaded, None).expect("the look");
         assert_eq!(look.theme, Theme::preset(Preset::Dark));
         assert_eq!(look.problem.as_deref(), Some("config.toml: syntax error"));
+    }
+
+    /// A theme file under a home, written with the text given.
+    fn write_theme(home: &std::path::Path, name: &str, text: &str) -> std::path::PathBuf {
+        let dir = coding_crew_theme::themes_dir(home);
+        fs::create_dir_all(&dir).expect("the themes folder");
+        let path = dir.join(format!("{name}.toml"));
+        fs::write(&path, text).expect("the theme file");
+        path
+    }
+
+    /// A theme file with every slot in it, each a colour of its own.
+    fn theme_text() -> String {
+        let mut text = String::from("[colors]\n");
+        for (index, slot) in coding_crew_theme::Slot::ALL.iter().enumerate() {
+            let value = (index * 10) as u8;
+            text.push_str(&format!(
+                "{} = \"#{value:02x}{value:02x}{value:02x}\"\n",
+                slot.name()
+            ));
+        }
+        text
+    }
+
+    #[test]
+    fn a_theme_file_is_used_by_its_name() {
+        let (_scratch, home) = scratch_home("theme-file");
+        write_theme(&home, "mine", &theme_text());
+        // The file's own colours are the theme's.
+        let raul = with_raul("mine", "nerd", "id", false);
+        let look = resolve(None, None, None, &raul, Some(&home)).expect("the look");
+        assert_eq!(look.problem, None, "{:?}", look.problem);
+        assert_eq!(
+            look.theme.preset, None,
+            "a theme file is none of the presets"
+        );
+        assert_eq!(
+            look.theme.text.normal.fg,
+            Some(Color::Rgb(90, 90, 90)),
+            "the file's own colour paints the text"
+        );
+        // The flag names it too.
+        let look = resolve(Some("mine"), None, None, &raul, Some(&home)).expect("the look");
+        assert_eq!(look.theme.preset, None);
+    }
+
+    #[test]
+    fn a_theme_file_that_cannot_be_read_is_named_and_the_default_is_used() {
+        let (_scratch, home) = scratch_home("theme-broken");
+        let path = write_theme(&home, "broken", "[colors]\nchrome.title = \"#000000\"\n");
+        let raul = with_raul("broken", "nerd", "id", false);
+        let look = resolve(None, None, None, &raul, Some(&home)).expect("the look");
+        assert_eq!(
+            look.theme,
+            Theme::preset(Preset::Dark),
+            "the default preset is used"
+        );
+        let text = look.problem.expect("the named file");
+        assert!(text.contains("[raul] theme"), "{text}");
+        assert!(text.contains(&*path.to_string_lossy()), "{text}");
+        assert!(text.contains("chrome.tab_active"), "{text}");
+        // The flag is explicit: a theme it cannot use is refused.
+        let error = resolve(Some("broken"), None, None, &raul, Some(&home))
+            .expect_err("the flag names a theme that cannot be read");
+        assert!(error.to_string().contains("broken"), "{error}");
     }
 
     #[test]
     fn every_name_the_file_may_hold_is_one_raul_uses() {
         for preset in Preset::ALL {
             let raul = with_raul(preset.name(), "nerd", "id", false);
-            let look = resolve(None, None, None, &raul).expect("the look");
+            let look = resolve(None, None, None, &raul, None).expect("the look");
             assert_eq!(look.problem, None, "{}", preset.name());
         }
         for key in Key::ALL {
             let raul = with_raul("dark", "nerd", key.name(), false);
-            let look = resolve(None, None, None, &raul).expect("the key");
+            let look = resolve(None, None, None, &raul, None).expect("the key");
             assert_eq!(look.order.key, key);
             assert_eq!(look.problem, None, "{}", key.name());
         }

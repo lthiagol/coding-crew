@@ -39,7 +39,7 @@ use coding_crew_core::runtime::{Runtime, RuntimeError};
 use coding_crew_core::screen::{plain_text, restore, setup};
 use coding_crew_core::store::RUNTIME_FILE;
 use coding_crew_core::{Store, StoreError};
-use coding_crew_theme::{IconSet, Preset, Theme};
+use coding_crew_theme::{IconSet, Preset, Theme, theme_of};
 use mux::{Agent, Mux, PromptAnswer, Unselected};
 
 /// The commit this build came from, as the build script stamped it: the short
@@ -47,7 +47,7 @@ use mux::{Agent, Mux, PromptAnswer, Unselected};
 /// `--version` prints it whole; the header draws its seven characters.
 const BUILD_COMMIT: &str = env!("BUILD_COMMIT");
 
-const USAGE: &str = "usage: hugo [--version] [--theme dark|nord|catppuccin|dracula|light|latte|alucard|terminal] [--icons nerd|unicode] [--audit] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
+const USAGE: &str = "usage: hugo [--version] [--theme NAME] [--icons nerd|unicode] [--audit] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the mux verbs, as the orchestrator's skill calls them.
 const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the verbs that take flags, for a call that names the verb and
@@ -122,7 +122,16 @@ fn main() -> Result<()> {
     // too. A configuration that cannot be read is a state of the screen, not
     // a reason to fail. The home is kept: a pick is saved under it.
     let config = config::load(home.as_deref());
-    let mut app = App::new(options.theme, options.icons, config, home);
+    // The theme is a preset's name, or the name of a theme file under the
+    // tool's configuration home. A theme that cannot be used is refused, and
+    // the file and the error are named.
+    let theme = match options.theme.as_deref() {
+        Some(name) => {
+            theme_of(home.as_deref(), name).map_err(|error| anyhow!("{error}\n{USAGE}"))?
+        }
+        None => Theme::preset(Preset::Dark),
+    };
+    let mut app = App::new(theme, options.icons, config, home);
     if options.audit {
         app.open_audit();
     }
@@ -143,8 +152,9 @@ fn main() -> Result<()> {
 /// What the command line asks for.
 #[derive(Debug)]
 struct Options {
-    /// The colours of the window.
-    theme: Theme,
+    /// The name of the theme, when the flag names one: a preset's, or a
+    /// theme file's own.
+    theme: Option<String>,
     /// The icon set the window draws with.
     icons: IconSet,
     /// Print the screen as text and exit.
@@ -813,7 +823,7 @@ fn agent_json(agent: &Agent) -> Value {
 /// The flags of the command line.
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
     let mut args = args.peekable();
-    let mut preset = Preset::Dark;
+    let mut theme: Option<String> = None;
     let mut icons: Option<String> = None;
     let mut render = false;
     let mut plain = false;
@@ -836,10 +846,10 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
                 let Some(name) = args.next() else {
                     bail!("--theme needs a name\n{USAGE}");
                 };
-                preset = preset_of(&name)?;
+                theme = Some(name);
             }
             other if other.starts_with("--theme=") => {
-                preset = preset_of(&other["--theme=".len()..])?;
+                theme = Some(other["--theme=".len()..].to_string());
             }
             "--icons" => {
                 let Some(name) = args.next() else {
@@ -906,7 +916,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Options> {
     let icons = IconSet::resolve(icons.as_deref(), None)
         .map_err(|error| anyhow::anyhow!("{error}\n{USAGE}"))?;
     Ok(Options {
-        theme: Theme::preset(preset),
+        theme,
         icons,
         render,
         width,
@@ -922,14 +932,6 @@ fn dimension(flag: &str, value: &str) -> Result<u16> {
         Ok(number) if number > 0 && number <= MAX_DIMENSION => Ok(number),
         _ => bail!("{flag} needs a positive number up to {MAX_DIMENSION}, not {value}\n{USAGE}"),
     }
-}
-
-/// The preset of a name.
-fn preset_of(name: &str) -> Result<Preset> {
-    Preset::parse(name).ok_or_else(|| {
-        let names: Vec<&str> = Preset::ALL.iter().map(|preset| preset.name()).collect();
-        anyhow::anyhow!("unknown theme {name}: the themes are {}", names.join(", "))
-    })
 }
 
 /// The window loop. The runtime is read again on every redraw, and every
@@ -1604,40 +1606,68 @@ mod tests {
     }
 
     #[test]
-    fn the_theme_is_the_dark_one_by_default() {
+    fn the_theme_is_not_named_without_a_flag() {
         let options = parse_args(std::iter::empty()).expect("the options");
-        assert_eq!(options.theme, Theme::preset(Preset::Dark));
+        assert_eq!(options.theme, None);
     }
 
     #[test]
     fn the_theme_is_chosen_with_a_flag() {
-        for (name, preset) in [
-            ("nord", Preset::Nord),
-            ("catppuccin", Preset::Catppuccin),
-            ("dracula", Preset::Dracula),
-            ("light", Preset::Light),
-            ("latte", Preset::Latte),
-            ("alucard", Preset::Alucard),
-            ("terminal", Preset::Terminal),
+        // The name is a preset's, or a theme file's own: the file that holds
+        // it is read when the theme is resolved.
+        for name in [
+            "dark",
+            "nord",
+            "catppuccin",
+            "dracula",
+            "light",
+            "latte",
+            "alucard",
+            "terminal",
+            "mine",
         ] {
             for args in [
                 vec!["--theme".to_string(), name.to_string()],
                 vec![format!("--theme={name}")],
             ] {
                 let options = parse_args(args.into_iter()).expect("the options");
-                assert_eq!(options.theme, Theme::preset(preset), "{name}");
+                assert_eq!(options.theme.as_deref(), Some(name), "{name}");
             }
         }
     }
 
     #[test]
-    fn an_unknown_theme_is_refused() {
-        let error = parse_args(["--theme".to_string(), "mocha".to_string()].into_iter())
-            .expect_err("mocha is not a theme yet");
-        assert!(error.to_string().contains("mocha"), "{error}");
+    fn a_theme_needs_a_name() {
         let error =
             parse_args(["--theme".to_string()].into_iter()).expect_err("a theme needs a name");
         assert!(error.to_string().contains("--theme"), "{error}");
+    }
+
+    #[test]
+    fn a_theme_file_is_used_by_its_name() {
+        // The file under the home is the theme the flag names.
+        let scratch = tempfile::Builder::new()
+            .prefix("hugo-theme-")
+            .tempdir()
+            .expect("a scratch home");
+        let home = scratch.path().to_path_buf();
+        let dir = coding_crew_theme::themes_dir(&home);
+        std::fs::create_dir_all(&dir).expect("the themes folder");
+        let mut text = String::from("[colors]\n");
+        for (index, slot) in coding_crew_theme::Slot::ALL.iter().enumerate() {
+            let value = (index * 10) as u8;
+            text.push_str(&format!(
+                "{} = \"#{value:02x}{value:02x}{value:02x}\"\n",
+                slot.name()
+            ));
+        }
+        std::fs::write(dir.join("mine.toml"), text).expect("the theme file");
+        let theme = theme_of(Some(&home), "mine").expect("the theme file");
+        assert_eq!(theme.preset, None, "a theme file is none of the presets");
+        // A name that is no theme names the themes on offer.
+        let error = theme_of(Some(&home), "mocha").expect_err("there is no mocha");
+        assert!(error.to_string().contains("unknown theme mocha"), "{error}");
+        assert!(error.to_string().contains("mine"), "{error}");
     }
 
     #[test]
