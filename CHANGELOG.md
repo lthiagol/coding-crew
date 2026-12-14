@@ -5,6 +5,8 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+## v0.1.12 (2026-12-14)
+
 ### Added
 
 - hugo runs the crew in rex as well as herdr (ADR 0027). `hugo mux` verbs —
