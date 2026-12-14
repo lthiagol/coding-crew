@@ -567,7 +567,8 @@ pub fn settle(call: &Call, id: &str) -> Result<Done, Failure> {
 }
 
 /// The item's title is the finding's heading, `## D1 [low] <title>`; a finding
-/// written as prose takes its first line.
+/// with no heading takes its defect's first sentence, and one with neither
+/// takes its first line.
 fn finding_title(description: &str) -> String {
     for line in description.lines() {
         let Some(heading) = line.trim().strip_prefix("## ") else {
@@ -581,12 +582,36 @@ fn finding_title(description: &str) -> String {
             return title.to_string();
         }
     }
+    let defect = description
+        .lines()
+        .find_map(finding_defect)
+        .and_then(|defect| defect.split(". ").next())
+        .map(|sentence| sentence.trim().trim_end_matches('.'))
+        .filter(|sentence| !sentence.is_empty());
+    if let Some(sentence) = defect {
+        return sentence.to_string();
+    }
     description
         .lines()
         .map(str::trim)
         .find(|line| !line.is_empty())
         .unwrap_or_default()
         .to_string()
+}
+
+/// The finding's `defect` text: a `- defect: …` or `**defect:** …` line, or the
+/// part of a one-line finding after `; defect:`, up to its `; scenario` or
+/// `; fix:`.
+fn finding_defect(line: &str) -> Option<&str> {
+    let line = line.trim();
+    let line = line.strip_prefix("- ").unwrap_or(line);
+    let defect = line
+        .strip_prefix("**defect:**")
+        .or_else(|| line.strip_prefix("defect:"))
+        .or_else(|| line.split_once("; defect:").map(|(_, rest)| rest))?;
+    let defect = defect.split("; scenario").next().unwrap_or_default();
+    let defect = defect.split("; fix:").next().unwrap_or_default().trim();
+    (!defect.is_empty()).then_some(defect)
 }
 
 /// The finding's `where` line, `- where: path:line` or `**where:** path`, as

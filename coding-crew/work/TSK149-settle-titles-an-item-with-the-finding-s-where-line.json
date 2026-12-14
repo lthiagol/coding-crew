@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM32",
   "created": "2026-12-14T03:08:07Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T06:08:37Z",
+  "revision": 24,
+  "status": "done",
+  "status_since": "2026-12-14T06:08:37Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk149-0",
+    "session": "ses-builder-hd72jx-b-tsk149-0-7dcoajgy7ubu",
+    "at": "2026-12-14T05:49:42Z",
+    "lease_expires_at": "2026-12-14T08:49:42Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,36 @@
       "id": "ACCEPT-02",
       "description": "finding_title takes the defect line",
       "verification": "cargo test -p coding-crew-talita finding_title_takes_the_defect_line 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita finding_title_takes_the_defect_line 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T05:59:39Z",
+          "by": "hd72jx-b-tsk149-0",
+          "session": "ses-builder-hd72jx-b-tsk149-0-7dcoajgy7ubu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T06:03:45Z",
+          "by": "hd72jx-b-tsk149-0",
+          "session": "ses-builder-hd72jx-b-tsk149-0-7dcoajgy7ubu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +84,7 @@
       "files": [
         "crates/talita/src/review.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +95,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk149-0",
+        "session": "ses-builder-hd72jx-b-tsk149-0-7dcoajgy7ubu",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T06:03:51Z",
+        "notes": "Fixed in self review: the one-line defect cut matched '; fix' inside '; fixed', now '; fix:'; rustfmt on the new test's assert.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T06:08:37Z",
+        "notes": "Checked against the real item shapes (ITM28 multi-line where/defect, ITM48-53 one-line with '; scenario (measured):'); heading still first; new test fails at HEAD (title '- where: ...'); make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -86,15 +137,35 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM32); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:07Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk149-0",
+      "body": "finding_title takes the defect's first sentence when a finding has no heading, from a '- defect:' or '**defect:**' line or the '; defect:' part of a one-line finding; the heading still comes first (ADR 0025), the first line is the last fallback. No ADR change.",
+      "at": "2026-12-14T06:03:51Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk149-0-7dcoajgy7ubu": {
+      "actor": "hd72jx-b-tsk149-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

@@ -1981,6 +1981,49 @@ fn settle_turns_low_and_medium_findings_into_items() {
 }
 
 #[test]
+fn finding_title_takes_the_defect_line() {
+    let (_scratch, dir) = project("settle-defect-title");
+    let id = to_review(&dir);
+    let focuses = [
+        "security",
+        "design",
+        "edge-cases",
+        "empirical",
+        "spec-compliance",
+    ];
+    for (n, (who, focus)) in REPLACEMENTS.iter().zip(focuses).enumerate() {
+        // No finding has a heading: the title is the defect's first sentence,
+        // not the where line, and a finding with no defect line keeps its first
+        // line. The last round files the three shapes side by side.
+        let findings = if n == 4 {
+            json!([
+                {"ref": "D1", "severity": "low", "description": "- where: `crates/talita/src/review.rs:10`\n- defect: the report prints a count. It is not a line.\n- scenario: a reader expects a line.\n- fix: print the line."},
+                {"ref": "D2", "severity": "medium", "description": "where: docs/talita/commands.md:188; defect: the note names no task. scenario: a reader finds none; fix: name it"},
+                {"ref": "D3", "severity": "low", "description": "The first line is the title\nno label is here"},
+            ])
+        } else {
+            json!([{"ref": "D1", "severity": "low", "description": format!("## D1 [low] Round {} left work\n\n- where: crates/talita/src/review.rs:{}\n- defect: the round left work.", n + 1, n + 10)}])
+        };
+        let filed = input_round_as(&dir, who, &id, focus, "changes-needed", findings);
+        assert_eq!(filed["data"]["round"]["n"], n as u32 + 1, "{filed}");
+    }
+
+    let settled = applied(
+        talita(&dir, &ORCHESTRATOR, &["task", "settle", &id]),
+        "task settle",
+    );
+    assert_eq!(settled["data"]["status"], "done", "{settled}");
+    let items = settled["data"]["items"].as_array().expect("the items");
+    assert_eq!(items.len(), 7, "{settled}");
+    assert_eq!(items[4]["title"], "the report prints a count", "{settled}");
+    assert_eq!(items[5]["title"], "the note names no task", "{settled}");
+    assert_eq!(
+        items[6]["title"], "The first line is the title",
+        "{settled}"
+    );
+}
+
+#[test]
 fn settle_bounds_a_long_finding_title_before_it_writes() {
     let (_scratch, dir) = project("settle-long-title");
     let id = to_review(&dir);

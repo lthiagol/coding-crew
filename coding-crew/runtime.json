@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-14T05:09:21Z",
-  "updated_at": "2026-12-14T05:49:36Z",
+  "updated_at": "2026-12-14T06:08:37Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -33,6 +33,12 @@
       "holds": "TSK148",
       "since": "2026-12-14T05:48:46Z",
       "state": "executing"
+    },
+    {
+      "role": "builder",
+      "model": "claude-haiku-5-5",
+      "actor": "hd72jx-b-tsk149-0",
+      "state": "idle"
     }
   ],
   "queue": [
@@ -56,8 +62,8 @@
     },
     {
       "id": "TSK149",
-      "status": "approved",
-      "claimable": true,
+      "status": "done",
+      "claimable": false,
       "overlays": {}
     },
     {
