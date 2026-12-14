@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-14T05:09:21Z",
-  "updated_at": "2026-12-14T15:24:50Z",
+  "updated_at": "2026-12-14T15:29:33Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -32,7 +32,7 @@
       "actor": "hd72jx-b-tsk148-0",
       "holds": "TSK148",
       "since": "2026-12-14T05:48:46Z",
-      "state": "executing"
+      "state": "idle"
     },
     {
       "role": "builder",
@@ -220,7 +220,7 @@
       "actor": "hd72jx-b-tsk140-0",
       "holds": "TSK140",
       "since": "2026-12-14T14:51:00Z",
-      "state": "executing"
+      "state": "idle"
     },
     {
       "role": "builder",
@@ -402,6 +402,7 @@
     "low": 0
   },
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "queue done: BAT18-20 and BAT17's rest; TSK148 and TSK140 deferred for the human"
   }
 }

@@ -2594,6 +2594,29 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-14 · BAT20, raul and theme: the theme doc, one printable, raw titles, the Path jump, narrow detail, a long TMPDIR
+
+The claude crew, run tag `hd72jx`. Six of seven members done; TSK140 deferred.
+- TSK134 (round 1): docs/tui/theme.md states theme_files' two offering rules.
+- TSK135 (round 1): `printable` lives once, in crates/theme/src/text.rs; raul
+  re-exports it.
+- TSK136 (round 1): the detail border title and notice draw the id raw.
+- TSK137 (rounds 1–5): a long jump on Path settles in a bounded number of layouts
+  (14668 before, for the last of 400 rows). The settle starts from a floor that
+  cannot skip a window holding the cursor: a spine cursor the pane's lines
+  above; a branch cursor from the drawn spine rows, up to one taller than
+  `FORK + 2`. Every round found a Path shape the previous floor missed; an
+  exhaustive test now holds the settled window equal to the old walk's across
+  shapes, sizes and cursors. One round was spent recording a passing gate after
+  re-review accepted a failed one (ITM57).
+- TSK139 (round 1): the detail document cuts each line to the pane with an
+  ellipsis, so it fits from 3 columns up.
+- TSK140: deferred. Inline TOML tables put several stops on one Settings line;
+  how they are drawn and edited is a screen rule for the human (the question is
+  on the task; dotted keys could split off).
+- TSK150 (rounds 1–2): the missing-path test holds under a long TMPDIR; raul's
+  place under test-ceiling is ITM58.
+
 ### 2026-12-14 · BAT19, review-loop wording: REPORT last, the last-round rules said once
 
 The claude crew, run tag `hd72jx`: Haiku 5.5 and Opus 5.5 builders, Opus 5.5
