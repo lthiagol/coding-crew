@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "TSK159",
+  "title": "task depend and run start --batch read only the batch files that parse",
+  "slug": "task-depend-and-run-start-batch-read-only-the-batch-files-that-parse",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM54",
+  "created": "2026-12-14T16:11:34Z",
+  "updated": "2026-12-14T16:11:35Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T16:11:35Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "task depend and run start --batch refuse with store.unreadable and the checkout remedy while any batch file does not parse, as batch writes do since TSK138.",
+    "problem": "crates/talita/src/task.rs:561 reads store.list_batches(), which skips unparseable files, so a damaged batch's open members are invisible to task depend and to run start --batch."
+  },
+  "scope": {
+    "in_scope": [
+      "guard task depend and run start --batch with store.unreadable_batches(), as crates/talita/src/batch.rs Write::open does"
+    ],
+    "out_of_scope": [
+      "raul's display of damaged batches"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "task depend and run start --batch refuse while a batch file is unreadable",
+      "verification": "cargo test -p coding-crew-talita a_batch_read_is_refused_while_a_batch_file_is_unreadable 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/src/task.rs",
+        "crates/talita/src/batch.rs",
+        "docs/talita/commands.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM54",
+      "at": "2026-12-14T16:11:34Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM54); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T16:11:34Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

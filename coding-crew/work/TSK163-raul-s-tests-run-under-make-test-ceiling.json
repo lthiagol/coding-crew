@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK163",
+  "title": "raul's tests run under make test-ceiling",
+  "slug": "raul-s-tests-run-under-make-test-ceiling",
+  "children": [],
+  "kind": "feature",
+  "promoted_from": "ITM58",
+  "created": "2026-12-14T16:11:36Z",
+  "updated": "2026-12-14T16:11:36Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T16:11:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "make test-ceiling runs raul's tests with a coding-crew/ folder above the temp project, and they pass.",
+    "problem": "Makefile:80 runs only core, talita and hugo under the ceiling, though raul's render_plain tests also build a temp project and walk from it; TSK150 removed the caveat that excluded it."
+  },
+  "scope": {
+    "in_scope": [
+      "add raul to test-ceiling's packages and fix any raul test that walks above its temp project; reword the comment"
+    ],
+    "out_of_scope": [
+      "other make targets"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "test-ceiling runs raul and passes",
+      "verification": "grep -q 'RAUL_PKG\\|coding-crew-raul' <(sed -n '/^test-ceiling/,/^$/p' Makefile) && make test-ceiling",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "Makefile",
+        "crates/raul/tests"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM58",
+      "at": "2026-12-14T16:11:36Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM58); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T16:11:36Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

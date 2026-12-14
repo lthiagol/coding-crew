@@ -4,11 +4,12 @@
   "title": "task re-review accepts a task whose criterion evidence is failed",
   "slug": "task-re-review-accepts-a-task-whose-criterion-evidence-is-failed",
   "kind": "bug",
-  "status": "open",
+  "status": "promoted",
   "body": "Seen in TSK137 (2026-12-14): a fix builder's evidence run for ACCEPT-03 (make check) failed, yet task re-review moved the task to code-review; talita then refused a fresh evidence run there, and since TSK143 a reviewer cannot file an ok round over a failed criterion, so a round is spent to record a passing run. re-review could refuse while a criterion's latest evidence is failed (as finish does).",
   "scope": [],
   "tags": [],
   "created": "2026-12-14T13:30:02Z",
-  "updated": "2026-12-14T13:30:02Z",
+  "updated": "2026-12-14T16:11:36Z",
+  "promoted_to": "TSK162",
   "dismissed_reason": ""
 }

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "ITM59",
+  "title": "hugo cannot tell which effort levels an opencode model takes",
+  "slug": "hugo-cannot-tell-which-effort-levels-an-opencode-model-takes",
+  "kind": "bug",
+  "status": "promoted",
+  "body": "From the BAT05 run (2026-12-13): the crew set deepseek-v4.1-flash to medium, a level it does not take, and opencode ran its default without a word. opencode api --standalone model.list answers no models (data: []), so hugo's catalogue (Listing::Opencode, crates/core/src/catalog.rs) learns no levels and offers every one.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-14T16:11:16Z",
+  "updated": "2026-12-14T16:11:36Z",
+  "promoted_to": "TSK164",
+  "dismissed_reason": ""
+}

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "TSK162",
+  "title": "task re-review accepts a task whose criterion evidence is failed",
+  "slug": "task-re-review-accepts-a-task-whose-criterion-evidence-is-failed",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM57",
+  "created": "2026-12-14T16:11:36Z",
+  "updated": "2026-12-14T16:11:36Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T16:11:36Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "task re-review is refused while any criterion's effective status is failed, with a remedy to run its evidence again, as finish's criterion check does.",
+    "problem": "In TSK137 a fix builder's ACCEPT-03 evidence failed, re-review still moved the task to code-review, evidence run is then refused there, and since TSK143 a reviewer cannot file an ok round over it, so a review round went to recording a passing gate."
+  },
+  "scope": {
+    "in_scope": [
+      "a criterion gate on Event::ReReview in crates/core/src/lifecycle.rs with a remedy; the re-review row in docs/talita/commands.md and docs/talita/flow.md"
+    ],
+    "out_of_scope": [
+      "finish's gate, already in place"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "re-review refuses a failed criterion",
+      "verification": "cargo test -p coding-crew-talita re_review_refuses_a_failed_criterion 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/core/src/lifecycle.rs",
+        "crates/talita/src/lifecycle.rs",
+        "docs/talita/commands.md",
+        "docs/talita/flow.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM57",
+      "at": "2026-12-14T16:11:36Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM57); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T16:11:36Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

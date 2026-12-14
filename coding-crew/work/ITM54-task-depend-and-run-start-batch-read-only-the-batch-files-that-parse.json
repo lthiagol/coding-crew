@@ -4,11 +4,12 @@
   "title": "task depend and run start --batch read only the batch files that parse",
   "slug": "task-depend-and-run-start-batch-read-only-the-batch-files-that-parse",
   "kind": "bug",
-  "status": "open",
+  "status": "promoted",
   "body": "From TSK138's review (2026-12-14): batch writes now refuse while a batch file is unreadable, but task depend on an open batch's member (crates/talita/src/task.rs) and run start --batch (crates/talita/src/run.rs) still read the parsed-only list.",
   "scope": [],
   "tags": [],
   "created": "2026-12-14T05:08:17Z",
-  "updated": "2026-12-14T05:08:17Z",
+  "updated": "2026-12-14T16:11:34Z",
+  "promoted_to": "TSK159",
   "dismissed_reason": ""
 }

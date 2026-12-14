@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "TSK164",
+  "title": "hugo cannot tell which effort levels an opencode model takes",
+  "slug": "hugo-cannot-tell-which-effort-levels-an-opencode-model-takes",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM59",
+  "created": "2026-12-14T16:11:36Z",
+  "updated": "2026-12-14T16:11:37Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T16:11:37Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo learns each opencode model's levels (or knows it cannot), and a crew config naming a level the model does not take is flagged before the run, not dropped by opencode at start.",
+    "problem": "opencode api --standalone model.list answers data: [] on opencode 2.4.5, so Listing::Opencode (crates/core/src/catalog.rs ~501) learns no levels; on 2026-12-13 deepseek-v4.1-flash was set to medium, which it does not take, and opencode ran its default."
+  },
+  "scope": {
+    "in_scope": [
+      "find a source of opencode's per-model levels that answers (another call, or the agent's footer); when levels are known, flag a configured level the model does not take; when unknown, say so in hugo's sidebar"
+    ],
+    "out_of_scope": [
+      "the claude and pi harnesses"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "an unknown level for an opencode model is flagged",
+      "verification": "cargo test -p coding-crew-core an_opencode_level_the_model_does_not_take_is_flagged 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/core/src/catalog.rs",
+        "crates/core/src/harness.rs",
+        "crates/hugo/src/app.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM59",
+      "at": "2026-12-14T16:11:36Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM59); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T16:11:37Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

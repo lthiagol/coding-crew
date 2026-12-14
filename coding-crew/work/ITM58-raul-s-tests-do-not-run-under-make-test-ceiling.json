@@ -4,11 +4,12 @@
   "title": "raul's tests do not run under make test-ceiling",
   "slug": "raul-s-tests-do-not-run-under-make-test-ceiling",
   "kind": "feature",
-  "status": "open",
+  "status": "promoted",
   "body": "From TSK150's review (2026-12-14): TSK150 made a_missing_path_is_refused_by_name pass under any TMPDIR and dropped the Makefile caveat that excluded raul, but test-ceiling still runs only core, talita and hugo, though raul's render_plain tests also build a temp project and walk from it.",
   "scope": [],
   "tags": [],
   "created": "2026-12-14T15:09:01Z",
-  "updated": "2026-12-14T15:09:01Z",
+  "updated": "2026-12-14T16:11:36Z",
+  "promoted_to": "TSK163",
   "dismissed_reason": ""
 }
