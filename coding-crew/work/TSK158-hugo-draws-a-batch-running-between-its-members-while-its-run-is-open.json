@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK158",
+  "title": "hugo draws a batch running between its members while its run is open",
+  "slug": "hugo-draws-a-batch-running-between-its-members-while-its-run-is-open",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM33",
+  "created": "2026-12-14T04:19:57Z",
+  "updated": "2026-12-14T04:19:57Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T04:19:57Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "hugo's queue row and batch line say running for a batch whose run is open, between members too; talita's derived batch status stays as ADR 0024 has it, and raul's 'ready' is documented.",
+    "problem": "core batch.rs:148-191 derives a batch's status from its members alone, so between a member's done and the next claim it reads ready while the run is open (ADR 0024 keeps the runtime record out of it)."
+  },
+  "scope": {
+    "in_scope": [
+      "hugo reads the runtime record (stamp.runs and the batch in the queue) to draw running; docs/hugo/screens.md; a note in the raul doc"
+    ],
+    "out_of_scope": [
+      "talita's derived status and ADR 0024"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "hugo draws an open run's batch as running between members",
+      "verification": "cargo test -p coding-crew-hugo a_batch_between_members_of_an_open_run_reads_running 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM33",
+      "at": "2026-12-14T04:19:57Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM33); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T04:19:57Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

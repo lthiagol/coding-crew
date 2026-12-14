@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK154",
+  "title": "ADR: a talita verb that answers the orchestrator's next action",
+  "slug": "adr-a-talita-verb-that-answers-the-orchestrator-s-next-action",
+  "children": [],
+  "kind": "feature",
+  "promoted_from": "ITM05",
+  "created": "2026-12-14T04:19:55Z",
+  "updated": "2026-12-14T04:19:55Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T04:19:55Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A proposed ADR in docs/decisions defines `talita run next`: its inputs, the actions it answers (pick, resume, release a dead claim, settle, stop) and how the orchestrator skill shrinks around it.",
+    "problem": "crates/talita/skills/orchestrator.md is over 1,000 lines of branching the orchestrator re-derives each task; ITM05 asks talita to answer the next action instead."
+  },
+  "scope": {
+    "in_scope": [
+      "a proposed ADR with the verb's shape, the decision table it encodes, and the skill sections it replaces; the README index"
+    ],
+    "out_of_scope": [
+      "implementing the verb (its own tasks once the ADR is accepted)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the ADR names run next",
+      "verification": "ls docs/decisions/ | grep -q 'run-next' && grep -rq 'talita run next' docs/decisions/ && grep -q 'run-next' docs/decisions/README.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "docs/decisions/",
+        "docs/decisions/README.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM05",
+      "at": "2026-12-14T04:19:55Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM05); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T04:19:55Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

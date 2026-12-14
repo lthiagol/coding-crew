@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "BAT19",
+  "title": "review-loop wording",
+  "slug": "review-loop-wording",
+  "tasks": [
+    "TSK142",
+    "TSK144",
+    "TSK145",
+    "TSK146",
+    "TSK147"
+  ],
+  "created": "2026-12-14T04:19:33Z",
+  "updated": "2026-12-14T04:19:33Z",
+  "overlays": {}
+}

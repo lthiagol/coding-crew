@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK157",
+  "title": "ADR: the human holds a run between tasks",
+  "slug": "adr-the-human-holds-a-run-between-tasks",
+  "children": [],
+  "kind": "feature",
+  "promoted_from": "ITM25",
+  "created": "2026-12-14T04:19:56Z",
+  "updated": "2026-12-14T04:19:56Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T04:19:56Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A proposed ADR defines `talita run hold --why` and `talita run release`, the runtime-record field they set, the orchestrator's check before each pick and dispatch, and hugo's key and display.",
+    "problem": "The only way to pause a run between tasks is a chat message to the orchestrator; no verb or record holds it (grep 'run hold' finds nothing)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita",
+      "crates/hugo",
+      "crates/hugo/skills/orchestrator.md",
+      "a proposed ADR for hold and release, the runtime field, the skill check and the hugo key; the README index"
+    ],
+    "out_of_scope": [
+      "implementing it (its own tasks once accepted)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the ADR names run hold",
+      "verification": "ls docs/decisions/ | grep -q 'hold' && grep -rq 'talita run hold' docs/decisions/ && grep -q 'hold' docs/decisions/README.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "docs/decisions/",
+        "docs/decisions/README.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM25",
+      "at": "2026-12-14T04:19:56Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM25); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T04:19:56Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

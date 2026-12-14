@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "BAT18",
+  "title": "hugo and the run",
+  "slug": "hugo-and-the-run",
+  "tasks": [
+    "TSK129",
+    "TSK133",
+    "TSK151",
+    "TSK152",
+    "TSK153"
+  ],
+  "created": "2026-12-14T04:19:33Z",
+  "updated": "2026-12-14T04:19:33Z",
+  "overlays": {}
+}

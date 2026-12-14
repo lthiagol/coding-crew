@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "BAT17",
+  "title": "talita correctness",
+  "slug": "talita-correctness",
+  "tasks": [
+    "TSK66",
+    "TSK138",
+    "TSK141",
+    "TSK143",
+    "TSK148",
+    "TSK149"
+  ],
+  "created": "2026-12-14T04:19:33Z",
+  "updated": "2026-12-14T04:19:33Z",
+  "overlays": {}
+}

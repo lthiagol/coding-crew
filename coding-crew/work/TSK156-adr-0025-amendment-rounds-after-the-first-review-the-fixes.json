@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "TSK156",
+  "title": "ADR 0025 amendment: rounds after the first review the fixes",
+  "slug": "adr-0025-amendment-rounds-after-the-first-review-the-fixes",
+  "children": [],
+  "kind": "feature",
+  "promoted_from": "ITM22",
+  "created": "2026-12-14T04:19:56Z",
+  "updated": "2026-12-14T04:19:56Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T04:19:56Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "ADR 0025 is amended: round 1 is a full review; from round 2 the focus is 'fixes' (the diff since the last round and its regressions), and new low or medium findings outside it become items.",
+    "problem": "The reviewer and orchestrator skills rotate focus every round (edge-cases, security, empirical, design), so later rounds open fresh findings on unchanged code; TSK03 took five rounds on 2026-12-13."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/orchestrator.md",
+      "crates/hugo/skills/reviewer.md",
+      "crates/hugo/skills/planner.md",
+      "the ADR 0025 amendment, the 'fixes' focus value, and which findings become items"
+    ],
+    "out_of_scope": [
+      "the code and skill changes (their own tasks once accepted)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "ADR 0025 names the fixes focus",
+      "verification": "grep -q 'fixes' docs/decisions/0025-*.md && grep -qi 'round 2' docs/decisions/0025-*.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "docs/decisions/0025-*.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM22",
+      "at": "2026-12-14T04:19:56Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's word, 2026-12-14 (backlog review) (ITM22); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T04:19:56Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
