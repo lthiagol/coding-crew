@@ -360,14 +360,28 @@ Builder (`talita --skill builder` holds these):
 - `talita round file TSK04 --kind self --focus <f> --verdict ok|changes-needed`
 - `talita task finish TSK04`, then its REPORT, then one reply line.
 
-Orchestrator: wait for the REPORT and `talita task show TSK04` reading `code-review`
-(S5 for the next step). Poll `hugo mux agent get` as the skill's Build says: an agent
-`blocked` stalls and stops the run, and is never answered; the wait re-arms on
-expiry while the agent is `working`; an agent gone from `hugo mux agent list`, or
+Orchestrator: wait for the job to end in either of two ways: the task leaves
+`executing` (`talita task show TSK04`; `code-review` means the build is done, S5
+for the next step, and any other status means the builder refused, stopped
+short, or a gate refused its finish: read REPORT and go to § When it goes
+wrong), or
+`<round>/TSK04/report<k>.md` exists while the task is still `executing` (this
+ends the wait at once, with no grace: the builder stopped short, § When it goes
+wrong). The wait has no cap while the task is `executing`, and re-arms on
+expiry while the agent is `working`.
+After the status moves, wait out the **REPORT grace**: up to about 5 minutes for
+`<round>/TSK04/report<k>.md`, read when it comes. When the 5 minutes run out
+with no REPORT, go on: `talita note add TSK04 --body "<agent> left no REPORT"`,
+and name it in the report. The grace follows only a status change; a REPORT
+that came first needs none.
+Poll `hugo mux agent get` as the skill's Build says: an agent
+`blocked` stalls and stops the run, and is never answered; an agent gone from
+`hugo mux agent list`, or
 `idle`/`gone` with no REPORT after one re-prompt, is dead: journal it and ask the
 human, then take § When it goes wrong. Each poll also reads `talita queue show`: an
 `overlays.cancelled` on the task is the cancel row, with or without a REPORT.
-Close the builder's tab, read from its file `<round>/TSK04/builder-tab<k>`:
+Close the builder's tab, read from its file `<round>/TSK04/builder-tab<k>`,
+only after REPORT exists or the grace has run out:
 `hugo mux tab close <tab>`. The file is emptied when the close succeeds, so
 the files that still name a tab at S9 are the tabs that are still up.
 
@@ -555,8 +569,13 @@ Builder:
 - `talita task re-review TSK04` (refused if the session is the claim's)
 - REPORT, one reply line.
 
-Orchestrator: wait for REPORT and status `code-review` by S4's wait rule; close the tab, read from its file
-`<round>/TSK04/builder-tab<k+1>` (S4); `talita crew leave k3f9ds-b-tsk04-1`;
+Orchestrator: wait for the job's end by S4's wait rule, with `remediating` for
+`executing`, the REPORT grace included. A REPORT while still remediating ends the
+wait with no grace: the fix-builder stop-short row of § When it goes wrong (no
+claim release). Status `code-review` means the fix is done; any other status
+means a refusal: read REPORT and go to § When it goes wrong. Close the tab, read
+from its file `<round>/TSK04/builder-tab<k+1>` (S4), only after REPORT exists or
+the grace has run out; `talita crew leave k3f9ds-b-tsk04-1`;
 back to S5 with the next external round, `r+1` (the review row is assigned there).
 
 Pane: `remediating` shows the external stage, numbered for the next round; the
@@ -695,7 +714,8 @@ Pane: the done count rises.
 | reviewer gone after `round file`, before its verdict | gone from `hugo mux agent list` | read the record: if the last-round predicate (S5's wait) holds, the orchestrator settles it (S5) and no replacement is sent; a high finding open there, or left by an earlier round, goes to the replacement's escalation and S8. Otherwise re-prompt it if its pane lives; else `talita crew leave <dead>`, a replacement under the next suffix, `crew join`, and S5: it files a fresh round, which spends budget, and gives the verdict (Q9, ruled 2026-11-30); if that round was the budget's last, no fresh round can be filed, so the replacement escalates and S8 follows; the replacement writes its own tab file, so the dead reviewer's tab id is not overwritten and S9 closes both | code-review; the old round is replaced by the replacement's |
 | task blocked or deferred, or a dependency not done | `queue` shows `claimable: false` | skip it in order; name it in the report | unchanged |
 | builder refuses for a reason the docs settle | REPORT says so | `talita claim release TSK04` under the builder's identity and `talita crew leave` it; `talita task block TSK04 --reason "…"` so it is not picked again; commit its task file and the two records and revert its code (S7); continue | blocked overlay; claim released |
-| builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab, read from its file (S4). If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
+| builder REPORTs while still executing (`task finish` refused) | `talita task show` reads `executing` after REPORT (the wait ended on REPORT, with no grace) | do not wait out the lease: `talita claim release TSK04` under the builder's identity, `talita crew leave` it, close its tab, read from its file (S4). If REPORT names what is left and nothing is open, take over with a new builder (the next job number `k`; `session new`, `crew join`, `claim take`; no `task start`); else `talita run stop --why "TSK04 stopped short"` and ask the human | executing; claim released |
+| fix builder REPORTs while still remediating (`task re-review` refused) | `talita task show` reads `remediating` after REPORT (the wait ended on REPORT, with no grace) | a fix holds no claim, so release none and take none: `talita crew leave <fix-builder>`, close its tab, read from its file (S4). Read REPORT: if it names a cause a new fix job can mend, S6 again with the next job number `k` (`crew assign`, no `claim take`); else `talita run stop --why "TSK04 stopped short"` and ask the human | remediating; no claim changed |
 | reviewer refused a call (OUTFILE has no VERDICT line; the reply is `last-round` or `refused`) | OUTFILE and the reply; 3-agent, the call the OUTFILE names (S5's wait) | `task.cancelled`: the cancel row, whatever round was filed. A `last-round` reply, a refusal at the spent budget — the verdict call itself (`request-changes`, `pass-review`), or any call whose remedy is `talita task escalate` (a `round file`, say): when the last-round predicate (S5's wait) holds and no high finding is in the refused call's input, settle it (S5); with a high finding open on the task or in the refused call's input, leave it to the reviewer's escalation (S8); with the predicate not holding otherwise (no round filed since the task entered code-review, or no finding open), it is this row's stop. An OUTFILE naming `escalate` is not a refused call — `escalate` passes every gate at the spent budget — and is this row's stop. A `refused` reply — `finding dismiss`, a permission prompt — is this row: `talita run stop --why "<r> refused"` and ask the human. Never force it | code-review |
 | orchestrator died: `runs: true`, `stale: false`, no agent named `orchestrator` in a pane other than the caller's own | `run show` at S0 | `run stop --why "previous orchestrator gone"`, S1, then § Resume for in-flight tasks. Q14 | record cleared; claims stay in the task files |
 | task cancelled mid-run | the builder's REPORT names `task.cancelled`, or `queue show` carries `overlays.cancelled` | `talita crew leave` each builder the orchestrator started for it, and close their tabs, each read from its file (S4); the cancel already cleared the holds, and the run's reviewer and the orchestrator's own row stay; commit its task file and the two records and revert its code (S7); `talita queue drop TSK04`; the next task | cancelled overlay; rows released |

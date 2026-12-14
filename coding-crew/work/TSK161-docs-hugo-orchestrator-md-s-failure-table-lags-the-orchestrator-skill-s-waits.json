@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM56",
   "created": "2026-12-14T16:11:35Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-14T21:54:29Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-14T21:54:29Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk161-0",
+    "session": "ses-builder-vqro5u-b-tsk161-0-7ezjcsdnipho",
+    "at": "2026-12-14T21:36:21Z",
+    "lease_expires_at": "2026-12-14T23:36:21Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,54 @@
       "id": "ACCEPT-02",
       "description": "the doc names the remediating row and the REPORT grace",
       "verification": "grep -q 'while still remediating' docs/hugo/orchestrator.md && grep -qi 'REPORT grace' docs/hugo/orchestrator.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'while still remediating' docs/hugo/orchestrator.md && grep -qi 'REPORT grace' docs/hugo/orchestrator.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T21:37:51Z",
+          "by": "vqro5u-b-tsk161-0",
+          "session": "ses-builder-vqro5u-b-tsk161-0-7ezjcsdnipho",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'while still remediating' docs/hugo/orchestrator.md && grep -qi 'REPORT grace' docs/hugo/orchestrator.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T21:43:00Z",
+          "by": "vqro5u-b-tsk161-0",
+          "session": "ses-builder-vqro5u-b-tsk161-0-7ezjcsdnipho",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T21:42:49Z",
+          "by": "vqro5u-b-tsk161-0",
+          "session": "ses-builder-vqro5u-b-tsk161-0-7ezjcsdnipho",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T21:47:54Z",
+          "by": "vqro5u-b-tsk161-0",
+          "session": "ses-builder-vqro5u-b-tsk161-0-7ezjcsdnipho",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -57,7 +101,7 @@
       "files": [
         "docs/hugo/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -68,9 +112,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk161-0",
+        "session": "ses-builder-vqro5u-b-tsk161-0-7ezjcsdnipho",
+        "verdict": "ok",
+        "at": "2026-12-14T21:48:03Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-14T21:54:26Z",
+        "notes": "Diff touches only docs/hugo/orchestrator.md among source paths (the coding-crew/ records are talita's own writes). Read against crates/talita/skills/orchestrator.md: S4 now names both wait ends (status leaves executing, or report<k>.md exists while still executing, which ends the wait at once with no grace), the 5-minute REPORT grace with its 'left no REPORT' note, the 'grace follows only a status change' rule, and the tab close only after REPORT exists or the grace ran out; S6 applies S4's rule with remediating for executing and names the no-grace stop-short; the failure table carries the fix-builder stop-short row (no claim released or taken, crew leave, tab close, S6 again or run stop) and both stop-short rows note the no-grace wait end. Nothing in the skill since TSK142 that the scope names is left out, and no other passage in the doc still states the old 'wait for the REPORT and code-review' rule. ACCEPT-02 and ACCEPT-03 are passed with evidence; make check re-run here exits 0. No new defect found.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -85,16 +154,36 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM56); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T16:11:35Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk161-0",
+      "body": "Updated docs/hugo/orchestrator.md's S4 and S6 waits and failure table to match the orchestrator skill: 5-minute REPORT grace, both wait ends, and the fix-builder stop-short row. No test added: the brief limits changes to this doc.",
+      "at": "2026-12-14T21:48:02Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk161-0-7ezjcsdnipho": {
+      "actor": "vqro5u-b-tsk161-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_1dc7a80e-f34a-44e0-b565-91515aa9ffbd"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }
