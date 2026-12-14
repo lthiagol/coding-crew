@@ -2594,6 +2594,32 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-14 · BAT19, review-loop wording: REPORT last, the last-round rules said once
+
+The claude crew, run tag `hd72jx`: Haiku 5.5 and Opus 5.5 builders, Opus 5.5
+reviewers. Five members, five done, fourteen external rounds. Every member edits
+the same paragraphs of the orchestrator and reviewer skills, `docs/hugo/orchestrator.md`
+and `docs/talita/flow.md`, so each round found what the previous change left.
+- TSK142 (rounds 1–4): the builder skill writes REPORT after its hand-back; the
+  Build and Fix waits end when the status moves (then a 5-minute REPORT grace) or
+  on a REPORT while it has not moved, with the stop-short rows split for a build
+  and a fix. ITM56: `docs/hugo/orchestrator.md`'s failure table lags.
+- TSK144 (rounds 1–2): at the budget's last round a refused reviewer call is not
+  chased into an escalation when no high finding is open on the task or in the
+  call; a high finding still escalates (ADR 0025).
+- TSK145 (rounds 1–3): the last-round predicate (filed in this code-review;
+  findings low or medium, at least one) is stated once per file, the reviewer
+  skill included, and a test rejects the shortened copies.
+- TSK146 (rounds 1–2): the reviewer replies `last-round` or `refused`; the
+  orchestrator keys on the reply where it reaches it, and in the 3-agent crew on
+  the call the OUTFILE names (no REPLY line: the scope ruled out a VERDICT-line
+  alternative).
+- TSK147 (rounds 1–2): the branch and the Resume row say "filed without a verdict
+  verb"; only the report-back wait is 3-agent, the settle is every crew's.
+
+Two reviewers wrote only their OUTFILE (their agent rules); the orchestrator filed
+their rounds from it under the reviewer's identity.
+
 ### 2026-12-14 · BAT18, hugo and the run: talita's batch count, the waiting row, failure reasons, doc links, the retry key
 
 The claude crew, run tag `hd72jx`: Haiku 5.5 builders, Opus 5.5 reviewers. Five
