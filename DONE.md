@@ -2594,6 +2594,29 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-14 · the claude crew: TSK131 and TSK132, the opencode start and the idle read
+
+A claude crew in one session (orchestrator Opus 5.5; Opus 5.5 builders for
+these two, Opus 5.5 reviewers; run tag `hd72jx`), after BAT05 in the same run.
+Both done, two external rounds each, four findings fixed.
+- TSK131 (rounds 1–2): opencode draws its built-in `build` agent on the default
+  model for about 3 s before it loads `OPENCODE_CONFIG_CONTENT`; hugo on rex
+  typed the brief at once, so 4 of BAT05's 5 builders ran MiniMax instead of
+  deepseek. `hugo mux agent start` now waits on rex until opencode's footer
+  names the agent (`--agent`, else read from `/proc`), and fails after 30 s on
+  another; the orchestrator skill stops a dispatch on a failed start. Found on
+  the way: deepseek-v4.1-flash has no `medium` level, and opencode drops it.
+- TSK132 (rounds 1–2): under rex the status of an opencode pane could stay
+  `working` after its turn (the herdr state plugin is idle outside herdr), which
+  stalled the hugo run twice. When rex says `working` and the pane runs
+  opencode, hugo reads the pane: the prompt box with no `interrupt` hint under
+  its footer is idle. The orchestrator skill notes a 30-minute wait with no
+  change as a stall.
+
+The same night the backlog was reviewed against the code: 21 items became
+TSK134–TSK153 (groomed, not approved), 11 were dismissed with their reasons, and
+ITM05, ITM14, ITM22, ITM25 and ITM33 stay open for ADR decisions.
+
 ### 2026-12-13 · BAT05, low priority: light themes, the theme file, the first-round fixture, the dogfood record
 
 Two crews in one batch. TSK02 and TSK03 ran under hugo on rex (orchestrator

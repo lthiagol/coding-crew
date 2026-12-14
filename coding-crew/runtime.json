@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-14T00:32:32Z",
-  "updated_at": "2026-12-14T03:37:02Z",
+  "updated_at": "2026-12-14T03:42:26Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -97,6 +97,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "queue done: TSK04, TSK59, TSK131, TSK132"
   }
 }
