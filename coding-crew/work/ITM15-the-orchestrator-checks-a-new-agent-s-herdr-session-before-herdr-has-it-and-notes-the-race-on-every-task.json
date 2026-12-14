@@ -4,13 +4,13 @@
   "title": "The orchestrator checks a new agent's herdr session before herdr has it, and notes the race on every task",
   "slug": "the-orchestrator-checks-a-new-agent-s-herdr-session-before-herdr-has-it-and-notes-the-race-on-every-task",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "Dogfood BAT01, 2026-12-03 (opencode crew glm-5.3 / deepseek-v4.1-flash / m4-review). Right after starting a builder the orchestrator runs its herdr session check, herdr has not detected the agent yet, and it writes NOTE 'herdr reports no session for w2:p1…' on the task (TSK63, TSK24 every job), then confirms it matches. A fix job takes no claim, so the record has no native entry to compare until the builder's first talita write. Fix: wait (herdr agent wait / get until agent_session is present) before checking; no note for the race; for a fix job check after its first write.",
   "scope": [
     "crates/hugo/skills/orchestrator.md"
   ],
   "tags": [],
   "created": "2026-12-04T00:13:32Z",
-  "updated": "2026-12-04T00:13:32Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-14T03:08:41Z",
+  "dismissed_reason": "Done: the native-id comparison runs only when the mux reports an id; an empty one is not noted (TSK112, ADR 0027). Backlog review 2026-12-14."
 }

@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "TSK153",
+  "title": "hugo's footer hides 's start' where 's' retries the catalogue read",
+  "slug": "hugo-s-footer-hides-s-start-where-s-retries-the-catalogue-read",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM51",
+  "created": "2026-12-14T03:08:08Z",
+  "updated": "2026-12-14T03:08:27Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:27Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "In the failed-read state the footer offers 's retry', and one predicate decides both what s does and what the footer shows.",
+    "problem": "crates/hugo/src/app.rs:2229-2238 can_start is false after a failed catalogue read, while start_orchestrator (:2282-2299) still acts on s there."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/app.rs:1986 can_start with crates/hugo/src/app.rs:2032 start_orchestrator; defect: the window has two answers to what the user may press, and they disagree in one state: while a catalogue read has failed, can_start() is false so the footer hides `s start`, and start_orchestrator() still acts on `s` by reading the failed harness again; scenario (measured in round 4): a failed read leaves can_start false and no `s start` in the footer, the note says `reading the crew's catalogs again: try s again`, and `s` does start the retry; nothing in the footer names that state, so the window's own indicator of what can act says the opposite of what the key does; fix: one predicate both read, or a footer that offers the retry in that state.",
+      "a shared predicate the footer reads, and a footer label for retry; docs/hugo/screens.md"
+    ],
+    "out_of_scope": [
+      "other footer keys"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the footer offers retry after a failed read",
+      "verification": "cargo test -p coding-crew-hugo footer_offers_retry_after_a_failed_catalogue_read 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM51",
+      "at": "2026-12-14T03:08:08Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM51); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:09Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

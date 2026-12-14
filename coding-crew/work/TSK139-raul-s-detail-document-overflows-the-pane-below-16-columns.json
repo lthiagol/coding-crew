@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "TSK139",
+  "title": "raul's detail document overflows the pane below 16 columns",
+  "slug": "raul-s-detail-document-overflows-the-pane-below-16-columns",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM11",
+  "created": "2026-12-14T03:08:04Z",
+  "updated": "2026-12-14T03:08:25Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The detail document draws within the inner width at every width from 3 up.",
+    "problem": "crates/raul/src/detail.rs:896 skips the width assertion below 16 columns because the header table and nested comment ids do not truncate."
+  },
+  "scope": {
+    "in_scope": [
+      "cut the header table and list ids to the inner width; remove the skip"
+    ],
+    "out_of_scope": [
+      "layout above 16 columns"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the document fits at any width",
+      "verification": "! grep -n 'width < 16' crates/raul/src/detail.rs && cargo test -p coding-crew-raul detail 2>&1 | grep -q 'test result: ok'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/detail.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM11",
+      "at": "2026-12-14T03:08:04Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM11); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:04Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

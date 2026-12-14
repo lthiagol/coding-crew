@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "id": "TSK147",
+  "title": "The review wait's last-round branch says 'no verdict' and omits its 3-agent scope",
+  "slug": "the-review-wait-s-last-round-branch-says-no-verdict-and-omits-its-3-agent-scope",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM27",
+  "created": "2026-12-14T03:08:06Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The branch says 'filed, verdict verb not given' and names the 3-agent crew, in the skill and both docs.",
+    "problem": "crates/talita/skills/orchestrator.md:671 describes a round with no verdict, which cannot exist (Round.verdict is required), and the paragraph at :657 applies to the 3-agent crew without saying so."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/orchestrator.md",
+      "docs/hugo/orchestrator.md",
+      "docs/talita/flow.md",
+      "crates/hugo/tests/skill.rs",
+      "reword in orchestrator.md, docs/hugo/orchestrator.md and docs/talita/flow.md; extend the skill test"
+    ],
+    "out_of_scope": [
+      "the overlap with the OUTFILE-without-VERDICT route"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the branch names a filed round without a verdict verb",
+      "verification": "cargo test -p coding-crew-talita --test skill orchestrator_last_round_branch_names_filed_without_a_verdict_verb 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM27",
+      "at": "2026-12-14T03:08:06Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM27); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:07Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "TSK135",
+  "title": "The drawn-text rule is written twice, in raul and in the theme crate",
+  "slug": "the-drawn-text-rule-is-written-twice-in-raul-and-in-the-theme-crate",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM52",
+  "created": "2026-12-14T03:08:02Z",
+  "updated": "2026-12-14T03:08:24Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "One printable in crates/theme/src/text.rs, used by the theme crate and raul, with its own tests.",
+    "problem": "crates/theme/src/theme.rs:1484 and crates/raul/src/data.rs:383 hold identical copies of printable that can drift."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/theme/src/theme.rs:1476-1490 with crates/raul/src/data.rs:377-391; defect: the project's rule for drawn text - a tab or a line break is one space, the other control characters are dropped - is now written twice, once in raul and once in the theme crate, each with a doc comment pointing at the other, and only raul's copy has tests of its own; scenario: the rule changes in raul (a title starts keeping a soft hyphen, say) and the theme crate's copy keeps the old one, so an error line and a title are cleaned differently in the same window, with nothing failing; fix: put the rule once where the text helpers live - crates/theme/src/text.rs already owns measuring and cutting text the way ratatui draws it - and have raul's printable() call it, since raul already depends on the theme crate.",
+      "move printable to crates/theme/src/text.rs as pub fn, call it from both places, move raul's tests"
+    ],
+    "out_of_scope": [
+      "changing the rule"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "one printable, tested in the theme crate",
+      "verification": "cargo test -p coding-crew-theme printable 2>&1 | grep -q 'ok. [1-9][0-9]* passed' && [ \"$(grep -rn 'fn printable' crates | wc -l)\" = 1 ]",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/theme/src/text.rs",
+        "crates/theme/src/theme.rs",
+        "crates/raul/src/data.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM52",
+      "at": "2026-12-14T03:08:02Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM52); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:03Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

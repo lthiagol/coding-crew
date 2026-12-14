@@ -4,11 +4,11 @@
   "title": "Grok Build as a harness",
   "slug": "grok-build-as-a-harness",
   "kind": "feature",
-  "status": "open",
+  "status": "dismissed",
   "body": "Dropped by ADR 0023 (2026-12-02). Returns when herdr's detection of it and a native session flag are checked.",
   "scope": [],
   "tags": [],
   "created": "2026-12-03T12:51:23Z",
-  "updated": "2026-12-03T12:51:23Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-14T03:08:41Z",
+  "dismissed_reason": "Dropped by ADR 0023; Grok cannot start until herdr detects it. Re-raise then. Orchestrator's call, 2026-12-14."
 }

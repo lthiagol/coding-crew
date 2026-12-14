@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK143",
+  "title": "pass-review takes a task to done with a criterion failed",
+  "slug": "pass-review-takes-a-task-to-done-with-a-criterion-failed",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM24",
+  "created": "2026-12-14T03:08:05Z",
+  "updated": "2026-12-14T03:08:25Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "task pass-review and task settle are refused with a named gate while any criterion's status is failed.",
+    "problem": "crates/core/src/lifecycle.rs:419-440 (PassReview) gates on verdict, open findings and budget but never reads criteria; TSK73 only added a skill rule."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/core",
+      "crates/talita",
+      "a review.criteria_not_failed gate on PassReview and Settle; the gate tables in docs/tasks/task-model.md and docs/talita/flow.md"
+    ],
+    "out_of_scope": [
+      "an override verb"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "pass-review refuses a failed criterion",
+      "verification": "cargo test -p coding-crew-talita pass_review_refuses_a_failed_criterion 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/core/src/lifecycle.rs",
+        "docs/tasks/task-model.md",
+        "docs/talita/flow.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM24",
+      "at": "2026-12-14T03:08:05Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM24); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:05Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

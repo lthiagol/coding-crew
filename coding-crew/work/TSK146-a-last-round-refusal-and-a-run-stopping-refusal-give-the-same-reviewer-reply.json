@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "TSK146",
+  "title": "A last-round refusal and a run-stopping refusal give the same reviewer reply",
+  "slug": "a-last-round-refusal-and-a-run-stopping-refusal-give-the-same-reviewer-reply",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM30",
+  "created": "2026-12-14T03:08:06Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The reviewer replies last-round, distinct from refused, at the spent budget, and the orchestrator's wait keys on it.",
+    "problem": "crates/talita/skills/reviewer.md:106-108 has one reply word for two outcomes, so the orchestrator re-reads the OUTFILE and record to tell them apart."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/reviewer.md:70 (the \"Either way … reply … refused\" sentence) against crates/hugo/skills/orchestrator.md:390",
+      "the reply word in reviewer.md; key the orchestrator wait and the docs on it; skill test"
+    ],
+    "out_of_scope": [
+      "a VERDICT-line alternative"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the reviewer replies last-round at the spent budget",
+      "verification": "cargo test -p coding-crew-talita --test skill reviewer_replies_last_round_at_the_spent_budget 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/skills/reviewer.md",
+        "crates/talita/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM30",
+      "at": "2026-12-14T03:08:06Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM30); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:06Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "TSK136",
+  "title": "raul's detail border title and notice show markdown escapes",
+  "slug": "raul-s-detail-border-title-and-notice-show-markdown-escapes",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM03",
+  "created": "2026-12-14T03:08:03Z",
+  "updated": "2026-12-14T03:08:24Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The detail pane's border title and notice draw the task id and title raw.",
+    "problem": "crates/raul/src/detail.rs:402, 456 and 460 pass the id and title through escape_literal, meant for markdown, into plain spans, so TSK03.1 draws as TSK03\\.1."
+  },
+  "scope": {
+    "in_scope": [
+      "drop escape_literal for the plain-span border title and notice, keep it in the markdown document; flip the_title_is_escaped to assert raw text"
+    ],
+    "out_of_scope": [
+      "the detail document body"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the border title draws raw",
+      "verification": "cargo test -p coding-crew-raul the_title_is_drawn_raw 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/detail.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM03",
+      "at": "2026-12-14T03:08:03Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM03); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:03Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

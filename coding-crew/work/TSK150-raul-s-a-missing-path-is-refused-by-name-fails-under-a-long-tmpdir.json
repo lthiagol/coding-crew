@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK150",
+  "title": "raul's a_missing_path_is_refused_by_name fails under a long TMPDIR",
+  "slug": "raul-s-a-missing-path-is-refused-by-name-fails-under-a-long-tmpdir",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM45",
+  "created": "2026-12-14T03:08:07Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 13,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The test passes under any TMPDIR length.",
+    "problem": "crates/raul/tests/render_plain.rs:623-627 asserts the whole temp path inside a 100-column plain render, which wraps for a long path."
+  },
+  "scope": {
+    "in_scope": [
+      "assert on the path's last component or collapse whitespace before the contains; drop the Makefile caveat"
+    ],
+    "out_of_scope": [
+      "the renderer"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the test passes under a long TMPDIR",
+      "verification": "mkdir -p /tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa && TMPDIR=/tmp/gate-long/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cargo test -p coding-crew-raul --test render_plain a_missing_path_is_refused_by_name 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/tests/render_plain.rs",
+        "Makefile"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM45",
+      "at": "2026-12-14T03:08:07Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM45); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:08Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

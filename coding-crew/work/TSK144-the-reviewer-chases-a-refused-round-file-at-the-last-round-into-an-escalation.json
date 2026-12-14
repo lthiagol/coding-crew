@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "TSK144",
+  "title": "The reviewer chases a refused round file at the last round into an escalation",
+  "slug": "the-reviewer-chases-a-refused-round-file-at-the-last-round-into-an-escalation",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM28",
+  "created": "2026-12-14T03:08:05Z",
+  "updated": "2026-12-14T03:08:25Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "At the budget's last round with no high finding open, a refusal of any reviewer call whose remedy is task escalate gives no transition and is reported back for the orchestrator's settle.",
+    "problem": "crates/talita/skills/reviewer.md:98-102 exempts only the verdict calls, so a refused round file is chased into task escalate with only low or medium findings open."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/reviewer.md:70",
+      "widen the carve-out in reviewer.md to any refusal whose remedy is escalation; mirror in orchestrator.md and the docs; skill test"
+    ],
+    "out_of_scope": [
+      "Escalate's gates"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the reviewer does not chase an escalation remedy at the last round",
+      "verification": "cargo test -p coding-crew-talita --test skill reviewer_does_not_chase_any_escalation_remedy_at_the_last_round 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/skills/reviewer.md",
+        "crates/talita/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM28",
+      "at": "2026-12-14T03:08:05Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM28); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:06Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

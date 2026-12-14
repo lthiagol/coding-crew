@@ -4,13 +4,14 @@
   "title": "where: docs/tui/theme.md, section 'The theme file', with crates/theme/src/theme.rs:1167-1205 (theme_files); defect: two rules the code follows are not stated in the doc that documents the format: a name that holds a control character is not offered, and only a regular file is a theme file - the doc's 'A file that cannot be used is named' covers the refusal but not the offering; scenario: a user reads the doc, writes a theme file whose name holds a control character, opens raul's Settings and finds the theme is not in the list, with nothing in the doc to explain it; fix: two sentences in the doc's own voice beside the other rules - a name is offered only when it holds no control character, and only a regular file is a theme file.",
   "slug": "where-docs-tui-theme-md-section-the-theme-file-with-crates-theme-src-theme-rs-1167-1205-theme-files-defect-two-rules-the-code-follows-are-not-stated-in-the-doc-that-documents-the-format-a-name-that-ho",
   "kind": "bug",
-  "status": "open",
+  "status": "promoted",
   "body": "From TSK03, finding FIND-13 (low), at the last review round.\n\nwhere: docs/tui/theme.md, section 'The theme file', with crates/theme/src/theme.rs:1167-1205 (theme_files); defect: two rules the code follows are not stated in the doc that documents the format: a name that holds a control character is not offered, and only a regular file is a theme file - the doc's 'A file that cannot be used is named' covers the refusal but not the offering; scenario: a user reads the doc, writes a theme file whose name holds a control character, opens raul's Settings and finds the theme is not in the list, with nothing in the doc to explain it; fix: two sentences in the doc's own voice beside the other rules - a name is offered only when it holds no control character, and only a regular file is a theme file.",
   "scope": [
     "docs/tui/theme.md, section 'The theme file', with crates/theme/src/theme.rs:1167-1205 (theme_files); defect: two rules the code follows are not stated in the doc that documents the format: a name that holds a control character is not offered, and only a regular file is a theme file - the doc's 'A file that cannot be used is named' covers the refusal but not the offering; scenario: a user reads the doc, writes a theme file whose name holds a control character, opens raul's Settings and finds the theme is not in the list, with nothing in the doc to explain it; fix: two sentences in the doc's own voice beside the other rules - a name is offered only when it holds no control character, and only a regular file is a theme file."
   ],
   "tags": [],
   "created": "2026-12-14T00:28:19Z",
-  "updated": "2026-12-14T00:28:19Z",
+  "updated": "2026-12-14T03:07:01Z",
+  "promoted_to": "TSK134",
   "dismissed_reason": ""
 }

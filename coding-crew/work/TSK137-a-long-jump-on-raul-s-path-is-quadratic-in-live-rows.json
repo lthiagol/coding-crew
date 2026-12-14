@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK137",
+  "title": "A long jump on raul's Path is quadratic in live rows",
+  "slug": "a-long-jump-on-raul-s-path-is-quadratic-in-live-rows",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM04",
+  "created": "2026-12-14T03:08:03Z",
+  "updated": "2026-12-14T03:08:24Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A jump to the last row on a 400-task Path settles in a bounded number of layouts.",
+    "problem": "crates/raul/src/view.rs:250 settle steps first one row at a time and crates/raul/src/path.rs:616 window rebuilds all pieces on each step."
+  },
+  "scope": {
+    "in_scope": [
+      "build pieces once per draw; start settle near cursor - page or bisect"
+    ],
+    "out_of_scope": [
+      "other tabs' windowing"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "a long jump is bounded",
+      "verification": "cargo test -p coding-crew-raul a_long_jump_on_path_is_bounded 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/view.rs",
+        "crates/raul/src/path.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM04",
+      "at": "2026-12-14T03:08:03Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM04); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:03Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

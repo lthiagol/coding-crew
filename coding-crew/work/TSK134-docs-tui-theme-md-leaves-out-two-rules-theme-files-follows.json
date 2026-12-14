@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK134",
+  "title": "docs/tui/theme.md leaves out two rules theme_files follows",
+  "slug": "docs-tui-theme-md-leaves-out-two-rules-theme-files-follows",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM53",
+  "created": "2026-12-14T03:07:01Z",
+  "updated": "2026-12-14T03:08:24Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:24Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "docs/tui/theme.md says a theme name is offered only when it holds no control character, and only a regular file is a theme file.",
+    "problem": "crates/theme/src/theme.rs:1185-1196 (theme_files) follows both rules, but 'The theme file' section of docs/tui/theme.md states neither."
+  },
+  "scope": {
+    "in_scope": [
+      "docs/tui/theme.md, section 'The theme file', with crates/theme/src/theme.rs:1167-1205 (theme_files); defect: two rules the code follows are not stated in the doc that documents the format: a name that holds a control character is not offered, and only a regular file is a theme file - the doc's 'A file that cannot be used is named' covers the refusal but not the offering; scenario: a user reads the doc, writes a theme file whose name holds a control character, opens raul's Settings and finds the theme is not in the list, with nothing in the doc to explain it; fix: two sentences in the doc's own voice beside the other rules - a name is offered only when it holds no control character, and only a regular file is a theme file.",
+      "two sentences beside the other rules in 'The theme file'"
+    ],
+    "out_of_scope": [
+      "code"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the doc states both offering rules",
+      "verification": "grep -q 'control character' docs/tui/theme.md && grep -q 'regular file' docs/tui/theme.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "docs/tui/theme.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM53",
+      "at": "2026-12-14T03:07:01Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM53); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:02Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

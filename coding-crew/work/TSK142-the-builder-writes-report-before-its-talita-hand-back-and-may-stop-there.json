@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK142",
+  "title": "The builder writes REPORT before its talita hand-back, and may stop there",
+  "slug": "the-builder-writes-report-before-its-talita-hand-back-and-may-stop-there",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM19",
+  "created": "2026-12-14T03:08:05Z",
+  "updated": "2026-12-14T03:08:25Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The builder skill makes REPORT its last step, after finish or re-review, and the orchestrator's wait reads the task's status, not REPORT alone.",
+    "problem": "crates/talita/skills/builder.md:30 orders REPORT before the hand-back, and orchestrator.md:413 and :435 treat REPORT as the end of the job."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/builder.md",
+      "crates/hugo/skills/orchestrator.md",
+      "reorder builder.md so the hand-back comes first; key orchestrator.md Build and Fix waits on status with REPORT as explanation; pin with a skill test"
+    ],
+    "out_of_scope": [
+      "the stop-short path, where REPORT stands alone"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the builder skill writes REPORT last",
+      "verification": "cargo test -p coding-crew-talita --test skill the_builder_skill_writes_report_last 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/skills/builder.md",
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM19",
+      "at": "2026-12-14T03:08:05Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM19); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:05Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

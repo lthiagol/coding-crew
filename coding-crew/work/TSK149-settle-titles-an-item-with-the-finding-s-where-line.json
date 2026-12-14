@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK149",
+  "title": "settle titles an item with the finding's 'where:' line",
+  "slug": "settle-titles-an-item-with-the-finding-s-where-line",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM32",
+  "created": "2026-12-14T03:08:07Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "settle titles an item from the finding's defect line when it has no heading.",
+    "problem": "crates/talita/src/review.rs:551-574 falls back to the first line, which is 'where: <path>' for findings in the where/defect shape (ITM28-30, ITM48-53)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita",
+      "in finding_title, after the heading, prefer a defect: line cut at its first sentence; keep the first-line fallback"
+    ],
+    "out_of_scope": [
+      "renaming existing items"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "finding_title takes the defect line",
+      "verification": "cargo test -p coding-crew-talita finding_title_takes_the_defect_line 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/src/review.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM32",
+      "at": "2026-12-14T03:08:07Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM32); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:07Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

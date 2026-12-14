@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK140",
+  "title": "Settings shows an inline or dotted TOML value as text, not as a stop",
+  "slug": "settings-shows-an-inline-or-dotted-toml-value-as-text-not-as-a-stop",
+  "children": [],
+  "kind": "feature",
+  "promoted_from": "ITM12",
+  "created": "2026-12-14T03:08:04Z",
+  "updated": "2026-12-14T03:08:25Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "tasks = { sort = \"id\" } and tasks.sort = \"id\" give editable raul.tasks.sort and raul.tasks.reverse stops, and a save keeps the written form.",
+    "problem": "crates/raul/src/settings.rs:2450 pins that inline and dotted values are text, so they cannot be edited in Settings."
+  },
+  "scope": {
+    "in_scope": [
+      "parse inline tables and dotted keys into stops; save keeps the written form"
+    ],
+    "out_of_scope": [
+      "new settings"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "an inline or dotted value is a stop",
+      "verification": "cargo test -p coding-crew-raul an_inline_or_dotted_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/raul/src/settings.rs",
+        "crates/core/src/config.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM12",
+      "at": "2026-12-14T03:08:04Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM12); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:04Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

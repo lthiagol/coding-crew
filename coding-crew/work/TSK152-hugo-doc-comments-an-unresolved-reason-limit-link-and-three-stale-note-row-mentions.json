@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "id": "TSK152",
+  "title": "hugo doc comments: an unresolved REASON_LIMIT link and three stale 'note row' mentions",
+  "slug": "hugo-doc-comments-an-unresolved-reason-limit-link-and-three-stale-note-row-mentions",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM49",
+  "created": "2026-12-14T03:08:08Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 13,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "cargo doc for hugo has no unresolved REASON_LIMIT link, and the three comments say 'note'.",
+    "problem": "crates/hugo/src/launch.rs:216 and :346 link an unimported REASON_LIMIT; tasks.rs:36 and main.rs:1265, :1471 still call the note a row."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/src/launch.rs:205 (bounded) and crates/hugo/src/launch.rs:311 (after_tab); defect: the two new doc comments link [`REASON_LIMIT`], which launch.rs does not import, so the links do not resolve; scenario (measured): `cargo doc -p coding-crew-hugo --no-deps` warns `unresolved link to `REASON_LIMIT`` twice, the only new rustdoc warnings in the crate — `make check` does not run rustdoc, so the gate passes with them; fix: import the constant beside bounded_reason, or write the limit as plain text in the comment.",
+      "fix the two links (full path or import) and reword the three comments"
+    ],
+    "out_of_scope": [
+      "adding rustdoc to the gate"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "no unresolved link",
+      "verification": "! cargo doc -p coding-crew-hugo --no-deps 2>&1 | grep -q 'unresolved link to .REASON_LIMIT'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "no stale note row",
+      "verification": "! grep -n 'note row' crates/hugo/src/main.rs crates/hugo/src/tasks.rs",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/hugo/src/launch.rs",
+        "crates/hugo/src/main.rs",
+        "crates/hugo/src/tasks.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM49",
+      "at": "2026-12-14T03:08:08Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM49, ITM50); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:08Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

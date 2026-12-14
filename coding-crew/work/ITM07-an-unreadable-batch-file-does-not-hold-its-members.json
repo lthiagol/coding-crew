@@ -4,11 +4,12 @@
   "title": "An unreadable batch file does not hold its members",
   "slug": "an-unreadable-batch-file-does-not-hold-its-members",
   "kind": "bug",
-  "status": "open",
+  "status": "promoted",
   "body": "check_member_open and check_order (crates/core/src/batch.rs) see only batch files that parse, so the tasks of a damaged batch file can join another batch (found in B3, 2026-12-03). Refuse batch writes while a batch file is unreadable, with the git checkout remedy, or count its members as held.",
   "scope": [],
   "tags": [],
   "created": "2026-12-03T12:51:23Z",
-  "updated": "2026-12-03T12:51:23Z",
+  "updated": "2026-12-14T03:08:03Z",
+  "promoted_to": "TSK138",
   "dismissed_reason": ""
 }

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "id": "TSK148",
+  "title": "Journal repair moves a newer talita's events out of the journal",
+  "slug": "journal-repair-moves-a-newer-talita-s-events-out-of-the-journal",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM31",
+  "created": "2026-12-14T03:08:07Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "journal repair keeps an event of an unknown kind in place, and the reader skips it without counting it unreadable.",
+    "problem": "crates/talita/src/journal.rs:178-182 and crates/core/src/activity.rs:278-283 treat an unknown kind as damage, so an older talita's repair moves it to .bad-<stamp>."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita",
+      "keep an object with a string kind as a pass-through event; the reader skips it; repair leaves it"
+    ],
+    "out_of_scope": [
+      "a verb that restores .bad files"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "repair keeps an event of an unknown kind",
+      "verification": "cargo test -p coding-crew-talita repair_keeps_an_event_of_an_unknown_kind 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/core/src/activity.rs",
+        "crates/talita/src/journal.rs",
+        "docs/talita/commands.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM31",
+      "at": "2026-12-14T03:08:07Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM31); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:07Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

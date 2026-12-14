@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK151",
+  "title": "A pretty-printed JSON failure is named by its opening brace",
+  "slug": "a-pretty-printed-json-failure-is-named-by-its-opening-brace",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM48",
+  "created": "2026-12-14T03:08:08Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A failure text that parses as JSON is named by its error.code and error.message; other text keeps the first-line rule.",
+    "problem": "crates/core/src/catalog.rs:36-48 bounded_reason keeps the first non-empty line, so a pretty-printed JSON answer reads 'herdr agent start: {'."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/core/src/catalog.rs:36 bounded_reason, through crates/hugo/src/launch.rs:311 after_tab; defect: the bound keeps a failure's first line, so a mux that answers a failure with pretty-printed JSON is named by its opening brace — the note's promise is the reason first, and `{` is not a reason; scenario (measured): a start failing with `herdr agent start: {\\n  \"error\": {\\n    \"code\": \"pane_not_found\",\\n    \"message\": \"pane w1:p9 not found\"\\n  }\\n}` draws `the orchestrator did not start: herdr agent start: {; tab w1:t3 is open` — the code and the message are in the note's text but not on its first line, so they are dropped; herdr's own fixtures in crates/hugo/src/mux/herdr.rs are compact one-line JSON, so this does not reproduce against what the repo knows of herdr today — it reproduces as a property of the rule; fix: one rule that satisfies both a log and a JSON answer — when the text parses as JSON, name its error.code and error.message, which mux::herdr::error_code already reads, and otherwise keep the first line cut short.",
+      "parse the text after any 'prefix: ' as JSON in bounded_reason and name error.code: error.message; fall back to the first line"
+    ],
+    "out_of_scope": [
+      "the mux backends"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "bounded_reason names a JSON error",
+      "verification": "cargo test -p coding-crew-core bounded_reason_names_a_json_error 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/core/src/catalog.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM48",
+      "at": "2026-12-14T03:08:08Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM48); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:08Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

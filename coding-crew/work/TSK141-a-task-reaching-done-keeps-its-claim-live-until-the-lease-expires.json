@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "TSK141",
+  "title": "A task reaching done keeps its claim live until the lease expires",
+  "slug": "a-task-reaching-done-keeps-its-claim-live-until-the-lease-expires",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM13",
+  "created": "2026-12-14T03:08:04Z",
+  "updated": "2026-12-14T03:08:25Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:25Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "After pass-review or settle, claim show reports no live claim and nothing needs a release.",
+    "problem": "crates/talita/src/lifecycle.rs:101-120 releases the claim on cancel, resume, reopen and unapprove but not on pass-review or settle, and claim release refuses a done task (core claim.rs:202)."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita",
+      "clear the claim on pass-review and settle and journal released, per ADR 0020 and docs/talita/commands.md; if ADR 0020 says otherwise, stop and ask"
+    ],
+    "out_of_scope": [
+      "finish, where the claim stays for the review"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "pass-review clears the claim",
+      "verification": "cargo test -p coding-crew-talita pass_review_clears_the_claim 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/src/lifecycle.rs",
+        "docs/talita/commands.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM13",
+      "at": "2026-12-14T03:08:04Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM13); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:05Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

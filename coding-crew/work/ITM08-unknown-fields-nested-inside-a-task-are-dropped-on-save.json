@@ -4,11 +4,11 @@
   "title": "Unknown fields nested inside a task are dropped on save",
   "slug": "unknown-fields-nested-inside-a-task-are-dropped-on-save",
   "kind": "bug",
-  "status": "open",
+  "status": "dismissed",
   "body": "Only top-level fields and journal/runtime rows keep unknown fields; fields nested in criteria, steps and the other sections are dropped on save (TH5b, 2026-11-29). A newer schema bumps schema_version, which is refused.",
   "scope": [],
   "tags": [],
   "created": "2026-12-03T12:51:23Z",
-  "updated": "2026-12-03T12:51:23Z",
-  "dismissed_reason": ""
+  "updated": "2026-12-14T03:08:41Z",
+  "dismissed_reason": "Done: unknown nested fields survive a save (TSK01, 44f72a4). Backlog review 2026-12-14."
 }

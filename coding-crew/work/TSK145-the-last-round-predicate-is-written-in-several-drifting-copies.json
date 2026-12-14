@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK145",
+  "title": "The last-round predicate is written in several drifting copies",
+  "slug": "the-last-round-predicate-is-written-in-several-drifting-copies",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM29",
+  "created": "2026-12-14T03:08:06Z",
+  "updated": "2026-12-14T03:08:26Z",
+  "revision": 12,
+  "status": "groomed",
+  "status_since": "2026-12-14T03:08:26Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The orchestrator skill, docs/hugo/orchestrator.md and docs/talita/flow.md each state the last-round predicate once, with 'filed in this code-review' and 'at least one', and refer to it elsewhere.",
+    "problem": "orchestrator.md:640 and flow.md:278 omit the review.round_current conjunct, so a re-review after the last round makes the orchestrator try settle and hit a refusal."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/hugo/skills/orchestrator.md:366 (primary rule) and docs/talita/flow.md:405 (W18a), against the full statement at crates/hugo/skills/orchestrator.md:386",
+      "define the predicate once per file and replace the copies with a reference; skill test"
+    ],
+    "out_of_scope": [
+      "settle's gates in core"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "the predicate is stated once per file",
+      "verification": "cargo test -p coding-crew-talita --test skill last_round_predicate_is_stated_once_per_file 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make the change and its test as scoped",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "docs/hugo/orchestrator.md",
+        "docs/talita/flow.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM29",
+      "at": "2026-12-14T03:08:06Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "From the backlog review of 2026-12-14 (ITM29); checked against the code by the triage, not yet by a builder.",
+      "at": "2026-12-14T03:08:06Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
