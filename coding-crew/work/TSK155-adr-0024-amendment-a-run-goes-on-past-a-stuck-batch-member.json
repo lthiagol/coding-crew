@@ -7,8 +7,8 @@
   "kind": "feature",
   "promoted_from": "ITM14",
   "created": "2026-12-14T04:19:55Z",
-  "updated": "2026-12-14T04:19:56Z",
-  "revision": 12,
+  "updated": "2026-12-14T16:11:53Z",
+  "revision": 13,
   "status": "groomed",
   "status_since": "2026-12-14T04:19:56Z",
   "overlays": {},
@@ -26,7 +26,8 @@
       "crates/hugo/skills/orchestrator.md",
       "crates/talita",
       "crates/hugo",
-      "the ADR 0024 amendment with the skip rule and batch remove --instructed-by; the task-model and flow docs it names"
+      "the ADR 0024 amendment with the skip rule and batch remove --instructed-by; the task-model and flow docs it names",
+      "a member cancelled mid-run (BAT17 on 2026-12-14: TSK141 cancelled as not a defect left the batch stuck for good, and the run had to be restarted with the rest as plain tasks)"
     ],
     "out_of_scope": [
       "the code and skill changes (their own tasks once accepted)"

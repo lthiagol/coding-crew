@@ -7,8 +7,8 @@
   "kind": "feature",
   "promoted_from": "ITM05",
   "created": "2026-12-14T04:19:55Z",
-  "updated": "2026-12-14T04:19:55Z",
-  "revision": 12,
+  "updated": "2026-12-14T16:11:53Z",
+  "revision": 13,
   "status": "groomed",
   "status_since": "2026-12-14T04:19:55Z",
   "overlays": {},
@@ -85,6 +85,12 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM05); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T04:19:55Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "claude",
+      "body": "Evidence 2026-12-13/14: the hugo run stalled twice on a stale 'working' state (TSK132) and the claude crew's orchestrator hand-filed rounds; a run-next verb answering the next action from the record would make both visible.",
+      "at": "2026-12-14T16:11:53Z"
     }
   ],
   "depends_on": [],

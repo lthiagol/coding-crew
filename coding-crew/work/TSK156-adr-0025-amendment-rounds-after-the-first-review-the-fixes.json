@@ -7,8 +7,8 @@
   "kind": "feature",
   "promoted_from": "ITM22",
   "created": "2026-12-14T04:19:56Z",
-  "updated": "2026-12-14T04:19:56Z",
-  "revision": 12,
+  "updated": "2026-12-14T16:11:53Z",
+  "revision": 13,
   "status": "groomed",
   "status_since": "2026-12-14T04:19:56Z",
   "overlays": {},
@@ -87,6 +87,12 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM22); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T04:19:56Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "claude",
+      "body": "Evidence 2026-12-14: TSK137 took all 5 rounds and TSK142 4; each later round found a new case beyond the fix it reviewed. Every finding was real, so the amendment should keep real defects reachable (e.g. new findings after round 1 become items unless high).",
+      "at": "2026-12-14T16:11:53Z"
     }
   ],
   "depends_on": [],
