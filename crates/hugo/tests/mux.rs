@@ -51,6 +51,13 @@ const REPORTED_WORKING: &str =
     r#"{"records":[{"state":"working","updated_at":"2026-12-10T10:00:00Z"}]}"#;
 /// A rex `program_status` answer: the pane's program waits at its prompt.
 const REPORTED_IDLE: &str = r#"{"records":[{"state":"idle","updated_at":"2026-12-10T10:00:00Z"}]}"#;
+/// A rex `capture` of opencode at its prompt, its turn done; a footer below
+/// the box shows a background shell still running.
+const OPENCODE_AT_PROMPT: &str = "  done.\n   ┃  Ask anything…\n   ┃\n   ┃  Reviewer auto · M4 Builder MiniMax\n   ╹▀▀▀▀\n                     ↓ 1 shell  ctrl+p commands\n";
+/// A rex `program_resume_records` answer for an opencode pane.
+const OPENCODE_RECORDS: &str = r#"{"records":[{"owner":{"pid":9,"name":"opencode"},"program":"opencode","command":["opencode","--standalone"]}]}"#;
+/// A rex `capture` of opencode mid-turn: `esc interrupt` under the box.
+const OPENCODE_WORKING: &str = "   ┃  Ask anything…\n   ┃\n   ┃  Reviewer auto · M4 Builder MiniMax\n   ╹▀▀▀▀\n   ⬝⬝■■  esc interrupt   ↓ 1 shell  ctrl+p commands\n";
 /// A rex `program_resume_records` answer: claude's chosen record, its native
 /// id after `--resume`.
 const CLAUDE_RESUMED: &str = r#"{"records":[{"owner":{"pid":9,"name":"claude"},"program":"claude","reported_at":"2026-12-10T10:00:00Z","command":["claude","--resume","575a886c-72d5-4f52-9a29-393f3089886e","--model","claude-sonnet-5-5"],"chosen":true}]}"#;
@@ -1219,6 +1226,62 @@ fn rex_agent_get_reads_status_and_resume_record() {
             "block call -b block:9 program_resume_records".to_string(),
             "block call -b block:9 program_status".to_string(),
         ]
+    );
+}
+
+#[test]
+fn agent_with_a_lingering_shell_reads_idle() {
+    // TSK132: opencode finished its turn, but a background shell of its own
+    // still runs, and its status stays `working`. Its pane is at the prompt,
+    // with no `esc interrupt` under the box: the agent reads idle.
+    let (_scratch, home) = scratch("rex-lingering-shell");
+    let (_fake, fake) = fake_rex::folder("rex-lingering-shell");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", OPENCODE_RECORDS);
+    fake_rex::answers(&fake, "block call program_status", REPORTED_WORKING);
+    fake_rex::answers(&fake, "capture", OPENCODE_AT_PROMPT);
+    let get = |fake: &Path| {
+        let output = run_rex(
+            &home,
+            fake,
+            Some("rex"),
+            &[("REX_BLOCK", "block:1")],
+            &["mux", "agent", "get", "builder"],
+        );
+        assert_eq!(output.status.code(), Some(0), "{output:?}");
+        envelope(&output)["data"]["agent"]["state"].clone()
+    };
+    assert_eq!(get(&fake), "idle");
+    // The same pane mid-turn shows the hint: the status stands.
+    fake_rex::answers(&fake, "capture", OPENCODE_WORKING);
+    assert_eq!(get(&fake), "working");
+}
+
+#[test]
+fn working_claude_showing_an_opencode_footer_stays_working() {
+    // A claude agent mid-turn whose screen holds a captured opencode footer
+    // is not opencode: its pane is not weighed, and it stays working.
+    let (_scratch, home) = scratch("rex-claude-footer");
+    let (_fake, fake) = fake_rex::folder("rex-claude-footer");
+    fake_rex::answers(&fake, "api call target.resolve", PINNED);
+    fake_rex::answers(&fake, "block call process", r#"{"last_exit":null}"#);
+    fake_rex::answers(&fake, "block call program_resume_records", CLAUDE_RESUMED);
+    fake_rex::answers(&fake, "block call program_status", REPORTED_WORKING);
+    fake_rex::answers(&fake, "capture", OPENCODE_AT_PROMPT);
+    let output = run_rex(
+        &home,
+        &fake,
+        Some("rex"),
+        &[("REX_BLOCK", "block:1")],
+        &["mux", "agent", "get", "builder"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert_eq!(envelope(&output)["data"]["agent"]["state"], "working");
+    assert!(
+        !fake_rex::calls(&fake)
+            .iter()
+            .any(|call| call.starts_with("capture"))
     );
 }
 

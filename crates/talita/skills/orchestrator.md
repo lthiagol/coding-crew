@@ -414,6 +414,10 @@ Wait for the job's report file. Poll `hugo mux agent get <name>` until
 `<round>/<TSK>/report<k>.md` exists, and act on the state it gives. The wait has
 no cap: a poll window that expires while the agent is `working` and the task is
 unchanged re-arms the wait. Never end the turn while the agent is `working`.
+A wait that sees nothing change for 30 minutes — the agent `working`, the task
+unchanged, no REPORT — is a stall, not silence: `talita note add <TSK> --body
+"<agent> working 30 min with no change: stalled?"`, name it in the report, and
+re-arm the wait.
 
 - `blocked`: `talita crew stall <agent>`, `talita run stop --why "<agent> blocked"`,
   and ask the human. Never answer the prompt. This is the one rule for a blocked

@@ -564,7 +564,59 @@ fn block_agent(program: &str, name: &str, pane: &str) -> Result<Agent> {
             None => Some(AgentState::Gone),
         };
     }
+    // opencode's status can stay `working` after its turn ends — seen with a
+    // background shell of its own left running (TSK132) — so a working
+    // opencode is weighed against its pane: the prompt box shows `esc
+    // interrupt` below it only while a turn runs. Another program's pane, or a
+    // screen that cannot be read or is not opencode's, leaves the status as
+    // it stands.
+    if agent.state == Some(AgentState::Working)
+        && runs_opencode(&process, &records)
+        && capture(program, pane).is_ok_and(|screen| opencode_turn_done(&screen))
+    {
+        agent.state = Some(AgentState::Idle);
+    }
     Ok(agent)
+}
+
+/// Whether the pane runs opencode: a resume record of its program, or the
+/// name rex gives the pane's foreground process. Neither said reads as not.
+fn runs_opencode(process: &Value, records: &Value) -> bool {
+    let recorded = records
+        .get("records")
+        .and_then(Value::as_array)
+        .is_some_and(|records| {
+            records
+                .iter()
+                .any(|record| record.get("program").and_then(Value::as_str) == Some("opencode"))
+        });
+    recorded
+        || ["foreground", "child"].iter().any(|key| {
+            process
+                .get(*key)
+                .and_then(|p| p.get("name"))
+                .and_then(Value::as_str)
+                == Some("opencode")
+        })
+}
+
+/// Whether the screen is opencode's at its prompt with no turn running: its
+/// footer names an agent, and no line from the footer down holds `interrupt`,
+/// the word of the hint opencode shows only while it works (`esc interrupt`,
+/// and `esc again to interrupt` after one esc). The transcript
+/// above the prompt box is not read, so a turn that quoted the words does not
+/// count.
+fn opencode_turn_done(screen: &str) -> bool {
+    if footer_agent(screen).is_none() {
+        return false;
+    }
+    let lines: Vec<&str> = screen.lines().collect();
+    let Some(footer) = lines.iter().rposition(|line| footer_agent(line).is_some()) else {
+        return false;
+    };
+    !lines[footer..]
+        .iter()
+        .any(|line| line.contains("interrupt"))
 }
 
 /// The agent gone, with nothing else of it left to read: the pane it ran in
@@ -2466,6 +2518,38 @@ mod tests {
         format!(
             "api call -s block:1 target.resolve {{\"kinds\":[\"block\"],\"queries\":[\"{name}\"],\"scope\":{{\"session\":\"block:1\"}}}}"
         )
+    }
+
+    #[test]
+    fn an_opencode_turn_is_done_only_without_esc_interrupt_under_its_prompt_box() {
+        let box_ = "   ┃  Ask anything…\n   ┃\n   ┃  Reviewer auto · M4 Builder\n   ╹▀▀▀▀\n";
+        assert!(opencode_turn_done(&format!("{box_}   ↓ 1 shell\n")));
+        assert!(!opencode_turn_done(&format!(
+            "{box_}   ■■  esc interrupt\n"
+        )));
+        // The words in the transcript above the box do not count.
+        assert!(opencode_turn_done(&format!(
+            "press esc interrupt to stop\n{box_}"
+        )));
+        // A screen that is not opencode's says nothing.
+        assert!(!opencode_turn_done("$ claude\n> \n"));
+        // One esc press leaves the turn running, and the hint says so.
+        assert!(!opencode_turn_done(&format!(
+            "{box_}   ■■  esc again to interrupt\n"
+        )));
+    }
+
+    #[test]
+    fn only_an_opencode_pane_runs_opencode() {
+        let none = serde_json::json!({"records": []});
+        let idle = serde_json::json!({"last_exit": null});
+        assert!(!runs_opencode(&idle, &none));
+        let claude = serde_json::json!({"records": [{"program": "claude"}]});
+        assert!(!runs_opencode(&idle, &claude));
+        let opencode = serde_json::json!({"records": [{"program": "opencode"}]});
+        assert!(runs_opencode(&idle, &opencode));
+        let foreground = serde_json::json!({"foreground": {"pid": 9, "name": "opencode"}});
+        assert!(runs_opencode(&foreground, &none));
     }
 
     /// The block call the scripted rex logs for `pane`'s `method`.

@@ -156,7 +156,7 @@ How each verb maps:
 | `check` | `rex block ls --json`, for the window the caller's block stands in — the caller's tab; the pane is `REX_BLOCK`, named without a call |
 | `tab open` | `rex window new <label> -c <dir> --env K=V … --focus=false --json`, which answers `.window_id` — the tab — and `.block_ids[0]` — its pane |
 | `agent start` | the name check below, then `rex block ls --json` for the window the tab's block stands in, `rex api call -s <REX_BLOCK> session.set_block_label` to label that block with the agent's name, `rex api call -s <REX_BLOCK> session.set_window_label` to mark its window with `hugo:<name>`, `rex send -b <pane> '<program> <args…>'` to type the harness's line into the pane's shell, and `rex send-key -b <pane> enter` to run it |
-| `agent list` | `rex block ls --json` and `rex window ls --json`, then on each block hugo marked as an agent `rex block call -b <block> process`, `rex block call -b <block> program_resume_records` and — for a pane whose process runs — `rex block call -b <block> program_status` |
+| `agent list` | `rex block ls --json` and `rex window ls --json`, then on each block hugo marked as an agent `rex block call -b <block> process`, `rex block call -b <block> program_resume_records` and — for a pane whose process runs — `rex block call -b <block> program_status`, then `rex capture -b <block>` for a status `working` |
 | `agent get` | the name check's `target.resolve`, then the pinned block's calls, as the list reads them |
 | `agent prompt` | the pinned block's state, then — for an agent free to take it — `rex send -b <block> -- '<text>'` to type the text whole, `rex send-key -b <block> enter` to run it, and the block's state again until one `--until` names is seen |
 | `tab close` | `rex window close <tab>` |
@@ -186,7 +186,16 @@ process runs, the state is the root `program_status` record's: `working`,
 `blocked` or `idle`, and `done` — claude's turn ended, waiting for input —
 reads as `idle`, as the orchestrator's dead-agent rule treats the two alike. Any
 other status hugo does not know is no state at all, not `gone`: gone is the
-pane's process exited, not a turn. A block rex answers "not found" for between
+pane's process exited, not a turn. A `working` status is weighed against the
+pane (TSK132): opencode's status stayed `working` for 50 minutes after its turn
+ended, with a background shell of its own still running, so for a pane that
+runs opencode (a resume record's `program`, or the foreground process's name)
+hugo reads the screen (`rex capture -b <block>`), and an opencode prompt box
+with no line below it holding `interrupt` — `esc interrupt`, or `esc again to
+interrupt` after one esc, shown only while a turn runs — reads `idle`. Another
+program's pane, or a screen that cannot be read or is not opencode's, leaves
+`working`.
+A block rex answers "not found" for between
 the calls has gone missing: the agent is `gone`, and `agent get` for a name the
 resolve matches to nothing says the same, as an agent the mux does not
 know.

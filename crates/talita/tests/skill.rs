@@ -325,6 +325,10 @@ fn the_orchestrator_skill_waits_re_arm_while_the_agent_is_alive() {
         "`working`: re-arm the wait",
         "talita note add <TSK> --body \"<agent> dead, no REPORT\"",
         "put the question to the human in the report",
+        // TSK132: a long wait with no change is reported as a stall.
+        "A wait that sees nothing change for 30 minutes",
+        "is a stall, not silence",
+        "working 30 min with no change: stalled?",
     ] {
         assert!(build.contains(expected), "{expected} is missing:\n{build}");
     }
