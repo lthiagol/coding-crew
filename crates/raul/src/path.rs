@@ -1741,7 +1741,7 @@ mod tests {
         assert_eq!(tree.rows(Branch::Waiting), 1);
         assert_eq!(tree.rows(Branch::Blocked), 2);
         assert_eq!(tree.rows(Branch::Running), 6);
-        assert_eq!(tree.rows(Branch::Review), 3);
+        assert_eq!(tree.rows(Branch::Review), 4);
         assert_eq!(tree.rows(Branch::Escalated), 3);
     }
 
@@ -2218,8 +2218,8 @@ mod tests {
     fn the_finished_work_is_counted_and_is_no_row() {
         let work = mock_work();
         let tree = tree(&work, now());
-        // The mock data holds five done tasks, and the tree counts them.
-        assert_eq!(tree.finished, 5);
+        // The mock data holds six done tasks, and the tree counts them.
+        assert_eq!(tree.finished, 6);
         // The count is not a row: the cursor's rows are the live tasks only.
         for task in work.tasks.iter().filter(|task| task.status == Status::Done) {
             assert!(!tree.row_ids().contains(&task.id), "{} is a row", task.id);
@@ -2228,7 +2228,7 @@ mod tests {
 
     #[test]
     fn the_finished_branch_is_one_summary_row_at_the_end() {
-        // The five done tasks are one row after every branch: its icon and
+        // The six done tasks are one row after every branch: its icon and
         // name in the done phase's slot, the count in words, and no task is
         // drawn under it.
         let icon = Icon::for_status("done")
@@ -2245,7 +2245,7 @@ mod tests {
                 line.starts_with(&format!(" └─ {icon} FINISHED")),
                 "{width}: {line:?}"
             );
-            assert!(line.ends_with("5 tasks finished"), "{width}: {line:?}");
+            assert!(line.ends_with("6 tasks finished"), "{width}: {line:?}");
             let last = rows
                 .iter()
                 .rposition(|row| !row.trim().is_empty())
@@ -2357,13 +2357,13 @@ mod tests {
 
     #[test]
     fn the_window_stays_put_until_the_cursor_is_on_the_last_row() {
-        // The live rows fit at 100x34 with FINISHED left out. A cursor that
+        // The live rows fit at 100x34 and at 40x80 with FINISHED left out. A cursor that
         // is not on the last row is on screen already, so it must not scroll
         // the tree: the first row stays up, whichever row the cursor is on.
         let work = mock_work();
         let ids = tree(&work, now()).row_ids();
         let last = ids.len() - 1;
-        for (width, height) in [(100u16, 34u16), (40, 66)] {
+        for (width, height) in [(100u16, 34u16), (40, 80)] {
             for index in 0..last {
                 let rows = inner(&draw_with(
                     &work,
@@ -2429,7 +2429,7 @@ mod tests {
         assert!(text.contains("WAITING  1"), "{text}");
         assert!(text.contains("BLOCKED  2"), "{text}");
         assert!(text.contains("RUNNING  6"), "{text}");
-        assert!(text.contains("REVIEW  3"), "{text}");
+        assert!(text.contains("REVIEW  4"), "{text}");
         assert!(text.contains("ESCALATED  3"), "{text}");
         // The waiting tasks are forked under the dependency they wait on,
         // and a task held by an overlay or a claim is in the blocked branch.
@@ -2946,7 +2946,7 @@ mod tests {
                     (Branch::Waiting, 1),
                     (Branch::Blocked, 2),
                     (Branch::Running, 6),
-                    (Branch::Review, 3),
+                    (Branch::Review, 4),
                     (Branch::Escalated, 3),
                 ] {
                     // The count of a branch is always on a row that names the
@@ -3004,7 +3004,7 @@ mod tests {
         // shown are named, with the count of the tasks they hold.
         let text = text_of(&draw(&mock_work(), 100, 16));
         assert!(text.contains("not shown"), "{text}");
-        assert!(text.contains("REVIEW (3 hidden)"), "{text}");
+        assert!(text.contains("REVIEW (4 hidden)"), "{text}");
     }
 
     #[test]

@@ -2227,7 +2227,7 @@ mod tests {
     fn the_cards_pad_one_column_inside_their_borders_and_part_their_columns() {
         let rows = draw(&mock_work(), 100, 40);
         assert!(
-            rows.iter().any(|row| row.contains("│ 30 tasks by status")),
+            rows.iter().any(|row| row.contains("│ 32 tasks by status")),
             "{}",
             rows.join("\n")
         );

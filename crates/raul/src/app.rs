@@ -2045,7 +2045,7 @@ mod tests {
             )),
             "{text}"
         );
-        assert!(text.ends_with(" 8 need you "), "{text}");
+        assert!(text.ends_with(" 9 need you "), "{text}");
         assert_eq!(title.width(), 100, "{text}");
     }
 
@@ -2064,7 +2064,7 @@ mod tests {
         // 12, and a column between them: at 43 the pill goes, and the folder
         // keeps its tail.
         let whole = text(44);
-        assert!(whole.contains("8 need you"), "{whole}");
+        assert!(whole.contains("9 need you"), "{whole}");
         let narrow = text(43);
         assert!(!narrow.contains("need you"), "{narrow}");
         assert!(narrow.ends_with("/tmp/coding-crew/work"), "{narrow}");
@@ -4478,13 +4478,13 @@ mod tests {
             // wraps onto the next row of the pane.
             let expected = match tab {
                 Tab::NeedsYou => vec![
-                    "not shown: approve (2 hidden), review (3 hidden), escalated (0 hidden)"
+                    "not shown: approve (2 hidden), review (4 hidden), escalated (0 hidden)"
                         .to_string(),
                 ],
                 Tab::Path => vec![
                     "not shown: EXECUTION (1 hidden), AWAITING APPROVAL (3 hidden), WAITING (1 hidden)"
                         .to_string(),
-                    "BLOCKED (2 hidden), RUNNING (6 hidden), REVIEW (3 hidden), ESCALATED (1 hidden)"
+                    "BLOCKED (2 hidden), RUNNING (6 hidden), REVIEW (4 hidden), ESCALATED (1 hidden)"
                         .to_string(),
                 ],
                 Tab::Backlog => {

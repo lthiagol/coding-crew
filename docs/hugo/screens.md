@@ -29,28 +29,28 @@ The screen below is the mock's 100-by-40 render: the pinned screen in
 │   model   claude-haiku-5-5   ││╰────────────────────────────────────────────────────────────────╯│
 │   effort  high               ││╭─ 󰚇 queue ──────────────────────────────────────────────────────╮│
 │ 󰈈 reviewer                   │││the run's tasks, in order                                       ││
-│   harness claude             │││2 of 5 done · 1 running                                         ││
+│   harness claude             │││2 of 6 done · 2 running                                         ││
 │   model   claude-opus-5-5    │││   TSK22  The terminal column table is generated from its…  done││
 │   effort  medium             │││   TSK25  The settings announcement names its hidden grou…  done││
 │ MUX ─────────────────────────│││   TSK14  The Needs you row cu…  running · review · round 2 of 5││
 │   mux     auto               │││ [ ] TSK29  The fixtures keep their gates  queued               ││
 │ ROUNDS ──────────────────────│││   TSK07  The review nests under its rou…  queued  not claimable││
-│ 5 build-and-fix rounds       ││╰────────────────────────────────────────────────────────────────╯│
-│ ORDER ───────────────────────││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
-│ 1 groom · planner            │││where the task in flight is in its build/review loop            ││
-│   groomed → approved         │││build → self-review → ⠋ 󰈈 review → remediate → re-review → done ││
-│ 2 build · builder            │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
-│   approved → executing       │││› round 2 󰄬 build · ⠋ review                                    ││
-│ 3 self-review · builder      ││╰────────────────────────────────────────────────────────────────╯│
-│   executing → code-review    ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
-│ 4 review · reviewer          │││build/review rounds used of the limit                           ││
-│   code-review → done         │││rounds ████░░░░░░ 2 of 5                                        ││
-│   code-review → remediating  ││╰────────────────────────────────────────────────────────────────╯│
-│   code-review → needs-human  ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
-│ 5 remediate · builder        │││the task in flight's open findings, by severity                 ││
-│   remediating → code-review  │││1 open finding · 1 high · 0 medium · 0 low                      ││
-│ 6 re-review · reviewer       ││╰────────────────────────────────────────────────────────────────╯│
-│   code-review → done         ││                                                                  │
+│ 5 build-and-fix rounds       │││   TSK31  The review state says a task awaits…  running · review││
+│ ORDER ───────────────────────││╰────────────────────────────────────────────────────────────────╯│
+│ 1 groom · planner            ││╭─ 󰈈 round ──────────────────────────────────────────────────────╮│
+│   groomed → approved         │││where the task in flight is in its build/review loop            ││
+│ 2 build · builder            │││build → self-review → ⠋ 󰈈 review → remediate → re-review → done ││
+│   approved → executing       │││TSK14 · external  round 1 󰄬 build · 󰄬 review 3 findings         ││
+│ 3 self-review · builder      │││› round 2 󰄬 build · ⠋ review                                    ││
+│   executing → code-review    ││╰────────────────────────────────────────────────────────────────╯│
+│ 4 review · reviewer          ││╭─ 󰥔 budget ─────────────────────────────────────────────────────╮│
+│   code-review → done         │││build/review rounds used of the limit                           ││
+│   code-review → remediating  │││rounds ████░░░░░░ 2 of 5                                        ││
+│   code-review → needs-human  ││╰────────────────────────────────────────────────────────────────╯│
+│ 5 remediate · builder        ││╭─ 󰅚 findings ───────────────────────────────────────────────────╮│
+│   remediating → code-review  │││the task in flight's open findings, by severity                 ││
+│ 6 re-review · reviewer       │││1 open finding · 1 high · 0 medium · 0 low                      ││
+│   code-review → done         ││╰────────────────────────────────────────────────────────────────╯│
 │                              ││                                                                  │
 │                              ││                                                                  │
 │                              ││󰑮 running since 2026-11-05T14:30Z                                 │

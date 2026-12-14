@@ -1,11 +1,11 @@
  󰙅 raul · mock-data/coding-crew/work
  ‹ 󰕮 Overview ›
 ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔────────────────────────
-8 tasks wait on a human · 1 claimable
+9 tasks wait on a human · 1 claimable
 ╭─ 󰂚 needs you ────────────────────────╮
-│ 8 tasks wait on a human              │
+│ 9 tasks wait on a human              │
 │ 󰪥 approve     2                      │
-│ 󰈈 review      3                      │
+│ 󰈈 review      4                      │
 │ 󰀦 escalated   3                      │
 ╰──────────────────────────────────────╯
 ╭─ 󰄲 claimable ────────────────────────╮
@@ -19,15 +19,15 @@
 │ the first task of the path           │
 ╰──────────────────────────────────────╯
 ╭─ 󰕮 counts ───────────────────────────╮
-│ 30 tasks by status                   │
+│ 32 tasks by status                   │
 │ 󰝦 draft       6 ████████████████████ │
 │ 󰪥 groomed     3 ██████████░░░░░░░░░░ │
 │ 󰄲 approved    4 █████████████░░░░░░░ │
 │ 󰐊 executing   3 ██████████░░░░░░░░░░ │
-│ 󰈈 code-review 3 ██████████░░░░░░░░░░ │
+│ 󰈈 code-review 4 █████████████░░░░░░░ │
 │ 󰖷 remediating 3 ██████████░░░░░░░░░░ │
 │ 󰀦 needs-human 3 ██████████░░░░░░░░░░ │
-│ 󰄬 done        5 ████████████████░░░░ │
+│ 󰄬 done        6 ████████████████████ │
 ╰──────────────────────────────────────╯
 ╭─ 󰚇 smaller tasks ────────────────────╮
 │ smaller tasks by kind                │
@@ -35,6 +35,6 @@
 │ 󰐕 feature     2                      │
 │ 󰃤 bug         2                      │
 ╰──────────────────────────────────────╯
-activity not shown: 287 events
+activity not shown: 304 events
 ────────────────────────────────────────
              ? help · q quit

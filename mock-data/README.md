@@ -28,10 +28,10 @@ mock-data/
 | `groomed` | 3 | intent, scope, criteria; one carries a `blocked` overlay |
 | `approved` | 4 | criteria covered by steps, every step has `done_when`; one carries a `blocked` overlay, one a claim held elsewhere |
 | `executing` | 3 | claimed with a lease, evidence attached; one defers a criterion |
-| `code-review` | 3 | steps settled, self round `ok`, external round filed with findings open |
+| `code-review` | 4 | steps settled, self round `ok`, external round filed with findings open; one awaits its first round |
 | `remediating` | 3 | external round, `changes-needed`, findings open |
 | `needs-human` | 3 | five external rounds exhausted |
-| `done` | 5 | clean verdict, no open findings |
+| `done` | 6 | clean verdict, no open findings |
 
 Every fixture satisfies the gates of the phase it is in.
 
@@ -46,9 +46,10 @@ is what holds it. Four shapes are covered:
 
 - **forward edges** — the phase tasks past `approved` — `executing` through
   `needs-human` — wait on the `done` tasks `TSK22`–`TSK26`, whose ids are
-  higher: the gate, not the id order, is what makes a dependency real
-- **fan-in** — ten tasks wait on nothing, eleven on a single task, eight on a
-  pair; the last `done` task waits on three
+  higher, and `TSK31`, in `code-review`, waits on `TSK32`: the gate, not the
+  id order, is what makes a dependency real
+- **fan-in** — ten tasks wait on nothing, twelve on a single task, eight on a
+  pair; `TSK26` and the last `done` task each wait on three
 - **chains** — the `done` tasks form a chain among themselves
 - **waiting on a blocked task** — `TSK07` waits on `TSK05`, which
   carries a `blocked` overlay, so it cannot start until it is unblocked
@@ -117,7 +118,7 @@ The record tells a run, and the generator states it: `RUN_QUEUE` and
 
 | what | how |
 |---|---|
-| the queue | `TSK22` and `TSK25` done, `TSK14` in flight, `TSK29` and `TSK07` approved and waiting |
+| the queue | `TSK22` and `TSK25` done, `TSK14` in flight, `TSK29` and `TSK07` approved and waiting, `TSK31` in code-review awaiting its first round and not claimable |
 | the crew | one per role: the orchestrator idle; the builder and the reviewer both hold `TSK14`, the builder idle and the reviewer reviewing |
 | the run | `started_at` is before the first claim the run holds |
 | the round | `TSK14`, its second external round, after a first round that raised findings |
@@ -126,7 +127,8 @@ The record tells a run, and the generator states it: `RUN_QUEUE` and
 | the stamp | the flow runs |
 
 The fixtures are checked against the run: each queued task's status is the
-fixture's own, the waiting ones are approved with no overlay, the held task is
+fixture's own, the waiting ones are approved with no overlay, a task awaiting its first
+round is in code-review with no agent holding it, the held task is
 in `code-review`, and the findings and the limit are the held task's own. The
 task's own review holds its external round, whose high finding is still open
 and whose medium findings are fixed, after the self round, which found

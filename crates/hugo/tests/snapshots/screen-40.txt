@@ -12,12 +12,13 @@
 │one per role · the reviewer reviews   │
 │󰚇 queue                               │
 │the run's tasks, in order             │
-│2 of 5 done · 1 running               │
+│2 of 6 done · 2 running               │
 │   TSK22  The terminal column t…  done│
 │   TSK25  The settings announce…  done│
 │   TSK14  The Needs you…  review · 2/5│
 │ [ ] TSK29  The fixtures keep…  queued│
 │   TSK07  The …  queued  not claimable│
+│   TSK31  The revie…  running · review│
 │󰈈 round                               │
 │where the task in flight is in its bu…│
 │bu… → se… → ⠋ 󰈈 rev… → re… → re… → do…│
@@ -31,7 +32,6 @@
 │the task in flight's open findings, b…│
 │1 open finding                        │
 │1 high · 0 medium · 0 low             │
-│                                      │
 │                                      │
 │󰑮 running since 2026-11-05T14:30Z     │
 ╰──────────────────────────────────────╯

@@ -1,19 +1,37 @@
 {
   "started_at": "2026-12-14T00:32:32Z",
-  "updated_at": "2026-12-14T00:32:43Z",
+  "updated_at": "2026-12-14T01:37:11Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "claude-opus-5-5",
       "actor": "orchestrator",
       "state": "idle"
+    },
+    {
+      "role": "builder",
+      "model": "claude-haiku-5-5",
+      "actor": "hd72jx-b-tsk04-0",
+      "state": "idle"
+    },
+    {
+      "role": "reviewer",
+      "model": "claude-opus-5-5",
+      "actor": "hd72jx-r",
+      "state": "idle"
+    },
+    {
+      "role": "builder",
+      "model": "claude-haiku-5-5",
+      "actor": "hd72jx-b-tsk04-1",
+      "state": "idle"
     }
   ],
   "queue": [
     {
       "id": "TSK04",
-      "status": "approved",
-      "claimable": true,
+      "status": "done",
+      "claimable": false,
       "overlays": {},
       "batch": "BAT05"
     },

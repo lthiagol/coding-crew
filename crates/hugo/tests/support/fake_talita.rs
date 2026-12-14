@@ -61,7 +61,8 @@ pub const MOCK_LIST: &str = r#"{"ok":true,"data":{"tasks":[
   {"id":"TSK25","title":"The settings announcement names its hidden groups","status":"done","claimable":false},
   {"id":"TSK14","title":"The Needs you row cuts on a grapheme boundary","status":"code-review","claimable":false},
   {"id":"TSK29","title":"The fixtures keep their gates","status":"approved","claimable":true},
-  {"id":"TSK07","title":"The review nests under its round","status":"approved","claimable":false}
+  {"id":"TSK07","title":"The review nests under its round","status":"approved","claimable":false},
+  {"id":"TSK31","title":"The review state says a task awaits its first round","status":"code-review","claimable":false}
 ]}}"#;
 
 /// talita's `batch list` with no batch.

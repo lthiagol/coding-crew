@@ -15,7 +15,7 @@ use coding_crew_core::{
 
 /// The task the run has in flight, and the run's queue in order.
 const IN_FLIGHT: &str = "TSK14";
-const RUN_QUEUE: [&str; 5] = ["TSK22", "TSK25", "TSK14", "TSK29", "TSK07"];
+const RUN_QUEUE: [&str; 6] = ["TSK22", "TSK25", "TSK14", "TSK29", "TSK07", "TSK31"];
 
 fn project() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -131,7 +131,8 @@ fn the_queue_is_the_run_in_order_with_the_fixtures_statuses() {
         assert_eq!(item.status, task.status, "{} status", item.id);
     }
 
-    // Two are done, one is held by the crew, and two wait.
+    // Two are done, one is held by the crew, and three wait: two approved, and
+    // one in code-review that awaits its first round.
     let done: Vec<&str> = runtime
         .queue
         .iter()
@@ -140,9 +141,10 @@ fn the_queue_is_the_run_in_order_with_the_fixtures_statuses() {
         .collect();
     assert_eq!(done, ["TSK22", "TSK25"]);
     let waiting: Vec<&str> = runtime.waiting().map(|item| item.id.as_str()).collect();
-    assert_eq!(waiting, ["TSK29", "TSK07"]);
-    for id in &waiting {
-        let task = &tasks[*id];
+    assert_eq!(waiting, ["TSK29", "TSK07", "TSK31"]);
+    assert_eq!(tasks["TSK31"].status, Status::CodeReview);
+    for id in ["TSK29", "TSK07"] {
+        let task = &tasks[id];
         assert_eq!(task.status, Status::Approved, "{id}");
         assert!(task.overlays.blocked.is_none(), "{id} is blocked");
         assert!(!runtime.is_held(id), "{id} is held");

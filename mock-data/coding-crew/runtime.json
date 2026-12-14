@@ -55,6 +55,12 @@
       "status": "approved",
       "claimable": false,
       "overlays": {}
+    },
+    {
+      "id": "TSK31",
+      "status": "code-review",
+      "claimable": false,
+      "overlays": {}
     }
   ],
   "round": {

@@ -1274,9 +1274,9 @@ fn first_task_id(line: &str) -> Option<String> {
 fn the_tasks_tab_lists_every_task_in_id_order_at_forty_and_one_hundred_columns() {
     // The index of the work: every task file is a row, drafts and finished
     // tasks included, in the id order a fresh window opens in. The mock
-    // folder's thirty tasks fit the default height, so every one is shown.
+    // folder's thirty-two tasks fit the default height, so every one is shown.
     let expected = mock_task_ids();
-    assert_eq!(expected.len(), 30, "the mock work folder changed");
+    assert_eq!(expected.len(), 32, "the mock work folder changed");
     for width in [40u16, 100] {
         let text = render_tab("tasks", width);
         let shown: Vec<String> = text.lines().filter_map(first_task_id).collect();

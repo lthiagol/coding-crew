@@ -491,7 +491,7 @@ mod tests {
     fn reads_the_mock_folder() {
         let work = mock_work();
         assert!(work.missing.is_none());
-        assert_eq!(work.tasks.len(), 30);
+        assert_eq!(work.tasks.len(), 32);
         assert_eq!(work.items.len(), 5);
         assert!(work.errors.is_empty());
     }
@@ -621,10 +621,10 @@ mod tests {
         assert_eq!(count_of(&counts, Status::Groomed), 3);
         assert_eq!(count_of(&counts, Status::Approved), 4);
         assert_eq!(count_of(&counts, Status::Executing), 3);
-        assert_eq!(count_of(&counts, Status::CodeReview), 3);
+        assert_eq!(count_of(&counts, Status::CodeReview), 4);
         assert_eq!(count_of(&counts, Status::Remediating), 3);
         assert_eq!(count_of(&counts, Status::NeedsHuman), 3);
-        assert_eq!(count_of(&counts, Status::Done), 5);
+        assert_eq!(count_of(&counts, Status::Done), 6);
     }
 
     #[test]
@@ -640,8 +640,8 @@ mod tests {
     fn counts_what_waits_on_a_human() {
         let work = mock_work();
         // Two groomed tasks wait for approval, one of them blocked and so
-        // out of the human lane; three wait for review, three are escalated.
-        assert_eq!(work.needs_you_counts(), (2, 3, 3));
+        // out of the human lane; four wait for review, three are escalated.
+        assert_eq!(work.needs_you_counts(), (2, 4, 3));
     }
 
     #[test]

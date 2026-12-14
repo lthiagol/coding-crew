@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "id": "TSK31",
+  "title": "The review state says a task awaits its first round",
+  "slug": "the-review-state-says-a-task-awaits-its-first-round",
+  "parent": null,
+  "children": [],
+  "created": "2026-11-06T13:00Z",
+  "updated": "2026-11-15T17:00Z",
+  "kind": "task",
+  "promoted_from": null,
+  "status": "code-review",
+  "status_since": "2026-11-15T16:00Z",
+  "overlays": {},
+  "claim": {
+    "by": "runner-05",
+    "session": "session-runner-05",
+    "at": "2026-11-15T09:00Z",
+    "lease_expires_at": "2026-11-15T18:00Z"
+  },
+  "planned_by": "session-creator-05",
+  "meta": {
+    "priority": "urgent",
+    "effort": "M",
+    "tags": [
+      "mock",
+      "raul"
+    ]
+  },
+  "intent": {
+    "outcome": "A task in code-review with no external round says it awaits its first round, not that it has findings.",
+    "problem": "A human sees a task in code-review with no findings and reads it as a clean review, when no reviewer has looked at it yet."
+  },
+  "scope": {
+    "in_scope": [
+      "the review state of a task with no external round"
+    ],
+    "out_of_scope": [
+      "the detail pane's Review section",
+      "the Path row"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "A task in code-review with no external round says it awaits its first round.",
+      "verification": "cargo test -p coding-crew-raul needs",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul needs",
+          "exit_code": 0,
+          "summary": "12 passed; 0 failed",
+          "at": "2026-11-15T14:00Z",
+          "by": "runner-05",
+          "session": "session-runner-05",
+          "manual": false
+        }
+      ],
+      "deferral": null,
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Read the review state from the rounds: no external round is awaiting.",
+      "done_when": "a self round alone reads as awaiting the first round",
+      "files": [
+        "crates/raul/src/needs.rs"
+      ],
+      "status": "done",
+      "covers": [
+        "ACCEPT-01"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "runner-05",
+        "verdict": "ok",
+        "at": "2026-11-15T16:00Z",
+        "notes": "The pre-screen found nothing to fix before the external round.",
+        "findings": [],
+        "session": "session-runner-05"
+      }
+    ],
+    "verdict": null,
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "runner-05",
+      "body": "The criteria are proven and the self round is filed. The task waits for its first external round.",
+      "at": "2026-11-15T17:00Z"
+    }
+  ],
+  "depends_on": [
+    "TSK32"
+  ],
+  "revision": 6
+}

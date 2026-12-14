@@ -11,12 +11,13 @@
 │╰────────────────────────────────────────────────────────╯│
 │╭─ 󰚇 queue ──────────────────────────────────────────────╮│
 ││the run's tasks, in order                               ││
-││2 of 5 done · 1 running                                 ││
+││2 of 6 done · 2 running                                 ││
 ││   TSK22  The terminal column table is generated …  done││
 ││   TSK25  The settings announcement names its hid…  done││
 ││   TSK14  The Needs yo…  running · review · round 2 of 5││
 ││ [ ] TSK29  The fixtures keep their gates  queued       ││
 ││   TSK07  The review nests under…  queued  not claimable││
+││   TSK31  The review state says a tas…  running · review││
 │╰────────────────────────────────────────────────────────╯│
 │╭─ 󰈈 round ──────────────────────────────────────────────╮│
 ││where the task in flight is in its build/review loop    ││
@@ -32,7 +33,6 @@
 ││the task in flight's open findings, by severity         ││
 ││1 open finding · 1 high · 0 medium · 0 low              ││
 │╰────────────────────────────────────────────────────────╯│
-│                                                          │
 │󰑮 running since 2026-11-05T14:30Z                         │
 ╰──────────────────────────────────────────────────────────╯
 ────────────────────────────────────────────────────────────

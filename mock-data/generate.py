@@ -920,9 +920,59 @@ BRIEFS = {
     "TSK30": {
         "title": "The review shows a finding that belongs to no round",
     },
+    "TSK31": {
+        "title": "The review state says a task awaits its first round",
+        "outcome": "A task in code-review with no external round says it awaits its first round, not that it has findings.",
+        "problem": "A human sees a task in code-review with no findings and reads it as a clean review, when no reviewer has looked at it yet.",
+        "in_scope": [
+            "the review state of a task with no external round",
+        ],
+        "out_of_scope": [
+            "the detail pane's Review section",
+            "the Path row",
+        ],
+        "criteria": [
+            (
+                "A task in code-review with no external round says it awaits its first round.",
+                "cargo test -p coding-crew-raul needs",
+            ),
+        ],
+        "steps": [
+            (
+                "Read the review state from the rounds: no external round is awaiting.",
+                "a self round alone reads as awaiting the first round",
+                ["crates/raul/src/needs.rs"],
+            ),
+        ],
+    },
+    "TSK32": {
+        "title": "The help line names only the keys the tab takes",
+        "outcome": "The help line lists the keys of the tab that is open, and no others.",
+        "problem": "A reader on the Backlog tab is shown keys that only the Path tab takes, and presses them in vain.",
+        "in_scope": [
+            "the help line under the window",
+        ],
+        "out_of_scope": [
+            "the help overlay's layout",
+            "the key bindings themselves",
+        ],
+        "criteria": [
+            (
+                "The help line on each tab lists that tab's keys and no other tab's.",
+                "cargo test -p coding-crew-raul render_plain",
+            ),
+        ],
+        "steps": [
+            (
+                "Read the keys from the tab that is open, not from the whole key table.",
+                "a tab's help line holds that tab's keys only",
+                ["crates/raul/src/keys.rs"],
+            ),
+        ],
+    },
 }
 
-PRIORITIES = ["urgent", "high", "normal", "low"]
+PRIORITIES =["urgent", "high", "normal", "low"]
 EFFORTS = ["S", "M", "L"]
 FOCI = ["spec-compliance", "edge-cases", "security", "empirical", "design"]
 
@@ -1759,11 +1809,12 @@ def queue_overlays(item):
     return {kind: value for kind, value in item["overlays"].items() if value}
 
 
-# The run the runtime record tells: a queue of five tasks, in order. Two are
-# done, one is in flight and two wait. The flow runs one task at a time, so
-# the builder and the reviewer both hold the task in flight: the reviewer is
-# on its second external round, and the builder waits for the verdict.
-RUN_QUEUE = ["TSK22", "TSK25", "TSK14", "TSK29", "TSK07"]
+# The run the runtime record tells: a queue of six tasks, in order. Two are
+# done, one is in flight, two wait and the last is in code-review, awaiting
+# its first round. The flow runs one task at a time, so the builder and the
+# reviewer both hold the task in flight: the reviewer is on its second external
+# round, and the builder waits for the verdict. No agent claims the last one.
+RUN_QUEUE = ["TSK22", "TSK25", "TSK14", "TSK29", "TSK07", "TSK31"]
 IN_FLIGHT = "TSK14"
 # Round 1 of the task in flight raised three findings, one high and two
 # medium. Two are resolved, so the one high is still open: the task's own
@@ -1853,8 +1904,9 @@ def check_runtime(record, tasks):
         # could take right now and nothing else.
         assert item["claimable"] == claimable(by_id[item["id"]], by_id), item
 
-    # Two done, one in flight and held by the crew, two approved and waiting.
-    # One of the waiting is claimable; the other waits on work not yet done.
+    # Two done, one in flight and held by the crew, two approved and waiting,
+    # and one in code-review awaiting its first round. One of the waiting is
+    # claimable; the other waits on work not yet done.
     done = [item["id"] for item in record["queue"] if item["status"] == "done"]
     assert len(done) == 2, done
     held = [member["holds"] for member in record["crew"] if member.get("holds")]
@@ -1862,12 +1914,18 @@ def check_runtime(record, tasks):
     waiting = [
         item["id"]
         for item in record["queue"]
-        if item["id"] not in held and item["status"] != "done"
+        if item["id"] not in held and item["status"] not in ("done", "code-review")
     ]
     assert len(waiting) == 2, waiting
     for task_id in waiting:
         item = by_id[task_id]
         assert item["status"] == "approved" and not item["overlays"], item["id"]
+    awaiting = [
+        item["id"]
+        for item in record["queue"]
+        if item["id"] not in held and item["status"] == "code-review"
+    ]
+    assert awaiting == ["TSK31"], awaiting
     claimable_now = [item["id"] for item in record["queue"] if item["claimable"]]
     assert claimable_now == ["TSK29"], claimable_now
 
@@ -2770,11 +2828,8 @@ def build():
         (ts(7, 20, 30), (7, 20, 40), ts(7, 20, 50), ts(7, 21)),
         (ts(8, 9), (8, 10, 0), ts(8, 11), ts(8, 12)),
     ]
-    for i in range(5):
-        tid = next_id()
-        assert tid == DONE_IDS[i], (tid, DONE_IDS[i])
-        ids.setdefault("done", []).append(tid)
-        claim_at, (evidence_day, evidence_hour, evidence_minute), self_at, external_at = done_schedule[i]
+    def done_task(i, tid, schedule, depends_on):
+        claim_at, (evidence_day, evidence_hour, evidence_minute), self_at, external_at = schedule
         runner = f"runner-{i + 4:02d}"
         session = f"session-runner-{i + 4:02d}"
         b = brief(tid)
@@ -3037,12 +3092,18 @@ def build():
             },
             questions=questions,
             notes=notes,
-            depends_on=done_dependencies[i],
+            depends_on=depends_on,
         )
         if tid in REOPENED:
             # The claim was renewed at the reopen, so `start` finds it live.
             item["claim"]["lease_expires_at"] = plus_minutes(REOPENED[tid], 120)
         tasks.append(item)
+
+    for i in range(5):
+        tid = next_id()
+        assert tid == DONE_IDS[i], (tid, DONE_IDS[i])
+        ids.setdefault("done", []).append(tid)
+        done_task(i, tid, done_schedule[i], done_dependencies[i])
 
     done_ids = ids["done"]
 
@@ -3196,6 +3257,82 @@ def build():
     second_child = task(child_two, brief(child_two)["title"], "draft", 3)
     second_child["parent"] = ids["approved"][0]
     tasks.append(second_child)
+
+    # code-review with no external round — the self round is filed and no
+    # reviewer has looked yet, so the task awaits its first round. It holds no
+    # findings: the review state reads it as awaiting, not as a clean review.
+    # It waits on TSK32, the done task with the higher id.
+    tid = next_id()
+    assert tid == "TSK31", tid
+    ids.setdefault("code-review", []).append(tid)
+    review_day = 15
+    runner = "runner-05"
+    session = "session-runner-05"
+    item = planned(
+        tid,
+        4,
+        "code-review",
+        planned_by="session-creator-05",
+        claim={
+            "by": runner,
+            "session": session,
+            "at": ts(review_day, 9),
+            "lease_expires_at": ts(review_day, 18),
+        },
+        notes=[
+            note(
+                "NOTE-01",
+                runner,
+                "The criteria are proven and the self round is filed. The task waits for its first external round.",
+                ts(review_day, 17),
+            )
+        ],
+        depends_on=["TSK32"],
+    )
+    for number, acceptance in enumerate(item["acceptance_criteria"], start=1):
+        acceptance["status"] = "passed"
+        acceptance["evidence"] = [
+            pass_evidence(
+                acceptance["verification"],
+                runner,
+                session,
+                review_day,
+                14,
+                (number - 1) * 5,
+            )
+        ]
+    for planned_step in item["steps"]:
+        planned_step["status"] = "done"
+    item["review"] = {
+        "max_rounds": 5,
+        "rounds": [
+            round_(
+                0,
+                "self",
+                "spec-compliance",
+                runner,
+                "ok",
+                ts(review_day, 16),
+                "The pre-screen found nothing to fix before the external round.",
+            )
+        ],
+        "verdict": None,
+        "findings": [],
+    }
+    tasks.append(item)
+
+    # done — the review of TSK31 waits on this one, the done task with the
+    # higher id. It chains after TSK26 and waits on three, so it is the last
+    # done task, as the chain and the fan-in read it.
+    tid = next_id()
+    assert tid == "TSK32", tid
+    ids["done"].append(tid)
+    done_task(
+        5,
+        tid,
+        (ts(12, 9), (12, 10, 0), ts(12, 11), ts(12, 12)),
+        [DONE_IDS[1], DONE_IDS[3], DONE_IDS[4]],
+    )
 
     for item in tasks:
         if item["id"] == ids["approved"][0]:

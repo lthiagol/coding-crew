@@ -97,6 +97,12 @@
       "by": "human"
     },
     {
+      "at": "2026-11-04T11:00Z",
+      "kind": "created",
+      "task": "TSK32",
+      "by": "human"
+    },
+    {
       "at": "2026-11-04T12:00Z",
       "kind": "approved",
       "task": "TSK29",
@@ -255,6 +261,12 @@
       "at": "2026-11-06T13:00Z",
       "kind": "created",
       "task": "TSK27",
+      "by": "human"
+    },
+    {
+      "at": "2026-11-06T13:00Z",
+      "kind": "created",
+      "task": "TSK31",
       "by": "human"
     },
     {
@@ -1071,11 +1083,25 @@
       "note": "left the human lane"
     },
     {
+      "at": "2026-11-12T08:30Z",
+      "kind": "approved",
+      "task": "TSK32",
+      "by": "human",
+      "note": "left the human lane"
+    },
+    {
       "at": "2026-11-12T09:00Z",
       "kind": "claimed",
       "task": "TSK15",
       "by": "runner",
       "note": "claimed by runner-03"
+    },
+    {
+      "at": "2026-11-12T09:00Z",
+      "kind": "claimed",
+      "task": "TSK32",
+      "by": "runner",
+      "note": "claimed by runner-09"
     },
     {
       "at": "2026-11-12T09:00Z",
@@ -1090,6 +1116,55 @@
       "task": "TSK15",
       "by": "runner",
       "note": "began the claimed task"
+    },
+    {
+      "at": "2026-11-12T09:05Z",
+      "kind": "started",
+      "task": "TSK32",
+      "by": "runner",
+      "note": "began the claimed task"
+    },
+    {
+      "at": "2026-11-12T10:05Z",
+      "kind": "commented",
+      "task": "TSK32",
+      "by": "runner",
+      "note": "The work is done and the evidence is attached; the review is closed."
+    },
+    {
+      "at": "2026-11-12T11:00Z",
+      "kind": "round_filed",
+      "task": "TSK32",
+      "by": "runner",
+      "note": "self, spec-compliance, ok"
+    },
+    {
+      "at": "2026-11-12T11:00Z",
+      "kind": "review_requested",
+      "task": "TSK32",
+      "by": "runner",
+      "note": "sent to review"
+    },
+    {
+      "at": "2026-11-12T12:00Z",
+      "kind": "round_filed",
+      "task": "TSK32",
+      "by": "reviewer",
+      "note": "external 1, spec-compliance, ok"
+    },
+    {
+      "at": "2026-11-12T12:00Z",
+      "kind": "completed",
+      "task": "TSK32",
+      "by": "reviewer",
+      "note": "reviewed clean"
+    },
+    {
+      "at": "2026-11-12T12:10Z",
+      "kind": "commented",
+      "task": "TSK32",
+      "by": "reviewer",
+      "note": "Reviewed clean: the criteria are proven and no finding is open."
     },
     {
       "at": "2026-11-12T16:00Z",
@@ -1670,6 +1745,13 @@
     },
     {
       "at": "2026-11-15T08:30Z",
+      "kind": "approved",
+      "task": "TSK31",
+      "by": "human",
+      "note": "left the human lane"
+    },
+    {
+      "at": "2026-11-15T08:30Z",
       "kind": "finding_resolved",
       "task": "TSK20",
       "by": "runner",
@@ -1681,6 +1763,13 @@
       "task": "TSK20",
       "by": "runner",
       "note": "after round 3"
+    },
+    {
+      "at": "2026-11-15T09:00Z",
+      "kind": "claimed",
+      "task": "TSK31",
+      "by": "runner",
+      "note": "claimed by runner-05"
     },
     {
       "at": "2026-11-15T09:00Z",
@@ -1701,6 +1790,13 @@
       "kind": "changes_requested",
       "task": "TSK20",
       "by": "reviewer"
+    },
+    {
+      "at": "2026-11-15T09:05Z",
+      "kind": "started",
+      "task": "TSK31",
+      "by": "runner",
+      "note": "began the claimed task"
     },
     {
       "at": "2026-11-15T09:30Z",
@@ -1736,6 +1832,27 @@
       "task": "TSK20",
       "by": "reviewer",
       "note": "The budget is spent and the loop stops here: a human decides the next move."
+    },
+    {
+      "at": "2026-11-15T16:00Z",
+      "kind": "round_filed",
+      "task": "TSK31",
+      "by": "runner",
+      "note": "self, spec-compliance, ok"
+    },
+    {
+      "at": "2026-11-15T16:00Z",
+      "kind": "review_requested",
+      "task": "TSK31",
+      "by": "runner",
+      "note": "sent to review"
+    },
+    {
+      "at": "2026-11-15T17:00Z",
+      "kind": "commented",
+      "task": "TSK31",
+      "by": "runner",
+      "note": "The criteria are proven and the self round is filed. The task waits for its first external round."
     },
     {
       "at": "2026-11-16T00:30Z",

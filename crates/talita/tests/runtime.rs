@@ -318,7 +318,7 @@ fn mock_state(dir: &Path) {
             &ORCH,
             &[
                 "run", "start", "--task", "TSK22", "--task", "TSK25", "--task", "TSK14", "--task",
-                "TSK29", "--task", "TSK07",
+                "TSK29", "--task", "TSK07", "--task", "TSK31",
             ],
         ),
         "run start",
@@ -2076,6 +2076,7 @@ fn the_mock_states_record_is_the_mocks_record() {
             ("TSK14", "code-review", false),
             ("TSK29", "approved", true),
             ("TSK07", "approved", false),
+            ("TSK31", "code-review", false),
         ]
     );
     assert_eq!(

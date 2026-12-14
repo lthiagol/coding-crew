@@ -43,7 +43,7 @@ fn by_status(status: Status) -> Vec<Task> {
 #[test]
 fn every_fixture_loads() {
     let tasks = tasks();
-    assert_eq!(tasks.len(), 30);
+    assert_eq!(tasks.len(), 32);
 
     let ids: HashSet<&str> = tasks.iter().map(|t| t.id.as_str()).collect();
     assert_eq!(ids.len(), tasks.len(), "task ids must be unique");
@@ -505,10 +505,10 @@ fn phase_counts_match_the_fixtures() {
         "three in the flow, one approved after the last cycle finished"
     );
     assert_eq!(by_status(Status::Executing).len(), 3);
-    assert_eq!(by_status(Status::CodeReview).len(), 3);
+    assert_eq!(by_status(Status::CodeReview).len(), 4);
     assert_eq!(by_status(Status::Remediating).len(), 3);
     assert_eq!(by_status(Status::NeedsHuman).len(), 3);
-    assert_eq!(by_status(Status::Done).len(), 5);
+    assert_eq!(by_status(Status::Done).len(), 6);
     assert_eq!(
         by_status(Status::Draft).len(),
         6,

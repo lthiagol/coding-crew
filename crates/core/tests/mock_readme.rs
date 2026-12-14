@@ -558,6 +558,9 @@ fn recomputed_shape(phase: &str, tasks: &[Task]) -> String {
             )
         }
         "code-review" => {
+            // A task with no external round awaits its first reviewer: it
+            // holds no findings, and it is not a clean review either.
+            let mut awaiting = 0;
             for task in &fixtures {
                 assert!(
                     task.steps
@@ -575,14 +578,22 @@ fn recomputed_shape(phase: &str, tasks: &[Task]) -> String {
                     "{} has a self round with findings",
                     task.id
                 );
-                assert!(
-                    task.external_rounds() > 0,
-                    "{} has no external round",
-                    task.id
-                );
+                if task.external_rounds() == 0 {
+                    assert_eq!(
+                        task.open_findings(),
+                        0,
+                        "{} awaits its first round with findings",
+                        task.id
+                    );
+                    awaiting += 1;
+                    continue;
+                }
                 assert!(task.open_findings() > 0, "{} has no open finding", task.id);
             }
-            "steps settled, self round `ok`, external round filed with findings open".to_string()
+            format!(
+                "steps settled, self round `ok`, external round filed with findings open; {} awaits its first round",
+                word(awaiting)
+            )
         }
         "remediating" => {
             for task in &fixtures {
@@ -801,6 +812,23 @@ fn the_runtime_counts_follow_the_fixtures() {
         numbers_in(&runtime_row(README, "the findings")),
         vec![in_flight.open_findings()],
         "the findings row does not follow the fixtures"
+    );
+}
+
+#[test]
+fn the_fan_in_names_the_two_tasks_that_wait_on_three() {
+    // Two tasks wait on three others: TSK26, and the last done task. The
+    // README names both, so its sentence is true of the fixtures.
+    let mut waiting: Vec<String> = tasks()
+        .iter()
+        .filter(|task| task.depends_on.len() == 3)
+        .map(|task| task.id.clone())
+        .collect();
+    waiting.sort();
+    assert_eq!(waiting, ["TSK26", "TSK32"], "the tasks that wait on three");
+    assert!(
+        README.contains("`TSK26` and the last `done` task each wait on three"),
+        "the fan-in sentence does not name both tasks"
     );
 }
 
