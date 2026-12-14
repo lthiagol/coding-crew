@@ -6,8 +6,8 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-14T21:35:11Z",
-  "updated": "2026-12-14T21:35:12Z",
-  "revision": 18,
+  "updated": "2026-12-14T21:39:47Z",
+  "revision": 23,
   "status": "groomed",
   "status_since": "2026-12-14T21:35:12Z",
   "overlays": {},
@@ -28,7 +28,10 @@
       "scratch: ~/.cache/coding-crew/<project-dir>-<short path hash>/run-<id>/, created by run start; per task TSK…/ as each agent's TMPDIR (passed in the start env) for builds, tests and the gate log; agents write scratch only under TMPDIR",
       "cleanup by the orchestrator: an explicit talita call drops a task's scratch after its commit or cancel, not while the task waits on the human (escalated, blocked, held) or is left in flight; at the stop: close tabs, stop the run, drop the run folder, run the project's clean when clean_after_run, then report; a failed clean is reported, never fails the run; the next run start sweeps run folders that are not live",
       "hand-offs through talita: talita task brief <TSK> --job k prints the brief from the task plus the run's part (findings to fix, takeover reason); a builder's report is its steps, evidence, questions, deviations and one closing note per job; a reviewer's reasoning is its findings' descriptions plus the round's notes; no brief, report or review files; the orchestrator waits on talita status and the mux state alone",
-      "the ADR names which ADRs it amends (0011, 0018 if the run record changes, the orchestrator and builder skills' REPORT rules) and lists the implementation tasks to plan"
+      "the ADR names which ADRs it amends (0011, 0018 if the run record changes, the orchestrator and builder skills' REPORT rules) and lists the implementation tasks to plan",
+      "a review is done only when its round is filed in talita: a reviewer that ends with no round filed is dead and re-prompted, and nobody files a round for it from a file (dogfood row 35)",
+      "the orchestrator's own gate (before a commit, and on HEAD) runs in the task's scratch too, so a killed run leaves nothing in /tmp",
+      "the ADR's context names the nine problems it answers (human, 2026-12-14): trash with no owner; hand-offs written twice; builders stopping after REPORT (TSK142); reviewers filing only a file; /tmp cleaners deleting run state (ITM21); unowned scratch builds; killed-run leftovers; target/ growth; other sessions' temp (out of scope: deleted by hand)"
     ],
     "out_of_scope": [
       "implementing any of it: this task writes the ADR only",
@@ -59,6 +62,14 @@
       "status": "pending",
       "evidence": [],
       "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the ADR's context lists the nine problems, and each maps to a decision or to out-of-scope",
+      "verification": "grep -c -i -E 'ITM21|TSK142|target/|killed' docs/decisions/0029-*.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
     }
   ],
   "steps": [
@@ -75,7 +86,8 @@
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
-        "ACCEPT-03"
+        "ACCEPT-03",
+        "ACCEPT-04"
       ],
       "depends_on": [],
       "deviation": ""
