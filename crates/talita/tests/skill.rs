@@ -381,6 +381,35 @@ fn the_orchestrator_checks_the_mux_before_it_creates_a_session() {
 }
 
 #[test]
+fn a_failed_agent_start_stops_the_dispatch_before_any_prompt() {
+    // TSK131: every agent start names the role's own agent and is guarded, so
+    // an opencode start that never lands on it sends no brief; the skill says
+    // what follows (the dead path).
+    let (_scratch, home) = fresh_home("start-guard");
+    let text = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let starts: Vec<&str> = text
+        .lines()
+        .filter(|line| line.contains("hugo mux agent start k3f9ds"))
+        .collect();
+    assert!(
+        starts.len() >= 2,
+        "the builder and reviewer starts: {starts:?}"
+    );
+    for line in &starts {
+        assert!(
+            line.contains(r#"|| { echo "agent start failed"; exit 1; }"#),
+            "an unguarded start: {line}"
+        );
+    }
+    let build = section(&text, "### Build", "### Review");
+    assert!(build.contains("--agent builder --"), "{build}");
+    assert!(build.contains("A failed `hugo mux agent start`"), "{build}");
+    assert!(build.contains("the dead path"), "{build}");
+    assert!(text.contains("--agent reviewer --"), "{text}");
+    assert!(text.contains("a failed start is a dead reviewer"), "{text}");
+}
+
+#[test]
 fn the_orchestrator_compares_the_builders_mux_id_with_the_minted_one() {
     // TSK112, ADR 0027 decision 5 as amended: for a harness started with a
     // session flag the id hugo minted is the builder's native id. The id `hugo

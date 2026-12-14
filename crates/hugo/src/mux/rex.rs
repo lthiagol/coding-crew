@@ -63,6 +63,19 @@ const PROMPT_POLL: Duration = Duration::from_millis(100);
 /// given up on at once.
 const ENTER_TRIES: usize = 3;
 
+/// How long an opencode start waits for the agent its configuration names to
+/// show in the pane. opencode draws its prompt with its built-in `build` agent
+/// and loads `OPENCODE_CONFIG_CONTENT` a few seconds later; a prompt sent in
+/// between runs on `build` (TSK131), so the start returns only once the
+/// configured agent is in effect.
+const AGENT_READY: Duration = Duration::from_secs(30);
+
+/// How often an opencode start reads the pane while it waits for the agent.
+const READY_POLL: Duration = Duration::from_millis(250);
+
+/// The variable that carries opencode's configuration, the agent among it.
+const OPENCODE_CONFIG: &str = "OPENCODE_CONFIG_CONTENT";
+
 /// rex, the session hugo runs in.
 pub struct Rex {
     /// The caller's block: `REX_BLOCK`, which names the session the verbs
@@ -71,6 +84,8 @@ pub struct Rex {
     /// The command rex is run as: `rex`, found on PATH. A test stands a
     /// scripted tool in for it.
     program: String,
+    /// How long an opencode start waits for its configured agent.
+    ready: Duration,
 }
 
 impl Rex {
@@ -80,6 +95,7 @@ impl Rex {
         Self {
             block: std::env::var(REX_BLOCK).unwrap_or_default(),
             program: "rex".to_string(),
+            ready: AGENT_READY,
         }
     }
 
@@ -90,7 +106,16 @@ impl Rex {
         Self {
             block: block.to_string(),
             program: program.to_string(),
+            ready: AGENT_READY,
         }
+    }
+
+    /// rex as a test stands it in, with the wait for opencode's agent bounded
+    /// at `ready`.
+    #[cfg(test)]
+    pub(crate) fn ready_within(mut self, ready: Duration) -> Self {
+        self.ready = ready;
+        self
     }
 }
 
@@ -167,6 +192,17 @@ impl Mux for Rex {
     }
 
     fn agent_start(&self, name: &str, kind: &str, pane: &str, args: &[String]) -> Result<()> {
+        self.agent_start_as(name, kind, pane, args, None)
+    }
+
+    fn agent_start_as(
+        &self,
+        name: &str,
+        kind: &str,
+        pane: &str,
+        args: &[String],
+        agent: Option<&str>,
+    ) -> Result<()> {
         if self.block.is_empty() {
             return Err(anyhow!(
                 "REX_BLOCK is not set: hugo cannot say which rex session holds block {pane}"
@@ -218,6 +254,11 @@ impl Mux for Rex {
                 "block {pane} is labelled {name}, and the harness's line is typed but enter was not sent"
             )
         })?;
+        if kind == "opencode" {
+            configured_agent_shown(&self.program, pane, agent, self.ready).with_context(|| {
+                format!("{name} started in block {pane}, but is not to be prompted")
+            })?;
+        }
         Ok(())
     }
 
@@ -702,6 +743,96 @@ fn window_of(program: &str, pane: &str) -> Result<String> {
         .and_then(|block| block.get("window_id").and_then(Value::as_str))
         .map(str::to_string)
         .with_context(|| format!("rex holds no block {pane} in a window"))
+}
+
+/// Wait until opencode in `pane` shows the agent its configuration names, for
+/// `bound` at most. The agent is `expected` when the caller names it, on any
+/// platform; else it is read from `OPENCODE_CONFIG_CONTENT` in the
+/// environment of the pane's process — the tab's env, which the shell and
+/// opencode alike inherit. The agent in effect is read from opencode's footer.
+/// An agent other than the configured one at the bound is a mismatch, and an
+/// error that names both. With neither (no `/proc`, or no variable) the wait
+/// covers only the first footer, which may still be opencode's `build`.
+fn configured_agent_shown(
+    program: &str,
+    pane: &str,
+    expected: Option<&str>,
+    bound: Duration,
+) -> Result<()> {
+    let deadline = Instant::now() + bound;
+    let mut configured: Option<Option<String>> = expected.map(|agent| Some(agent.to_string()));
+    let mut shown: Option<String> = None;
+    loop {
+        if configured.is_none()
+            && let Ok(Some(process)) = block_json(program, pane, "process")
+        {
+            configured = Some(configured_agent(&process));
+        }
+        if let Ok(screen) = capture(program, pane) {
+            shown = footer_agent(&screen).or(shown);
+        }
+        match (&configured, &shown) {
+            (Some(Some(agent)), Some(seen)) if seen.eq_ignore_ascii_case(agent) => return Ok(()),
+            (Some(None), Some(_)) => return Ok(()),
+            _ => {}
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        std::thread::sleep(READY_POLL.min(left));
+    }
+    let within = bound.as_millis();
+    Err(match (configured.flatten(), shown) {
+        (Some(agent), Some(seen)) => anyhow!(
+            "opencode in block {pane} runs agent {seen}, not the configured {agent}, after {within} ms"
+        ),
+        (_, None) => anyhow!("opencode in block {pane} showed no agent within {within} ms"),
+        (None, Some(_)) => anyhow!("rex did not say block {pane}'s process within {within} ms"),
+    })
+}
+
+/// The agent `OPENCODE_CONFIG_CONTENT` names as the default, read from the
+/// environment of the pane's foreground process, or its shell's.
+fn configured_agent(process: &Value) -> Option<String> {
+    ["foreground", "child"].iter().find_map(|key| {
+        let pid = process.get(*key)?.get("pid")?.as_u64()?;
+        let environ = std::fs::read(format!("/proc/{pid}/environ")).ok()?;
+        let prefix = format!("{OPENCODE_CONFIG}=");
+        let config = environ
+            .split(|byte| *byte == 0)
+            .find_map(|entry| entry.strip_prefix(prefix.as_bytes()))?;
+        let config: Value = serde_json::from_slice(config).ok()?;
+        config
+            .get("default_agent")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    })
+}
+
+/// The agent opencode's footer names: the line in its prompt box that reads
+/// `┃  Builder auto · <model>`, or without `auto`. The last such line counts.
+fn footer_agent(screen: &str) -> Option<String> {
+    screen
+        .lines()
+        .filter_map(|line| {
+            let rest = line.trim_start().strip_prefix('┃')?.trim();
+            let (agent, after) = rest.split_once(' ')?;
+            let after = after.trim_start();
+            let after = after.strip_prefix("auto").unwrap_or(after).trim_start();
+            after.starts_with('·').then(|| agent.to_string())
+        })
+        .next_back()
+}
+
+/// The pane's screen, as text.
+fn capture(program: &str, pane: &str) -> Result<String> {
+    let args = words(&["capture", "-b", pane]);
+    let answer = rex_answer(program, &args)?;
+    if !answer.status.success() {
+        return Err(refused(&format!("capture -b {pane}"), &answer));
+    }
+    Ok(String::from_utf8_lossy(&answer.stdout).into_owned())
 }
 
 /// The command that types the harness's line into the pane's shell.
@@ -1509,7 +1640,7 @@ mod tests {
         );
         scripted
             .rex()
-            .agent_start("builder", "opencode", "block:9", &started_args())
+            .agent_start("builder", "claude", "block:9", &started_args())
             .expect("the agent starts");
         assert_eq!(
             scripted.calls(),
@@ -1519,10 +1650,133 @@ mod tests {
                     .to_string(),
                 "api call -s block:1 session.set_window_label {\"label\":\"hugo:builder\",\"window_id\":\"window:3\"}"
                     .to_string(),
-                "send -b block:9 opencode --standalone --auto --session ses_1".to_string(),
+                "send -b block:9 claude --standalone --auto --session ses_1".to_string(),
                 "send-key -b block:9 enter".to_string(),
             ]
         );
+    }
+
+    /// opencode's footer, as rex captures it, showing `agent`.
+    fn footer(agent: &str) -> &'static str {
+        Box::leak(
+            format!(
+                "   ┃  Ask anything…\n   ┃\n   ┃  {agent} auto · DeepSeek V4.1 Flash OpenCode Go\n   ╹▀▀▀▀\n"
+            )
+            .into_boxed_str(),
+        )
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn opencode_start_uses_the_configured_agent() {
+        // A process standing in for the pane's opencode, its environment the
+        // tab's: OPENCODE_CONFIG_CONTENT names builder.
+        let mut pane = std::process::Command::new("sleep")
+            .arg("30")
+            .env(
+                OPENCODE_CONFIG,
+                r#"{"agent":{"builder":{"mode":"primary"}},"default_agent":"builder"}"#,
+            )
+            .spawn()
+            .expect("a stand-in process");
+        let process: &'static str = Box::leak(
+            format!(
+                r#"{{"last_exit":null,"foreground":{{"pid":{}}}}}"#,
+                pane.id()
+            )
+            .into_boxed_str(),
+        );
+        let started = [
+            answered(BLOCK_IN_WINDOW),
+            answered(LABELLED),
+            answered(MARKED),
+            answered(""),
+            answered(""),
+            answered(process),
+        ];
+
+        // opencode draws build first and loads the configuration after: the
+        // start returns only once the footer names builder, so the brief that
+        // follows it runs on the configured agent.
+        let mut replies = started.to_vec();
+        replies.extend([answered(footer("Build")), answered(footer("Build"))]);
+        replies.push(answered(footer("Builder")));
+        let scripted = Scripted::new("opencode-ready", &replies);
+        scripted
+            .rex()
+            .agent_start("builder", "opencode", "block:9", &started_args())
+            .expect("builder is in effect");
+        let calls = scripted.calls();
+        assert_eq!(calls[5], "block call -b block:9 process", "{calls:?}");
+        assert_eq!(
+            calls[6..].to_vec(),
+            vec!["capture -b block:9".to_string(); 3],
+            "the start waited for builder: {calls:?}"
+        );
+
+        // An opencode that stays on build is a mismatch: the start fails and
+        // names both agents, so nothing is prompted.
+        let mut replies = started.to_vec();
+        replies.extend(std::iter::repeat_n(answered(footer("Build")), 20));
+        let scripted = Scripted::new("opencode-mismatch", &replies);
+        let error = scripted
+            .rex()
+            .ready_within(Duration::from_millis(600))
+            .agent_start("builder", "opencode", "block:9", &started_args())
+            .expect_err("build is not builder");
+        assert!(
+            format!("{error:#}").contains("runs agent Build, not the configured builder"),
+            "{error:#}"
+        );
+
+        pane.kill().ok();
+        pane.wait().ok();
+    }
+
+    #[test]
+    fn opencode_start_waits_for_the_agent_it_is_named_on_any_platform() {
+        // The caller names the agent: hugo reads no process env, and the start
+        // returns only once the footer shows it, past opencode's first `build`.
+        let mut replies = vec![
+            answered(BLOCK_IN_WINDOW),
+            answered(LABELLED),
+            answered(MARKED),
+            answered(""),
+            answered(""),
+        ];
+        replies.extend([answered(footer("Build")), answered(footer("Builder"))]);
+        let scripted = Scripted::new("opencode-named", &replies);
+        scripted
+            .rex()
+            .agent_start_as(
+                "builder",
+                "opencode",
+                "block:9",
+                &started_args(),
+                Some("builder"),
+            )
+            .expect("builder is in effect");
+        let calls = scripted.calls();
+        assert_eq!(
+            calls[5..].to_vec(),
+            vec!["capture -b block:9".to_string(); 2],
+            "no process read, and the start waited for builder: {calls:?}"
+        );
+    }
+
+    #[test]
+    fn opencodes_footer_names_the_agent_in_effect() {
+        assert_eq!(footer_agent(footer("Builder")).as_deref(), Some("Builder"));
+        assert_eq!(
+            footer_agent("   ┃  Plan · M4 Builder MiniMax · medium\n").as_deref(),
+            Some("Plan")
+        );
+        // A message header outside the prompt box is not the footer.
+        assert_eq!(
+            footer_agent("     Build · MiniMax-M3.1-Flash · 2.6s\n"),
+            None
+        );
+        assert_eq!(footer_agent("$ opencode --standalone\n"), None);
     }
 
     #[test]
@@ -1544,7 +1798,7 @@ mod tests {
             .rex()
             .agent_start(
                 "builder",
-                "opencode",
+                "claude",
                 "block:9",
                 &[
                     "--append-system-prompt".to_string(),
@@ -1560,7 +1814,7 @@ mod tests {
                     .to_string(),
                 "api call -s block:1 session.set_window_label {\"label\":\"hugo:builder\",\"window_id\":\"window:3\"}"
                     .to_string(),
-                "send -b block:9 opencode --append-system-prompt 'it'\\''s a crew'".to_string(),
+                "send -b block:9 claude --append-system-prompt 'it'\\''s a crew'".to_string(),
                 "send-key -b block:9 enter".to_string(),
             ]
         );

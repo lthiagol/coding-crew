@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-13T21:12:25Z",
-  "updated": "2026-12-14T00:27:30Z",
-  "revision": 12,
-  "status": "approved",
-  "status_since": "2026-12-14T00:27:30Z",
+  "updated": "2026-12-14T02:55:28Z",
+  "revision": 32,
+  "status": "done",
+  "status_since": "2026-12-14T02:55:28Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk131-0",
+    "session": "ses-builder-hd72jx-b-tsk131-0-pvseiwegca3s",
+    "at": "2026-12-14T02:12:57Z",
+    "lease_expires_at": "2026-12-14T05:12:57Z"
+  },
   "planned_by": "ses-planner-claude-d4geqdpofvn3",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,63 @@
       "id": "ACCEPT-01",
       "description": "a test proves the opencode start does not send the brief before the configured agent is in effect, and that a mismatch is reported",
       "verification": "cargo test -p coding-crew-hugo opencode_start_uses_the_configured_agent 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo opencode_start_uses_the_configured_agent 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T02:24:30Z",
+          "by": "hd72jx-b-tsk131-0",
+          "session": "ses-builder-hd72jx-b-tsk131-0-pvseiwegca3s",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo opencode_start_uses_the_configured_agent 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T02:46:16Z",
+          "by": "hd72jx-b-tsk131-1",
+          "session": "ses-builder-hd72jx-b-tsk131-1-euvf3jf4prkt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T02:28:30Z",
+          "by": "hd72jx-b-tsk131-0",
+          "session": "ses-builder-hd72jx-b-tsk131-0-pvseiwegca3s",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T02:31:32Z",
+          "by": "hd72jx-b-tsk131-0",
+          "session": "ses-builder-hd72jx-b-tsk131-0-pvseiwegca3s",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T02:50:24Z",
+          "by": "hd72jx-b-tsk131-1",
+          "session": "ses-builder-hd72jx-b-tsk131-1-euvf3jf4prkt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +112,7 @@
         "crates/hugo/src/mux/rex.rs",
         "crates/core/src/harness.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -70,9 +123,76 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk131-0",
+        "session": "ses-builder-hd72jx-b-tsk131-0-pvseiwegca3s",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T02:27:33Z",
+        "notes": "fixed clippy lints and moved label tests to the claude kind so they do not hit the opencode wait",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T02:38:08Z",
+        "notes": "Gate make check exit 0. The rex wait is sound: the process JSON shape checks out against live rex, the foreground->child fallback works, it fails closed at 30 s, and only opencode waits. The test fails without the change. Full review: target/crew/TSK131/review1.md.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T02:55:28Z",
+        "notes": "Gate make check exit 0. FIND-01 fixed: both skill agent starts are guarded with || exit, a failed start takes the dead path, and the skill test pins it. FIND-02 fixed per NOTE-03: --agent goes through Mux::agent_start_as, rex waits for the named agent with no /proc read, and mux.md is corrected. Full review: target/crew/TSK131/review2.md.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: orchestrator skill, builder and reviewer dispatch blocks (hugo mux agent start lines). defect: hugo mux agent start has no `|| exit` guard, unlike every other step there, so a failed start does not stop the prompt that follows. scenario: opencode stays on Build for 30 s, the start exits internal, the next line hugo mux agent prompt sends the brief to Build anyway, so the start is not 'caught, not run'. fix: guard both agent start lines (|| { echo \"agent start failed\"; exit 1; }), say what to do next (close the tab, note, report), and pin it with a skill test. This is outside the step's file list, so the alternative is a follow-up task. I recommend fixing it here.",
+        "created": "2026-12-14T02:38:08Z",
+        "resolved": "2026-12-14T02:46:05Z",
+        "resolution": "orchestrator skill: builder and reviewer agent starts end in || { echo \"agent start failed\"; exit 1; }; a failed start is a dead agent before any prompt (close tab, note, dead path). Pinned by skill test a_failed_agent_start_stops_the_dispatch_before_any_prompt.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/mux/rex.rs:757 ((Some(None), Some(_)) => return Ok(())). defect: with no /proc (macOS), the first footer ends the wait, and opencode's first footer is Build. scenario: on macOS the start returns at the first 'Build auto ·' capture, about 1 s after enter, so the brief still runs on Build. fix: (a) the verb takes the expected agent explicitly (--agent) from the crew's default_agent (recommended); (b) read the env on macOS with ps -E or sysctl; (c) wait for a non-Build footer or a settle time. If macOS is out of scope, fix the mux.md sentence instead so it does not claim the fallback waits.",
+        "created": "2026-12-14T02:38:08Z",
+        "resolved": "2026-12-14T02:46:05Z",
+        "resolution": "hugo mux agent start takes --agent <a> (Mux::agent_start_as); rex waits for that agent's footer on any platform, /proc stays the fallback, and with neither the docs say the wait covers only the first footer. herdr accepts and ignores it. The skill passes --agent builder/reviewer. Tests: rex opencode_start_waits_for_the_agent_it_is_named_on_any_platform, main.rs agent start test.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T02:50:29Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk131-1",
+        "session": "ses-builder-hd72jx-b-tsk131-1-euvf3jf4prkt"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -81,10 +201,43 @@
       "author": "claude",
       "body": "Evidence: opencode session list + session export, 2026-12-13. Builders correct overnight (BAT16, BAT04: builder deepseek#default). BAT05: 06:34, 17:17, 18:08 on build/MiniMax-M3.1-Flash; 16:57 on builder/deepseek. Reviewer and orchestrator always correct. Process env of the 18:08 builder (pid 4135616) held the right OPENCODE_CONFIG_CONTENT.",
       "at": "2026-12-13T21:12:25Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "hd72jx-b-tsk131-0",
+      "body": "Cause: race. opencode draws its built-in build agent (and the global default model) first and loads OPENCODE_CONFIG_CONTENT ~3 s later; the orchestrator prompted right after agent start, so a brief entered in that gap ran on build. Reproduced on rex: prompt at 2.5 s -> Build/MiniMax; at 3.7 s after the fixed start -> Builder/DeepSeek. Fix: rex agent_start for opencode waits (30 s) until the footer names default_agent from the pane process env (/proc), else fails naming both agents. Effort: deepseek-v4.1-flash has no medium variant (footer shows low/high/max, none for medium), so #medium is dropped to default; m4-builder takes medium. --session reuse and the builder/build name are not the cause.",
+      "at": "2026-12-14T02:27:33Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "orchestrator",
+      "body": "Orchestrator's ruling on round 1 (the human delegated overnight decisions): fix both in this task. FIND-01: guard hugo mux agent start in the orchestrator skill's builder and reviewer dispatch so a failed start stops the dispatch, pinned by a skill test. FIND-02: hugo mux agent start takes the expected agent explicitly (an optional flag the skill passes, the role name the start env sets as default_agent); /proc stays as the fallback when no flag is given.",
+      "at": "2026-12-14T02:38:34Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk131-0-pvseiwegca3s": {
+      "actor": "hd72jx-b-tsk131-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk131-1-euvf3jf4prkt": {
+      "actor": "hd72jx-b-tsk131-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
+      "native": ""
+    },
+    "ses-orchestrator-orchestrator-fgcrichd72jx": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
     "ses-planner-claude-d4geqdpofvn3": {
       "actor": "claude",
       "role": "planner",
@@ -97,6 +250,13 @@
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

@@ -184,6 +184,21 @@ pub trait Mux: Send + Sync {
     /// `args` that start the agent in its harness.
     fn agent_start(&self, name: &str, kind: &str, pane: &str, args: &[String]) -> Result<()>;
 
+    /// Start the agent as [`Mux::agent_start`] does, with `agent` the
+    /// harness's own agent the start is to land on (opencode's
+    /// `default_agent`). A mux that has no way to check it ignores it.
+    fn agent_start_as(
+        &self,
+        name: &str,
+        kind: &str,
+        pane: &str,
+        args: &[String],
+        agent: Option<&str>,
+    ) -> Result<()> {
+        let _ = agent;
+        self.agent_start(name, kind, pane, args)
+    }
+
     /// The agent's state, when the mux says it.
     fn agent_state(&self, name: &str) -> Option<AgentState>;
 
@@ -350,6 +365,8 @@ pub(crate) struct AgentRequest {
     pub(crate) kind: String,
     pub(crate) pane: String,
     pub(crate) args: Vec<String>,
+    /// The harness's agent the start was to land on, when one was given.
+    pub(crate) agent: Option<String>,
 }
 
 /// A prompt a fake mux was asked to send.
@@ -477,11 +494,23 @@ impl Mux for FakeMux {
     }
 
     fn agent_start(&self, name: &str, kind: &str, pane: &str, args: &[String]) -> Result<()> {
+        self.agent_start_as(name, kind, pane, args, None)
+    }
+
+    fn agent_start_as(
+        &self,
+        name: &str,
+        kind: &str,
+        pane: &str,
+        args: &[String],
+        agent: Option<&str>,
+    ) -> Result<()> {
         self.starts.lock().expect("the starts").push(AgentRequest {
             name: name.to_string(),
             kind: kind.to_string(),
             pane: pane.to_string(),
             args: args.to_vec(),
+            agent: agent.map(str::to_string),
         });
         match &self.error {
             Some(error) => Err(anyhow::anyhow!("{error}")),

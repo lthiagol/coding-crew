@@ -41,7 +41,7 @@ tab, so a setting changed mid-run does not move the run (decision 3). With
 |---|---|---|
 | `hugo mux check` | none | `{ "mux": "herdr", "hosted": true, "pane": "w1:p2", "tab": "w1:t3" }` — the mux the verbs talk to, whether it hosts the caller, the caller's own pane, `null` when the mux names none, and the tab that holds it, in the form `tab close` takes, `null` when the mux cannot say. herdr names the pane `HERDR_PANE_ID` and reads the tab from `herdr pane get <pane>`, at `result.pane.tab_id`; rex names the pane `REX_BLOCK` and reads the tab from `rex block ls --json`. A pane id is not a tab id, so the tab is read, never derived |
 | `hugo mux tab open` | `--label <l>` and `--cwd <dir>`, which it must have, and `--env K=V` for each pair | `{ "tab": "w1:t3", "pane": "w1:p9" }` — the tab, and the pane an agent starts in |
-| `hugo mux agent start <name>` | `<name>`: the name the mux starts the agent under; `--harness claude\|opencode\|pi`; `--pane <p>`: the pane `tab open` answered; `-- <args>`: the arguments that start the agent in its harness | `{ "name": "builder", "pane": "w1:p9", "harness": "opencode" }` |
+| `hugo mux agent start <name>` | `<name>`: the name the mux starts the agent under; `--harness claude\|opencode\|pi`; `--pane <p>`: the pane `tab open` answered; `--agent <a>`, optional: the harness's own agent the start is to land on (opencode's `default_agent`); `-- <args>`: the arguments that start the agent in its harness | `{ "name": "builder", "pane": "w1:p9", "harness": "opencode" }` |
 | `hugo mux agent list` | none | `{ "agents": [ … ] }` — every agent the mux names, in the mux's own order; an agent it cannot name is not listed, because hugo addresses agents by name |
 | `hugo mux agent get <name>` | `<name>`: the agent's name in the mux | `{ "agent": { … } }` — the agent the mux names |
 | `hugo mux agent prompt <name> <text>` | `<name>`: the agent's name in the mux; `<text>`: the prompt, as one word; `--until working\|blocked\|idle` for each state that answers, which it must have; `--timeout <ms>`: how long it waits for one | `{ "name": "builder", "state": "working" }` — the agent prompted, and the state it was seen in |
@@ -58,6 +58,16 @@ and each `--until` names one more state that answers the call.
 mux already holds is refused with `agent.name_taken`. A mux that cannot say
 whether the name is taken is not asked to start a second agent by that name —
 that is `internal`, like any mux call that fails.
+
+On rex, an opencode start answers only once opencode's footer names the agent
+`--agent` gives, on any platform; without the flag, the agent
+`OPENCODE_CONFIG_CONTENT` makes its default, read from the pane process's
+environment (`/proc`). opencode draws its built-in `build` agent first and loads the
+configuration seconds later, so a prompt sent in between ran on `build`
+(TSK131). An agent still other than the configured one after 30 s is
+`internal`, and the message names both. With neither (no flag, no `/proc`), the
+wait covers only the first footer, which may still show `build`. herdr accepts
+`--agent` and ignores it: its own start waits for the agent.
 
 `hugo mux agent prompt` sends the prompt and answers once the agent is seen in
 a state `--until` names; it follows the rules hugo's own orchestrator prompt

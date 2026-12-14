@@ -1086,7 +1086,7 @@ fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
             "start",
             "builder",
             "--harness",
-            "opencode",
+            "claude",
             "--pane",
             "block:9",
             "--",
@@ -1100,7 +1100,7 @@ fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
     assert_eq!(started_envelope["command"], "mux agent start");
     assert_eq!(started_envelope["data"]["name"], "builder");
     assert_eq!(started_envelope["data"]["pane"], "block:9");
-    assert_eq!(started_envelope["data"]["harness"], "opencode");
+    assert_eq!(started_envelope["data"]["harness"], "claude");
     assert!(started.stderr.is_empty(), "{started:?}");
     let closed = run_rex(
         &home,
@@ -1127,7 +1127,7 @@ fn rex_agent_start_labels_the_block_and_refuses_a_taken_label() {
                 .to_string(),
             "api call -s block:1 session.set_window_label {\"label\":\"hugo:builder\",\"window_id\":\"window:3\"}"
                 .to_string(),
-            "send -b block:9 opencode --standalone --auto".to_string(),
+            "send -b block:9 claude --standalone --auto".to_string(),
             "send-key -b block:9 enter".to_string(),
             "window close window:3".to_string(),
         ]

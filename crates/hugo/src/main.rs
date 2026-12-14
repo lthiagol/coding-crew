@@ -47,15 +47,15 @@ use mux::{Agent, Mux, PromptAnswer, Unselected};
 /// `--version` prints it whole; the header draws its seven characters.
 const BUILD_COMMIT: &str = env!("BUILD_COMMIT");
 
-const USAGE: &str = "usage: hugo [--version] [--theme NAME] [--icons nerd|unicode] [--audit] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
+const USAGE: &str = "usage: hugo [--version] [--theme NAME] [--icons nerd|unicode] [--audit] [--render --plain [--width N] [--height N]] [--native-id --harness claude|opencode|pi] | hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> [--agent <a>] -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the mux verbs, as the orchestrator's skill calls them.
-const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
+const MUX_USAGE: &str = "usage: hugo mux check | hugo mux tab open --label <l> --cwd <dir> [--env K=V]... | hugo mux agent start <name> --harness <h> --pane <p> [--agent <a>] -- <args> | hugo mux agent list | hugo mux agent get <name> | hugo mux agent prompt <name> <text> --until working|blocked|idle --timeout <ms> | hugo mux tab close <tab>";
 /// The usage of the verbs that take flags, for a call that names the verb and
 /// not its arguments.
 const TAB_OPEN_USAGE: &str = "usage: hugo mux tab open --label <l> --cwd <dir> [--env K=V]...";
 const TAB_CLOSE_USAGE: &str = "usage: hugo mux tab close <tab>";
 const AGENT_START_USAGE: &str =
-    "usage: hugo mux agent start <name> --harness <h> --pane <p> -- <args>";
+    "usage: hugo mux agent start <name> --harness <h> --pane <p> [--agent <a>] -- <args>";
 const AGENT_PROMPT_USAGE: &str = "usage: hugo mux agent prompt <name> <text> --until working|blocked|idle [--until working|blocked|idle]... --timeout <ms>";
 /// The columns of a plain render when --width is not given.
 const DEFAULT_WIDTH: u16 = 100;
@@ -350,12 +350,14 @@ struct AgentStart {
     /// The agent kind the mux starts the harness as: herdr's own kind for it.
     kind: &'static str,
     pane: String,
+    /// The harness's own agent the start is to land on (`--agent`), if given.
+    agent: Option<String>,
     args: Vec<String>,
 }
 
 impl AgentStart {
     /// The agent the words after the verb ask for: the name, then `--harness
-    /// <h> --pane <p>`, then `--` and the harness's own arguments, which are
+    /// <h> --pane <p>` and an optional `--agent <a>`, then `--` and the harness's own arguments, which are
     /// the mux's to pass on as they stand. Without `--` there are none.
     fn read(words: &[&str]) -> Result<Self, Refusal> {
         let Some((name, rest)) = words.split_first() else {
@@ -367,6 +369,7 @@ impl AgentStart {
         }
         let mut harness = None;
         let mut pane = None;
+        let mut agent = None;
         let mut args = Vec::new();
         let mut at = 0;
         while let Some(word) = rest.get(at).copied() {
@@ -375,7 +378,7 @@ impl AgentStart {
                 break;
             }
             let flag = match word {
-                "--harness" | "--pane" => word,
+                "--harness" | "--pane" | "--agent" => word,
                 _ => return Err(verb_usage(AGENT_START_USAGE, words)),
             };
             let Some(value) = rest.get(at + 1).copied() else {
@@ -384,6 +387,7 @@ impl AgentStart {
             at += 2;
             match flag {
                 "--harness" => harness = Some(text(flag, value)?),
+                "--agent" => agent = Some(text(flag, value)?),
                 _ => pane = Some(text(flag, value)?),
             }
         }
@@ -399,6 +403,7 @@ impl AgentStart {
             harness: found.name,
             kind: found.herdr_kind,
             pane: pane.ok_or_else(|| verb_usage(AGENT_START_USAGE, words))?,
+            agent,
             args,
         })
     }
@@ -594,7 +599,7 @@ fn mux_tab_open(mux: &dyn Mux, request: &TabOpen) -> Result<Value, Refusal> {
     Ok(serde_json::json!({"tab": tab.tab, "pane": tab.pane}))
 }
 
-/// `hugo mux agent start <name> --harness <h> --pane <p> -- <args>`: the agent
+/// `hugo mux agent start <name> --harness <h> --pane <p> [--agent <a>] -- <args>`: the agent
 /// started in its pane, under a name the mux does not hold. A mux that cannot
 /// say whether the name is taken is not asked to start a second agent by it.
 fn mux_agent_start(mux: &dyn Mux, request: &AgentStart) -> Result<Value, Refusal> {
@@ -605,8 +610,14 @@ fn mux_agent_start(mux: &dyn Mux, request: &AgentStart) -> Result<Value, Refusal
             remedy: format!("hugo mux agent get {}", request.name),
         });
     }
-    mux.agent_start(&request.name, request.kind, &request.pane, &request.args)
-        .map_err(mux_failed)?;
+    mux.agent_start_as(
+        &request.name,
+        request.kind,
+        &request.pane,
+        &request.args,
+        request.agent.as_deref(),
+    )
+    .map_err(mux_failed)?;
     Ok(serde_json::json!({
         "name": request.name,
         "pane": request.pane,
@@ -2253,6 +2264,21 @@ mod tests {
             starts[0].args,
             ["--standalone".to_string(), "--auto".to_string()]
         );
+        // Without `--agent` the mux is named no agent to wait for.
+        assert_eq!(starts[0].agent, None);
+        // With it, the mux is asked to land on that agent.
+        let named = AgentStart::read(&[
+            "builder",
+            "--harness",
+            "opencode",
+            "--pane",
+            "w1:p9",
+            "--agent",
+            "builder",
+        ])
+        .expect("the request");
+        mux_agent_start(&fake, &named).expect("started");
+        assert_eq!(fake.starts()[1].agent.as_deref(), Some("builder"));
         // Without `--` there are no arguments to pass on.
         let bare = AgentStart::read(&["builder", "--harness", "claude", "--pane", "w1:p9"])
             .expect("the request");

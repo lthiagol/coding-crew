@@ -351,14 +351,19 @@ R=$(hugo mux tab open --label k3f9ds-b-tsk04-0 --cwd "$PWD" --env TALITA_ACTOR=k
 PANE=$(jq -er .data.pane <<< "$R") || { echo "no builder pane"; exit 1; }   # the tab's root pane; .data.tab is the tab
 BTAB=$(jq -er .data.tab <<< "$R") || { echo "no builder tab"; exit 1; }     # the tab id, for the file below
 printf '%s\n' "$BTAB" > <round>/<TSK>/builder-tab<k>
-hugo mux agent start k3f9ds-b-tsk04-0 --harness <harness> --pane "$PANE" -- <start args, @native-id@ replaced by $NATIVE>
+hugo mux agent start k3f9ds-b-tsk04-0 --harness <harness> --pane "$PANE" --agent builder -- <start args, @native-id@ replaced by $NATIVE> || { echo "agent start failed"; exit 1; }
 MUX=$(hugo mux agent get k3f9ds-b-tsk04-0 | jq -er '.data.agent.native | select(. != "")') || { MUX=""; }
 RECORD=$(talita task show <TSK> | jq -er --arg s "$S" '.data.task.sessions[$s].native') || { RECORD=""; talita note add <TSK> --body "the record holds no native id for $S"; }
 hugo mux agent prompt k3f9ds-b-tsk04-0 "Run talita --skill builder and follow it. Brief: <path>." --until working --until blocked --timeout 15000
 ```
 
 A refusal from the claim or the start stops the dispatch: act on its remedy, or
-say why in the report. The builder's own first step is the same check, and it
+say why in the report. A failed `hugo mux agent start` — opencode never showed
+the agent `--agent` names, or the mux failed — stops it too, before any prompt:
+the agent is dead, with no REPORT. Close its tab (§ Build's tab id), note the
+error (`talita note add <TSK> --body "<agent> start failed: <error>"`), and take
+the dead path in § When it goes wrong. `--agent` is the role's own agent, the
+`default_agent` its start env names; a start for another harness ignores it. The builder's own first step is the same check, and it
 stops when the claim does not name it.
 
 **The mux check.** `$NATIVE` is the id hugo minted for the builder before its
@@ -463,7 +468,7 @@ come from that one session.
   (`R=$(hugo mux tab open …)`) with `--env TALITA_ACTOR=k3f9ds-r --env TALITA_ROLE=reviewer --env TALITA_SESSION="$S"` and each
   start env line as `--env` (`@native-id@` replaced by its `NATIVE`), `RPANE=$(jq -er .data.pane <<< "$R") || { echo "no reviewer pane"; exit 1; }`,
   `RTAB=$(jq -er .data.tab <<< "$R") || { echo "no reviewer tab"; exit 1; }`,
-  `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `printf '%s\n' "$NATIVE" > <round>/reviewer-native` (an empty id for a harness with no session flag), `printf '%s\n' "$RTAB" > <round>/reviewer-tab` — the tab id the stop reads back (§ Stop); a replacement reviewer writes `<round>/reviewer-tab<suffix>`, its name's suffix (§ Review) — `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" -- <start args, @native-id@ replaced by its $NATIVE>`. Its first round's prompt is the per-round prompt below, not one sent here.
+  `printf '%s\n' k3f9ds-r > <round>/reviewer-name`, `printf '%s\n' "$S" > <round>/reviewer-session`, `printf '%s\n' "$NATIVE" > <round>/reviewer-native` (an empty id for a harness with no session flag), `printf '%s\n' "$RTAB" > <round>/reviewer-tab` — the tab id the stop reads back (§ Stop); a replacement reviewer writes `<round>/reviewer-tab<suffix>`, its name's suffix (§ Review) — `hugo mux agent start k3f9ds-r --harness <harness> --pane "$RPANE" --agent reviewer -- <start args, @native-id@ replaced by its $NATIVE> || { echo "agent start failed"; exit 1; }` — a failed start is a dead reviewer, before any prompt: close its tab, note it, and take § When it goes wrong's dead-reviewer row. Its first round's prompt is the per-round prompt below, not one sent here.
   Before each later task's first review, send it `/clear` and wait for its pane's
   new id (§ The `/clear`); its session stays, and the mux's native id for its
   pane moves.
