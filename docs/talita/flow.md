@@ -352,7 +352,8 @@ over a reviewer still `working`: it re-arms the wait.
   `finding resolve TSK04 FIND-01 --resolution "…"` or
   `finding dismiss TSK04 FIND-02 --reason "…"`; `evidence run TSK04 <ACCEPT>`
   for each criterion the fix touches; `talita task re-review TSK04` (gates
-  `review.findings_closed`, `remediation.session_distinct`). No claim: it stays
+  `review.findings_closed`, `criteria.proven` — no criterion failed —,
+  `remediation.session_distinct`). No claim: it stays
   with `S_b0`, and `claim take` refuses a `remediating` task (`claim.status`).
 - **Status**: `remediating` → `code-review`.
 - **Journal**: `finding_resolved` per finding, `remediated` (note

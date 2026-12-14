@@ -1261,6 +1261,60 @@ fn round_file_refuses_an_ok_round_over_a_failed_criterion() {
 }
 
 #[test]
+fn re_review_refuses_a_failed_criterion() {
+    let (_scratch, dir) = project("re-review-failed-criterion");
+    let id = create(&dir, "A failed criterion at re-review");
+    groom(&dir, &id);
+    approve(&dir, &id);
+    start(&dir, &id);
+    finish(&dir, &id);
+    file_round(&dir, &id, 1, Verdict::ChangesNeeded, Some("FIND-01"));
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    close_findings(&dir, &id);
+
+    edit(&dir, &id, |task| {
+        task.acceptance_criteria[0].verification = "false".to_string();
+    });
+    applied(
+        talita(&dir, &RUNNER2, &["evidence", "run", &id, "ACCEPT-01"]),
+        "evidence run",
+    );
+    let revision = read(&dir, &id).revision;
+
+    let refusal = refused(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+        "gate.refused",
+        4,
+    );
+    assert_eq!(gates(&refusal), vec!["criteria.proven"]);
+    assert_eq!(
+        refusal["error"]["remedy"],
+        format!("talita evidence run {id} ACCEPT-01"),
+        "{refusal}"
+    );
+    assert_eq!(read(&dir, &id).status, Status::Remediating);
+    assert_eq!(read(&dir, &id).revision, revision, "nothing was written");
+
+    // The remedy is taken: the evidence runs again and the hand-back passes.
+    edit(&dir, &id, |task| {
+        task.acceptance_criteria[0].verification = "true".to_string();
+    });
+    applied(
+        talita(&dir, &RUNNER2, &["evidence", "run", &id, "ACCEPT-01"]),
+        "evidence run",
+    );
+    let handed_back = applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+    assert_eq!(handed_back["data"]["status"], "code-review");
+}
+
+#[test]
 fn pass_review_refuses_a_failed_criterion() {
     let (_scratch, dir) = project("pass-review-failed-criterion");
 

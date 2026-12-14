@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM57",
   "created": "2026-12-14T16:11:36Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-14T20:56:15Z",
+  "revision": 24,
+  "status": "done",
+  "status_since": "2026-12-14T20:56:15Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk162-0",
+    "session": "ses-builder-vqro5u-b-tsk162-0-prg6uff27wum",
+    "at": "2026-12-14T20:32:27Z",
+    "lease_expires_at": "2026-12-14T22:32:27Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-02",
       "description": "re-review refuses a failed criterion",
       "verification": "cargo test -p coding-crew-talita re_review_refuses_a_failed_criterion 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita re_review_refuses_a_failed_criterion 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T20:39:19Z",
+          "by": "vqro5u-b-tsk162-0",
+          "session": "ses-builder-vqro5u-b-tsk162-0-prg6uff27wum",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T20:43:59Z",
+          "by": "vqro5u-b-tsk162-0",
+          "session": "ses-builder-vqro5u-b-tsk162-0-prg6uff27wum",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -60,7 +86,7 @@
         "docs/talita/commands.md",
         "docs/talita/flow.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -71,9 +97,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk162-0",
+        "session": "ses-builder-vqro5u-b-tsk162-0-prg6uff27wum",
+        "verdict": "ok",
+        "at": "2026-12-14T20:44:03Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-14T20:56:13Z",
+        "notes": "The gate does what the intent says: Event::ReReview refuses while any criterion's effective_status() is Failed, the detail names the criterion, and talita's existing criteria.proven branch turns it into `talita evidence run <TSK> <ACCEPT>`; the new test proves the refusal, the remedy, no write on refusal and the hand-back after the remedy, and it fails at HEAD in a throwaway worktree holding only the test file. make check exits 0. Two things outside the task's scope, not findings: docs/tasks/task-model.md (state diagram line 224 and the gate table row for criteria.proven) and docs/skills/task-authoring.md still list criteria.proven under finish only, so the design docs now lag the code; and a criterion whose latest evidence is unproven (a timed-out run) or pending still passes re-review, which the intent's wording (failed only) leaves open.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -88,16 +139,36 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM57); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T16:11:36Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk162-0",
+      "body": "Re-review now runs finish's criteria.proven gate: any criterion whose effective status is failed refuses the hand-back with the evidence-run remedy.",
+      "at": "2026-12-14T20:44:02Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk162-0-prg6uff27wum": {
+      "actor": "vqro5u-b-tsk162-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_f3e989d8-ce7b-428c-aa7a-19e22d42ee44"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

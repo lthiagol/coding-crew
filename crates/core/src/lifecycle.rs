@@ -506,6 +506,16 @@ pub fn check(
                 task.open_findings() == 0,
                 "open findings remain",
             );
+            // A failed criterion cannot enter code-review: the evidence is
+            // run again in remediating, where the fix builder may run it.
+            for criterion in &task.acceptance_criteria {
+                gate(
+                    &mut failures,
+                    "criteria.proven",
+                    criterion.effective_status() != CriterionStatus::Failed,
+                    &format!("{} failed; run its evidence again", criterion.id),
+                );
+            }
             check_remediation(&mut failures, task, actor);
         }
         Event::Escalate => {
