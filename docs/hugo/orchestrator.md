@@ -289,7 +289,7 @@ rounds filed so far.
     Never the reverse: unstaging first clears the stages the check reads, and
     the undo then wipes the tree.
 - `code-review`, no external round filed for this build: S5 from the next round.
-  An external round filed with no verdict: the session that filed it gives the
+  An external round filed without a verdict verb: the session that filed it gives the
   verdict (`review.round_owner`). Re-prompt that reviewer if its pane lives;
   else Q9: a replacement files a fresh round, which spends budget, and gives the
   verdict on it (the ruling of 2026-11-30). If the dead round was the budget's
@@ -477,8 +477,8 @@ in the 3-agent crew the reply stays in the reviewer's pane and `hugo mux` gives
 only a state, so it reads which call the OUTFILE names instead: the verdict call
 or a call whose remedy is `talita task escalate` reads as `last-round`, `finding
 dismiss` or a permission prompt as `refused`.
-Otherwise read the record; an external round with no verdict is the
-Reviewer-gone-after-round-file row, none filed is the
+Otherwise read the record: in the 3-agent crew, a filed external round without a
+verdict verb is the Reviewer-gone-after-round-file row; no external round filed is the
 Reviewer-gone-before-round-file row.
 
 - The mux check, 3-agent, before each review (the `/clear` before a later

@@ -278,7 +278,7 @@ orchestrator. `talita round show <TSK>` gives its rounds.
     Never the reverse: unstaging first clears the stages the check reads, and
     the undo then wipes the tree.
 - `code-review`, no external round filed for this build: Review, next round.
-  An external round filed with no verdict: the session that filed it gives the
+  An external round filed without a verdict verb: the session that filed it gives the
   verdict, so re-prompt that reviewer if its pane lives. Else a replacement
   reviewer takes the next suffix (`<tag>-r-2`, § Names), `crew join`s, and
   files a fresh round: that round spends budget like any other, and the
@@ -658,10 +658,10 @@ the same under the reviewer skill's calls.
 round is filed in this `code-review` (the external rounds of `review.max_rounds`
 are filed, the latest since the task entered `code-review`), and the task's open
 findings — every open finding it lists, an earlier round's included — are low or
-medium, at least one. When it holds and the reviewer gave no transition,
-`talita task show <TSK>` still reads `code-review`: `talita task settle <TSK>`,
-which turns each into an item and closes the task; name the items in the report,
-then Pass and commit and the next task. Any high open: the reviewer escalates instead, and
+medium, at least one. When it holds and the reviewer gave no transition (in the 3-agent crew it
+reports back or is gone; see the wait below), `talita task show <TSK>` still reads `code-review`:
+`talita task settle <TSK>`, which turns each into an item and closes the task; name
+the items in the report, then Pass and commit and the next task. Any high open: the reviewer escalates instead, and
 `needs-human` is § Needs a human. Settle on the record alone: the OUTFILE is the
 reviewer's report, not the gate. A reviewer still `working` re-arms the wait,
 even when the last round is filed, because a finding it opens outside the round
@@ -692,8 +692,8 @@ in the 3-agent crew the reply stays in the reviewer's pane and `hugo mux` gives
 only a state, so it reads which call the OUTFILE names instead: the verdict call
 or a call whose remedy is `talita task escalate` reads as `last-round`, `finding
 dismiss` or a permission prompt as `refused`.
-Otherwise an external round with no verdict is the
-Reviewer-gone-after-round-file row, none filed is the
+Otherwise, in the 3-agent crew, a filed external round without a verdict verb is
+the Reviewer-gone-after-round-file row; no external round filed is the
 Reviewer-gone-before-round-file row.
 
 ### Fix

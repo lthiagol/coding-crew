@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM27",
   "created": "2026-12-14T03:08:06Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T11:42:09Z",
+  "revision": 33,
+  "status": "done",
+  "status_since": "2026-12-14T11:42:09Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk147-0",
+    "session": "ses-builder-hd72jx-b-tsk147-0-siqgwxxykeb3",
+    "at": "2026-12-14T11:12:57Z",
+    "lease_expires_at": "2026-12-14T14:12:57Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -39,16 +45,72 @@
       "id": "ACCEPT-02",
       "description": "the branch names a filed round without a verdict verb",
       "verification": "cargo test -p coding-crew-talita --test skill orchestrator_last_round_branch_names_filed_without_a_verdict_verb 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_last_round_branch_names_filed_without_a_verdict_verb 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T11:14:40Z",
+          "by": "hd72jx-b-tsk147-0",
+          "session": "ses-builder-hd72jx-b-tsk147-0-siqgwxxykeb3",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_last_round_branch_names_filed_without_a_verdict_verb 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T11:15:01Z",
+          "by": "hd72jx-b-tsk147-0",
+          "session": "ses-builder-hd72jx-b-tsk147-0-siqgwxxykeb3",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill orchestrator_last_round_branch_names_filed_without_a_verdict_verb 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T11:31:40Z",
+          "by": "hd72jx-b-tsk147-1",
+          "session": "ses-builder-hd72jx-b-tsk147-1-odaeotnqbmmu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 2,
+          "summary": "}",
+          "at": "2026-12-14T11:14:53Z",
+          "by": "hd72jx-b-tsk147-0",
+          "session": "ses-builder-hd72jx-b-tsk147-0-siqgwxxykeb3",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T11:19:05Z",
+          "by": "hd72jx-b-tsk147-0",
+          "session": "ses-builder-hd72jx-b-tsk147-0-siqgwxxykeb3",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T11:35:34Z",
+          "by": "hd72jx-b-tsk147-1",
+          "session": "ses-builder-hd72jx-b-tsk147-1-odaeotnqbmmu",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -64,7 +126,7 @@
         "docs/talita/flow.md",
         "crates/talita/tests/skill.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -75,9 +137,76 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk147-0",
+        "session": "ses-builder-hd72jx-b-tsk147-0-siqgwxxykeb3",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T11:19:13Z",
+        "notes": "Rewrapped the skill's last-round settle line and rustfmt'd the new test; the gate's fmt check had flagged it.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T11:26:49Z",
+        "notes": "Branch rewording done and tested (test fails at HEAD); gate exit 0. The settle paragraph's new 3-agent scope excludes the 2/1-agent orchestrator's own settle.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T11:42:09Z",
+        "notes": "FIND-01 and FIND-02 fixed as described; gate exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:661; defect: '(3-agent; see the wait below)' scopes the last-round settle to the 3-agent crew, but in the 2- and 1-agent crews the orchestrator reviews under the reviewer skill, gives no transition at the last round and must settle too (flow W18a and docs/hugo/orchestrator.md:435-447 carry no crew scope); scenario: 2-agent crew, round 5/5 filed changes-needed with only a medium open -> the orchestrator reads the settle as 3-agent only and never runs talita task settle, the task sits in code-review; fix: scope only the reported-back/gone part to 3-agent (e.g. '(in the 3-agent crew it reports back or is gone; see the wait below)') or drop the parenthesis, and adjust the test's third assertion.",
+        "created": "2026-12-14T11:26:49Z",
+        "resolved": "2026-12-14T11:31:39Z",
+        "resolution": "orchestrator.md:661 scopes the 3-agent part to the reports-back-or-gone wait; the settle applies to every crew; test's third assertion updated",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/orchestrator.md:292, crates/talita/skills/orchestrator.md:281; defect: the Resume row still says 'An external round filed with no verdict', the wording this task replaced (Round.verdict is always set; the missing thing is the verdict verb); scenario: a resuming orchestrator reads a filed round with verdict changes-needed as having a verdict and skips the re-prompt/Q9 path; fix: reword both to 'filed without a verdict verb' and extend the test's not-contains check to them.",
+        "created": "2026-12-14T11:26:49Z",
+        "resolved": "2026-12-14T11:31:39Z",
+        "resolution": "Resume rows in orchestrator.md:281 and hugo orchestrator.md:292 read 'filed without a verdict verb'; test's not-contains covers the old wording",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T11:35:38Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk147-1",
+        "session": "ses-builder-hd72jx-b-tsk147-1-odaeotnqbmmu"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -92,15 +221,42 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM27); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:07Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk147-0",
+      "body": "Premise: the 'no verdict' wording was still at the last-round branch (skill :695, flow :315, hugo :480); Round.verdict is the round's own verdict and is always set, but a filed round with no verdict verb (reviewer gone after round file) is reachable, so the wording was ambiguous, not impossible. Reworded to 'a filed external round without a verdict verb' in the 3-agent crew, and the last-round settle's (3-agent) scope named. Criteria as they stand: ACCEPT-02 (test) and ACCEPT-03 (gate); the 3-agent scope has no criterion of its own.",
+      "at": "2026-12-14T11:19:13Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk147-0-siqgwxxykeb3": {
+      "actor": "hd72jx-b-tsk147-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk147-1-odaeotnqbmmu": {
+      "actor": "hd72jx-b-tsk147-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

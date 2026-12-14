@@ -312,8 +312,8 @@ over a reviewer still `working`: it re-arms the wait.
   `hugo mux` gives only a state, so it reads which call the OUTFILE names
   instead: the verdict call or a call whose remedy is `talita task escalate`
   reads as `last-round`, `finding dismiss` or a permission prompt as `refused`.
-  Otherwise an external round with no verdict is the
-  Reviewer-gone-after-round-file row, none filed is the
+  Otherwise, in the 3-agent crew, a filed external round without a verdict verb is
+  the Reviewer-gone-after-round-file row; no external round filed is the
   Reviewer-gone-before-round-file row.
 
 ### W14 Fix job — fresh builder

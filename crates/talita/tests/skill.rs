@@ -4226,3 +4226,55 @@ fn the_reviewer_checks_a_test_against_head_in_a_throwaway_worktree() {
     let remove = flat.find("git worktree remove <tmp>").expect("the remove");
     assert!(add < remove, "the worktree is removed before it is added");
 }
+
+#[test]
+fn orchestrator_last_round_branch_names_filed_without_a_verdict_verb() {
+    // TSK147: a round's verdict is always set on file, so "no verdict" named
+    // the wrong state. The branch is the reviewer's missing verdict verb, and
+    // it holds in the 3-agent crew, where a reviewer can be gone; the skill and
+    // both docs say so.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let files = [
+        ("the orchestrator skill", skill_text("orchestrator")),
+        (
+            "docs/hugo/orchestrator.md",
+            fs::read_to_string(docs.join("hugo/orchestrator.md")).expect("hugo's orchestrator"),
+        ),
+        (
+            "docs/talita/flow.md",
+            fs::read_to_string(docs.join("talita/flow.md")).expect("talita's flow"),
+        ),
+    ];
+    for (name, text) in files {
+        let flat = text
+            .replace('`', "")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            flat.contains(
+                "in the 3-agent crew, a filed external round without a verdict verb is the Reviewer-gone-after-round-file row"
+            ),
+            "{name} does not name the verdict verb and the 3-agent crew:\n{flat}"
+        );
+        assert!(
+            !flat.contains("an external round with no verdict"),
+            "{name} still says a round has no verdict:\n{flat}"
+        );
+        assert!(
+            !flat.contains("An external round filed with no verdict"),
+            "{name} still says a filed round has no verdict:\n{flat}"
+        );
+    }
+    let skill = skill_text("orchestrator");
+    let flat = skill.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains(
+            "When it holds and the reviewer gave no transition (in the 3-agent crew it reports back or is gone; see the wait below)"
+        ),
+        "the last-round settle does not name its 3-agent scope:\n{flat}"
+    );
+}
