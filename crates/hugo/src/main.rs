@@ -308,8 +308,8 @@ struct TabOpen {
 }
 
 impl TabOpen {
-    /// The tab the words after the verb ask for: `--label <l>` and `--cwd
-    /// <dir>`, which it must have, and `--env K=V` for each pair. A flag given
+    /// The tab the words after the verb ask for: `--label <l>` and `--cwd <dir>`,
+    /// which it must have, and `--env K=V` for each pair. A flag given
     /// twice takes its last value.
     fn read(words: &[&str]) -> Result<Self, Refusal> {
         let mut label = None;

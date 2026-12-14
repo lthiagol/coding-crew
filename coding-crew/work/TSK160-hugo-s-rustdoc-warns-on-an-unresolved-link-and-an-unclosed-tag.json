@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM55",
   "created": "2026-12-14T16:11:35Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-14T21:23:59Z",
+  "revision": 24,
+  "status": "done",
+  "status_since": "2026-12-14T21:23:59Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk160-0",
+    "session": "ses-builder-vqro5u-b-tsk160-0-gbcxdmbhve42",
+    "at": "2026-12-14T21:07:07Z",
+    "lease_expires_at": "2026-12-14T23:07:07Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,36 @@
       "id": "ACCEPT-02",
       "description": "cargo doc for hugo is warning-free",
       "verification": "! cargo doc -p coding-crew-hugo --no-deps 2>&1 | grep -q '^warning'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! cargo doc -p coding-crew-hugo --no-deps 2>&1 | grep -q '^warning'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T21:07:49Z",
+          "by": "vqro5u-b-tsk160-0",
+          "session": "ses-builder-vqro5u-b-tsk160-0-gbcxdmbhve42",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T21:17:29Z",
+          "by": "vqro5u-b-tsk160-0",
+          "session": "ses-builder-vqro5u-b-tsk160-0-gbcxdmbhve42",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -57,7 +83,7 @@
       "files": [
         "crates/hugo/src"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -68,9 +94,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk160-0",
+        "session": "ses-builder-vqro5u-b-tsk160-0-gbcxdmbhve42",
+        "verdict": "ok",
+        "at": "2026-12-14T21:17:35Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-14T21:23:57Z",
+        "notes": "The diff is the two doc comments and nothing else: crates/hugo/src/app.rs:3166 turns the broken intra-doc link to the private `captioned` into inline code, and crates/hugo/src/main.rs:311-312 keeps `--cwd <dir>` in one code span so rustdoc no longer reads `<dir>` as an unclosed HTML tag. Both statements keep their meaning. Ran `cargo doc -p coding-crew-hugo --no-deps` from a fresh target dir (CARGO_TARGET_DIR outside the clone): no warning. `make check` exits 0. ACCEPT-02 and ACCEPT-03 both passed, no failed criterion; nothing out of scope was touched (rustdoc was not added to the gate).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -85,16 +136,36 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM55); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T16:11:35Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk160-0",
+      "body": "Fixed the two rustdoc warnings: replaced the broken intra-doc link to private captioned with inline code, and kept --cwd <dir> in one code span so rustdoc does not parse <dir> as HTML.",
+      "at": "2026-12-14T21:14:50Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk160-0-gbcxdmbhve42": {
+      "actor": "vqro5u-b-tsk160-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_bc252935-26c8-49c1-9a0a-ba64ebe0cd09"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

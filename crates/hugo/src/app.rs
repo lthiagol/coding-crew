@@ -3163,7 +3163,7 @@ impl App {
         self.captioned_picks(caption, (lines, Vec::new()), width).0
     }
 
-    /// [`captioned`] for a block with rows a click picks: the picks move down
+    /// Like `captioned` for a block with rows a click picks: the picks move down
     /// by the lines the caption takes, so each is the line it is drawn on.
     fn captioned_picks(
         &self,
