@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM51",
   "created": "2026-12-14T03:08:08Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T08:10:26Z",
+  "revision": 30,
+  "status": "done",
+  "status_since": "2026-12-14T08:10:26Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk153-0",
+    "session": "ses-builder-hd72jx-b-tsk153-0-u6yx35kka7wa",
+    "at": "2026-12-14T07:42:04Z",
+    "lease_expires_at": "2026-12-14T10:42:04Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,16 +42,54 @@
       "id": "ACCEPT-02",
       "description": "the footer offers retry after a failed read",
       "verification": "cargo test -p coding-crew-hugo footer_offers_retry_after_a_failed_catalogue_read 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo footer_offers_retry_after_a_failed_catalogue_read 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T07:49:39Z",
+          "by": "hd72jx-b-tsk153-0",
+          "session": "ses-builder-hd72jx-b-tsk153-0-u6yx35kka7wa",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo footer_offers_retry_after_a_failed_catalogue_read 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "the footer offers retry after a failed read (test footer_offers_retry_after_a_failed_catalogue_read, and the new agreement test)",
+          "at": "2026-12-14T08:01:41Z",
+          "by": "hd72jx-b-tsk153-1",
+          "session": "ses-builder-hd72jx-b-tsk153-1-xy4nngyg3vzt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T07:53:34Z",
+          "by": "hd72jx-b-tsk153-0",
+          "session": "ses-builder-hd72jx-b-tsk153-0-u6yx35kka7wa",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "make check after the fix",
+          "at": "2026-12-14T08:05:43Z",
+          "by": "hd72jx-b-tsk153-1",
+          "session": "ses-builder-hd72jx-b-tsk153-1-xy4nngyg3vzt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -59,7 +103,7 @@
         "crates/hugo/src/app.rs",
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -70,9 +114,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk153-0",
+        "session": "ses-builder-hd72jx-b-tsk153-0-u6yx35kka7wa",
+        "verdict": "ok",
+        "at": "2026-12-14T07:53:36Z",
+        "notes": "Diff checked against the scope and both criteria; no further change.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "changes-needed",
+        "at": "2026-12-14T07:59:09Z",
+        "notes": "Gate exit 0; new test fails at HEAD. Help overlay's 's start the orchestrator' judged no contradiction.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T08:10:26Z",
+        "notes": "FIND-01 fixed: one failed set, start_orchestrator branches on can_retry. Gate exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "- where: crates/hugo/src/app.rs:2244 (can_retry) vs :1812 (retry_failed_levels) and :2275-2314 (start_orchestrator)\n- defect: the outcome asks one predicate for what s does and what the footer shows, but start_orchestrator never reads can_retry: its guards are restated in can_retry and the failed-harness set is computed twice.\n- scenario: an edit to one side (a new guard before the retry, or retry_failed_levels filtering harnesses differently) leaves the footer showing `s retry` where s does not retry, or hiding it where it does.\n- fix: one source for the failed set (e.g. failed_harnesses()) used by both, and start_orchestrator branching on the same predicate the footer reads.",
+        "created": "2026-12-14T07:59:09Z",
+        "resolved": "2026-12-14T08:01:36Z",
+        "resolution": "failed_harnesses() lists the failed harnesses; retry_failed_levels() and can_retry() both read it; start_orchestrator's retry branches on can_retry(). Test the_footers_label_for_s_agrees_with_what_s_does ties the footer label to what s does in start, retry and neither states.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-14T08:05:47Z",
+        "after_round": 1,
+        "by": "hd72jx-b-tsk153-1",
+        "session": "ses-builder-hd72jx-b-tsk153-1-xy4nngyg3vzt"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -87,15 +187,42 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM51); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:09Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk153-0",
+      "body": "Premise checked: can_start is false while a read failed (the failure is a gap), so the footer hid s start while s retried. Fix: can_retry() as the predicate s's retry state matches, start_says() labels the footer start or retry. Docs: docs/hugo/screens.md footer row and start paragraph.",
+      "at": "2026-12-14T07:49:39Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk153-0-u6yx35kka7wa": {
+      "actor": "hd72jx-b-tsk153-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
+    "ses-builder-hd72jx-b-tsk153-1-xy4nngyg3vzt": {
+      "actor": "hd72jx-b-tsk153-1",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }

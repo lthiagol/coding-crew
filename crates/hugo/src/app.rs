@@ -1806,19 +1806,26 @@ impl App {
             .collect();
     }
 
+    /// The harnesses of the session's agents whose catalogue read failed: the
+    /// one set `s` reads again and the footer offers `s retry` for.
+    fn failed_harnesses(&self) -> Vec<String> {
+        self.session()
+            .map(|config| {
+                config
+                    .agents
+                    .iter()
+                    .map(|agent| agent.harness.clone())
+                    .filter(|harness| self.levels.failure(harness.as_str()).is_some())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// Read again the catalogues whose read failed, and say whether any is
     /// being read. `s` is where the user already is, so the retry is there:
     /// `r` would drop the picks and marks they made this session.
     fn retry_failed_levels(&mut self) -> bool {
-        let Some(config) = self.session() else {
-            return false;
-        };
-        let failed: Vec<String> = config
-            .agents
-            .iter()
-            .map(|agent| agent.harness.clone())
-            .filter(|harness| self.levels.failure(harness.as_str()).is_some())
-            .collect();
+        let failed = self.failed_harnesses();
         if failed.is_empty() {
             return false;
         }
@@ -2238,6 +2245,29 @@ impl App {
             && (self.talita_on_path)().is_ok()
     }
 
+    /// Whether `s` reads a failed catalogue again: the same state in which
+    /// [`App::start_orchestrator`] retries, so the footer offers `s retry`
+    /// exactly where `s` acts on the failure.
+    fn can_retry(&self) -> bool {
+        self.mux.chosen(self.mux_kind()).is_ok()
+            && !self.queued.is_empty()
+            && self.starting.is_none()
+            && !self.levels_pending()
+            && !self.failed_harnesses().is_empty()
+    }
+
+    /// The label of `s` in the footer: `start` when it can act, `retry` when
+    /// it reads a failed catalogue again, and none when it does neither.
+    fn start_says(&self) -> Option<&'static str> {
+        if self.can_start() {
+            Some("start")
+        } else if self.can_retry() {
+            Some("retry")
+        } else {
+            None
+        }
+    }
+
     /// Start the orchestrator over the queue, from `s`.
     ///
     /// Outside both muxes, or with nothing queued, the key says why and starts
@@ -2282,8 +2312,8 @@ impl App {
         // A read that failed is retried where the user already is: `s` reads
         // the failed harnesses again, so the refusal is not a dead end and no
         // reload — which would drop the picks and marks of this session — is
-        // needed.
-        let retried = self.retry_failed_levels();
+        // needed. The footer's `s retry` is this same predicate.
+        let retried = self.can_retry() && self.retry_failed_levels();
         let gaps = self.gaps();
         if !gaps.is_empty() {
             let gaps = gaps.join(", ");
@@ -4455,8 +4485,8 @@ impl App {
             if self.can_order() {
                 actions.push(part(ORDER_KEYS, "order"));
             }
-            if self.can_start() {
-                actions.push(part(START_KEY, "start"));
+            if let Some(says) = self.start_says() {
+                actions.push(part(START_KEY, says));
             }
             actions.push(part(FOCUS_KEY, "configuration"));
             return chrome::footer(&actions, &closing, width, rows, &self.theme);
@@ -4472,8 +4502,8 @@ impl App {
         if !self.queued.is_empty() {
             actions.push(part(FOCUS_KEY, "queue"));
         }
-        if self.can_start() {
-            actions.push(part(START_KEY, "start"));
+        if let Some(says) = self.start_says() {
+            actions.push(part(START_KEY, says));
         }
         chrome::footer(&actions, &closing, width, rows, &self.theme)
     }
@@ -9369,6 +9399,165 @@ mod tests {
         assert!(
             matches!(window.note, Some(Note::Done(_))),
             "the start did not finish: {:?}",
+            window.note
+        );
+    }
+
+    #[test]
+    fn footer_offers_retry_after_a_failed_catalogue_read() {
+        // The read fails once: `s` reads it again, so the footer offers
+        // `s retry` where `s` acts, not a `s start` it refuses. The read
+        // answers: the footer offers `s start` again.
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "footer-levels-failed-then-fine",
+            "#!/bin/sh\n\
+             dir=$(dirname \"$0\")\n\
+             if [ ! -e \"$dir/tried\" ]; then\n\
+             : > \"$dir/tried\"\n\
+             echo 'the catalog is down' >&2\n\
+             exit 1\n\
+             fi\n\
+             while [ ! -e \"$dir/release\" ]; do sleep 0.01; done\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/glm-5.3 ;;\n\
+             *) echo '{\"data\":[{\"providerID\":\"opencode-go\",\"id\":\"glm-5.3\",\"variants\":[{\"id\":\"low\"},{\"id\":\"high\"}]}]}' ;;\n\
+             esac\n",
+        );
+        let fake = Arc::new(FakeMux::default());
+        let mut window = in_herdr(&fake);
+        window.catalog_tool = Some(tool.clone());
+        let mut config = Config::default();
+        config.agents[1].harness = "opencode".to_string();
+        config.agents[1].model = "opencode-go/glm-5.3".to_string();
+        config.agents[1].effort = Some("high".to_string());
+        window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+        window.session = Some(config);
+        let runtime = RuntimeRead::Record(runtime());
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let footer = rows.last().expect("a footer");
+        assert!(footer.contains("s retry"), "{footer}");
+        assert!(!footer.contains("s start"), "{footer}");
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            window.levels_pending(),
+            "s did not read the failed catalog again"
+        );
+        release(&tool);
+        wait_for_levels(&mut window);
+        let (rows, _) = render_app(&mut window, 100, 40, &runtime);
+        let footer = rows.last().expect("a footer");
+        assert!(footer.contains("s start"), "{footer}");
+        assert!(!footer.contains("s retry"), "{footer}");
+    }
+
+    #[test]
+    fn the_footers_label_for_s_agrees_with_what_s_does() {
+        // The three states the window reaches: a start is possible, a failed
+        // catalogue read is read again, and neither. In each the footer's label
+        // for `s` says what `s` does: `start` starts, `retry` reads again and
+        // starts nothing, and no label means `s` neither starts nor reads.
+        fn footer_label(window: &mut App, runtime: &RuntimeRead) -> Option<&'static str> {
+            let (rows, _) = render_app(window, 100, 40, runtime);
+            let footer = rows.last().expect("a footer");
+            match (footer.contains("s start"), footer.contains("s retry")) {
+                (true, false) => Some("start"),
+                (false, true) => Some("retry"),
+                (false, false) => None,
+                (true, true) => panic!("the footer names both: {footer}"),
+            }
+        }
+        fn window_on(fake: &Arc<FakeMux>, tool: &std::path::Path) -> App {
+            let mut window = in_herdr(fake);
+            window.catalog_tool = Some(tool.to_path_buf());
+            let mut config = Config::default();
+            config.agents[1].harness = "opencode".to_string();
+            config.agents[1].model = "opencode-go/glm-5.3".to_string();
+            config.agents[1].effort = Some("high".to_string());
+            window.config = ConfigRead::of(ConfigState::Config(config.clone()));
+            window.session = Some(config);
+            window
+        }
+        let answers = "#!/bin/sh\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/glm-5.3 ;;\n\
+             *) echo '{\"data\":[{\"providerID\":\"opencode-go\",\"id\":\"glm-5.3\",\"variants\":[{\"id\":\"low\"},{\"id\":\"high\"}]}]}' ;;\n\
+             esac\n";
+        let fake = Arc::new(FakeMux::default());
+        let mut without_queue = runtime();
+        without_queue.queue.clear();
+        let runtime = RuntimeRead::Record(runtime());
+
+        // Start possible: the footer says `start`, and `s` starts.
+        let (_scratch, tool) = crate::catalog::scratch_tool("agrees-start", answers);
+        let mut window = window_on(&fake, &tool);
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        assert_eq!(footer_label(&mut window, &runtime), Some("start"));
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            window.start_pending(),
+            "s did not start where the footer says start"
+        );
+        wait_for_start(&mut window);
+
+        // Retry possible: the footer says `retry`, and `s` reads again without
+        // starting; the read that answers then leaves `start` in the footer.
+        let (_scratch, tool) = crate::catalog::scratch_tool(
+            "agrees-retry",
+            "#!/bin/sh\n\
+             dir=$(dirname \"$0\")\n\
+             if [ ! -e \"$dir/tried\" ]; then\n\
+             : > \"$dir/tried\"\n\
+             echo 'the catalog is down' >&2\n\
+             exit 1\n\
+             fi\n\
+             case \"$1\" in\n\
+             models) echo opencode-go/glm-5.3 ;;\n\
+             *) echo '{\"data\":[{\"providerID\":\"opencode-go\",\"id\":\"glm-5.3\",\"variants\":[{\"id\":\"low\"},{\"id\":\"high\"}]}]}' ;;\n\
+             esac\n",
+        );
+        let mut window = window_on(&fake, &tool);
+        render_app(&mut window, 100, 40, &runtime);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        assert_eq!(footer_label(&mut window, &runtime), Some("retry"));
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            !window.start_pending(),
+            "s started where the footer says retry"
+        );
+        assert!(
+            window.levels_pending(),
+            "s did not read the failed catalog again"
+        );
+        wait_for_levels(&mut window);
+        assert_eq!(footer_label(&mut window, &runtime), Some("start"));
+
+        // Neither: the queue is empty, so the footer names no key for `s`, and
+        // `s` says why it cannot act without starting or reading anything.
+        let (_scratch, tool) = crate::catalog::scratch_tool("agrees-neither", answers);
+        let mut window = window_on(&fake, &tool);
+        let empty = RuntimeRead::Record(without_queue);
+        render_app(&mut window, 100, 40, &empty);
+        window.read_levels();
+        wait_for_levels(&mut window);
+        assert_eq!(footer_label(&mut window, &empty), None);
+        window.on_key(press(KeyCode::Char('s')));
+        assert!(
+            !window.start_pending(),
+            "s started where the footer names no key"
+        );
+        assert!(
+            !window.levels_pending(),
+            "s read where the footer names no key"
+        );
+        assert!(
+            matches!(window.note, Some(Note::Notice(_))),
+            "s did not say why it cannot act: {:?}",
             window.note
         );
     }
