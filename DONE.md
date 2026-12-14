@@ -2594,6 +2594,30 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-14 · BAT17, talita correctness: the lock tests, the batch guard, the criteria gate, the item titles
+
+The claude crew (orchestrator Opus 5.5, Haiku 5.5 and Opus 5.5 builders, Opus 5.5
+reviewers, run tag `hd72jx`). Four of six members done; one cancelled, one
+deferred, so the batch is stuck for the human to cancel.
+- TSK66 (round 1): the store had no defect. `two_writers_of_one_configuration_do_not_collide`
+  waits out the lock (on loaded CI three fsyncs used the 10 s wait), and the write
+  after `drop(held)` waits `LOCK_WAIT`, since a forked child can keep the flock
+  until exec. Not reproduced locally; 200-run loops pass.
+- TSK138 (round 1): every batch write refuses with `store.unreadable` while a batch
+  file does not parse. `task depend` and `run start --batch` still read the
+  parsed-only list: ITM54.
+- TSK141: cancelled. Its builder found the premise contradicts ADR 0020 (a claim
+  stays through done, for `remediation.session_distinct`).
+- TSK143 (rounds 1–2): `round file` refuses an ok round while a criterion is failed,
+  and `pass-review` keeps `review.criteria_not_failed` as a backstop. Settle is not
+  gated: ADR 0025 stands, and a failed criterion is a high finding.
+- TSK148: deferred. The fix reverses ADR 0018's 2026-11-29 ruling on unknown
+  journal kinds; the question is the human's.
+- TSK149 (round 1): settle titles an item by its finding's defect sentence.
+
+Two builders stopped before building on an ADR clash, as briefed: the backlog
+review had read the code but not the ADRs.
+
 ### 2026-12-14 · the claude crew: TSK131 and TSK132, the opencode start and the idle read
 
 A claude crew in one session (orchestrator Opus 5.5; Opus 5.5 builders for
