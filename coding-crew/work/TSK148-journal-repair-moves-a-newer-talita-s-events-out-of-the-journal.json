@@ -7,11 +7,23 @@
   "kind": "bug",
   "promoted_from": "ITM31",
   "created": "2026-12-14T03:08:07Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
-  "overlays": {},
+  "updated": "2026-12-14T05:49:36Z",
+  "revision": 17,
+  "status": "executing",
+  "status_since": "2026-12-14T05:48:46Z",
+  "overlays": {
+    "deferred": {
+      "reason": "Waits on the human: the fix reverses ADR 0018's 2026-11-29 ruling (see the open question).",
+      "by": "claude",
+      "at": "2026-12-14T05:49:36Z"
+    }
+  },
+  "claim": {
+    "by": "hd72jx-b-tsk148-0",
+    "session": "ses-builder-hd72jx-b-tsk148-0-jk2imolt57c2",
+    "at": "2026-12-14T05:48:46Z",
+    "lease_expires_at": "2026-12-14T08:48:46Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -75,7 +87,18 @@
     "findings": [],
     "re_reviews": []
   },
-  "questions": [],
+  "questions": [
+    {
+      "id": "QST-01",
+      "question": "ADR 0018 rules (2026-11-29) that journal repair moves events of an unknown kind to activity.json.bad-<stamp>. Amend ADR 0018 so an older talita keeps them in place (then build TSK148), or keep the ruling and cancel TSK148? Builder recommends amending.",
+      "status": "open",
+      "answer": "",
+      "raised_by": "claude",
+      "raised_at": "2026-12-14T05:49:36Z",
+      "resolved_by": "",
+      "resolved_at": ""
+    }
+  ],
   "notes": [
     {
       "id": "NOTE-01",
@@ -92,6 +115,13 @@
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk148-0-jk2imolt57c2": {
+      "actor": "hd72jx-b-tsk148-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
