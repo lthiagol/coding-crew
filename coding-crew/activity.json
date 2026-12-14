@@ -27505,6 +27505,29 @@
       "by": "planner",
       "session": "ses-planner-claude-zjth6atpdv5h",
       "batch": "BAT24"
+    },
+    {
+      "at": "2026-12-14T16:25:07Z",
+      "kind": "approved",
+      "task": "TSK166",
+      "by": "planner",
+      "session": "ses-planner-claude-zjth6atpdv5h"
+    },
+    {
+      "at": "2026-12-14T16:25:07Z",
+      "kind": "batch_added",
+      "task": "TSK166",
+      "by": "planner",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "batch": "BAT23"
+    },
+    {
+      "at": "2026-12-14T16:25:07Z",
+      "kind": "batch_cancelled",
+      "by": "planner",
+      "session": "ses-planner-claude-zjth6atpdv5h",
+      "note": "Cannot finish: TSK140 cancelled for its split into TSK165 and TSK166 (BAT23). The human's word, 2026-12-14.",
+      "batch": "BAT20"
     }
   ]
 }

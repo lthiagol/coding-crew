@@ -13,6 +13,12 @@
     "TSK150"
   ],
   "created": "2026-12-14T04:19:33Z",
-  "updated": "2026-12-14T04:19:33Z",
-  "overlays": {}
+  "updated": "2026-12-14T16:25:07Z",
+  "overlays": {
+    "cancelled": {
+      "reason": "Cannot finish: TSK140 cancelled for its split into TSK165 and TSK166 (BAT23). The human's word, 2026-12-14.",
+      "by": "claude",
+      "at": "2026-12-14T16:25:07Z"
+    }
+  }
 }

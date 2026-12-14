@@ -6,11 +6,12 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-14T16:18:16Z",
-  "updated": "2026-12-14T16:18:17Z",
-  "revision": 11,
-  "status": "groomed",
-  "status_since": "2026-12-14T16:18:17Z",
+  "updated": "2026-12-14T16:25:07Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-14T16:25:07Z",
   "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
     "effort": "M",
@@ -85,12 +86,13 @@
     {
       "id": "QST-01",
       "question": "How does Settings draw and edit several values on one inline-table line? Proposal: each value its own stop, ↑/↓ visit them in order, the cursor highlights only that value, enter edits in place.",
-      "status": "open",
-      "answer": "",
+      "status": "resolved",
+      "answer": "The builder's proposal: each value in an inline table is its own stop on that line; up/down visit the stops in order across lines; the cursor highlights only that value; enter edits it in place; the line still reads as written. Record it in docs/tui/screens.md, then build.",
       "raised_by": "claude",
       "raised_at": "2026-12-14T16:18:17Z",
-      "resolved_by": "",
-      "resolved_at": ""
+      "resolved_by": "claude",
+      "resolved_at": "2026-12-14T16:25:07Z",
+      "instructed_by": "human"
     }
   ],
   "notes": [],
