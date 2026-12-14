@@ -3582,6 +3582,8 @@ impl App {
             .filter(|item| item.batch() == Some(batch))
             .collect();
         let stages: Vec<Stage> = members.iter().map(|item| stage_of(runtime, item)).collect();
+        // talita's count when it lists the batch; the queue's own members
+        // only when it does not.
         let (done, total) = match self.batches.get(batch) {
             Some(row) => (row.done, row.total),
             None => (
@@ -11973,6 +11975,39 @@ esac
             .map(|span| span.content.as_ref())
             .collect();
         assert!(done.contains("BAT01  done · 2 of 2 done"), "{done}");
+    }
+
+    #[test]
+    fn a_done_batch_run_over_two_runs_reads_talitas_count() {
+        // BAT02 ran over two runs: the record queues its last run's 8 members,
+        // all done, and talita lists the batch done at 10 of 10.
+        let members: Vec<String> = (1..=10).map(|n| format!("TSK{n:02}")).collect();
+        let data = serde_json::json!({"batches": [{
+            "id": "BAT02",
+            "title": "hugo",
+            "status": "done",
+            "done": 10,
+            "total": 10,
+            "tasks": members,
+        }]});
+        let mut window = app();
+        window.batches = tasks::batches_by_id(&data);
+        let mut runtime = runtime();
+        runtime.queue = (3..=10)
+            .map(|n| {
+                let mut item = queue_item(&format!("TSK{n:02}"), Status::Done);
+                item.set_batch(Some("BAT02"));
+                item
+            })
+            .collect();
+        let read = RuntimeRead::Record(runtime);
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(text.contains("BAT02  hugo  done · 10 of 10 done"), "{text}");
+        assert!(
+            !text.contains("8 of 8"),
+            "the queue's count is no fallback: {text}"
+        );
     }
 
     /// One agent of the audit's fixtures: a session of a run.

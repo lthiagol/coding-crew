@@ -1261,18 +1261,22 @@ impl Talita {
         }
     }
 
-    /// talita's open batches, asked again once the last answer is old. A
+    /// talita's batch list, asked again once the last answer is old. A
     /// refusal is talita's words, for the note row.
-    fn batches(&mut self, root: &Path) -> Result<Vec<tasks::BatchRow>, String> {
-        let answer = match &self.batches {
+    fn batch_list(&mut self, root: &Path) -> Result<Value, String> {
+        match &self.batches {
             Some((at, answer)) if at.elapsed() < TALITA_EVERY => answer.clone(),
             _ => {
                 let answer = tasks::batch_list(&self.program, root);
                 self.batches = Some((Instant::now(), answer.clone()));
                 answer
             }
-        };
-        answer.map(|data| tasks::open_batches(&data))
+        }
+    }
+
+    /// talita's open batches, the queue's.
+    fn batches(&mut self, root: &Path) -> Result<Vec<tasks::BatchRow>, String> {
+        self.batch_list(root).map(|data| tasks::open_batches(&data))
     }
 
     /// talita's task list, asked again once the last answer is old.
@@ -1467,8 +1471,8 @@ fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
     }
 }
 
-/// The open batches talita lists, by id, and its refusal when it gives none,
-/// in the note row's words.
+/// The batches talita lists, done ones too, by id, and its refusal when it
+/// gives none, in the note row's words.
 fn batches_of(
     located: &Located,
     talita: &mut Talita,
@@ -1476,11 +1480,8 @@ fn batches_of(
     let Some(root) = located.root() else {
         return (HashMap::new(), None);
     };
-    match talita.batches(&root) {
-        Ok(rows) => (
-            rows.into_iter().map(|row| (row.id.clone(), row)).collect(),
-            None,
-        ),
+    match talita.batch_list(&root) {
+        Ok(data) => (tasks::batches_by_id(&data), None),
         Err(error) => (
             HashMap::new(),
             Some(format!("{}: {}", tasks::BATCH_CALL, bounded_reason(&error))),

@@ -96,19 +96,38 @@ pub fn batch_list(program: &str, root: &Path) -> Result<Value, String> {
 /// The open batches (`draft`, `ready`, `running`, `stuck`) of talita's batch
 /// list, in its id order.
 pub fn open_batches(data: &Value) -> Vec<BatchRow> {
+    batch_rows(data)
+        .into_iter()
+        .filter(|batch| {
+            matches!(
+                batch.status.as_str(),
+                "draft" | "ready" | "running" | "stuck"
+            )
+        })
+        .collect()
+}
+
+/// Every batch of talita's batch list, by id, with talita's status and count.
+/// A done batch is here too: a run over several runs queues only its last
+/// run's members, so its count is talita's, not the queue's.
+pub fn batches_by_id(data: &Value) -> HashMap<String, BatchRow> {
+    batch_rows(data)
+        .into_iter()
+        .map(|batch| (batch.id.clone(), batch))
+        .collect()
+}
+
+/// Every batch of talita's batch list, in its id order.
+fn batch_rows(data: &Value) -> Vec<BatchRow> {
     data["batches"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(|batch| {
-            let status = batch["status"].as_str()?;
-            if !matches!(status, "draft" | "ready" | "running" | "stuck") {
-                return None;
-            }
             Some(BatchRow {
                 id: batch["id"].as_str()?.to_string(),
                 title: batch["title"].as_str().unwrap_or_default().to_string(),
-                status: status.to_string(),
+                status: batch["status"].as_str()?.to_string(),
                 done: batch["done"].as_u64().unwrap_or(0),
                 total: batch["total"].as_u64().unwrap_or(0),
                 tasks: batch["tasks"]
@@ -607,6 +626,20 @@ pub(crate) mod tests {
                 ("TSK30", true),
             ]
         );
+    }
+
+    #[test]
+    fn batches_by_id_keeps_a_done_batch_with_talitas_count() {
+        let batches: Value = serde_json::from_str(
+            r#"{"batches":[
+            {"id":"BAT02","title":"two","status":"done","done":10,"total":10,"tasks":["TSK01"]},
+            {"id":"BAT03","title":"three","status":"ready","done":0,"total":1,"tasks":["TSK02"]}]}"#,
+        )
+        .expect("a batch list");
+        let by_id = batches_by_id(&batches);
+        assert_eq!(by_id["BAT02"].status, "done");
+        assert_eq!((by_id["BAT02"].done, by_id["BAT02"].total), (10, 10));
+        assert_eq!(by_id.len(), 2);
     }
 
     #[test]

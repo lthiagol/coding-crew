@@ -526,6 +526,11 @@ status, and takes no mark and no cursor. A batch list talita refuses or cannot g
 says so on the note: `talita batch list:` and the error's first line, cut to a
 few hundred characters. The tasks are still queued.
 
+A run's batch row takes its count from talita's list, done batches included,
+so `done · 10 of 10 done` reads talita's count even when the record queues
+only some of the batch's members (a batch run over two runs). The queue's
+own members count only when talita does not list the batch.
+
 | key | on a batch row |
 |---|---|
 | `space` | marks the batch whole: its members are queued in its order |
