@@ -33,7 +33,7 @@ pub const STALE: &str = "the run's record is stale";
 /// The call the queue is read with, as the pane names it when it fails.
 pub const LIST_CALL: &str = "talita task list";
 
-/// The call the batches are read with, as the note row names it when it fails.
+/// The call the batches are read with, as the note names it when it fails.
 pub const BATCH_CALL: &str = "talita batch list";
 
 /// An open batch as talita's `batch list` names it: what its one queue row

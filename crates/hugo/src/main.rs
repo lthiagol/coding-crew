@@ -1262,7 +1262,7 @@ impl Talita {
     }
 
     /// talita's batch list, asked again once the last answer is old. A
-    /// refusal is talita's words, for the note row.
+    /// refusal is talita's words, for the note.
     fn batch_list(&mut self, root: &Path) -> Result<Value, String> {
         match &self.batches {
             Some((at, answer)) if at.elapsed() < TALITA_EVERY => answer.clone(),
@@ -1472,7 +1472,7 @@ fn read_flow(located: &Located, talita: &mut Talita, now: &str) -> RuntimeRead {
 }
 
 /// The batches talita lists, done ones too, by id, and its refusal when it
-/// gives none, in the note row's words.
+/// gives none, in the note's words.
 fn batches_of(
     located: &Located,
     talita: &mut Talita,

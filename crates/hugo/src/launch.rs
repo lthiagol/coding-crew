@@ -214,10 +214,10 @@ pub fn start(mux: &dyn Mux, req: &LaunchRequest) -> Result<Start> {
 
 /// The mux's own words for a failure, held to the size a window can draw: a
 /// JSON error's code and message when the text is one, otherwise its first
-/// line, cut to [`REASON_LIMIT`] characters with an ellipsis, as a failed
-/// catalogue read's reason is. A mux that fails with a command's whole stderr
-/// or stdout is the same kind of text from the same kind of source, and the
-/// note wraps it on every frame.
+/// line, cut to [`coding_crew_core::catalog::REASON_LIMIT`] characters with an
+/// ellipsis, as a failed catalogue read's reason is. A mux that fails with a
+/// command's whole stderr or stdout is the same kind of text from the same kind
+/// of source, and the note wraps it on every frame.
 fn bounded(error: anyhow::Error) -> anyhow::Error {
     anyhow::anyhow!("{}", bounded_reason(&format!("{error:#}")))
 }
@@ -344,9 +344,10 @@ enum PromptFailure {
 
 /// The error for a start that failed once its tab was open. The reason leads,
 /// so the mux's own words are read first — its first line, cut to
-/// [`REASON_LIMIT`] characters, as a failed catalogue read's reason is; then the
-/// tab is named, and, when the mux may name the orchestrator, the prompt to
-/// send by hand — `s` will refuse to start a second one. `named` is true when
+/// [`coding_crew_core::catalog::REASON_LIMIT`] characters, as a failed catalogue
+/// read's reason is; then the tab is named, and, when the mux may name the
+/// orchestrator, the prompt to send by hand — `s` will refuse to start a second
+/// one. `named` is true when
 /// the check failed too: it is not known that nothing is named.
 fn after_tab(
     mux: &dyn Mux,

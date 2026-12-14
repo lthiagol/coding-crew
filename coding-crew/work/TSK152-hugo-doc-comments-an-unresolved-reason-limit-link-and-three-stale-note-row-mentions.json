@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM49",
   "created": "2026-12-14T03:08:08Z",
-  "updated": "2026-12-14T04:19:29Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-14T04:19:29Z",
+  "updated": "2026-12-14T07:36:44Z",
+  "revision": 26,
+  "status": "done",
+  "status_since": "2026-12-14T07:36:44Z",
   "overlays": {},
+  "claim": {
+    "by": "hd72jx-b-tsk152-0",
+    "session": "ses-builder-hd72jx-b-tsk152-0-qxkp3hhpabtt",
+    "at": "2026-12-14T07:27:28Z",
+    "lease_expires_at": "2026-12-14T10:27:28Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,24 +42,54 @@
       "id": "ACCEPT-02",
       "description": "no unresolved link",
       "verification": "! cargo doc -p coding-crew-hugo --no-deps 2>&1 | grep -q 'unresolved link to .REASON_LIMIT'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! cargo doc -p coding-crew-hugo --no-deps 2>&1 | grep -q 'unresolved link to .REASON_LIMIT'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T07:28:09Z",
+          "by": "hd72jx-b-tsk152-0",
+          "session": "ses-builder-hd72jx-b-tsk152-0-qxkp3hhpabtt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "no stale note row",
       "verification": "! grep -n 'note row' crates/hugo/src/main.rs crates/hugo/src/tasks.rs",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -n 'note row' crates/hugo/src/main.rs crates/hugo/src/tasks.rs",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-14T07:28:09Z",
+          "by": "hd72jx-b-tsk152-0",
+          "session": "ses-builder-hd72jx-b-tsk152-0-qxkp3hhpabtt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-14T07:32:16Z",
+          "by": "hd72jx-b-tsk152-0",
+          "session": "ses-builder-hd72jx-b-tsk152-0-qxkp3hhpabtt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -68,7 +104,7 @@
         "crates/hugo/src/main.rs",
         "crates/hugo/src/tasks.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03",
@@ -80,9 +116,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-b-tsk152-0",
+        "session": "ses-builder-hd72jx-b-tsk152-0-qxkp3hhpabtt",
+        "verdict": "ok",
+        "at": "2026-12-14T07:32:24Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "hd72jx-r",
+        "session": "ses-reviewer-hd72jx-r-vv4gycc2teys",
+        "verdict": "ok",
+        "at": "2026-12-14T07:36:44Z",
+        "notes": "Both REASON_LIMIT links resolve via coding_crew_core::catalog::REASON_LIMIT (cargo doc: no REASON_LIMIT warning); no 'note row' left in crates/hugo/src; comment-only diff; make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -97,15 +158,35 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM49, ITM50); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:08Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "hd72jx-b-tsk152-0",
+      "body": "Premise held: launch.rs linked REASON_LIMIT unimported (cargo doc: 2 unresolved-link warnings); fixed with the full path coding_crew_core::catalog::REASON_LIMIT. Three 'note row' comments reworded to 'note'. cargo doc now shows no REASON_LIMIT warning; the other two warnings (captioned, an unclosed dir tag) are pre-existing and out of scope.",
+      "at": "2026-12-14T07:32:24Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-hd72jx-b-tsk152-0-qxkp3hhpabtt": {
+      "actor": "hd72jx-b-tsk152-0",
+      "role": "builder",
+      "harness": "claude",
+      "model": "claude-haiku-5-5",
+      "native": ""
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
+      "native": ""
+    },
+    "ses-reviewer-hd72jx-r-vv4gycc2teys": {
+      "actor": "hd72jx-r",
+      "role": "reviewer",
+      "harness": "claude",
+      "model": "claude-opus-5-5",
       "native": ""
     }
   }
