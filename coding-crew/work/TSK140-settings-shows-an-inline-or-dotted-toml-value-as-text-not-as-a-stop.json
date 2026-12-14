@@ -7,8 +7,8 @@
   "kind": "feature",
   "promoted_from": "ITM12",
   "created": "2026-12-14T03:08:04Z",
-  "updated": "2026-12-14T14:51:45Z",
-  "revision": 17,
+  "updated": "2026-12-14T16:17:59Z",
+  "revision": 19,
   "status": "executing",
   "status_since": "2026-12-14T14:51:00Z",
   "overlays": {
@@ -16,13 +16,12 @@
       "reason": "Waits on the human: inline tables need a Settings screen rule (see the open question); dotted keys could split off.",
       "by": "claude",
       "at": "2026-12-14T14:51:45Z"
+    },
+    "cancelled": {
+      "reason": "Split on the human's word (2026-12-14): dotted keys and inline tables become two tasks.",
+      "by": "claude",
+      "at": "2026-12-14T16:17:59Z"
     }
-  },
-  "claim": {
-    "by": "hd72jx-b-tsk140-0",
-    "session": "ses-builder-hd72jx-b-tsk140-0-hiszx6wu523z",
-    "at": "2026-12-14T14:51:00Z",
-    "lease_expires_at": "2026-12-14T17:51:00Z"
   },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
@@ -89,12 +88,13 @@
     {
       "id": "QST-01",
       "question": "Inline TOML tables in Settings put several values on one line. How should the pane draw and edit them? Builder's proposal: each value is its own stop on that line, ↑/↓ visit them in order, the cursor highlights only that value, enter edits in place; record the rule in docs/tui/screens.md first. Also: split TSK140 so dotted keys (no design change) land first?",
-      "status": "open",
-      "answer": "",
+      "status": "resolved",
+      "answer": "Split: dotted keys become stops now (no design change); inline tables wait on a screen rule recorded in docs/tui/screens.md first. TSK140 is cancelled in favour of the two tasks.",
       "raised_by": "claude",
       "raised_at": "2026-12-14T14:51:45Z",
-      "resolved_by": "",
-      "resolved_at": ""
+      "resolved_by": "claude",
+      "resolved_at": "2026-12-14T16:17:59Z",
+      "instructed_by": "human"
     }
   ],
   "notes": [

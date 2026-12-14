@@ -12,6 +12,12 @@
     "TSK149"
   ],
   "created": "2026-12-14T04:19:33Z",
-  "updated": "2026-12-14T04:19:33Z",
-  "overlays": {}
+  "updated": "2026-12-14T16:17:59Z",
+  "overlays": {
+    "cancelled": {
+      "reason": "Cannot finish: TSK141 cancelled (not a defect under ADR 0020); TSK148 runs on its own. The human's word, 2026-12-14.",
+      "by": "claude",
+      "at": "2026-12-14T16:17:59Z"
+    }
+  }
 }

@@ -7,17 +7,11 @@
   "kind": "bug",
   "promoted_from": "ITM31",
   "created": "2026-12-14T03:08:07Z",
-  "updated": "2026-12-14T05:49:36Z",
-  "revision": 17,
+  "updated": "2026-12-14T16:17:58Z",
+  "revision": 20,
   "status": "executing",
   "status_since": "2026-12-14T05:48:46Z",
-  "overlays": {
-    "deferred": {
-      "reason": "Waits on the human: the fix reverses ADR 0018's 2026-11-29 ruling (see the open question).",
-      "by": "claude",
-      "at": "2026-12-14T05:49:36Z"
-    }
-  },
+  "overlays": {},
   "claim": {
     "by": "hd72jx-b-tsk148-0",
     "session": "ses-builder-hd72jx-b-tsk148-0-jk2imolt57c2",
@@ -91,12 +85,13 @@
     {
       "id": "QST-01",
       "question": "ADR 0018 rules (2026-11-29) that journal repair moves events of an unknown kind to activity.json.bad-<stamp>. Amend ADR 0018 so an older talita keeps them in place (then build TSK148), or keep the ruling and cancel TSK148? Builder recommends amending.",
-      "status": "open",
-      "answer": "",
+      "status": "resolved",
+      "answer": "Amend ADR 0018 so an older talita keeps events of an unknown kind in place (the reader skips them, repair leaves them), then build TSK148 against the amendment. The ADR amendment is in this task's work.",
       "raised_by": "claude",
       "raised_at": "2026-12-14T05:49:36Z",
-      "resolved_by": "",
-      "resolved_at": ""
+      "resolved_by": "claude",
+      "resolved_at": "2026-12-14T16:17:58Z",
+      "instructed_by": "human"
     }
   ],
   "notes": [
@@ -111,6 +106,12 @@
       "author": "claude",
       "body": "From the backlog review of 2026-12-14 (ITM31); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T03:08:07Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "claude",
+      "body": "Human's word 2026-12-14: amend ADR 0018 (consequence: an older talita keeps unknown-kind events in place; reader skips; repair leaves them) and build the fix. The builder writes the amendment as part of this task.",
+      "at": "2026-12-14T16:17:58Z"
     }
   ],
   "depends_on": [],

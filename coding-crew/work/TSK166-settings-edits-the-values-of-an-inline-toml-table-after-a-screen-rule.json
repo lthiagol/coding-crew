@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "id": "TSK166",
+  "title": "Settings edits the values of an inline TOML table, after a screen rule",
+  "slug": "settings-edits-the-values-of-an-inline-toml-table-after-a-screen-rule",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-14T16:18:16Z",
+  "updated": "2026-12-14T16:18:17Z",
+  "revision": 11,
+  "status": "groomed",
+  "status_since": "2026-12-14T16:18:17Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "docs/tui/screens.md records how Settings draws and edits several stops on one line, and an inline table's values are editable stops by that rule, saved in the inline form.",
+    "problem": "parts() (crates/raul/src/settings.rs ~1000) builds one line per Part with at most one stop; an inline table puts several values on one line, and the screen doc does not say how they are drawn, highlighted, reached (←/→ and h/l switch tabs) or edited."
+  },
+  "scope": {
+    "in_scope": [
+      "the screen rule in docs/tui/screens.md, settled with the human first (proposal: each value its own stop on the line, ↑/↓ visit them in order, the cursor highlights only that value, enter edits in place)",
+      "build it in crates/raul/src/settings.rs; the save keeps the inline form"
+    ],
+    "out_of_scope": [
+      "dotted keys (their own task)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "an inline table's values are stops and save in the inline form",
+      "verification": "cargo test -p coding-crew-raul an_inline_table_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "screens.md states the several-stops-per-line rule",
+      "verification": "grep -qi 'inline table' docs/tui/screens.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "record the screen rule (after the human's answer), then build and test it",
+      "done_when": "the three criteria pass",
+      "files": [
+        "docs/tui/screens.md",
+        "crates/raul/src/settings.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [
+    {
+      "id": "QST-01",
+      "question": "How does Settings draw and edit several values on one inline-table line? Proposal: each value its own stop, ↑/↓ visit them in order, the cursor highlights only that value, enter edits in place.",
+      "status": "open",
+      "answer": "",
+      "raised_by": "claude",
+      "raised_at": "2026-12-14T16:18:17Z",
+      "resolved_by": "",
+      "resolved_at": ""
+    }
+  ],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

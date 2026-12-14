@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "id": "TSK165",
+  "title": "Settings makes a dotted TOML key an editable stop",
+  "slug": "settings-makes-a-dotted-toml-key-an-editable-stop",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-14T16:18:16Z",
+  "updated": "2026-12-14T16:18:16Z",
+  "revision": 9,
+  "status": "groomed",
+  "status_since": "2026-12-14T16:18:16Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A dotted key such as tasks.sort = \"id\" under [raul] is an editable raul.tasks.sort stop in Settings, and a save keeps the dotted form.",
+    "problem": "crates/raul/src/settings.rs pins dotted keys as text (a_value_written_inline_or_dotted_is_text_not_a_stop, ~2450); assignment() (~1586) can join the section with the key's dotted prefix, one value per line, so no design change is needed."
+  },
+  "scope": {
+    "in_scope": [
+      "dotted keys become stops (one value per line); the save writes back in the dotted form (core's ConfigFile::save already does); docs/tui/screens.md's Settings text"
+    ],
+    "out_of_scope": [
+      "inline tables (their own task, after a screen rule)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a dotted value is a stop and saves in its written form",
+      "verification": "cargo test -p coding-crew-raul a_dotted_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "make dotted keys stops, keep the save form, update the pinned test and screens.md",
+      "done_when": "both criteria pass",
+      "files": [
+        "crates/raul/src/settings.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "Split from TSK140 on the human's word, 2026-12-14.",
+      "at": "2026-12-14T16:18:16Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
