@@ -388,11 +388,17 @@ over a reviewer still `working`: it re-arms the wait.
   the wait with no grace: the fix stopped short, § 3; no claim release, `crew leave`, then Fix again with the next `k` or `run stop`), reads `code-review`, closes the tab (once REPORT
   exists or the grace has run out), `talita crew leave k3f9ds-b-tsk04-1`, writes `review-brief2.md`, the external
   round `r` = 2's brief (the `REPORT` of the last builder job, `report1.md`;
-  `OUTFILE=review2.md`, `INPUT=round2.json`, `FOCUS=edge-cases`: the first
-  unused of `edge-cases`, `security`, `empirical`, `design`),
+  `OUTFILE=review2.md`, `INPUT=round2.json`, `FOCUS=fixes`: the diff since the
+  last external round and its regressions, for every round from 2 on — ADR 0025
+  amended 2026-12-14),
   `talita crew assign k3f9ds-r TSK04`, then the full prompt again (W11).
-- **Reviewer**: W12 and W13 again, round `r+1`, same `S_r`. A clean round may
-  be `talita round file TSK04 --kind external --focus edge-cases --verdict ok`.
+- **Reviewer**: W12 and W13 again, round `r+1`, same `S_r`. A finding in that
+  diff or a regression is filed as a finding; a new low or medium finding
+  outside it is recorded in the round's notes as an observation for an item,
+  not another round of work — until the follow-up adds the orchestrator's item
+  write, the observation stays in the notes (ADR 0025 amended 2026-12-14); a
+  high finding stays the reviewer's to escalate. A clean round may be
+  `talita round file TSK04 --kind external --focus fixes --verdict ok`.
 - Loop W13 → W14 → W15 until `done` (W16, or W18a when its last-round predicate
   holds) or a high finding escalates (W18).
 

@@ -7,11 +7,17 @@
   "kind": "feature",
   "promoted_from": "ITM22",
   "created": "2026-12-14T04:19:56Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-15T13:41:35Z",
+  "revision": 41,
+  "status": "done",
+  "status_since": "2026-12-15T13:41:35Z",
   "overlays": {},
+  "claim": {
+    "by": "faaqgm-b-tsk156-0",
+    "session": "ses-builder-faaqgm-b-tsk156-0-anutjifevvzz",
+    "at": "2026-12-15T12:30:49Z",
+    "lease_expires_at": "2026-12-15T14:30:49Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -38,16 +44,90 @@
       "id": "ACCEPT-02",
       "description": "ADR 0025 names the fixes focus",
       "verification": "grep -q 'fixes' docs/decisions/0025-*.md && grep -qi 'round 2' docs/decisions/0025-*.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'fixes' docs/decisions/0025-*.md && grep -qi 'round 2' docs/decisions/0025-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T12:47:55Z",
+          "by": "faaqgm-b-tsk156-0",
+          "session": "ses-builder-faaqgm-b-tsk156-0-anutjifevvzz",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'fixes' docs/decisions/0025-*.md && grep -qi 'round 2' docs/decisions/0025-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T12:53:51Z",
+          "by": "faaqgm-b-tsk156-0",
+          "session": "ses-builder-faaqgm-b-tsk156-0-anutjifevvzz",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'fixes' docs/decisions/0025-*.md && grep -qi 'round 2' docs/decisions/0025-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T13:13:04Z",
+          "by": "faaqgm-b-tsk156-1",
+          "session": "ses-builder-faaqgm-b-tsk156-1-c7ozhaky35jd",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'fixes' docs/decisions/0025-*.md && grep -qi 'round 2' docs/decisions/0025-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T13:30:20Z",
+          "by": "faaqgm-b-tsk156-2",
+          "session": "ses-builder-faaqgm-b-tsk156-2-k46gobzb25jc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T12:52:48Z",
+          "by": "faaqgm-b-tsk156-0",
+          "session": "ses-builder-faaqgm-b-tsk156-0-anutjifevvzz",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T12:58:37Z",
+          "by": "faaqgm-b-tsk156-0",
+          "session": "ses-builder-faaqgm-b-tsk156-0-anutjifevvzz",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T13:17:49Z",
+          "by": "faaqgm-b-tsk156-1",
+          "session": "ses-builder-faaqgm-b-tsk156-1-c7ozhaky35jd",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T13:35:06Z",
+          "by": "faaqgm-b-tsk156-2",
+          "session": "ses-builder-faaqgm-b-tsk156-2-k46gobzb25jc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -60,7 +140,7 @@
       "files": [
         "docs/decisions/0025-*.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -71,9 +151,116 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "faaqgm-b-tsk156-0",
+        "session": "ses-builder-faaqgm-b-tsk156-0-anutjifevvzz",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T12:59:03Z",
+        "notes": "Clarified the observation item shape and named the remaining stale focus docs in the follow-up.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "faaqgm-r",
+        "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T13:06:14Z",
+        "notes": "Docs-only amendment; no code or skill file changed, gate passes (make check exit 0), ACCEPT-02 and ACCEPT-03 passed. The amendment names the fixes focus and round 2, keeps a high finding a finding the reviewer escalates, and meets the amendment conventions (Amended by line, amendment section, consequences, Follow-up with the real crates/talita/skills paths). Three defects: commands.md's input example contradicts its own new paragraph, flow.md has no orchestrator step for the items the amendment promises, and the Follow-up misses two stale docs.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "faaqgm-r",
+        "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T13:24:22Z",
+        "notes": "All three round 1 findings are resolved where they were filed: commands.md's input example now uses spec-compliance; ADR 0025, flow.md W15 and task-model 4.2 all say the item write lands with the follow-up and that until then the observation stays in the round's notes; the Follow-up names docs/talita/README.md and docs/decisions/0017-review-record.md with what each must say. No code or skill file changed, criteria ACCEPT-02 and ACCEPT-03 passed, make check exit 0. One leftover: the amendment's own Consequences still promise the item write as an existing act.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "faaqgm-r",
+        "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+        "verdict": "ok",
+        "at": "2026-12-15T13:41:34Z",
+        "notes": "FIND-04 is fixed: the ADR's Positive (line 141) and Negative (line 156) Consequences bullets now carry the interim the amendment body states at line 106, matching flow.md W15 and task-model 4.2. Security focus: a high defect is never turned into an item and stays the reviewer's to escalate; a low or medium defect outside the fixes diff must be recorded in the round's notes with its severity and four-line shape, so none passes without a record in the interim; the verdict rests on the fixes diff alone and round file still refuses ok with an open finding, so an earlier open finding cannot be reclassified as an observation. Nothing in the four files promises a record no write produces. No code or skill file changed; ACCEPT-02 and ACCEPT-03 passed; make check exit 0.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/talita/commands.md:394\ndefect: the closed input-schema example shows `\"kind\": \"external\"` with `\"focus\": \"edge-cases\"` and findings, which the amendment's own paragraph at docs/talita/commands.md:365-370 forbids for every external round (round 1 is `spec-compliance`, from round 2 `fixes`).\nscenario: a reviewer copies the example for round 2 and files `{\"kind\":\"external\",\"focus\":\"edge-cases\",\"verdict\":\"changes-needed\"}`; the round carries a focus the amended ADR 0025 retires, and its notes hold no observation for the item rule the same section states.\nfix: change the example's focus to `spec-compliance` (a round 1 with findings) or `fixes`, so the example obeys the rule stated above it.",
+        "created": "2026-12-15T13:06:14Z",
+        "resolved": "2026-12-15T13:12:59Z",
+        "resolution": "Changed the input-schema example's focus to spec-compliance so it matches the rule above it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/talita/flow.md:391-400\ndefect: ADR 0025's amendment (docs/decisions/0025-the-orchestrator-settles-the-last-round.md:98-102) says the orchestrator raises one item per outside-diff observation after a `fixes` round is filed, but W15's orchestrator calls list no such write and no other W step does; only the reviewer's bullet says the observation \"becomes an item\".\nscenario: round 2 is `fixes`, the reviewer records a medium observation on code outside the fixes diff in the round's notes and files `ok`; the orchestrator runs W15 as written — wait, close the tab, write review-brief3.md, assign — and the observation is never raised as an item, so the record the amendment's consequences claim does not exist.\nfix: add the orchestrator's item write per observation to W15's calls (naming the verb the follow-up adds and its `item_raised` journal), or state in the ADR that the step lands with the follow-up task and that until then the observation stays in the round's notes.",
+        "created": "2026-12-15T13:06:14Z",
+        "resolved": "2026-12-15T13:12:59Z",
+        "resolution": "Stated in ADR 0025 that the item write lands with the follow-up and that until then the observation stays in the round's notes; aligned flow W15 and task-model 4.2.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0025-the-orchestrator-settles-the-last-round.md:180-184\ndefect: the Follow-up names the skills, `docs/skills/task-review.md` and `docs/hugo/orchestrator.md`, but not `docs/talita/README.md:274` (external round 2 filed `--focus edge-cases --verdict ok`) nor `docs/decisions/0017-review-record.md:49` (the external flag-form example `--focus edge-cases`), while NOTE-04 and the builder's report claim the remaining stale focus wording is named in the Follow-up.\nscenario: the follow-up tasks are planned from the ADR's list; both docs keep showing a later external round on `edge-cases`, so the repo keeps a flow diagram and an ADR example contradicting the decision of record after the amendment is accepted.\nfix: add both files to the Follow-up (with what each must say), or update them in this change if the scope allows.",
+        "created": "2026-12-15T13:06:14Z",
+        "resolved": "2026-12-15T13:12:59Z",
+        "resolution": "Named docs/talita/README.md and docs/decisions/0017-review-record.md in ADR 0025's Follow-up with what each must say.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0025-the-orchestrator-settles-the-last-round.md:141 and :154\ndefect: the fix for FIND-02 made the interim explicit in the amendment body (\"Until that call lands, the observation stays in the round's `notes` and no item is raised\", line 106), but the Consequences it added still read as if the write exists — Positive \"Low and medium findings outside the fixes diff keep a record as items\" and Negative \"The orchestrator raises items from observations in a fixes round's notes\".\nscenario: a planner reads the Consequences to write the follow-up tasks and concludes the item record already exists, so no task is raised for the `crates/talita/src/review.rs` item write; meanwhile a `fixes` round with a medium observation in its notes raises no item, and the observation is lost with the round — the record the Positive bullet promises.\nfix: qualify both bullets with the interim the body states (the items come once the follow-up adds the call; until then the observation's record is the round's `notes`), so the Consequences and the amendment body say the same thing.",
+        "created": "2026-12-15T13:24:22Z",
+        "resolved": "2026-12-15T13:35:13Z",
+        "resolution": "Qualified both Consequences bullets with the interim the amendment body states: items once the follow-up adds the call, and the observation's record stays in the round's notes until then.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-15T13:17:54Z",
+        "after_round": 1,
+        "by": "faaqgm-b-tsk156-1",
+        "session": "ses-builder-faaqgm-b-tsk156-1-c7ozhaky35jd"
+      },
+      {
+        "at": "2026-12-15T13:35:18Z",
+        "after_round": 2,
+        "by": "faaqgm-b-tsk156-2",
+        "session": "ses-builder-faaqgm-b-tsk156-2-k46gobzb25jc"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
   "notes": [
@@ -94,16 +281,50 @@
       "author": "claude",
       "body": "Evidence 2026-12-14: TSK137 took all 5 rounds and TSK142 4; each later round found a new case beyond the fix it reviewed. Every finding was real, so the amendment should keep real defects reachable (e.g. new findings after round 1 become items unless high).",
       "at": "2026-12-14T16:11:53Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "faaqgm-b-tsk156-0",
+      "body": "Docs-only amendment: updated ADR 0025, task-model, flow W15 and commands round file. Repeated-focus warning (decision 20) kept as an expected warning by design; no code/skill changes, so no new test (the gate and ACCEPT-02 verify the docs). Remaining stale focus wording is named in ADR 0025's Follow-up.",
+      "at": "2026-12-15T12:58:58Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-faaqgm-b-tsk156-0-anutjifevvzz": {
+      "actor": "faaqgm-b-tsk156-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_c109d89a-af62-4628-98c1-accbb43ac6ce"
+    },
+    "ses-builder-faaqgm-b-tsk156-1-c7ozhaky35jd": {
+      "actor": "faaqgm-b-tsk156-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_621b7fe0-0e90-4c97-9573-94ae60d3f0ca"
+    },
+    "ses-builder-faaqgm-b-tsk156-2-k46gobzb25jc": {
+      "actor": "faaqgm-b-tsk156-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7b87a165-d11e-4f92-b735-fa911512256c"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-faaqgm-r-fc5ahkglzm7q": {
+      "actor": "faaqgm-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_289c51a9-ac3b-4a5d-8883-586aa443bf31"
     }
   }
 }

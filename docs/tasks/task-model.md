@@ -427,14 +427,16 @@ before a second agent spends a round on it. The builder may file a `self`
 round, but only a `reviewer` may move the task out of `code-review` — the
 `pass_review` and `request_changes` events are reviewer-only.
 
-Each round carries a `focus`, so successive rounds look at the change through
-different lenses instead of repeating the same check.
+Each external round carries a `focus`: round 1 is the full review, and from
+round 2 the focus is `fixes`, the diff since the last external round and its
+regressions (ADR 0025, amended 2026-12-14). Successive external rounds
+therefore do not open fresh work on code the first full review passed.
 
 | field | values |
 |---|---|
 | `n` | the round number |
 | `kind` | `self` \| `external` |
-| `focus` | `spec-compliance` \| `edge-cases` \| `security` \| `empirical` \| `design` |
+| `focus` | `spec-compliance` \| `edge-cases` \| `security` \| `empirical` \| `design` \| `fixes` |
 | `reviewer` | who reviewed: the actor id |
 | `session` | the session that filed the round, or null on a file written before the field existed ([ADR 0017](../decisions/0017-review-record.md)) |
 | `verdict` | `ok` \| `changes-needed` |
@@ -443,6 +445,10 @@ different lenses instead of repeating the same check.
 | `findings[]` | the finding ids opened in this round |
 
 `review.verdict` is the **latest** round's verdict. It is what the gates read.
+
+`fixes` is the focus of external rounds from 2 on: the reviewer reads the diff
+since the last external round and its regressions. A defect in that diff or a
+regression is a finding at any severity; findings outside it follow § 4.2.
 
 ### 4.2 Findings
 
@@ -463,7 +469,11 @@ it is not worth fixing. The outcome is written once — the second writer is
 refused, because a dismissal that overwrote a fix would erase the record of
 the work that was done. A finding the orchestrator settles at the last round is
 `fixed` with resolution `item ITMnn`: the work it names became an item
-(ADR 0025).
+(ADR 0025). A new low or medium finding outside a `fixes` round's diff is not
+filed as a finding: it is recorded in the round's `notes` as an observation and
+becomes an item once the follow-up adds the orchestrator's item write; until
+then it stays in the notes (ADR 0025, amended 2026-12-14). A high finding stays
+a finding, and the reviewer's to escalate.
 
 ### 4.3 The round budget
 

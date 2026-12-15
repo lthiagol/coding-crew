@@ -362,6 +362,13 @@ talita round file <TSK> --input <path|->
 | One round an entry | — | the session that filed a round in this `code-review` gives its verdict instead of filing another (`review.round_filed`); a replacement reviewer in a new session files a fresh round, which spends budget (the human's ruling, 2026-11-30) |
 | Session check | — | acting session ≠ `planned_by` (`review.independent`, checked at filing too) and ≠ `claim.session` |
 
+Focus values: `spec-compliance`, `edge-cases`, `security`, `empirical`, `design`
+and `fixes`. Round 1 is the full review (`spec-compliance`); from round 2 the
+focus is `fixes` — the diff since the last external round and its regressions
+(ADR 0025 amended 2026-12-14). A new low or medium finding outside that diff is
+recorded in the round's `notes` as an observation for an item, not as a finding;
+a high finding is still a finding.
+
 A task counts its external rounds when it enters `code-review` (`review.entry_round`):
 a round numbered above that count was filed in this review, one at or below it
 is a verdict on an earlier one and is stale, whatever the clock's grain.
@@ -377,14 +384,14 @@ Verdict rules, checked against the whole round before anything is written:
 | external `ok` with an open finding on the task | `review.verdict_mismatch` |
 | external `ok` while a criterion's effective status is `failed` | `review.verdict_mismatch` |
 | external `changes-needed` with no finding in the round | `review.verdict_mismatch` |
-| `--focus` equal to the previous external round's | `review.focus_repeated` (warning in output, not a refusal — [decision 20](decisions.md)) |
+| `--focus` equal to the previous external round's | `review.focus_repeated` (warning in output, not a refusal — [decision 20](decisions.md)); the focus is `fixes` from round 2 on, so each later round repeats the previous one by design: the warning is expected and does not refuse it (ADR 0025 amended 2026-12-14) |
 
 Input schema (`--input`), closed — unknown keys refused:
 
 ```json
 {
   "kind": "external",
-  "focus": "edge-cases",
+  "focus": "spec-compliance",
   "verdict": "changes-needed",
   "notes": "free text",
   "findings": [
