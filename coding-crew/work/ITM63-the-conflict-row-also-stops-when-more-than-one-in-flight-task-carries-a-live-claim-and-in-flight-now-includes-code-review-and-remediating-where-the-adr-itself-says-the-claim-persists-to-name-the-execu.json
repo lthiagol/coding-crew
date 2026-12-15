@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM63",
+  "title": "the conflict row also stops when \"more than one in-flight task carries a live claim\", and in flight now includes `code-review` and `remediating`, where the ADR itself says the claim persists to name the execution session and its expiry is not a dead claim — so a kept claim still inside its lease is counted as a second live builder",
+  "slug": "the-conflict-row-also-stops-when-more-than-one-in-flight-task-carries-a-live-claim-and-in-flight-now-includes-code-review-and-remediating-where-the-adr-itself-says-the-claim-persists-to-name-the-execu",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK154, finding FIND-10 (medium), at the last review round.\n\nwhere: docs/decisions/0030-run-next-record-answers.md:140, against :208-211 and :220-223\ndefect: the conflict row also stops when \"more than one in-flight task carries a live claim\", and in flight now includes `code-review` and `remediating`, where the ADR itself says the claim persists to name the execution session and its expiry is not a dead claim — so a kept claim still inside its lease is counted as a second live builder.\nscenario: an earlier run died leaving TSK01 `code-review` with its builder's two-hour lease still running and TSK02 `executing` with a live claim; a fresh `run start` writes `crew: []` and keeps both claims, so no crew row holds a task and the bullet at :220-223 says the first in-flight row in queue order answers — but the second clause of line 140 fires first and answers `stop in-flight-conflict` for a record that contradicts nothing.\nfix: count live claims only where a live claim means a builder may still run — `executing` and `approved` — and say that a claim kept by design on `code-review` or `remediating` is not evidence of a live builder.",
+  "scope": [
+    "docs/decisions/0030-run-next-record-answers.md:140, against :208-211 and :220-223"
+  ],
+  "tags": [],
+  "created": "2026-12-15T18:28:08Z",
+  "updated": "2026-12-15T18:28:08Z",
+  "dismissed_reason": ""
+}

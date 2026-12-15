@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "ITM62",
+  "title": "the conflict row stops on \"more than one crew row holds a task\" without asking what those rows hold, but the orchestrator skill assigns a fix builder while the review row still holds the task: `task request-changes` has no crew side effect (crates/talita/src/lifecycle.rs:29-36 maps only `pass-review` and `escalate` to `ReleaseIdle`), `task re-review` idles the actor's row and keeps its hold, `crew assign` checks no other row's hold (crates/talita/src/runtime.rs:517-545), and § Fix runs `talita crew assign <fix-builder> <TSK>` with no leave of the review row",
+  "slug": "the-conflict-row-stops-on-more-than-one-crew-row-holds-a-task-without-asking-what-those-rows-hold-but-the-orchestrator-skill-assigns-a-fix-builder-while-the-review-row-still-holds-the-task-task-reques",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK154, finding FIND-09 (medium), at the last review round.\n\nwhere: docs/decisions/0030-run-next-record-answers.md:140, against :153 and :217-219\ndefect: the conflict row stops on \"more than one crew row holds a task\" without asking what those rows hold, but the orchestrator skill assigns a fix builder while the review row still holds the task: `task request-changes` has no crew side effect (crates/talita/src/lifecycle.rs:29-36 maps only `pass-review` and `escalate` to `ReleaseIdle`), `task re-review` idles the actor's row and keeps its hold, `crew assign` checks no other row's hold (crates/talita/src/runtime.rs:517-545), and § Fix runs `talita crew assign <fix-builder> <TSK>` with no leave of the review row.\nscenario: after a `changes-needed` verdict the review row holds TSK04 and the fix builder's row is assigned it; the orchestrator re-reads `run next` as W14, W15 and the Negative consequence tell it to, and the scan reaches line 140 first and answers `stop in-flight-conflict` in the run's ordinary remediation, so `resume`/`fix` and `resume`/`review` are unreachable for as long as the fix row is assigned; the same clause also fires on a stale hold that :217-219 says only warns.\nfix: count the distinct tasks crew rows hold that the task file shows in flight, not the rows — two rows holding the same in-flight task (a review row and a fix row), and a hold on a task the file does not show in flight, are not conflicts.",
+  "scope": [
+    "docs/decisions/0030-run-next-record-answers.md:140, against :153 and :217-219"
+  ],
+  "tags": [],
+  "created": "2026-12-15T18:28:08Z",
+  "updated": "2026-12-15T18:28:08Z",
+  "dismissed_reason": ""
+}

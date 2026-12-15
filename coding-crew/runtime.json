@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-15T11:34:30Z",
-  "updated_at": "2026-12-15T13:41:35Z",
+  "started_at": "2026-12-15T17:44:17Z",
+  "updated_at": "2026-12-15T18:28:08Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,29 +11,15 @@
     {
       "role": "reviewer",
       "model": "minimax-coding-plan/m4-builder",
-      "actor": "faaqgm-r",
+      "actor": "k2k4dk-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK155",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT24"
-    },
-    {
-      "id": "TSK156",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT24"
-    },
-    {
       "id": "TSK154",
-      "status": "approved",
-      "claimable": true,
+      "status": "done",
+      "claimable": false,
       "overlays": {},
       "batch": "BAT24"
     },
@@ -67,6 +53,12 @@
     },
     {
       "id": "TSK171",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {}
+    },
+    {
+      "id": "TSK173",
       "status": "approved",
       "claimable": true,
       "overlays": {}

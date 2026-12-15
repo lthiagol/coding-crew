@@ -7,11 +7,17 @@
   "kind": "feature",
   "promoted_from": "ITM05",
   "created": "2026-12-14T04:19:55Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-15T18:28:08Z",
+  "revision": 52,
+  "status": "done",
+  "status_since": "2026-12-15T18:28:08Z",
   "overlays": {},
+  "claim": {
+    "by": "faaqgm-b-tsk154-0",
+    "session": "ses-builder-faaqgm-b-tsk154-0-7j6vj3d33pag",
+    "at": "2026-12-15T13:54:57Z",
+    "lease_expires_at": "2026-12-15T15:54:57Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,108 @@
       "id": "ACCEPT-02",
       "description": "the ADR names run next",
       "verification": "ls docs/decisions/ | grep -q 'run-next' && grep -rq 'talita run next' docs/decisions/ && grep -q 'run-next' docs/decisions/README.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "ls docs/decisions/ | grep -q 'run-next' && grep -rq 'talita run next' docs/decisions/ && grep -q 'run-next' docs/decisions/README.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T14:23:42Z",
+          "by": "faaqgm-b-tsk154-0",
+          "session": "ses-builder-faaqgm-b-tsk154-0-7j6vj3d33pag",
+          "manual": false
+        },
+        {
+          "command": "ls docs/decisions/ | grep -q 'run-next' && grep -rq 'talita run next' docs/decisions/ && grep -q 'run-next' docs/decisions/README.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T14:45:20Z",
+          "by": "faaqgm-b-tsk154-1",
+          "session": "ses-builder-faaqgm-b-tsk154-1-qcvemrftsj3w",
+          "manual": false
+        },
+        {
+          "command": "ls docs/decisions/ | grep -q 'run-next' && grep -rq 'talita run next' docs/decisions/ && grep -q 'run-next' docs/decisions/README.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T15:04:35Z",
+          "by": "faaqgm-b-tsk154-2",
+          "session": "ses-builder-faaqgm-b-tsk154-2-rdwx7yrlski2",
+          "manual": false
+        },
+        {
+          "command": "ls docs/decisions/ | grep -q 'run-next' && grep -rq 'talita run next' docs/decisions/ && grep -q 'run-next' docs/decisions/README.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T15:23:29Z",
+          "by": "faaqgm-b-tsk154-3",
+          "session": "ses-builder-faaqgm-b-tsk154-3-rwpjxnaiqwg4",
+          "manual": false
+        },
+        {
+          "command": "ls docs/decisions/ | grep -q 'run-next' && grep -rq 'talita run next' docs/decisions/ && grep -q 'run-next' docs/decisions/README.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T18:09:53Z",
+          "by": "k2k4dk-b-tsk154-4",
+          "session": "ses-builder-k2k4dk-b-tsk154-4-g4tvqaalggif",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T14:28:35Z",
+          "by": "faaqgm-b-tsk154-0",
+          "session": "ses-builder-faaqgm-b-tsk154-0-7j6vj3d33pag",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T14:50:20Z",
+          "by": "faaqgm-b-tsk154-1",
+          "session": "ses-builder-faaqgm-b-tsk154-1-qcvemrftsj3w",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T15:09:22Z",
+          "by": "faaqgm-b-tsk154-2",
+          "session": "ses-builder-faaqgm-b-tsk154-2-rdwx7yrlski2",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T15:28:20Z",
+          "by": "faaqgm-b-tsk154-3",
+          "session": "ses-builder-faaqgm-b-tsk154-3-rwpjxnaiqwg4",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T18:14:22Z",
+          "by": "k2k4dk-b-tsk154-4",
+          "session": "ses-builder-k2k4dk-b-tsk154-4-g4tvqaalggif",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +156,7 @@
         "docs/decisions/",
         "docs/decisions/README.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +167,219 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "faaqgm-b-tsk154-0",
+        "session": "ses-builder-faaqgm-b-tsk154-0-7j6vj3d33pag",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T14:29:02Z",
+        "notes": "clarified held-task and batch-order wording, crew leave note and the budget-spent summary after self-review",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "faaqgm-r",
+        "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T14:38:30Z",
+        "notes": "The ADR follows the README format (Status, Date, Deciders, Context, Decision, Alternatives, Consequences with Positive, Negative, Follow-up) and reads as a record with the TSK132 and hand-filed-round evidence. It answers the four things asked: the inputs with fields and owning record, a decision table covering held, in flight, overlays, stuck dependencies, batch waits, the spent budget, empty queues and stale or contradictory records, the skill headings and W5-W18a it replaces, and what it writes (nothing). It respects ADR 0014's envelope and codes, ADR 0017's round currency (status_since), ADR 0018's writers and derived mirror, ADR 0020's takeover rule for a dead claim, ADR 0024 as amended and ADR 0025's settle predicate with the reviewer-not-working guard kept in the skill. Number 0030 and the index row are right; scope held to the ADR and the index row; ACCEPT-02 and ACCEPT-03 passed; make check exit 0. Two defects in the decision table.",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "faaqgm-r",
+        "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T14:57:31Z",
+        "notes": "Both round 1 findings are fixed and the FIND-02 fix checks out against the code: Config::round_limit is core's field (crates/core/src/config.rs:45, default 5), crew::in_force reads the HUGO_CREW session crew first, then ~/.config/coding-crew/config.toml, and falls back to the defaults when absent or unreadable (crates/core/src/crew.rs:51-75), and talita --skill reads it that way (crates/talita/src/skill.rs:106); the Inputs row, the stale bullet and the Follow-up say exactly that. The batch_left row now sits above the in-flight and pick rows and says the marked row is never in flight. One case the move opened: a done marked row is skipped by the table but excluded from skipped by the output rule. Criteria passed, make check exit 0, scope still the ADR and its index row.",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "faaqgm-r",
+        "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T15:16:12Z",
+        "notes": "FIND-03 is fixed and the three places agree: the skipped field rule, the batch_left row and the done row, with the Follow-up tests. Authority and control hold: the verb writes nothing and the Follow-up pins wrote and journal empty with runtime.json untouched; every row's action is carried out by a named verb that keeps its identity, gates and journal event (claim take takeover, crew leave, task settle, queue drop); the claim block exposes what claim show already shows; the human's word stays where it belongs (needs-human skipped, blocked agent and stale record stop and ask, batch removal is never the verb's); ADR 0020's takeover rule for a dead claim and ADR 0024 as amended are respected. One gap the record's own text decides: an empty lease never expires, so the verb waits for ever and the record can never go stale. Criteria passed, make check exit 0, scope still the ADR and its index row.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T17:54:59Z",
+        "notes": "Read against the tree, not the prose. Verified as true: `run show`'s stale rule matches `stale()` exactly (crates/talita/src/runtime.rs:433-465, longest lease over crew-held claims, no updated_at or no held lease never stale, unparseable updated_at stale); the claim rule (crates/core/src/task.rs:310-325: an empty lease never expires, a nonempty lease that is not a stamp reads expired); `claimable` (crates/core/src/claim.rs:64-121: approved, no overlay, dependencies done, no live claim); `claim take` refuses a takeover on a live or empty lease and a blocked task, so the FIND-04 empty-lease row's `stop` is the only reachable answer and ADR 0020's holder-only release holds; `run.absent` (3), `task.not_found` (3), `store.unreadable` (7) with the `git checkout -- <path>` remedy; the envelope's top-level `warnings`; reads needing no identity (`run show` and `queue show` exit 0 with no identity in the env); every verb the ADR names (`claim take|renew|release|show`, `task start|settle|pass-review|request-changes|escalate|block|resume|reopen`, `queue add|drop`, `crew join|leave|assign|idle|stall`, `run start|stop|refresh`, `round file`, `finding`); `crew stall` recording `blocked`; `run start` writing `crew: []` over an earlier run's tasks; the `round_limit` chain (`Config::round_limit` at crates/core/src/config.rs:45, `crew::in_force` at crates/core/src/crew.rs:51-75, read by `talita --skill` at crates/talita/src/skill.rs:106); the orchestrator skill's 1,100 lines and every heading the section table names; the skill's `held:` note, first-start `review.max_rounds` check and last-round predicate; ADR 0025's four settle gates; TM 11.2's wording of the derived fields. ACCEPT-02 and ACCEPT-03 pass; `make check` exit 0. Three claims about reads in the tree do not hold.",
+        "findings": [
+          "FIND-05",
+          "FIND-06",
+          "FIND-07"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T18:26:10Z",
+        "notes": "The three round-4 findings are fixed and the fixes hold where they were made: the Inputs row and the decision-table row now say `run next` computes `batch_left` itself and no longer claim `queue show`/`run show` compute it (verified: neither read loads a batch file, `run show`'s `longest_lease` swallows an unreadable task with `store.load(id).ok()`), and the unreadable-record paragraph states the refusal as the verb's own rule over `Store::unreadable()` and `crate::batch::batches`. The in-flight definition, the conflict row's scoping and the stale bullets agree with each other. Checked against the tree: `task request-changes` has no crew side effect (crates/talita/src/lifecycle.rs:29-36 releases rows only on `pass-review`/`escalate`), `task re-review` idles the actor's row and keeps its hold, `crew assign` checks no other row's hold (crates/talita/src/runtime.rs:517-545), and the skill's Fix section assigns a fix builder while the review row holds the task; `queue show` on this run's record shows two loose rows (TSK171, TSK173) with no `batch`, TSK171 claimable. ACCEPT-02 and ACCEPT-03 pass; `make check` exit 0; scope is still the ADR and its index row. Three design defects in the rules the round-4 fixes pinned: the `batch_left` rule as written is true of every loose row, and the conflict row's two clauses count states the record and the skill create by design.",
+        "findings": [
+          "FIND-08",
+          "FIND-09",
+          "FIND-10"
+        ]
+      }
+    ],
+    "verdict": "changes-needed",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:154 (against :123 and :145)\ndefect: the table is read in order and \"the first row that holds answers\", but the `batch_left` row — \"not a candidate; skipped (`batch-left`)\" — comes after the `approved`, claimable → `pick` row, and nothing says a marked row is excluded from the pick row.\nscenario: an unstarted member is removed from its batch (`batch remove` removes an unstarted member freely, ADR 0024 amended), so its queue row reads `batch_left: true` while the task is still `approved`, overlay-free, dependency-done and unclaimed; the scan reaches line 145 first and answers `pick` for it, the skill then drops the row with `queue drop` \"before acting on the answer\" and is left holding a `pick` naming a task the queue no longer holds.\nfix: move the `batch_left` row above the claimable/pick rows (or state in the pick row that a row marked `batch_left` is never a candidate), so the marked row is skipped whatever its status.",
+        "created": "2026-12-15T14:38:30Z",
+        "resolved": "2026-12-15T14:50:26Z",
+        "resolution": "Moved the batch_left row above the status rows (right after the overlay row), so a row marked batch_left: true is skipped (batch-left) whatever its status and is never picked or in flight.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:70, :145-146 (and the Follow-up at :304-325)\ndefect: the Inputs table names \"the configuration's `round_limit` (default 5)\" as the owner of the first-start check, but `round_limit` exists only in raul's own settings (`crates/raul/src/config.rs`, `[raul.tasks]`); talita reads no such configuration, the verb takes no arguments, and no Follow-up names adding it.\nscenario: the implementer follows the Follow-up — \"Implement the read verb in `crates/talita` … using core's claim liveness, `claimable`, review-round and batch rules\" — and finds no `round_limit` in core or talita, so the `pick` row (`review.max_rounds == round_limit`) and the `max-rounds` skip row cannot be implemented as written, and the table's pick-vs-skip decision is left undefined.\nfix: name the file and the reader (raul's `[raul.tasks] round_limit`, or a talita-side configuration) and add the Follow-up that makes talita read it — or drop the check from the table and leave it in the skill.",
+        "created": "2026-12-15T14:38:30Z",
+        "resolved": "2026-12-15T14:50:26Z",
+        "resolution": "Named the file and reader: round_limit comes from the tool-side configuration in force, ~/.config/coding-crew/config.toml read as core's Config through coding_crew_core::crew::in_force (HUGO_CREW session crew first, then the file, default 5 when absent or unreadable), as talita --skill reads it. Added the Follow-up that run next reads it through that reader and tests a configured mismatch and the absent-config default.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:138 against :114 and :154\ndefect: the row moved above the status rows now answers \"skipped (`batch-left`) … whatever its status\", but the `skipped` field rule admits only \"every queue row that is not the action or a finished `done` row\", so a `done` row marked `batch_left: true` is skipped by the table and absent from the output by the field rule.\nscenario: a `done` batch member is removed from its batch on the human's word (ADR 0024 amended: done rows are dropped too, and the report must name a removed member whose dropped row was done); its queue row reads `batch_left: true`, the table answers `batch-left`, and the implementer building `skipped` from the field rule leaves it out — the verb's answer then names no removed member for the skill's report, which the Pick row says comes from the verb.\nfix: make the two say the same thing — either `skipped` carries a finished `done` row that is marked `batch_left` (with its reason), or the field rule gains the exception and the table's `done` row keeps unmarked done rows only.",
+        "created": "2026-12-15T14:57:31Z",
+        "resolved": "2026-12-15T15:09:27Z",
+        "resolution": "Made the skipped field rule and the decision table agree by defining skipped as every row the table answers skipped for, whatever its status, including a finished done row marked batch_left or carrying an overlay. The batch_left row now states the done row is skipped with its status and named in the report when done or skipped; the done row holds only overlay-free, unmarked done rows; the Follow-up tests a done marked and overlaid row in skipped.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:67, :140 and :142 (against :167-209)\ndefect: the Inputs row takes the claim rule as written — \"an empty lease never expires\" — so an `executing` or `approved` task whose claim carries an empty `lease_expires_at` is \"claim live\" and answers `resume` `wait`, while the stale rule needs a held lease with a length, so that record is never stale; nothing in the stale-and-contradictory section covers a never-expiring lease.\nscenario: a task file is hand-edited or predates the field, leaving `\"lease_expires_at\": \"\"` on an `executing` task whose builder is gone; `run next` reads the claim as live and answers `resume` `wait` with `claim.live: true`, `stale` is false because no held lease has a length, and the skill's live-claim branch waits \"until the lease has passed\" — a lease that never passes. The run stalls exactly as TSK132 did, with no visible stop.\nfix: add a stale-and-contradictory bullet for a claim with an empty lease on an `executing` or `approved` task — answer `stop` `record-stale` (or `release-claim` with a warning) and ask the human, since no record can show the holder is gone — or state in the table that it waits and why the human should be asked.",
+        "created": "2026-12-15T15:16:12Z",
+        "resolved": "2026-12-15T15:23:27Z",
+        "resolution": "Added a stale-and-contradictory bullet and a decision-table row ahead of the in-flight claim rows: an executing or approved task whose claim has an empty lease_expires_at answers stop record-stale, naming the task and holder in why, and asks the human, since the claim rule treats the lease as never expiring, the stale check has no lease length for it, and no record shows the holder is gone. The verb neither waits on a lease that never passes nor releases or takes over a claim it cannot show is dead; code-review, remediating, needs-human and done keep their claim by design. Chose stop over release-claim because ADR 0020 makes claim release holder-only and claim take require an expired lease, so the orchestrator could not carry a release-claim out. Also updated the Inputs row cross-reference and the Follow-up test list.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:69 (the Inputs row), against :114 and :138\ndefect: the Inputs row takes `batch_left` as \"computed on read as `queue show` computes it\", but no read in the tree computes it: `queue_show` (crates/talita/src/runtime.rs:656-661) returns `record.queue` as the last write left it, `run show` returns the record plus `stale`, neither loads a batch file, and no `batch_left` field or computation exists anywhere under `crates/` — only the docs name it.\nscenario: an implementer follows the row to reuse `queue show`'s marking, finds no such code and no `batch_left` on the row, and either reads a field the record does not hold or leaves the marking out; a member removed from its batch then still reads `approved`, claimable and overlay-free, so it answers `pick` or `done` and the batch-left row, the `skipped` rule and the Follow-up tests that rounds 1 to 3 refined never fire.\nfix: say that `run next` computes `batch_left` itself from the batch file's `tasks[]` and the row's `batch` (the mark is not in the record, and `queue show`/`run show` do not add it yet), or add the Follow-up that lands the marking in those reads.",
+        "created": "2026-12-15T17:54:59Z",
+        "resolved": "2026-12-15T18:09:50Z",
+        "resolution": "Said in the Inputs row, the decision-table row, the done row and the Follow-up that run next computes batch_left itself from the batch files' tasks[] and the row's batch: the mark is not stored in the record, and queue show/run show do not compute it yet.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:134, against :211-213\ndefect: the `in-flight-conflict` row answers `stop` whenever more than one task is in flight and sits above every in-flight row, while the stale bullet says a task in flight with no crew row is decided by the task file — so with no crew row holding anything, two unfinished tasks stop the run instead of resuming the first in queue order.\nscenario: an earlier run died leaving TSK01 `executing` with no claim and TSK02 `code-review` with no current round; `talita run start` writes a fresh record with `crew: []` and keeps the task files' claims (crates/talita/src/runtime.rs:246-320), so no crew row holds a task and nothing in the record contradicts itself; `run next` reaches line 134 first and answers `stop in-flight-conflict`, the bullet's `takeover` and `review` answers are unreachable, and the run restarts only on the human's word, where today's skill resumes the first in-flight row in queue order (crates/talita/skills/orchestrator.md:180-183).\nfix: scope the conflict row to what can contradict itself — more than one crew row holds a task, or more than one in-flight task carries a live claim — and state that with neither, the first in-flight row in queue order answers.",
+        "created": "2026-12-15T17:54:59Z",
+        "resolved": "2026-12-15T18:09:50Z",
+        "resolution": "Scoped the in-flight-conflict row and the stale bullet to more than one crew row holding a task or more than one in-flight task carrying a live claim, and stated in the row, the preamble and the stale bullets that with neither the first in-flight row in queue order answers. Updated the When it goes wrong and Positive lines to match.",
+        "comments": []
+      },
+      {
+        "id": "FIND-07",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:73-77 and :218-221\ndefect: the ADR says an unparseable task or batch file refuses `store.unreadable` (7) \"as `queue show` and `run show` do\", but neither read loads a batch file and `run show`'s only task read swallows the error (`store.load(id).ok()` in `longest_lease`, crates/talita/src/runtime.rs:449-465), so no read in the tree refuses that way.\nscenario: an implementer copies the cited behaviour, finds `queue_show` reading `runtime.json` alone and `run show` dropping an unreadable task silently, and is left to guess; a damaged batch file's members then look free to the verb instead of refusing, which is the case the paragraph exists to close.\nfix: drop the comparison with `queue show` and `run show` and state the refusal as `run next`'s own rule, naming the code that does refuse (`crate::batch::batches` and the store's unreadable lists), or name the reads that refuse.",
+        "created": "2026-12-15T17:54:59Z",
+        "resolved": "2026-12-15T18:09:50Z",
+        "resolution": "Dropped the comparison with queue show and run show for task and batch files and stated store.unreadable (7) as run next's own rule, refusing from Store::unreadable() and Store::unreadable_batches() through crate::batch::batches; noted queue show loads no batch file and run show's stale check ignores an unreadable task. Updated both the Inputs paragraph and the Unreadable records bullet.",
+        "comments": []
+      },
+      {
+        "id": "FIND-08",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:69 and :144, against :161\ndefect: the round-4 fix defines `batch_left` as true \"when its `batch` names no batch, or a batch whose `tasks[]` no longer lists the task\", which is true of every loose row — one `run start --task` or `queue add` writes with no `batch` at all (TM § 11.2: \"A row without it is a loose task\") — and the table has no row for a loose task, so the batch-left row skips it whatever its status and the skill drops it with `queue drop`.\nscenario: this run's own queue holds two loose rows, TSK171 and TSK173, neither carrying a `batch` (`talita queue show`), TSK171 `approved` and claimable; `run next` computes `batch_left` for both, answers skipped `batch-left`, and the skill runs `talita queue drop TSK171 TSK173` before acting, so a run started with `--task` drops every task it queued and builds nothing.\nfix: say a row with no `batch` is a loose task and is never `batch_left` — only a row whose `batch` id names a batch that is missing or no longer lists the task — and add the loose-row case to the Follow-up tests.",
+        "created": "2026-12-15T18:26:10Z",
+        "resolved": "2026-12-15T18:28:08Z",
+        "resolution": "item ITM61",
+        "comments": []
+      },
+      {
+        "id": "FIND-09",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:140, against :153 and :217-219\ndefect: the conflict row stops on \"more than one crew row holds a task\" without asking what those rows hold, but the orchestrator skill assigns a fix builder while the review row still holds the task: `task request-changes` has no crew side effect (crates/talita/src/lifecycle.rs:29-36 maps only `pass-review` and `escalate` to `ReleaseIdle`), `task re-review` idles the actor's row and keeps its hold, `crew assign` checks no other row's hold (crates/talita/src/runtime.rs:517-545), and § Fix runs `talita crew assign <fix-builder> <TSK>` with no leave of the review row.\nscenario: after a `changes-needed` verdict the review row holds TSK04 and the fix builder's row is assigned it; the orchestrator re-reads `run next` as W14, W15 and the Negative consequence tell it to, and the scan reaches line 140 first and answers `stop in-flight-conflict` in the run's ordinary remediation, so `resume`/`fix` and `resume`/`review` are unreachable for as long as the fix row is assigned; the same clause also fires on a stale hold that :217-219 says only warns.\nfix: count the distinct tasks crew rows hold that the task file shows in flight, not the rows — two rows holding the same in-flight task (a review row and a fix row), and a hold on a task the file does not show in flight, are not conflicts.",
+        "created": "2026-12-15T18:26:10Z",
+        "resolved": "2026-12-15T18:28:08Z",
+        "resolution": "item ITM62",
+        "comments": []
+      },
+      {
+        "id": "FIND-10",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:140, against :208-211 and :220-223\ndefect: the conflict row also stops when \"more than one in-flight task carries a live claim\", and in flight now includes `code-review` and `remediating`, where the ADR itself says the claim persists to name the execution session and its expiry is not a dead claim — so a kept claim still inside its lease is counted as a second live builder.\nscenario: an earlier run died leaving TSK01 `code-review` with its builder's two-hour lease still running and TSK02 `executing` with a live claim; a fresh `run start` writes `crew: []` and keeps both claims, so no crew row holds a task and the bullet at :220-223 says the first in-flight row in queue order answers — but the second clause of line 140 fires first and answers `stop in-flight-conflict` for a record that contradicts nothing.\nfix: count live claims only where a live claim means a builder may still run — `executing` and `approved` — and say that a claim kept by design on `code-review` or `remediating` is not evidence of a live builder.",
+        "created": "2026-12-15T18:26:10Z",
+        "resolved": "2026-12-15T18:28:08Z",
+        "resolution": "item ITM63",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-15T14:50:29Z",
+        "after_round": 1,
+        "by": "faaqgm-b-tsk154-1",
+        "session": "ses-builder-faaqgm-b-tsk154-1-qcvemrftsj3w"
+      },
+      {
+        "at": "2026-12-15T15:09:29Z",
+        "after_round": 2,
+        "by": "faaqgm-b-tsk154-2",
+        "session": "ses-builder-faaqgm-b-tsk154-2-rdwx7yrlski2"
+      },
+      {
+        "at": "2026-12-15T15:28:24Z",
+        "after_round": 3,
+        "by": "faaqgm-b-tsk154-3",
+        "session": "ses-builder-faaqgm-b-tsk154-3-rwpjxnaiqwg4"
+      },
+      {
+        "at": "2026-12-15T18:14:25Z",
+        "after_round": 4,
+        "by": "k2k4dk-b-tsk154-4",
+        "session": "ses-builder-k2k4dk-b-tsk154-4-g4tvqaalggif"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
   "notes": [
@@ -92,16 +400,78 @@
       "author": "claude",
       "body": "Evidence 2026-12-13/14: the hugo run stalled twice on a stale 'working' state (TSK132) and the claude crew's orchestrator hand-filed rounds; a run-next verb answering the next action from the record would make both visible.",
       "at": "2026-12-14T16:11:53Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "faaqgm-b-tsk154-0",
+      "body": "Proposed ADR 0030 (0030-run-next-record-answers.md): talita run next as a read-only run verb answering pick, resume (held/wait/takeover/review/verdict/fix), release-claim, settle or stop from the runtime/task/batch records, with stale and contradictory record rules and the skill/flow shrink; 0029 reserved for TSK171. No code changes; docs-only.",
+      "at": "2026-12-15T14:28:55Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-faaqgm-b-tsk154-0-7j6vj3d33pag": {
+      "actor": "faaqgm-b-tsk154-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_4f12eef7-2365-444c-a7c3-7393403eacb9"
+    },
+    "ses-builder-faaqgm-b-tsk154-1-qcvemrftsj3w": {
+      "actor": "faaqgm-b-tsk154-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_94d6d4c5-c00d-4ac1-8387-f8ac941d178d"
+    },
+    "ses-builder-faaqgm-b-tsk154-2-rdwx7yrlski2": {
+      "actor": "faaqgm-b-tsk154-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_b53cbbaf-6186-4659-87ee-aa42bfb95b72"
+    },
+    "ses-builder-faaqgm-b-tsk154-3-rwpjxnaiqwg4": {
+      "actor": "faaqgm-b-tsk154-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_694166b9-b32e-4711-85bf-0e71f67ed6c4"
+    },
+    "ses-builder-k2k4dk-b-tsk154-4-g4tvqaalggif": {
+      "actor": "k2k4dk-b-tsk154-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_b8ff0065-c291-4074-ac5d-c729b16b9153"
+    },
+    "ses-orchestrator-orchestrator-kymcjvk2k4dk": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "native": "ses_9dc1b8e7-70a6-49ea-968f-a8f8b790e1d8"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-faaqgm-r-fc5ahkglzm7q": {
+      "actor": "faaqgm-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_289c51a9-ac3b-4a5d-8883-586aa443bf31"
+    },
+    "ses-reviewer-k2k4dk-r-ux4r74ph4vgf": {
+      "actor": "k2k4dk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_93a071e4-fead-4965-89ef-bbca97f3dc46"
     }
   }
 }
