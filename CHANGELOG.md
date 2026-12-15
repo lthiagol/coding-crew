@@ -5,6 +5,25 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+### Added
+
+- hugo learns an opencode model's effort levels and flags a configured level
+  the model does not take, before the run.
+- raul's Settings edits a dotted TOML key and the values of an inline table.
+
+### Changed
+
+- hugo draws an open run's batch as running between its members.
+- raul's tests run under `make test-ceiling`.
+
+### Fixed
+
+- talita's journal repair keeps an event of an unknown kind in place instead of
+  moving it out (ADR 0018).
+- talita refuses `task depend` and `run start --batch` while a batch file is
+  unreadable, and refuses `task re-review` while a criterion's evidence failed.
+- hugo's rustdoc warnings; the orchestrator doc's failure table.
+
 ## v0.1.12 (2026-12-14)
 
 ### Added

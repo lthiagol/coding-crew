@@ -2594,6 +2594,34 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-15 · TSK148 and BAT21–23 on hugo: journal repair, batch guards, hugo docs and effort levels, raul's TOML stops
+
+hugo on rex, run tag `vqro5u`: MiniMax M3.1 Flash (tuned, medium) orchestrating,
+DeepSeek V4.1 Flash 1214 builders (high, then max from TSK165), MiniMax M4
+reviewer (medium), all on opencode. Ten tasks done, every commit green in CI.
+- TSK148 (rounds 1–4, `18ffc6e`): journal repair keeps an event of an unknown
+  kind in place (ADR 0018 amended); taken over from the claude crew's claim.
+- BAT21: TSK159 (round 1, `3dfb484`) refuses a batch read while a batch file is
+  unreadable; TSK162 (round 1, `40a5917`) refuses a re-review while a
+  criterion's evidence failed.
+- BAT22: TSK160 (round 1, `a05bdce`) fixes hugo's two rustdoc warnings; TSK161
+  (round 1, `647d829`) aligns the orchestrator doc's failure table with the
+  skill's waits; TSK164 (rounds 1–4, `92a55ad`) reads an opencode model's levels
+  from `opencode api model.list --param types=chat` and flags a configured level
+  the model does not take; TSK158 (rounds 1–3, `2ca20eb`) draws an open run's
+  batch as running between members.
+- BAT23: TSK163 (round 1, `4e5be59`) runs raul's tests under `make
+  test-ceiling`; TSK165 (round 1, `27bcb03`) makes a dotted TOML key an editable
+  stop; TSK166 (rounds 1–4, `4500b7a`) edits an inline table's values.
+- TSK155 (BAT24) escalated at round 5 on a high finding; the human ruled it
+  (refuse removing an in-flight member; refuse an unreadable batch file) and
+  resumed it with one more round. The run stopped and was restarted on the
+  installed `8bc42a9`.
+
+Every multi-round task found a new defect each round rather than a regression
+of the last fix: the case TSK156 addresses. The builder effort changed mid-run
+by prompting the orchestrator to read its skill again.
+
 ### 2026-12-14 · BAT20, raul and theme: the theme doc, one printable, raw titles, the Path jump, narrow detail, a long TMPDIR
 
 The claude crew, run tag `hd72jx`. Six of seven members done; TSK140 deferred.
