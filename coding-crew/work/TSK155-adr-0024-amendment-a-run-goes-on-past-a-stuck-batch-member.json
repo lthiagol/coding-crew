@@ -7,10 +7,10 @@
   "kind": "feature",
   "promoted_from": "ITM14",
   "created": "2026-12-14T04:19:55Z",
-  "updated": "2026-12-15T07:17:58Z",
-  "revision": 53,
-  "status": "needs-human",
-  "status_since": "2026-12-15T07:17:17Z",
+  "updated": "2026-12-15T11:31:17Z",
+  "revision": 55,
+  "status": "remediating",
+  "status_since": "2026-12-15T11:31:17Z",
   "overlays": {},
   "claim": {
     "by": "vqro5u-b-tsk155-0",
@@ -169,7 +169,7 @@
     }
   ],
   "review": {
-    "max_rounds": 5,
+    "max_rounds": 6,
     "rounds": [
       {
         "n": 0,
@@ -398,6 +398,12 @@
       "author": "orchestrator",
       "body": "needs-human: the reviewer escalated FIND-08 (high) at the last round of the budget (5 of 5). The reviewed work is kept in the patch .git/crew-baselines/TSK155.patch",
       "at": "2026-12-15T07:17:58Z"
+    },
+    {
+      "id": "NOTE-05",
+      "author": "claude",
+      "body": "The human's ruling, 2026-12-15, on the escalation: FIND-08 — batch remove refuses a member that a crew row holds or a live claim covers (an in-flight member); it may leave once it is stuck, done or released. State it in the ADR's removal bullet, TM 10a.4 and 11.2, flow.md W6 and the Follow-up; drop the 'whatever its state' row drop for in-flight members. FIND-09 — a batch file that does not read makes queue show and run show refuse store.unreadable (7) with the git checkout remedy, rows unmarked, as every other batch read. Resumed with one more review round.",
+      "at": "2026-12-15T11:31:17Z"
     }
   ],
   "depends_on": [],
