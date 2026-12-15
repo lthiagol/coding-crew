@@ -1,6 +1,6 @@
 {
   "started_at": "2026-12-14T18:24:02Z",
-  "updated_at": "2026-12-15T07:17:58Z",
+  "updated_at": "2026-12-15T07:18:07Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -141,6 +141,7 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": true
+    "runs": false,
+    "why": "BAT24: TSK155 failed (escalated: needs-human at the last round of the review budget)"
   }
 }
