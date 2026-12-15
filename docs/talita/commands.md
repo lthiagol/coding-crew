@@ -61,9 +61,12 @@ talita [global flags] <noun> <verb> <ids…> [flags]
 - **Who.** `planner`, `builder`, `reviewer`, `orchestrator` are agent roles;
   `any` includes humans. Role-gated verbs refuse a human (`actor.not_agent`).
 - **A human's decision.** A human decides; a planner agent writes it down. The
-  five verbs that take `--instructed-by` — `task approve`, `task unapprove`,
-  `task resume`, `task reopen`, `question answer` — point a refused human at
-  that call. Every other role-gated verb names the role that owns it.
+  verbs that take `--instructed-by` — `task approve`, `task unapprove`,
+  `task resume`, `task reopen`, `question answer` and `batch remove` (for a
+  started member) — point a refused human at that call; `--instructed-by` is
+  required on `resume`, `reopen`, `unapprove` and on a started member's
+  `batch remove`, optional on `approve` and `question answer`. Every other
+  role-gated verb names the role that owns it.
   [ADR 0024](../decisions/0024-batches.md) opens `task approve` and the
   `batch` writes to a human (`--role human`), the calls raul makes for one. A
   human's approval sets `planned_by` to the human's actor id: it names no
@@ -448,7 +451,7 @@ writes, and a cancelled batch refuses every write (`batch.cancelled` (4)).
 | `create` | `batch create --title <t> [--task <TSK>…]` | planner, human | new `BAT<nn>` from the scan of `batches/`; `tasks[]` the `--task` flags in order | `batch_created`, then `batch_added` per task |
 | `retitle` | `batch retitle <BAT> --title <t>` | planner, human | title, slug, file rename (old file removed) | `batch_retitled` |
 | `add` | `batch add <BAT> --task <TSK>… [--after <TSK>]` | planner, human | inserts the tasks, in the order given, after `--after` (a member), else at the end | `batch_added` per task |
-| `remove` | `batch remove <BAT> --task <TSK>…` | planner, human | removes the members; a started member stays (`batch.member_status`) | `batch_removed` per task |
+| `remove` | `batch remove <BAT> --task <TSK>… [--instructed-by <human>]` | planner, human | removes the members; an unstarted member freely; a started member only once it is stuck, done or released and on the human's word (`--instructed-by <human>`); an in-flight member — one a crew row holds or a live claim covers — is refused even with the flag, else `batch.member_status`; writes the batch file and the journal only, never `runtime.json` (ADR 0018) — while a run is open the orchestrator drops a removed member's queue row (`talita queue drop <TSK>`), done and skipped rows included, never in flight (ADR 0018 amended 2026-12-14); a row whose `batch` no longer lists it reads `batch_left: true` in `queue show`/`run show` (a batch file that does not parse makes both reads refuse `store.unreadable` (7), remedy `git checkout -- <path>`, rows unmarked) | `batch_removed` per task; the note `instructed by <human>` when given |
 | `move` | `batch move <BAT> <TSK> --after <TSK>\|--first` | planner, human | moves one member after another member, or to the front | `batch_moved` |
 | `cancel` | `batch cancel <BAT> --reason <t>` | planner, human | `overlays.cancelled {reason, by, at}`; the members are untouched and free to join another batch | `batch_cancelled` |
 | `show` | `batch show <BAT>` | read | `{batch: <file as stored>, derived: {status, done, total, members: [{id, title, status, overlays, claimable}]}}` |  — |
@@ -462,9 +465,9 @@ Refusals, each with its remedy:
 | `batch.not_member` (3) | `--after`, `move` or `remove` names a task the batch does not hold | `talita batch show <BAT>` |
 | `batch.order` (4) | a member would come before a member it depends on, or depends on a task outside the batch that is not done and in no earlier open batch; the message names both | `talita batch move <BAT> <TSK> --after <dep>`, or `talita batch add <BAT> --task <dep>` |
 | `batch.member_open` (4) | the task is already a member of another open batch; the message names it | `talita batch remove <other> --task <TSK>` |
-| `batch.member_status` (4) | an added task is started, done or cancelled; or a removed member has started | none: a started member stays; a done one is no new work |
+| `batch.member_status` (4) | an added task is started, done or cancelled; or a removed member is in flight (a crew row holds it or a live claim covers it), or has started and the call names no `--instructed-by` | once it is stuck, done or released, `talita batch remove <BAT> --task <TSK> --instructed-by <human>`; an in-flight member waits until stuck, done or released; none for an added task: a started member stays without the human's word, a done one is no new work |
 | `batch.cancelled` (4) | the batch is cancelled | `talita batch create` |
-| `store.unreadable` (7) | a batch file does not parse: every batch write, `task depend` and `run start --batch` refuse, naming the file, since its members would look free | `git checkout -- <path>`, the path shell-quoted |
+| `store.unreadable` (7) | a batch file does not parse: every batch write, `task depend`, `run start --batch`, `queue show` and `run show` refuse, naming the file; the reads leave rows unmarked (a write refuses since its members would look free) | `git checkout -- <path>`, the path shell-quoted |
 
 A task named in `--task` that does not
 exist is `task.not_found` (3). `task depend` on a member of an open batch
@@ -493,7 +496,7 @@ touches a task file or the journal.
 |---|---|---|
 | `run start` | `run start [--task <TSK>]… [--batch <BAT>]…` | new `runtime.json`: `started_at` now, the queue from the `--task` and `--batch` flags in the order given (one id each: `--task TSK01 --task TSK02`); a `--batch` adds its members not done, in its order, each row carrying `batch: <BAT>`, an empty crew, `stamp.runs: true`. Refuses `run.active` if a record with `runs: true` exists (remedy `talita run stop --why <t>`); `task.not_found` for an unknown id; `batch.not_found` (3) for an unknown batch, `batch.cancelled` (4) for a cancelled one, `store.unreadable` (7) while any batch file does not parse (remedy `git checkout -- <path>`), and `input.invalid` (2) for a task named twice, by `--task` or through a batch |
 | `run stop` | `run stop --why <t>` | `stamp {runs: false, why}`; every crew row `idle`, keeping its hold |
-| `run show` | `run show` | the record, plus `stale` against its `updated_at` (read) |
+| `run show` | `run show` | the record, plus `stale` against its `updated_at` (read); each queue row whose `batch` no longer holds its task is marked `batch_left: true` (computed on read, never stored); a batch file that does not parse refuses `store.unreadable` (7), remedy `git checkout -- <path>`, rows unmarked |
 | `run refresh` | `run refresh [--rebuild]` | recomputes every derived field and writes the record. Repair after a crash. A record that does not parse is `store.unreadable` (7), remedy `talita run refresh --rebuild`. `--rebuild` moves it to `runtime.json.bad-<stamp>` and writes a fresh one: `stamp {runs: false, why: rebuilt}`, empty crew and queue, derived fields recomputed; `data` adds `moved_aside`. The human may call `--rebuild` too (`--role human`) |
 | `crew join` | `crew join <actor> --role builder\|reviewer\|orchestrator --model <m>` | new crew row `{role, model, actor, state: idle}` |
 | `crew leave` | `crew leave <actor>` | removes the row |
@@ -501,8 +504,8 @@ touches a task file or the journal.
 | `crew idle` | `crew idle <actor>` | state `idle`, keeps `holds` |
 | `crew stall` | `crew stall <actor>` | state `blocked` (the agent cannot go on). Word chosen so it is not read as the task overlay |
 | `queue add` | `queue add <TSK>… [--before <TSK>]` | appends (or inserts) ids, each once; every id the run took stays. `--before` must name a queued task: one the project holds but the queue does not is `queue.not_queued` (3), remedy `queue add` of it; one the project does not hold is `task.not_found` (3) |
-| `queue drop` | `queue drop <TSK>…` | removes the ids it holds; the rest changes nothing |
-| `queue show` | `queue show` | the queue with derived status, claimable and overlays (read). A row's `overlays` is its task's, as `task show` names them: `{}` when none is set |
+| `queue drop` | `queue drop <TSK>…` | removes the ids it holds; the rest changes nothing. The orchestrator drops a removed batch member's row — done and skipped rows included, never in flight because `batch remove` refuses an in-flight member (ADR 0018 amended 2026-12-14) |
+| `queue show` | `queue show` | the queue with derived status, claimable and overlays (read). A row's `overlays` is its task's, as `task show` names them: `{}` when none is set. A row whose `batch` names no batch or a batch whose `tasks[]` no longer lists its task is marked `batch_left: true`, computed on read and never stored; a batch file that does not parse refuses `store.unreadable` (7), remedy `git checkout -- <path>`, rows unmarked |
 
 Outputs: `run start|stop|refresh` and `run show` carry `{"runtime": <record>}`
 (`run show` adds `"stale"`); the crew verbs `{"crew": [rows]}`; the queue verbs
@@ -519,6 +522,8 @@ stale, as a malformed lease reads expired.
 Errors: `run.absent` (3), `run.active` (4), `crew.unknown` (3),
 `crew.exists` (4). A record that does not parse refuses the write with
 `store.unreadable` (7); a project without one has no runtime, not a broken one.
+A batch file that does not parse makes `queue show` and `run show` refuse
+`store.unreadable` (7), remedy `git checkout -- <path>`, rows unmarked.
 
 ## journal
 

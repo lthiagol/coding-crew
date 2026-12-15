@@ -5,6 +5,7 @@
 - **Deciders:** coding-crew (the human, 2026-11-22)
 - **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
 - **Amended by:** TSK148 (2026-12-14, the human) — an event of an unknown kind is a pass-through: the reader skips it, and `journal repair` leaves it in place (see the amendment below)
+- **Amended by:** TSK155 (2026-12-14, the human) — the orchestrator drops the queue row of a batch member the human removed once it is stuck, done or released, never in flight; the queue keeps every other task the run took
 
 ## Context
 
@@ -128,9 +129,14 @@ Self rounds never enter `earlier` or `budget` (TM § 4.3: self rounds do not
 consume the budget). This settles `inv-hugo.md` gap 7; the generator's
 invariant `budget.spent == round.number` holds for `external` only.
 
-The queue keeps every task the run took, held and done included (TM § 11.2);
-the pane hides held ones. design-record's "the queue holds unclaimed work"
-describes the pane, not the record.
+The queue keeps every task the run took, held and done included (TM § 11.2),
+except the row of a batch member the human removed on their word
+(`batch remove --instructed-by`, ADR 0024 amended 2026-12-14): that member is
+stuck, done or released, never in flight — `batch remove` refuses an in-flight
+member, one a crew row holds or a live claim covers — so while a run is open
+the orchestrator drops that row with `queue drop`, done and skipped rows
+included. The pane hides held ones. design-record's "the queue holds unclaimed
+work" describes the pane, not the record.
 
 ### Staleness
 

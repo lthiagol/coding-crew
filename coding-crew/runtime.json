@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-14T18:24:02Z",
-  "updated_at": "2026-12-15T11:31:17Z",
+  "started_at": "2026-12-15T11:34:30Z",
+  "updated_at": "2026-12-15T12:18:04Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,83 +11,14 @@
     {
       "role": "reviewer",
       "model": "minimax-coding-plan/m4-builder",
-      "actor": "vqro5u-r",
+      "actor": "faaqgm-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK148",
-      "status": "done",
-      "claimable": false,
-      "overlays": {}
-    },
-    {
-      "id": "TSK159",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT21"
-    },
-    {
-      "id": "TSK162",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT21"
-    },
-    {
-      "id": "TSK160",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT22"
-    },
-    {
-      "id": "TSK161",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT22"
-    },
-    {
-      "id": "TSK164",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT22"
-    },
-    {
-      "id": "TSK158",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT22"
-    },
-    {
-      "id": "TSK163",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT23"
-    },
-    {
-      "id": "TSK165",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT23"
-    },
-    {
-      "id": "TSK166",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT23"
-    },
-    {
       "id": "TSK155",
-      "status": "remediating",
+      "status": "done",
       "claimable": false,
       "overlays": {},
       "batch": "BAT24"
@@ -133,6 +64,12 @@
       "claimable": false,
       "overlays": {},
       "batch": "BAT25"
+    },
+    {
+      "id": "TSK171",
+      "status": "approved",
+      "claimable": true,
+      "overlays": {}
     }
   ],
   "budget": {
@@ -141,7 +78,6 @@
   },
   "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "BAT24: TSK155 failed (escalated: needs-human at the last round of the review budget)"
+    "runs": true
   }
 }

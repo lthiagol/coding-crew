@@ -107,12 +107,25 @@ Conventions in the step blocks:
 ### W4a Plan a batch — planner or human
 
 - **Calls**: `talita batch create --title <t>`; `talita batch add BAT01
-  --task TSK04 TSK05` in run order; `batch move`, `batch remove` to change it.
-  Refused: `batch.order` (a member before its dependency), `batch.member_open`
-  (already in an open batch), `batch.member_status` (a started member).
-- **Journal**: `batch_created`, `batch_added`, …, each carrying `batch`.
+  --task TSK04 TSK05` in run order; `batch move`, and `batch remove
+  [--instructed-by <human>]` to change it (a started member leaves only on the
+  human's word once it is stuck, done or released; an in-flight member — one a
+  crew row holds or a live claim covers — is refused; ADR 0024 amended
+  2026-12-14). Refused: `batch.order` (a member before its dependency),
+  `batch.member_open` (already in an open batch), `batch.member_status` (an
+  added started member, or a started member removed without `--instructed-by`
+  or while in flight).
+- **Journal**: `batch_created`, `batch_added`, `batch_removed` (note
+  `instructed by <human>` for a started member), …, each carrying `batch`.
 - **Files**: `coding-crew/batches/BAT01-<slug>.json`. Its status is derived
-  from its members (TM § 10a). **Hands to**: hugo, which queues it as one row.
+  from its members (TM § 10a). **Runtime**: none — `batch remove` writes the
+  batch file and the journal, not `runtime.json` (ADR 0018); while a run is
+  open the orchestrator drops a removed member's queue row (`talita queue drop
+  <TSK>`), done and skipped rows included and never in flight, and `queue
+  show`/`run show` mark the row `batch_left: true` until it is dropped; a batch
+  file that does not parse makes both reads refuse `store.unreadable` (7),
+  remedy `git checkout -- <path>`, rows unmarked (ADR 0018 amended 2026-12-14).
+  **Hands to**: hugo, which queues it as one row.
 
 ### W5 Open the run — orchestrator
 
@@ -134,8 +147,14 @@ Conventions in the step blocks:
 
 ### W6 Pick and brief — orchestrator
 
-- **Calls**: `talita queue show` (first `executing`, `code-review` or
-  `remediating` item, else first `claimable: true`); `talita task show TSK04`
+- **Calls**: `talita queue show` (a row marked `batch_left: true` is never in
+  flight: `batch remove` refuses an in-flight member — one a crew row holds or
+  a live claim covers — until it is stuck, done or released; drop the marked
+  row with `talita queue drop <TSK>` and read again; a batch file that does not
+  parse makes `queue show` and `run show` refuse `store.unreadable` (7) with
+  the `git checkout -- <path>` remedy, rows unmarked; then first `executing`,
+  `code-review` or `remediating` item, else first `claimable: true`);
+  `talita task show TSK04`
   (criteria, steps, scope; on a first start `review.max_rounds` must equal the
   round limit — an in-flight task is not skipped for it, since a resume or a
   reopen raises its budget).
@@ -436,7 +455,8 @@ over a reviewer still `working`: it re-arms the wait.
   opened that is still up — the reviewer's, a builder's or fix builder's whose
   job died — and its own pane last (TSK33).
 - **Runtime**: `stamp {runs: false, why}`; every row `idle`, keeping its hold.
-- **Hands to**: the human: a report of done, needs-human and skipped tasks. The
+- **Hands to**: the human: a report of done, needs-human and skipped tasks,
+  naming any removed batch member whose queue row the orchestrator dropped. The
   native session ids keep the transcripts reachable after the tabs are gone.
 - **Two early cases stop the turn only.** When `run start` refuses an active run,
   or when another orchestrator is running it — an agent named `orchestrator` in a
@@ -457,8 +477,10 @@ over a reviewer still `working`: it re-arms the wait.
   path (W16's every other exit), so the human knows the reviewed work is kept; no
   `request-changes`;
   commits TSK04's task file and the two records, and reverts its code (W16's rule
-  for every other exit); continues at W6 with the next claimable task. `TSK04`'s
-  dependents stay unclaimable. **Hands to**: the human.
+  for every other exit); continues at W6 with the next claimable task — a
+  batch member is skipped like a skipped dependent, and the batch's independent
+  members run (ADR 0024 amended 2026-12-14). `TSK04`'s dependents stay
+  unclaimable. **Hands to**: the human.
 
 ### W18a Budget spent, low and medium — orchestrator settles
 
@@ -610,7 +632,11 @@ over a reviewer still `working`: it re-arms the wait.
   cleared the holds; the run's reviewer and the orchestrator's own row stay.
   It commits the task file and the two records and reverts the code (W16's rule
   for every other exit), `talita queue drop TSK04`, and continues at W6 with the
-  next task.
+  next task. A cancelled batch member is skipped, not a stop: the batch's
+  independent members run; once released, the human removes it from the batch
+  on their word (`talita batch remove <BAT> --task TSK04 --instructed-by
+  <human>`) when the batch should stop reading `stuck` (ADR 0024 amended
+  2026-12-14).
 
 ### W25 Lease expiry — orchestrator
 
@@ -656,6 +682,7 @@ else stop and report. Never edit the task file.
 | a write while `runtime.json` does not parse | `store.unreadable` (7) | `talita run refresh --rebuild` (orchestrator or human): the record moves to `runtime.json.bad-<stamp>`, a fresh one is written with no run active |
 | a write while the journal holds a line it cannot read | `store.unreadable` (7) | `talita journal repair` (orchestrator or human): bad lines move to `activity.json.bad-<stamp>` |
 | `claim take` or `task start` with a dependency's file corrupt | `store.unreadable` (7), the file named | `git checkout -- <path>` |
+| `queue show` or `run show` while a batch file does not parse | `store.unreadable` (7), the file named, rows unmarked | `git checkout -- <path>` |
 | any write while another holds the lock | `conflict.lock` (6) | retry the same call |
 
 A refused write writes nothing: `runtime.json` is validated before the task

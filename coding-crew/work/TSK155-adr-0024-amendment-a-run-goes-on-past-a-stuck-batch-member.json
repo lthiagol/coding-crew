@@ -7,10 +7,10 @@
   "kind": "feature",
   "promoted_from": "ITM14",
   "created": "2026-12-14T04:19:55Z",
-  "updated": "2026-12-15T11:31:17Z",
-  "revision": 55,
-  "status": "remediating",
-  "status_since": "2026-12-15T11:31:17Z",
+  "updated": "2026-12-15T12:18:04Z",
+  "revision": 63,
+  "status": "done",
+  "status_since": "2026-12-15T12:18:04Z",
   "overlays": {},
   "claim": {
     "by": "vqro5u-b-tsk155-0",
@@ -91,6 +91,15 @@
           "by": "vqro5u-b-tsk155-4",
           "session": "ses-builder-vqro5u-b-tsk155-4-zm5fu5dnxsa5",
           "manual": false
+        },
+        {
+          "command": "grep -q 'instructed-by' docs/decisions/0024-*.md && grep -qi 'skipped' docs/decisions/0024-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T11:48:45Z",
+          "by": "faaqgm-b-tsk155-5",
+          "session": "ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn",
+          "manual": false
         }
       ],
       "failure_reason": ""
@@ -144,6 +153,15 @@
           "at": "2026-12-15T07:10:12Z",
           "by": "vqro5u-b-tsk155-4",
           "session": "ses-builder-vqro5u-b-tsk155-4-zm5fu5dnxsa5",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T11:53:35Z",
+          "by": "faaqgm-b-tsk155-5",
+          "session": "ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn",
           "manual": false
         }
       ],
@@ -250,6 +268,19 @@
           "FIND-08",
           "FIND-09"
         ]
+      },
+      {
+        "n": 6,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "faaqgm-r",
+        "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T12:17:33Z",
+        "notes": "FIND-08 is fixed as the ruling says: batch remove refuses an in-flight member (a crew row holds it or a live claim covers it) even with --instructed-by, it may leave once it is stuck, done or released, and that is stated in ADR 0024's removal bullet and header, TM 10a.3/10a.4 and 11.2 (queue field and derived bullet), flow.md W4a and W6, commands.md's remove row, member_status row and queue drop row, and the Follow-up's four items; the 'whatever its state' drop is gone from every file (grep finds no occurrence) and the queue-drop text now covers done and skipped rows only. FIND-09 is fixed as the ruling says: an unparseable batch file makes queue show and run show refuse store.unreadable (7) with the git checkout -- <path> remedy, rows unmarked, in ADR 0024 (both the marking and the stopped-run sentences), TM 10a.4 and 11.2, commands.md (batch refusals table, remove row, run show, queue show, errors) and flow.md W4a, W6 and the W26 table, with the Follow-up test named. The five files agree with each other on both. Gate: make check exit 0. One finding: the invariant the drop rests on ('a marked row is never in flight') is not established by a refusal checked at removal time, and the amendment's in-flight test is not W6's. Not filed: flow.md W17 asks the report to name any removed member whose row was dropped, while the ADR, TM 10a.4 and the Follow-up say done or skipped rows — a superset, not a contradiction.",
+        "findings": [
+          "FIND-10"
+        ]
       }
     ],
     "verdict": "changes-needed",
@@ -327,21 +358,31 @@
       {
         "id": "FIND-08",
         "severity": "high",
-        "status": "open",
+        "status": "fixed",
         "description": "where: docs/talita/flow.md:147-151 (W6) and docs/decisions/0024-batches.md:136-146 (the removal bullet), with the Follow-up item at :189-195; defect: the removal rule allows any started member to leave, an executing, code-review or remediating one included, and the ruling has the orchestrator drop that member's queue row \"whatever its state\" on each pass before it picks — but the queue row is how W6 finds the task in flight to wait on (\"first `executing`, `code-review` or `remediating` item, else first `claimable: true`\"), so the drop takes the orchestrator's handle on work that is still running, and the decision neither refuses removing an in-flight member nor says the orchestrator keeps waiting on it; scenario: an open run over BAT01 = [TSK01, TSK02]; TSK01 is `executing` with builder k3f9ds-b-tsk01-0 holding the claim; the human runs `talita batch remove BAT01 --task TSK01 --instructed-by luiz`; on its next pass W6 sees TSK01's row marked `batch_left: true`, runs `talita queue drop TSK01`, reads the queue again, finds no item in flight and the first claimable TSK02, and goes to W7 — briefing a second builder and taking a second claim while the first builder is still working on TSK01, which the run's record no longer shows; fix: rule the in-flight case — refuse the removal of a member a crew row holds or a live claim covers, or keep the row until the member's crew rows release it and have the orchestrator drop it only then — in the ADR's removal bullet, TM 10a.4 and 11.2, flow.md W6 and the Follow-up's skill item.",
         "created": "2026-12-15T07:17:13Z",
-        "resolved": "",
-        "resolution": "",
+        "resolved": "2026-12-15T11:48:37Z",
+        "resolution": "Applied the ruling: batch remove refuses an in-flight member (a crew row holds it or a live claim covers it) even with --instructed-by; it may leave once it is stuck, done or released. Stated in ADR 0024's removal bullet, TM § 10a.4 and § 11.2, flow.md W6 and the Follow-up; queue-drop text no longer covers in-flight rows, and ADR 0018/commands.md match. Gate make check exit 0.",
         "comments": []
       },
       {
         "id": "FIND-09",
         "severity": "low",
-        "status": "open",
+        "status": "fixed",
         "description": "where: docs/decisions/0024-batches.md:141-145 (the `batch_left` marking) and docs/talita/commands.md:499,507; defect: `batch_left` is computed on read from the batch files, but the ruling says only that a row whose `batch` \"names no batch or a batch whose `tasks[]` no longer lists its task\" is marked, and says nothing about a batch file that does not read or parse, which every other verb that reads batches refuses as `store.unreadable` (7); scenario: BAT01's file is damaged; `queue show`/`run show` must either mark every BAT01 row `batch_left: true` — and W6 then drops rows for a read failure, not for a removal — or refuse; the follow-up implementer has no ruling and the two readings differ in what the run does; fix: rule that an unreadable batch file makes the reads refuse `store.unreadable` (7) with the `git checkout -- <path>` remedy, leaving the rows unmarked.",
         "created": "2026-12-15T07:17:13Z",
-        "resolved": "",
-        "resolution": "",
+        "resolved": "2026-12-15T11:48:41Z",
+        "resolution": "Applied the ruling: queue show and run show read the batch files for batch_left; a batch file that does not parse makes both refuse store.unreadable (7) with the git checkout -- <path> remedy, rows unmarked. Stated in ADR 0024, TM § 10a.4 and § 11.2, commands.md and flow.md (W4a, W6, W26), with the Follow-up test. Gate make check exit 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-10",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/talita/flow.md:150-155 (W6), with docs/decisions/0024-batches.md:141-143 and :215-217, docs/tasks/task-model.md:710, docs/talita/commands.md:454 and :507; defect: the five files drop a marked row on the claim that a `batch_left` row is never in flight, but the refusal that is meant to establish it is checked once, at removal time (a crew row holds the member or a live claim covers it), while the mark is computed on every later read — and the amendment's in flight (crew row or live claim) is not W6's own (`executing`, `code-review` or `remediating`), which `task resume` and a claim takeover leave with no claim and no crew row (docs/talita/commands.md:204, :333); scenario: an open run over BAT01 = [TSK01, TSK02]; TSK01 escalates to `needs-human` (holds cleared); the human removes it on their word, `talita batch remove BAT01 --task TSK01 --instructed-by luiz` (legal: stuck, not in flight); a planner runs `talita task resume TSK01 --instructed-by luiz` -> `executing`, claim removed, crew rows released; the queue row still names BAT01, so `queue show` marks it `batch_left: true`; on its next pass W6 drops the row of the very `executing` task it would otherwise wait on, reads again, finds no item in flight, picks TSK02 and briefs a second builder while TSK01 runs unclaimed and the run's record no longer shows it — although docs/decisions/0024-batches.md:160-162 says the run takes a resumed member up as any task in flight, in this run while it is open. The same holds for an unstarted member removed freely after W6 picked it and then claimed, and for a released member taken over under `claim take`'s takeover rule; fix: make the drop conditional — W6 drops a marked row only when no crew row holds it, no live claim covers it and its status is not `executing`, `code-review` or `remediating`, and keeps waiting on a marked row that is in flight; say so in the ADR's removal bullet, TM 10a.4 and 11.2, flow.md W6 and the Follow-up, and drop the 'a marked row is never in flight' claim from all five files",
+        "created": "2026-12-15T12:17:33Z",
+        "resolved": "2026-12-15T12:18:04Z",
+        "resolution": "item ITM60",
         "comments": []
       }
     ],
@@ -369,9 +410,15 @@
         "after_round": 4,
         "by": "vqro5u-b-tsk155-4",
         "session": "ses-builder-vqro5u-b-tsk155-4-zm5fu5dnxsa5"
+      },
+      {
+        "at": "2026-12-15T11:53:40Z",
+        "after_round": 5,
+        "by": "faaqgm-b-tsk155-5",
+        "session": "ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn"
       }
     ],
-    "entry_round": 4
+    "entry_round": 5
   },
   "questions": [],
   "notes": [
@@ -404,10 +451,23 @@
       "author": "claude",
       "body": "The human's ruling, 2026-12-15, on the escalation: FIND-08 — batch remove refuses a member that a crew row holds or a live claim covers (an in-flight member); it may leave once it is stuck, done or released. State it in the ADR's removal bullet, TM 10a.4 and 11.2, flow.md W6 and the Follow-up; drop the 'whatever its state' row drop for in-flight members. FIND-09 — a batch file that does not read makes queue show and run show refuse store.unreadable (7) with the git checkout remedy, rows unmarked, as every other batch read. Resumed with one more review round.",
       "at": "2026-12-15T11:31:17Z"
+    },
+    {
+      "id": "NOTE-06",
+      "author": "orchestrator",
+      "body": "the record holds no native id for ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn",
+      "at": "2026-12-15T11:36:22Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn": {
+      "actor": "faaqgm-b-tsk155-5",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_d941bce7-8f79-45f3-a367-0b69353f8c9b"
+    },
     "ses-builder-vqro5u-b-tsk155-0-7nsxhwvg3obq": {
       "actor": "vqro5u-b-tsk155-0",
       "role": "builder",
@@ -450,12 +510,26 @@
       "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
       "native": "ses_7bffba30-6d37-4a52-bbd9-de3248ba36e0"
     },
+    "ses-orchestrator-orchestrator-ulcrvifaaqgm": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "native": "ses_052df1d5-9f8f-4a71-8969-2cc5dea24730"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-faaqgm-r-fc5ahkglzm7q": {
+      "actor": "faaqgm-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_289c51a9-ac3b-4a5d-8883-586aa443bf31"
     },
     "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
       "actor": "vqro5u-r",

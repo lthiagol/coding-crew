@@ -29663,6 +29663,92 @@
       "harness": "claude-code",
       "session": "ses-planner-claude-zjth6atpdv5h",
       "note": "instructed by human: the human ruled FIND-08 (refuse removing an in-flight member) and FIND-09 (refuse store.unreadable); one more round to apply the rulings"
+    },
+    {
+      "at": "2026-12-15T11:36:22Z",
+      "kind": "commented",
+      "task": "TSK155",
+      "by": "orchestrator",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "harness": "opencode",
+      "session": "ses-orchestrator-orchestrator-ulcrvifaaqgm",
+      "native": "ses_052df1d5-9f8f-4a71-8969-2cc5dea24730"
+    },
+    {
+      "at": "2026-12-15T11:48:37Z",
+      "kind": "finding_resolved",
+      "task": "TSK155",
+      "by": "builder",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn",
+      "note": "fixed FIND-08",
+      "native": "ses_d941bce7-8f79-45f3-a367-0b69353f8c9b"
+    },
+    {
+      "at": "2026-12-15T11:48:41Z",
+      "kind": "finding_resolved",
+      "task": "TSK155",
+      "by": "builder",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn",
+      "note": "fixed FIND-09",
+      "native": "ses_d941bce7-8f79-45f3-a367-0b69353f8c9b"
+    },
+    {
+      "at": "2026-12-15T11:53:40Z",
+      "kind": "remediated",
+      "task": "TSK155",
+      "by": "builder",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "harness": "opencode",
+      "session": "ses-builder-faaqgm-b-tsk155-5-ux3bgsss66wn",
+      "note": "after round 5",
+      "native": "ses_d941bce7-8f79-45f3-a367-0b69353f8c9b"
+    },
+    {
+      "at": "2026-12-15T12:17:33Z",
+      "kind": "round_filed",
+      "task": "TSK155",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+      "note": "external 6, spec-compliance, changes-needed",
+      "native": "ses_289c51a9-ac3b-4a5d-8883-586aa443bf31"
+    },
+    {
+      "at": "2026-12-15T12:17:33Z",
+      "kind": "finding_raised",
+      "task": "TSK155",
+      "by": "reviewer",
+      "model": "minimax-coding-plan/m4-builder",
+      "harness": "opencode",
+      "session": "ses-reviewer-faaqgm-r-fc5ahkglzm7q",
+      "note": "raised FIND-10",
+      "native": "ses_289c51a9-ac3b-4a5d-8883-586aa443bf31"
+    },
+    {
+      "at": "2026-12-15T12:18:04Z",
+      "kind": "item_raised",
+      "task": "TSK155",
+      "by": "orchestrator",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "harness": "opencode",
+      "session": "ses-orchestrator-orchestrator-ulcrvifaaqgm",
+      "note": "ITM60 from FIND-10",
+      "native": "ses_052df1d5-9f8f-4a71-8969-2cc5dea24730"
+    },
+    {
+      "at": "2026-12-15T12:18:04Z",
+      "kind": "settled",
+      "task": "TSK155",
+      "by": "orchestrator",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "harness": "opencode",
+      "session": "ses-orchestrator-orchestrator-ulcrvifaaqgm",
+      "native": "ses_052df1d5-9f8f-4a71-8969-2cc5dea24730"
     }
   ]
 }

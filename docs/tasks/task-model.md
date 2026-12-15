@@ -685,7 +685,8 @@ The rows are total: past the first four, each member not done is `draft`,
 Claimability is the queue's, not the status's. A batch with no member is
 `draft`, ahead of `done`. The count beside it, `2 of 5 done`, is the
 members `done` of `tasks[]`. The rule is core's, so talita, raul and hugo
-cannot disagree.
+cannot disagree. The status is the members', not the run's: a stuck member
+does not stop a run over the batch, whose independent members go on (§ 10a.4).
 
 ### 10a.3 The rules
 
@@ -696,7 +697,7 @@ an open batch. A refused write writes nothing.
 |---|---|---|
 | **Order** | every member comes after each member it depends on. A dependency outside the batch must be `done`, or a member of an earlier batch (lower id) that is not cancelled | `batch.order` |
 | **One open batch** | a task is a member of at most one batch that is neither done nor cancelled | `batch.member_open` |
-| **Members** | `draft`, `groomed` or `approved` tasks may be added; a started, done or cancelled one may not | `batch.member_status` |
+| **Members** | `draft`, `groomed` or `approved` tasks may be added; a started, done or cancelled one may not. A started member is removed only once it is stuck, done or released and on the human's word (`--instructed-by <human>`; § 10a.4); an in-flight member is refused | `batch.member_status` |
 
 A cancelled batch refuses every later write (`batch.cancelled`), as a
 cancelled task does.
@@ -705,10 +706,11 @@ cancelled task does.
 
 | member | the batch |
 |---|---|
-| starts | stays a member, and cannot be removed: the order already ran past it |
+| starts | stays a member; it leaves only on the human's word (`batch remove --instructed-by`; ADR 0024 amended 2026-12-14) and once it is stuck, done or released. An in-flight member — one a crew row holds or a live claim covers — is refused (`batch.member_status`) even with the human's word; without `--instructed-by` it is refused too |
+| is removed | leaves the batch once it is stuck, done or released, never in flight (an in-flight member — one a crew row holds or a live claim covers — is refused); its task record stays. A started member leaves only on the human's word (`--instructed-by <human>`; ADR 0024 amended 2026-12-14). `batch remove` writes the batch file and the journal only (ADR 0018). In an open run the orchestrator drops its queue row (`talita queue drop <TSK>`), done and skipped rows included, never in flight, the exception to the queue's every-task rule (ADR 0018 amended 2026-12-14), so the queue keeps no row naming a batch the task has left and the batch row no longer counts it or reads `stuck` from it (§ 11.2). `queue show` and `run show` mark a row whose `batch` no longer holds the task `batch_left: true`, computed on read and never stored; a batch file that does not parse makes both reads refuse `store.unreadable` (7), remedy `git checkout -- <path>`, rows unmarked. The orchestrator drops it on its next pass, and names a removed member in the report when its row was done or skipped. A stopped run's record is left as the run stopped it, and the next `run start` writes a fresh record |
 | is done | counts toward `n of m done`; when every member is, the batch is `done` |
-| is cancelled, blocked or deferred | stays a member; the batch reads `stuck` once no member is in flight (§ 10a.2), until the overlay clears, or the member is removed while it is still unstarted |
-| fails in a run | the run stops; the rest of the batch stays queued (ADR 0024) |
+| is cancelled, blocked or deferred, or in `needs-human` | stays a member; the batch reads `stuck` once no member is in flight (§ 10a.2), until the overlay clears (`unblock`, `undefer`), a `needs-human` member is resumed (`resume`: `needs-human` → `executing`), or the member is removed. A cancelled member leaves only by removal: `resume` and `reopen` refuse it (`task.cancelled`). An unstarted member is removed freely; a started one needs the human's word (`--instructed-by`) and must not be in flight (a crew row holds it or a live claim covers it) |
+| is stuck in a run | the orchestrator skips it like a skipped dependent, names it in the report, and runs the batch's independent members in order; a member that waits on it is skipped in the chain. The batch still reads `stuck`, and the run goes on (ADR 0024 amended 2026-12-14) |
 
 ## 11. Storage
 
@@ -807,7 +809,7 @@ talita writes the journal, as a side effect of each verb.
 | `commented` | someone left a note on the task, or a priority changed after approval |
 | `batch_created` | a batch was created; no `task` |
 | `batch_retitled` | a batch's title changed; no `task` |
-| `batch_added` · `batch_removed` | a task joined or left a batch; one event per member, `task` set |
+| `batch_added` · `batch_removed` | a task joined or left a batch; one event per member, `task` set; a started member's removal carries `instructed by <human>` in the note |
 | `batch_moved` | a member moved in the batch's order; `task` set, the note names its new place |
 | `batch_cancelled` | the batch's cancelled overlay was set; no `task` |
 
@@ -836,7 +838,7 @@ The file is one object.
 | `started_at` | when this run began, RFC 3339 |
 | `updated_at` | the record's last write, RFC 3339; absent on a record written before the field |
 | `crew` | one entry per agent of the flow |
-| `queue` | the run's tasks in queue order: an `id`, a `status`, a `claimable` and `overlays` each, and the `batch` id when the row came from a batch (`run start --batch`), never a task's title, note or intent. A held task and a done one are in it; the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
+| `queue` | the run's tasks in queue order: an `id`, a `status`, a `claimable` and `overlays` each, and the `batch` id when the row came from a batch (`run start --batch`), never a task's title, note or intent. A held task and a done one are in it, except the row of a batch member the human removed from its batch once it was stuck, done or released (never in flight: `batch remove` refuses an in-flight member), which the orchestrator drops (`queue drop`; § 10a.4; ADR 0018 amended 2026-12-14); the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
 | `round` | the task in flight: the `task`, the `stage` (`self` or `external`), the round's `number`, and `earlier`, the rounds before it on the same task, oldest first |
 | `earlier` | each finished round: its `number` and the `raised` findings its review raised, open or since resolved |
 | `budget` | the rounds the task in flight has used, as `spent` (the round in flight counts), of its round limit `total` |
@@ -887,8 +889,18 @@ a task verb's included, so no `claimable` is older than the last write:
   claim rule of [§ 3.6](#36-claims) applied to it.
 - `queue[].overlays` is the task file's overlays, `{}` when none is set.
 - `queue[].batch` is written, not derived: `run start --batch` sets it on
-  each member's row, and no later write changes it. A row without it is a
-  loose task.
+  each member's row, and no verb changes it on a surviving row. A row without
+  it is a loose task. `batch remove` writes the batch file and the journal only
+  (ADR 0018), and refuses an in-flight member — one a crew row holds or a live
+  claim covers — until it is stuck, done or released; while a run is open the
+  orchestrator then drops the removed member's queue row (`talita queue drop
+  <TSK>`), so the queue keeps no row naming a batch the task has left (§ 10a.4;
+  ADR 0024 amended 2026-12-14). `queue show` and `run show` mark a row whose
+  `batch` no longer lists its task `batch_left: true`, computed on read from
+  the batch files and never stored; a batch file that does not parse makes
+  both reads refuse `store.unreadable` (7), remedy `git checkout -- <path>`,
+  rows unmarked. A stopped run's record keeps the row as the run stopped it,
+  and the next `run start` writes a fresh record.
 - `round` is present while a crew row holds a task: that task, its `stage` —
   `external` while a row is `reviewing` it (a reviewer's, or an orchestrator's
   under `crew assign --review`) or the task is `remediating`, and `self` otherwise — its `number` — the external rounds
