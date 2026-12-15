@@ -84,3 +84,4 @@ points at it rather than repeating it. The vocabulary of record is
 | [0027](0027-the-multiplexer.md) | The multiplexer — herdr or rex, behind hugo's mux verbs | ✅ accepted |
 | [0028](0028-pi-is-the-third-harness.md) | pi is the third harness | ✅ accepted |
 | [0030](0030-run-next-record-answers.md) | `talita run next` — the record answers the orchestrator's next action | 🟡 proposed |
+| [0031](0031-the-human-holds-a-run-between-tasks.md) | The human holds a run between tasks | 🟡 proposed |
