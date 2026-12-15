@@ -7,11 +7,17 @@
   "kind": "feature",
   "promoted_from": "ITM58",
   "created": "2026-12-14T16:11:36Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-15T02:08:49Z",
+  "revision": 25,
+  "status": "done",
+  "status_since": "2026-12-15T02:08:49Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk163-0",
+    "session": "ses-builder-vqro5u-b-tsk163-0-pxde6kqi7gic",
+    "at": "2026-12-15T01:32:19Z",
+    "lease_expires_at": "2026-12-15T03:32:19Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,45 @@
       "id": "ACCEPT-02",
       "description": "test-ceiling runs raul and passes",
       "verification": "grep -q 'RAUL_PKG\\|coding-crew-raul' <(sed -n '/^test-ceiling/,/^$/p' Makefile) && make test-ceiling",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'RAUL_PKG\\|coding-crew-raul' <(sed -n '/^test-ceiling/,/^$/p' Makefile) && make test-ceiling",
+          "exit_code": 2,
+          "summary": "sh: 1: Syntax error: \"(\" unexpected",
+          "at": "2026-12-15T01:50:11Z",
+          "by": "vqro5u-b-tsk163-0",
+          "session": "ses-builder-vqro5u-b-tsk163-0-pxde6kqi7gic",
+          "manual": false
+        },
+        {
+          "command": "",
+          "exit_code": 0,
+          "summary": "verification uses bash process substitution, which sh cannot parse (exit 2); run manually under bash: grep found RAUL_PKG in test-ceiling and make test-ceiling exited 0",
+          "at": "2026-12-15T01:56:33Z",
+          "by": "vqro5u-b-tsk163-0",
+          "session": "ses-builder-vqro5u-b-tsk163-0-pxde6kqi7gic",
+          "manual": true
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T01:56:21Z",
+          "by": "vqro5u-b-tsk163-0",
+          "session": "ses-builder-vqro5u-b-tsk163-0-pxde6kqi7gic",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +93,7 @@
         "Makefile",
         "crates/raul/tests"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +104,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk163-0",
+        "session": "ses-builder-vqro5u-b-tsk163-0-pxde6kqi7gic",
+        "verdict": "ok",
+        "at": "2026-12-15T01:56:48Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-15T02:08:47Z",
+        "notes": "Diff touches only the test-ceiling comment and its TEST_PACKAGES line: raul is added, TSK150's caveat is gone, no other target changed. Ran make test-ceiling (exit 0): raul's suites run under the ceiling - 613 unit tests plus render_plain (58), discovery_guard, review_state_guard, held_overlays, cancelled_and_waiting, version, review_state_derived - all pass, so no raul test needed fixing. make check exits 0. ACCEPT-02 is passed by manual override because its frozen verification uses bash process substitution that talita's sh cannot parse; the same check under bash holds, and the reviewer re-ran make test-ceiling independently. No open findings.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -86,16 +146,36 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM58); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T16:11:36Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk163-0",
+      "body": "test-ceiling now lists raul. No raul test needed a change: make test-ceiling passed with the ceiling the test target sets. ACCEPT-02's frozen verification uses bash process substitution (<(...)), which talita's sh cannot parse (exit 2); the same check was run manually under bash (grep found RAUL_PKG, make test-ceiling exited 0) and recorded as a manual override.",
+      "at": "2026-12-15T01:56:41Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk163-0-pxde6kqi7gic": {
+      "actor": "vqro5u-b-tsk163-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_d2c88428-d554-4be7-b1ab-8a3e05a1fb6c"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }
