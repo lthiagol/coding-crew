@@ -7,11 +7,17 @@
   "kind": "feature",
   "promoted_from": "ITM14",
   "created": "2026-12-14T04:19:55Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 14,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-15T07:17:58Z",
+  "revision": 53,
+  "status": "needs-human",
+  "status_since": "2026-12-15T07:17:17Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk155-0",
+    "session": "ses-builder-vqro5u-b-tsk155-0-7nsxhwvg3obq",
+    "at": "2026-12-15T05:20:10Z",
+    "lease_expires_at": "2026-12-15T07:20:10Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -39,16 +45,108 @@
       "id": "ACCEPT-02",
       "description": "ADR 0024 names the skip and the instructed remove",
       "verification": "grep -q 'instructed-by' docs/decisions/0024-*.md && grep -qi 'skipped' docs/decisions/0024-*.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -q 'instructed-by' docs/decisions/0024-*.md && grep -qi 'skipped' docs/decisions/0024-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T05:30:34Z",
+          "by": "vqro5u-b-tsk155-0",
+          "session": "ses-builder-vqro5u-b-tsk155-0-7nsxhwvg3obq",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'instructed-by' docs/decisions/0024-*.md && grep -qi 'skipped' docs/decisions/0024-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T06:01:16Z",
+          "by": "vqro5u-b-tsk155-1",
+          "session": "ses-builder-vqro5u-b-tsk155-1-zh55h2j2w54d",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'instructed-by' docs/decisions/0024-*.md && grep -qi 'skipped' docs/decisions/0024-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T06:21:04Z",
+          "by": "vqro5u-b-tsk155-2",
+          "session": "ses-builder-vqro5u-b-tsk155-2-s4ebygj7xcre",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'instructed-by' docs/decisions/0024-*.md && grep -qi 'skipped' docs/decisions/0024-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T06:41:39Z",
+          "by": "vqro5u-b-tsk155-3",
+          "session": "ses-builder-vqro5u-b-tsk155-3-ktvuvxotmq5f",
+          "manual": false
+        },
+        {
+          "command": "grep -q 'instructed-by' docs/decisions/0024-*.md && grep -qi 'skipped' docs/decisions/0024-*.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T07:05:18Z",
+          "by": "vqro5u-b-tsk155-4",
+          "session": "ses-builder-vqro5u-b-tsk155-4-zm5fu5dnxsa5",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T05:35:44Z",
+          "by": "vqro5u-b-tsk155-0",
+          "session": "ses-builder-vqro5u-b-tsk155-0-7nsxhwvg3obq",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T06:06:13Z",
+          "by": "vqro5u-b-tsk155-1",
+          "session": "ses-builder-vqro5u-b-tsk155-1-zh55h2j2w54d",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T06:26:00Z",
+          "by": "vqro5u-b-tsk155-2",
+          "session": "ses-builder-vqro5u-b-tsk155-2-s4ebygj7xcre",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T06:46:36Z",
+          "by": "vqro5u-b-tsk155-3",
+          "session": "ses-builder-vqro5u-b-tsk155-3-ktvuvxotmq5f",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T07:10:12Z",
+          "by": "vqro5u-b-tsk155-4",
+          "session": "ses-builder-vqro5u-b-tsk155-4-zm5fu5dnxsa5",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -61,7 +159,7 @@
       "files": [
         "docs/decisions/0024-*.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -72,9 +170,208 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk155-0",
+        "session": "ses-builder-vqro5u-b-tsk155-0-7nsxhwvg3obq",
+        "verdict": "ok",
+        "at": "2026-12-15T05:36:01Z",
+        "notes": "ADR 0024 amendment and TM/flow/commands docs align; skill rule, code and hugo/raul docs are follow-up tasks per scope out.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T05:49:11Z",
+        "notes": "The amendment states the intent's three rules (stuck member skipped like a skipped dependent, independent members run, started member leaves on --instructed-by) and TM 10a.2-10a.4/11.1, commands.md's batch section and flow.md's W4a/W18/W24 say the same; the order and one-open-batch rules it says still run match core's check_order. Leaving the orchestrator skill's rule alone is right: the scope's out_of_scope puts skill and code changes in their own tasks, the named path crates/hugo/skills/orchestrator.md no longer exists, and the old rule is pinned by crates/talita/tests/skill.rs; the gap is recorded in the ADR's Follow-up with the real path. Gate: make check exit 0. One finding: the amendment and TM name `reopen` as a way out of a stuck member's state, which the model refuses.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T06:14:10Z",
+        "notes": "FIND-01's fix is right: the ADR's removal bullet and Negative list and TM 10a.4 now say `resume` for a `needs-human` member, drop `reopen`, and say a cancelled member leaves only by removal (`task.cancelled`); no other doc in the diff names `reopen` for a stuck member. Checked against the model for each member state: an unstarted member (draft/groomed/approved, with or without a blocked, deferred or cancelled overlay) is removed freely, a started one only on the human's word, a done one included; the amendment's `batch.order` remedy (remove the dependents in the same call) is feasible, since talita's `batch remove` runs the rules on the resulting batch (crates/talita/src/batch.rs:340); a started member can never rejoin a batch, which the ADR's own Members rule already says; an emptied batch reads `draft` (TM 10a.2). Gate: make check exit 0. Two findings: the amendment creates a state the runtime record does not cover (a queue row that names a batch it is no longer a member of), and the Follow-up misses the planner skill, which states the superseded rule.",
+        "findings": [
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T06:33:10Z",
+        "notes": "FIND-02 and FIND-03 are fixed as asked: the queue row is ruled (ADR :134-137, TM 10a.4's `is removed` row, TM 11.2) and the planner skill is in the Follow-up. On the authority question the decision raises: a started member's removal stays gated on the human's word and is refused without the flag; the flag is presence-only, as on `resume`/`reopen`/`unapprove` (ADR 0015, `human.instructed`), and the note format matches lifecycle.rs; removal touches no task status, claim, review record or gate, and the removed member's row stays in the queue as a loose task, so nothing is hidden from the pane or from the journal. One finding: the new ruling makes a planner/human verb write a written field of the runtime record, which ADR 0018 gives to orchestrator verbs, and the amendment neither names nor amends 0018. Gate: make check exit 0.",
+        "findings": [
+          "FIND-04",
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T06:54:07Z",
+        "notes": "Read each rule the amendment names against the code that must carry it out. Carryable: `talita queue drop <TSK>` is orchestrator-only and takes any row whatever its state (`crates/talita/src/runtime.rs:645-652`: `orchestrator(...)`, `require` a record, `retain`), so the drop works for a member removed in any state; a cancelled task refuses every event (`crates/core/src/lifecycle.rs:246-249`), so `resume`/`reopen` on it are `task.cancelled` as the ADR says; `reopen` is `done` -> `executing` (lifecycle.rs:575); a member in `needs-human` or with a cancelled, blocked or deferred overlay is not claimable (approved, no overlay, no live claim, dependencies done), and a dependent of it is not claimable either, so the skip chain holds; `batch remove` runs the three rules on the resulting batch (`crates/talita/src/batch.rs:340`), so the `batch.order` remedy is real; `batch remove` writes no runtime record today and the ruling keeps it so. Two findings: the drop contradicts the queue invariant of ADR 0018 and TM 11.2 for a removed member that is held or done, and nothing tells the orchestrator that a member has left. Gate: make check exit 0.",
+        "findings": [
+          "FIND-06",
+          "FIND-07"
+        ]
+      },
+      {
+        "n": 5,
+        "kind": "external",
+        "focus": "design",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T07:17:13Z",
+        "notes": "The decision as amended is coherent on its main line: the skip rule, the derived `stuck`, the human's word, the no-runtime-write rule, the ADR 0018 exception and the `batch_left` marking are stated the same way in ADR 0024, ADR 0018, TM 10a.4/11.2, commands.md and flow.md W4a/W6/W17/W18/W24, and the Follow-up names each follow-up with its pinning test. One rule it states cannot be carried out as written: W6 and the amendment tell the orchestrator to drop a `batch_left` row whatever its state and then pick the first in-flight item, else the first claimable one — so a member removed while it is in flight loses the row the orchestrator waits on and the run briefs a second builder beside the one still working. A second, smaller gap: the reads that compute `batch_left` must read the batch files, and an unreadable batch file is unruled. Gate: make check exit 0.",
+        "findings": [
+          "FIND-08",
+          "FIND-09"
+        ]
+      }
+    ],
+    "verdict": "changes-needed",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0024-batches.md:134 (also :168, docs/tasks/task-model.md:711); defect: the amendment and TM 10a.4 name `reopen` as a way a stuck member leaves `stuck`, but `reopen` is `done` -> `executing` only (crates/core/src/lifecycle.rs:575, flow.md W20), and `resume` is `needs-human` only, so neither clears a cancelled, blocked or deferred member; scenario: BAT01 holds TSK141, cancelled mid-run; the human follows the ADR and runs `talita task reopen TSK141 --instructed-by luiz --reason \"...\"` -> refused `status.wrong` (5), and `task resume` -> refused `task.cancelled` (4), while the ADR says the batch leaves `stuck` once the member is resumed, reopened or removed; fix: say `resume` for a `needs-human` member, drop `reopen` (a done member is not stuck), and say a cancelled member leaves only by removal, in the ADR's removal bullet and Negative list and in TM 10a.4's row.",
+        "created": "2026-12-15T05:49:11Z",
+        "resolved": "2026-12-15T06:06:24Z",
+        "resolution": "Wording fixed as the finding asks: ADR 0024's removal bullet and Negative list and TM § 10a.4's row now say a `needs-human` member leaves `stuck` by `resume` (`needs-human` → `executing`), drop `reopen` as a way out (it is `done` → `executing`), and say a cancelled member leaves only by removal (it refuses every event, `task.cancelled`). No other doc I changed names `reopen` for a stuck member. Gate `make check` exit 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0024-batches.md:119-137 (the started-member and removal bullets; Follow-up at :176-185); defect: the amendment lets a started member leave its batch while a run over the batch is open, but rules nothing about that member's row in the runtime record, whose `queue[].batch` is written at `run start --batch` and never changed (TM 11.2, `crates/core/src/runtime.rs:194-215`: no production caller of `set_batch` after the start); scenario: an open run over BAT01 = [TSK01, TSK02]; TSK01 escalates to `needs-human`; the human runs `talita batch remove BAT01 --task TSK01 --instructed-by luiz` to clear the batch's `stuck`; talita's `batch list` no longer holds TSK01 and no longer reads `stuck`, but the run's queue row keeps `batch: BAT01`, so hugo draws no row of its own for TSK01 and BAT01's row still reads `stuck · TSK01 · needs-human` (`crates/hugo/src/app.rs:3541-3548` skips every row carrying a batch id, `3643-3684` takes the row's stage from those rows while the count comes from talita's list) — the removed member vanishes from the pane and the batch still reads stuck; fix: rule in the amendment what a started member's removal does to the run's queue row — `talita queue drop <TSK>`, or clearing `queue[].batch` so the row draws as a loose task — state it in TM 10a.4 and 11.2, and name it in the Follow-up.",
+        "created": "2026-12-15T06:14:10Z",
+        "resolved": "2026-12-15T06:26:07Z",
+        "resolution": "The amendment's removal bullet now rules that batch remove clears queue[].batch on a removed member's row: the row stays in the open run and draws as a loose task by its own status, and the batch row no longer counts it or reads stuck from it. TM 10a.4 adds the removed-member row, TM 11.2 states the clear, and the Follow-up names the code change and its test.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/decisions/0024-batches.md:180-182 (Follow-up); defect: the Follow-up names only the orchestrator skill, but the planner skill states the superseded rule as fact and gives the workaround the amendment replaces; scenario: a planner reads `crates/talita/skills/planner.md:177-179` — \"a started member cannot leave (`batch.member_status`). To keep a run off a started task that must wait, block it with a reason naming what it waits for\" — and tells the human a started member can never be removed, or blocks a member the human would rather remove on their word; fix: add the planner skill's `Batches` paragraph to the Follow-up list, beside the orchestrator skill's rule.",
+        "created": "2026-12-15T06:14:10Z",
+        "resolved": "2026-12-15T06:26:07Z",
+        "resolution": "The Follow-up now names the planner skill's Batches paragraph (crates/talita/skills/planner.md) beside the orchestrator skill's rule: it takes batch remove --instructed-by <human> for a started member and drops the started-member-cannot-leave rule and block workaround.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0024-batches.md:134-137 (and Follow-up :194-197); defect: the amendment rules that `batch remove` clears `queue[].batch`, a written field of the runtime record, but ADR 0018 gives the record's written fields to explicit orchestrator verbs (`run start|stop`, `crew join|leave|assign|idle|stall`, `queue add|drop`) and its only exception is a task verb's side effect on crew rows, so the ruling hands a planner/human verb a write on the run's record without amending 0018; scenario: an open run over BAT01; TSK01 is `needs-human`; a planner agent, not the orchestrator, runs `talita batch remove BAT01 --task TSK01 --instructed-by luiz` and, as ruled, rewrites the run's `runtime.json` queue row — the run's own record is mutated by an actor that does not own the run, and the follow-up task has no ruling on whether 0018 is amended or the orchestrator does the clearing (e.g. through a run/queue verb); fix: either amend ADR 0018 in the same amendment (name it in the header's Amends line and add the exception to its written-fields list) or route the clearing through an orchestrator verb and say so in the removal bullet, TM 10a.4 and 11.2 and the Follow-up.",
+        "created": "2026-12-15T06:33:10Z",
+        "resolved": "2026-12-15T06:41:35Z",
+        "resolution": "Took the smaller route: ADR 0018 stays as it is (only orchestrator verbs write runtime.json written fields). The amendment, TM 10a.4 and 11.2, commands.md's remove row and flow.md's W4a now say batch remove writes the batch file and the journal only, and while a run is open the orchestrator drops a removed member's queue row with `talita queue drop <TSK>`. The Follow-up names the orchestrator skill's queue drop and a test that batch remove leaves runtime.json untouched and queue drop removes the row. Gate make check exit 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/talita/commands.md:454 and docs/talita/flow.md:107-119; defect: the queue-row ruling is stated in the ADR and TM 10a.4/11.2 only, while the two docs that list what `batch remove` writes still omit the runtime record, though the ADR's closing line names both as stating the same rule; scenario: the follow-up builder reads commands.md's `remove` row (Writes: the members; Journal: `batch_removed`) and flow.md's W4a (Calls/Journal/Files, no Runtime line) and implements the verb without the `queue[].batch` clearing, or the reader of the reference cannot tell that a planner's batch write now touches `runtime.json`; fix: add the runtime write to commands.md's `remove` row and a Runtime line to flow.md's W4a (`queue[].batch` cleared on each removed member's row while a record exists).",
+        "created": "2026-12-15T06:33:10Z",
+        "resolved": "2026-12-15T06:41:35Z",
+        "resolution": "commands.md's batch remove row now states that the verb writes the batch file and the journal only, never runtime.json, and that while a run is open the orchestrator drops a removed member's queue row (`talita queue drop <TSK>`); flow.md's W4a gains a Runtime line saying the same. ADR 0024, TM 10a.4 and TM 11.2 state the same rule. Gate make check exit 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-06",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0024-batches.md:131-140 (the removal bullet) and :189-193 (Follow-up), docs/tasks/task-model.md:710; defect: the ruling has the orchestrator drop a removed member's queue row whatever its state, but ADR 0018:131 and TM 11.2's `queue` field say the queue keeps every task the run took, held and done included, and this change leaves ADR 0018 unchanged — while the removal rule allows any status past `approved`, so a held or a done row leaves the record; scenario: BAT01 = [TSK01, TSK02] in an open run; TSK01 is in `code-review` with a reviewer's crew row holding it (or is `done`); the human removes TSK01 on their word and the orchestrator runs `talita queue drop TSK01`; the record no longer holds a task the run took while its crew row still holds it, so the run's W17 report of done, needs-human and skipped tasks loses it, and ADR 0018's sentence is false for this run; fix: either state the exception where the invariant lives (amend ADR 0018's sentence and TM 11.2's `queue` field row to name a removed member's row) or restrict the drop to a removed member no crew row holds, and say when a held row goes.",
+        "created": "2026-12-15T06:54:07Z",
+        "resolved": "2026-12-15T07:05:15Z",
+        "resolution": "Took the invariant route: ADR 0018's queue sentence and Amended-by line and TM § 11.2's queue field row now name the exception for a batch member the human removed on their word; ADR 0024's removal bullet, TM § 10a.4 and commands.md/flow.md say the orchestrator drops its queue row whatever its state (held and done included), names the removed member in the run's report when its row was in flight, done or skipped, and leaves a stopped run's record as it stopped, replaced by the next run start. Gate make check exit 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-07",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/decisions/0024-batches.md:136-140 and the Follow-up's orchestrator-skill item :189-193; defect: the ruling gives the drop to the orchestrator \"in an open run\", but no verb reports a queued row whose batch no longer holds the task — `queue show` returns the rows as stored (`crates/talita/src/runtime.rs:656-661`) and nothing in talita compares a row's `batch` id with the batch's members — and for a stopped run's record the row is left naming a batch the task has left; scenario: the human removes TSK01 from BAT01 through raul while the orchestrator is between tasks; the orchestrator gets no signal, so TSK01's row keeps `batch: BAT01` and hugo's batch row keeps reading `stuck` from it until someone notices — and with the run stopped nothing ever clears it; fix: rule how the orchestrator learns — talita reports a queued row whose batch no longer holds it (`queue show`/`run show`), or the skill compares `queue show` with `batch show` on each pass — and say what becomes of a stopped run's record.",
+        "created": "2026-12-15T06:54:07Z",
+        "resolved": "2026-12-15T07:05:15Z",
+        "resolution": "Ruled talita reports it: queue show and run show mark a queued row batch_left: true when its batch names no batch or a batch whose tasks[] no longer lists its task (computed on read, never stored); the orchestrator drops marked rows with talita queue drop <TSK> on each pass before picking the next task (W6; W17 report names it). A stopped run's record is left as the run stopped it; the reads mark the row for the human and the next run start writes a fresh record. Stated in ADR 0024, TM § 10a.4/§ 11.2, commands.md, flow.md and the Follow-up (queue show/run show code+test, orchestrator skill). Gate make check exit 0.",
+        "comments": []
+      },
+      {
+        "id": "FIND-08",
+        "severity": "high",
+        "status": "open",
+        "description": "where: docs/talita/flow.md:147-151 (W6) and docs/decisions/0024-batches.md:136-146 (the removal bullet), with the Follow-up item at :189-195; defect: the removal rule allows any started member to leave, an executing, code-review or remediating one included, and the ruling has the orchestrator drop that member's queue row \"whatever its state\" on each pass before it picks — but the queue row is how W6 finds the task in flight to wait on (\"first `executing`, `code-review` or `remediating` item, else first `claimable: true`\"), so the drop takes the orchestrator's handle on work that is still running, and the decision neither refuses removing an in-flight member nor says the orchestrator keeps waiting on it; scenario: an open run over BAT01 = [TSK01, TSK02]; TSK01 is `executing` with builder k3f9ds-b-tsk01-0 holding the claim; the human runs `talita batch remove BAT01 --task TSK01 --instructed-by luiz`; on its next pass W6 sees TSK01's row marked `batch_left: true`, runs `talita queue drop TSK01`, reads the queue again, finds no item in flight and the first claimable TSK02, and goes to W7 — briefing a second builder and taking a second claim while the first builder is still working on TSK01, which the run's record no longer shows; fix: rule the in-flight case — refuse the removal of a member a crew row holds or a live claim covers, or keep the row until the member's crew rows release it and have the orchestrator drop it only then — in the ADR's removal bullet, TM 10a.4 and 11.2, flow.md W6 and the Follow-up's skill item.",
+        "created": "2026-12-15T07:17:13Z",
+        "resolved": "",
+        "resolution": "",
+        "comments": []
+      },
+      {
+        "id": "FIND-09",
+        "severity": "low",
+        "status": "open",
+        "description": "where: docs/decisions/0024-batches.md:141-145 (the `batch_left` marking) and docs/talita/commands.md:499,507; defect: `batch_left` is computed on read from the batch files, but the ruling says only that a row whose `batch` \"names no batch or a batch whose `tasks[]` no longer lists its task\" is marked, and says nothing about a batch file that does not read or parse, which every other verb that reads batches refuses as `store.unreadable` (7); scenario: BAT01's file is damaged; `queue show`/`run show` must either mark every BAT01 row `batch_left: true` — and W6 then drops rows for a read failure, not for a removal — or refuse; the follow-up implementer has no ruling and the two readings differ in what the run does; fix: rule that an unreadable batch file makes the reads refuse `store.unreadable` (7) with the `git checkout -- <path>` remedy, leaving the rows unmarked.",
+        "created": "2026-12-15T07:17:13Z",
+        "resolved": "",
+        "resolution": "",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-15T06:06:26Z",
+        "after_round": 1,
+        "by": "vqro5u-b-tsk155-1",
+        "session": "ses-builder-vqro5u-b-tsk155-1-zh55h2j2w54d"
+      },
+      {
+        "at": "2026-12-15T06:26:07Z",
+        "after_round": 2,
+        "by": "vqro5u-b-tsk155-2",
+        "session": "ses-builder-vqro5u-b-tsk155-2-s4ebygj7xcre"
+      },
+      {
+        "at": "2026-12-15T06:46:39Z",
+        "after_round": 3,
+        "by": "vqro5u-b-tsk155-3",
+        "session": "ses-builder-vqro5u-b-tsk155-3-ktvuvxotmq5f"
+      },
+      {
+        "at": "2026-12-15T07:10:16Z",
+        "after_round": 4,
+        "by": "vqro5u-b-tsk155-4",
+        "session": "ses-builder-vqro5u-b-tsk155-4-zm5fu5dnxsa5"
+      }
+    ],
+    "entry_round": 4
   },
   "questions": [],
   "notes": [
@@ -89,16 +386,77 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM14); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T04:19:55Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk155-0",
+      "body": "Decision docs only: ADR 0024 amended (stuck member skipped, started member leaves on --instructed-by), with TM § 10a/§ 11.1, commands.md and flow.md aligned. The scope's skill path is stale: the orchestrator skill now lives at crates/talita/skills/orchestrator.md, and its old stop rule is pinned by crates/talita/tests/skill.rs; the skill rule and test, core check_removable, talita batch remove --instructed-by and the hugo/raul docs and code are follow-up tasks per scope out.",
+      "at": "2026-12-15T05:35:53Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "needs-human: the reviewer escalated FIND-08 (high) at the last round of the budget (5 of 5). The reviewed work is kept in the patch .git/crew-baselines/TSK155.patch",
+      "at": "2026-12-15T07:17:58Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk155-0-7nsxhwvg3obq": {
+      "actor": "vqro5u-b-tsk155-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_81448235-fc3e-4e7f-a290-921a9ed11f6a"
+    },
+    "ses-builder-vqro5u-b-tsk155-1-zh55h2j2w54d": {
+      "actor": "vqro5u-b-tsk155-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_5a5557bd-3488-44f6-9d52-e78375ed77e7"
+    },
+    "ses-builder-vqro5u-b-tsk155-2-s4ebygj7xcre": {
+      "actor": "vqro5u-b-tsk155-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7b78a0a7-27a9-4488-90de-bff553a3d71f"
+    },
+    "ses-builder-vqro5u-b-tsk155-3-ktvuvxotmq5f": {
+      "actor": "vqro5u-b-tsk155-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_88455a7c-60b7-4b8e-98e6-81f893edaa36"
+    },
+    "ses-builder-vqro5u-b-tsk155-4-zm5fu5dnxsa5": {
+      "actor": "vqro5u-b-tsk155-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_e94c2d9a-93eb-43c2-a58b-7411c67867a0"
+    },
+    "ses-orchestrator-orchestrator-lzaeacvqro5u": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "native": "ses_7bffba30-6d37-4a52-bbd9-de3248ba36e0"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }
