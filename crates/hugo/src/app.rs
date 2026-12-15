@@ -3568,7 +3568,9 @@ impl App {
                 .get(&item.id)
                 .filter(|_| item.batch().is_none());
             let word = match self.waits.get(&item.id) {
-                _ if batch.is_some() => batch.map(batch_words).unwrap_or_default(),
+                _ if batch.is_some() => batch
+                    .map(|batch| batch_words(runtime, batch))
+                    .unwrap_or_default(),
                 Some(deps) if stage == Stage::Queued && is_pickable(runtime, item) => {
                     format!("waits on {}", deps.join(", "))
                 }
@@ -3689,6 +3691,12 @@ impl App {
         } else if stages.iter().all(|stage| *stage == Stage::Done) {
             let word = format!("done · {count}");
             (Stage::Done, word.clone(), word)
+        } else if match self.batches.get(batch) {
+            Some(row) => batch_runs_between_members(runtime, row),
+            None => queue_batch_runs_between_members(runtime, &members),
+        } {
+            let word = format!("running · {count}");
+            (Stage::Running, word.clone(), word)
         } else {
             let word = format!("queued · {count}");
             (Stage::Queued, word.clone(), word)
@@ -4885,10 +4893,53 @@ fn fitted_word(
     short_stage_text(runtime, item)
 }
 
-/// A batch's words before a run: its derived status and its count,
+/// Whether a member row of `batch` is in the runtime's queue.
+fn batch_in_run(runtime: &Runtime, batch: &str) -> bool {
+    runtime.queue.iter().any(|item| item.batch() == Some(batch))
+}
+
+/// Whether a batch reads running between its members: talita derives ready,
+/// the run is open, and the batch's members are in the run's queue. ADR 0024
+/// keeps the runtime out of talita's rule; hugo reads it itself.
+fn batch_runs_between_members(runtime: &Runtime, batch: &BatchRow) -> bool {
+    batch.status == "ready" && runtime.stamp.runs && batch_in_run(runtime, &batch.id)
+}
+
+/// Whether a batch hugo has no row for reads running between its members:
+/// the run is open, the queue holds its members, none is in flight, stuck,
+/// waiting or draft, and not every member is done.
+fn queue_batch_runs_between_members(runtime: &Runtime, members: &[&QueueItem]) -> bool {
+    runtime.stamp.runs
+        && !members.is_empty()
+        && !members.iter().all(|item| item.status == Status::Done)
+        && members.iter().all(|item| {
+            !matches!(
+                stage_of(runtime, item),
+                Stage::Running | Stage::Stuck | Stage::Waiting
+            ) && !matches!(item.status, Status::Draft | Status::Groomed)
+        })
+}
+
+/// A batch's status as hugo draws it: talita's derived status, except that a
+/// batch in an open run's queue reads running between its members, when the
+/// members alone would derive ready.
+fn batch_status<'a>(runtime: &Runtime, batch: &'a BatchRow) -> &'a str {
+    if batch_runs_between_members(runtime, batch) {
+        "running"
+    } else {
+        &batch.status
+    }
+}
+
+/// A batch's words: its status as hugo draws it and its count,
 /// `ready · 0 of 3 done`.
-fn batch_words(batch: &BatchRow) -> String {
-    format!("{} · {} of {} done", batch.status, batch.done, batch.total)
+fn batch_words(runtime: &Runtime, batch: &BatchRow) -> String {
+    format!(
+        "{} · {} of {} done",
+        batch_status(runtime, batch),
+        batch.done,
+        batch.total
+    )
 }
 
 /// `round n of max`: a task's place in its review budget. The round strip
@@ -12391,6 +12442,99 @@ esac
             .map(|span| span.content.as_ref())
             .collect();
         assert!(done.contains("BAT01  done · 2 of 2 done"), "{done}");
+    }
+
+    #[test]
+    fn a_batch_between_members_of_an_open_run_reads_running() {
+        // The first member is done and the next is approved, so talita derives
+        // ready; the run is open, so hugo draws the batch running between
+        // members too.
+        let mut runtime = runtime();
+        let mut first = queue_item("TSK41", Status::Done);
+        first.set_batch(Some("BAT01"));
+        let mut second = queue_item("TSK42", Status::Approved);
+        second.set_batch(Some("BAT01"));
+        runtime.queue = vec![first, second];
+        runtime.stamp.runs = true;
+        let mut window = app();
+        window.batches = HashMap::from([(
+            "BAT01".to_string(),
+            batch_row("BAT01", "The Batches tab", "ready", 1, &["TSK41", "TSK42"]),
+        )]);
+        let read = RuntimeRead::Record(runtime.clone());
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(
+            text.contains("BAT01  The Batches tab  running · 1 of 2 done"),
+            "{text}"
+        );
+        // A stopped or stale run keeps the member rows and reads queued.
+        runtime.stamp.runs = false;
+        let read = RuntimeRead::Record(runtime);
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(
+            text.contains("BAT01  The Batches tab  queued · 1 of 2 done"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_batch_with_no_talita_row_between_members_of_an_open_run_reads_running() {
+        // talita's batch list was refused or passed its cap, so hugo holds no
+        // row for BAT01; the queue's own members stand in for it.
+        let mut runtime = runtime();
+        let mut first = queue_item("TSK41", Status::Done);
+        first.set_batch(Some("BAT01"));
+        let mut second = queue_item("TSK42", Status::Approved);
+        second.set_batch(Some("BAT01"));
+        runtime.queue = vec![first, second];
+        runtime.stamp.runs = true;
+        let mut window = app();
+        let read = RuntimeRead::Record(runtime.clone());
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(text.contains("BAT01  running · 1 of 2 done"), "{text}");
+        // A stopped or stale run reads queued without a row too.
+        runtime.stamp.runs = false;
+        let read = RuntimeRead::Record(runtime.clone());
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(text.contains("BAT01  queued · 1 of 2 done"), "{text}");
+        // A draft member keeps the batch queued while the run is open.
+        runtime.stamp.runs = true;
+        runtime.queue[1].status = Status::Groomed;
+        let read = RuntimeRead::Record(runtime);
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(text.contains("BAT01  queued · 1 of 2 done"), "{text}");
+        assert!(!text.contains("BAT01  running"), "{text}");
+    }
+
+    #[test]
+    fn a_draft_batch_between_members_of_an_open_run_does_not_read_running() {
+        // `run start --batch` queues a draft batch's groomed member with the
+        // rest; talita derives draft, so the open run does not make it running.
+        let mut runtime = runtime();
+        let mut first = queue_item("TSK41", Status::Done);
+        first.set_batch(Some("BAT02"));
+        let mut second = queue_item("TSK42", Status::Groomed);
+        second.set_batch(Some("BAT02"));
+        runtime.queue = vec![first, second];
+        runtime.stamp.runs = true;
+        let mut window = app();
+        window.batches = HashMap::from([(
+            "BAT02".to_string(),
+            batch_row("BAT02", "The draft batch", "draft", 1, &["TSK41", "TSK42"]),
+        )]);
+        let read = RuntimeRead::Record(runtime);
+        let (rows, _) = render_app(&mut window, 120, 40, &read);
+        let text = text_of(&rows);
+        assert!(
+            text.contains("BAT02  The draft batch  queued · 1 of 2 done"),
+            "{text}"
+        );
+        assert!(!text.contains("BAT02  The draft batch  running"), "{text}");
     }
 
     #[test]

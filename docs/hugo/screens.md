@@ -521,7 +521,12 @@ refresh, before and during a run, on the same bounded call and the same
 two-second cap; it gives the batches' titles and statuses. The open
 batches (`draft`, `ready`, `running`, `stuck`) are rows, ahead of the loose tasks, in id
 order; a task that is a member of one is drawn only inside its batch's row,
-never as its own. A `ready` batch is picked as a claimable task is; so is a `running` one
+never as its own. While a run is open, a batch whose members are in the run's
+queue reads `running`, even between members when talita's derived status still
+says `ready` (ADR 0024 keeps the runtime record out of talita's rule; hugo
+reads `stamp.runs` and the batch in the queue itself). A stopped or stale run
+keeps the batch line `queued · n of m done`; a batch's own row reads talita's
+derived status. A `ready` batch is picked as a claimable task is; so is a `running` one
 while no live run exists (a stopped run left a member in flight), its status
 still reading `running`: `s` starts the run over its members not done, so the
 member left in flight resumes, and talita's claim gates refuse a member
@@ -548,7 +553,7 @@ that batch's one row, in the place of its first member:
 | state | row reads |
 |---|---|
 | a member in flight | `running · TSK41 · review · 1 of 3 done`: the member's id, its stage as a task row's, then the batch's count |
-| none in flight, some waiting | `queued · 1 of 3 done` |
+| none in flight, some waiting | when talita derives ready: `running · 1 of 3 done` while the run is open, so the batch runs between members too; `queued · 1 of 3 done` once the run is stopped or stale. A draft or stuck batch keeps `queued · n of m done` |
 | every member done | `done · 3 of 3 done` |
 | a member stuck | `stuck · TSK41 · needs-human`, as a task row's stuck word. The run stopped on it; the rest of the batch stays queued |
 | a member waiting for a reviewer | `waiting · TSK41 · review · 1 of 3 done`, as a task row's waiting word, then the batch's count. A stuck member still reads first |

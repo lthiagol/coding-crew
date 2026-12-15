@@ -7,11 +7,17 @@
   "kind": "bug",
   "promoted_from": "ITM33",
   "created": "2026-12-14T04:19:57Z",
-  "updated": "2026-12-14T16:24:14Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:14Z",
+  "updated": "2026-12-15T01:18:55Z",
+  "revision": 40,
+  "status": "done",
+  "status_since": "2026-12-15T01:18:55Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk158-0",
+    "session": "ses-builder-vqro5u-b-tsk158-0-hkzhamj3iwos",
+    "at": "2026-12-15T00:06:08Z",
+    "lease_expires_at": "2026-12-15T02:06:08Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,16 +41,72 @@
       "id": "ACCEPT-02",
       "description": "hugo draws an open run's batch as running between members",
       "verification": "cargo test -p coding-crew-hugo a_batch_between_members_of_an_open_run_reads_running 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-hugo a_batch_between_members_of_an_open_run_reads_running 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T00:14:13Z",
+          "by": "vqro5u-b-tsk158-0",
+          "session": "ses-builder-vqro5u-b-tsk158-0-hkzhamj3iwos",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo a_batch_between_members_of_an_open_run_reads_running 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T00:41:58Z",
+          "by": "vqro5u-b-tsk158-1",
+          "session": "ses-builder-vqro5u-b-tsk158-1-cdz3wwh3wz5n",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-hugo a_batch_between_members_of_an_open_run_reads_running 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T01:06:40Z",
+          "by": "vqro5u-b-tsk158-2",
+          "session": "ses-builder-vqro5u-b-tsk158-2-3x6b23bfq3vn",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T00:19:00Z",
+          "by": "vqro5u-b-tsk158-0",
+          "session": "ses-builder-vqro5u-b-tsk158-0-hkzhamj3iwos",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T00:46:44Z",
+          "by": "vqro5u-b-tsk158-1",
+          "session": "ses-builder-vqro5u-b-tsk158-1-cdz3wwh3wz5n",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T01:11:24Z",
+          "by": "vqro5u-b-tsk158-2",
+          "session": "ses-builder-vqro5u-b-tsk158-2-3x6b23bfq3vn",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -58,7 +120,7 @@
         "crates/hugo/src/app.rs",
         "docs/hugo/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-02",
         "ACCEPT-03"
@@ -69,9 +131,127 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk158-0",
+        "session": "ses-builder-vqro5u-b-tsk158-0-hkzhamj3iwos",
+        "verdict": "ok",
+        "at": "2026-12-15T00:19:17Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T00:33:57Z",
+        "notes": "The job is done in the main: hugo's batch line reads running between members of an open run, talita's derived status and ADR 0024 are untouched, and the raul doc notes its derived ready. `make check` exits 0 here. The new test fails at HEAD in a throwaway worktree holding only the test (it draws `queued · 1 of 2 done`), so it does test the change. Three findings: the hugo doc table now states running for a state that still reads queued, the batch line claims running whatever talita derives, and the queue-row branch the second half of the test pins is not a state any writer produces.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T00:54:59Z",
+        "notes": "Round 1's three findings are fixed: the doc row names both the open and the stopped case, the batch line and batch_status share batch_runs_between_members, and the unreachable batch-row assertion is gone. `make check` exits 0 here. In a throwaway worktree at HEAD holding only the two tests, a_batch_between_members_of_an_open_run_reads_running fails (HEAD draws queued) and a_draft_batch_between_members_of_an_open_run_does_not_read_running passes, so the draft test guards the FIND-02 gate rather than the change; report1.md's claim that it fails at HEAD is inaccurate, but the guard is worth keeping. Two edge cases remain: the gate needs talita's row for the batch, which hugo does not always have, and the doc row promises running for a derived draft or stuck batch in an open run. Not filed, since it is not this change's: a batch talita derives running through a member another session holds reads queued here, as it does at HEAD.",
+        "findings": [
+          "FIND-04",
+          "FIND-05"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-15T01:18:53Z",
+        "notes": "No security finding. The change reads nothing new: no file, no subprocess and no network beyond the record and the batch list hugo already read, and the diff touches only crates/hugo/src/app.rs and the two docs, so talita's derivation, claim gates and ADR 0024 stay as they were. What a bad or hostile record can do through it is bounded to two drawn cells. The new helpers (batch_in_run, batch_runs_between_members, queue_batch_runs_between_members) only compare, scan the queue and read bools: no unwrap, no indexing, no arithmetic, so no panic path; the scan is one pass per batch row, the same order as the queue scan hugo already does per row. The word it builds is `running · {count}` over u64 counts, so no record text reaches the terminal that did not already. Nothing acts on the drawn status: batch_run_line returns a Line, is_pickable still refuses a member row, and BatchRow::pickable still reads talita's derived status, so the override cannot make hugo hand work to a run, mark a batch or claim anything. Rounds 1 and 2 hold: FIND-01 to FIND-05 are fixed and read correctly. `make check` exits 0. In a throwaway worktree at HEAD holding only the new test, a_batch_with_no_talita_row_between_members_of_an_open_run_reads_running fails, as report2.md says.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:555; defect: the batch-line table row for `none in flight, some waiting` now reads `running · 1 of 3 done` unconditionally, and no row documents `queued · n of m done`, which the code still draws whenever the run is not open; scenario: a stopped or stale record keeps its stack (main.rs:1461-1464), talita does not offer a `stuck` or `draft` batch, so its member rows stay and app.rs:3698 draws `queued · 1 of 3 done`, while the doc says the row reads running and line 527 says a stopped run leaves the derived status; fix: say the row reads `running · n of m done` while the run is open and `queued · n of m done` once it is stopped or stale, and make line 527 say what the batch line keeps.",
+        "created": "2026-12-15T00:33:57Z",
+        "resolved": "2026-12-15T00:46:48Z",
+        "resolution": "docs/hugo/screens.md now says the batch line reads running while the run is open and queued once stopped or stale; line 527 says the stopped/stale batch line keeps queued while a batch's own row reads the derived status.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:3694; defect: the batch line draws running for any batch in an open run with no member in flight, whatever talita derives, while the queue row at app.rs:4907 overrides only a derived `ready`; scenario: `talita run start --batch BAT01` queues every member not done (runtime.rs:294-304), so a batch with a groomed member TSK42 runs open; talita derives `draft` (batch.rs:182-189) and hugo's batch line reads `running · 1 of 2 done`; fix: gate the new branch on the derived status being `ready`, as `batch_status` does, so the two paths draw one rule.",
+        "created": "2026-12-15T00:33:57Z",
+        "resolved": "2026-12-15T00:46:48Z",
+        "resolution": "crates/hugo/src/app.rs gates the between-members running branch on batch_runs_between_members: derived status ready, open run, and member rows in the queue; the batch line and batch_status share that rule. Added a draft-batch test.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:12455; defect: the test's second half asserts on a batch row in an open run's queue, a state no writer produces, so `batch_in_run`'s `item.id == batch` clause and `batch_status`'s live branch are pinned by an unreachable case; scenario: `run start` queues member rows only (runtime.rs:294-304), and a batch's own row reaches a record's queue only through `with_talitas_offer` or `queue_record`, both of which write `stamp.runs: false` (main.rs:1545-1550, tasks.rs:423-426), so `batch_words` never sees an open run; fix: drop the second assertion and the `item.id == batch` clause, or state in the doc and the comment which record shape the queue-row path is for.",
+        "created": "2026-12-15T00:33:57Z",
+        "resolved": "2026-12-15T00:46:48Z",
+        "resolution": "Dropped the test's second half and the item.id == batch clause; batch_in_run now checks member rows only, and the doc says the batch's members are in the run's queue.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/hugo/src/app.rs:3694; defect: the between-members running branch needs talita's row for the batch, so an open run's batch reads queued whenever hugo has no row for it; scenario: a run is open over BAT01 with TSK41 done and TSK42 approved, and `talita batch list` is refused or passes its two-second cap, so batches_of gives an empty map (main.rs:1483-1489) and the batch line reads `queued · 1 of 2 done` while the run is open; fix: when hugo holds no row for the batch, judge the queue's own members — none in flight, stuck, waiting or draft, not all done — and draw running while the run is open.",
+        "created": "2026-12-15T00:54:59Z",
+        "resolved": "2026-12-15T01:11:28Z",
+        "resolution": "When hugo holds no row for the batch, the between-members branch judges the queue's members via queue_batch_runs_between_members: open run, no member in flight, stuck, waiting or draft, and not all done. Added a test with no batch row covering open running, stopped queued, and draft queued.",
+        "comments": []
+      },
+      {
+        "id": "FIND-05",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/hugo/screens.md:556; defect: the table row says the between-members batch line reads running while the run is open, but the code gates on talita's derived `ready`, so a batch talita derives `draft` or `stuck` reads queued in an open run; scenario: `talita run start --batch BAT02` over a batch with a groomed member, as the test at app.rs:12469 pins: the row reads `queued · 1 of 2 done` while the run is open, and the doc row says running; fix: qualify the row with `when talita derives ready` and say a draft or stuck batch keeps `queued · n of m done`.",
+        "created": "2026-12-15T00:54:59Z",
+        "resolved": "2026-12-15T01:11:28Z",
+        "resolution": "docs/hugo/screens.md qualifies the between-members row with 'when talita derives ready' and says a draft or stuck batch keeps queued · n of m done.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-15T00:46:50Z",
+        "after_round": 1,
+        "by": "vqro5u-b-tsk158-1",
+        "session": "ses-builder-vqro5u-b-tsk158-1-cdz3wwh3wz5n"
+      },
+      {
+        "at": "2026-12-15T01:11:33Z",
+        "after_round": 2,
+        "by": "vqro5u-b-tsk158-2",
+        "session": "ses-builder-vqro5u-b-tsk158-2-3x6b23bfq3vn"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
   "notes": [
@@ -86,16 +266,56 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (backlog review) (ITM33); checked against the code by the triage, not yet by a builder.",
       "at": "2026-12-14T04:19:57Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "vqro5u-b-tsk158-0",
+      "body": "hugo reads stamp.runs and the batch's rows in the runtime queue to draw an open run's batch running between members; talita's derived status and ADR 0024 are untouched, and the raul doc notes its derived ready.",
+      "at": "2026-12-15T00:19:04Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "vqro5u-b-tsk158-2",
+      "body": "The between-members branch falls back to the queue's own members when hugo has no batch row: running while the run is open if none is in flight, stuck, waiting or draft and not all done. The screens.md row is qualified with talita's derived ready and says draft or stuck batches keep queued.",
+      "at": "2026-12-15T01:11:28Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk158-0-hkzhamj3iwos": {
+      "actor": "vqro5u-b-tsk158-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_efe289ca-f533-43e2-b1aa-f6a13bd42075"
+    },
+    "ses-builder-vqro5u-b-tsk158-1-cdz3wwh3wz5n": {
+      "actor": "vqro5u-b-tsk158-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_aa7f1738-690e-42d1-859d-c3c4f8285a7a"
+    },
+    "ses-builder-vqro5u-b-tsk158-2-3x6b23bfq3vn": {
+      "actor": "vqro5u-b-tsk158-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_c6bc7e23-6909-4149-8ec6-123acbd087b3"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

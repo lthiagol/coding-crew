@@ -291,7 +291,10 @@ are built.
 
 raul reads `coding-crew/batches/` as it reads `work/`, and derives each
 batch's status with core's one rule — the members' statuses and overlays and
-the batch's overlay. It reads no runtime record. A batch file that does not
+the batch's overlay. It reads no runtime record, so a batch between a done
+member and the next unclaimed one reads `ready` here even while an open run
+makes hugo draw it `running` ([ADR 0024](../decisions/0024-batches.md); hugo
+reads the runtime record, raul does not). A batch file that does not
 parse is named, as an unreadable task is, and the rest still renders.
 
 **The rows.** A batch is a row — its id, its title, its status and `n of m
