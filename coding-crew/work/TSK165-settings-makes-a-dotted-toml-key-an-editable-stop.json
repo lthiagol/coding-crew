@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-14T16:18:16Z",
-  "updated": "2026-12-14T16:24:15Z",
-  "revision": 10,
-  "status": "approved",
-  "status_since": "2026-12-14T16:24:15Z",
+  "updated": "2026-12-15T02:45:18Z",
+  "revision": 21,
+  "status": "done",
+  "status_since": "2026-12-15T02:45:18Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk165-0",
+    "session": "ses-builder-vqro5u-b-tsk165-0-ggflq4lzjeqp",
+    "at": "2026-12-15T02:19:05Z",
+    "lease_expires_at": "2026-12-15T04:19:05Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -34,16 +40,36 @@
       "id": "ACCEPT-01",
       "description": "a dotted value is a stop and saves in its written form",
       "verification": "cargo test -p coding-crew-raul a_dotted_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul a_dotted_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T02:29:13Z",
+          "by": "vqro5u-b-tsk165-0",
+          "session": "ses-builder-vqro5u-b-tsk165-0-ggflq4lzjeqp",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T02:33:59Z",
+          "by": "vqro5u-b-tsk165-0",
+          "session": "ses-builder-vqro5u-b-tsk165-0-ggflq4lzjeqp",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -57,7 +83,7 @@
         "crates/raul/src/settings.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -68,9 +94,34 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk165-0",
+        "session": "ses-builder-vqro5u-b-tsk165-0-ggflq4lzjeqp",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T02:34:07Z",
+        "notes": "Preserved the written dotted key in the pane and guarded quoted literal keys from being read as dotted; updated the pinned test and screens.md.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-15T02:45:16Z",
+        "notes": "Dotted keys are stops: assignment() joins the written key's dotted prefix to the section and returns the key as written, so `tasks.sort` under `[raul]` is raul.tasks' sort, drawn as the file writes it. The bare-key guard keeps quoted literal keys (`\"tasks.sort\"`) and partly quoted dotted keys text, and an inline table (`tasks = { ... }`) still matches no field, so it stays text. The pinned test was rewritten to the inline-only rule rather than left contradicting the new one, and docs/tui/screens.md says the same. Save keeps the dotted form (core writes into the document in place): a_dotted_value_is_a_stop changes the sort, saves, and reads back `tasks.sort = \"created\"` with no `[raul.tasks]` header. That test fails at HEAD in a throwaway worktree holding only the new tests (`raul.tasks.sort is not a stop`), so it tests the change. make check passes; both criteria are passed, none failed. Probed root-level dotted keys, spaced dotted keys (`tasks . sort`), partly quoted dotted keys and a dotted key inside a multi-line string: the first three behave as the rule says; the last shows two raul.tasks.sort stops, but that phantom stop is the pane's pre-existing behaviour for plain keys inside a multi-line string (the same probe at HEAD gives two raul.theme stops), not a defect this change introduces.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
   "notes": [
@@ -79,16 +130,36 @@
       "author": "claude",
       "body": "Split from TSK140 on the human's word, 2026-12-14.",
       "at": "2026-12-14T16:18:16Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "vqro5u-b-tsk165-0",
+      "body": "assignment() joins a key's dotted prefix to its section, so dotted keys are per-line stops drawn as written; inline tables stay text. Added a_dotted_value_is_a_stop and a_quoted_key_with_a_dot_is_not_a_dotted_key; updated the old pinned inline/dotted test and screens.md.",
+      "at": "2026-12-15T02:34:04Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk165-0-ggflq4lzjeqp": {
+      "actor": "vqro5u-b-tsk165-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_cd550014-a599-41e8-93a2-aa2f20e7b1b1"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

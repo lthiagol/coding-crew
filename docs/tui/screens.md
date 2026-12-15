@@ -375,9 +375,10 @@ the order's steps' values). An agent's table is its role, so the file names no
 role or name for it to edit. Rows cannot be added or removed from
 raul; only values change. A comment line is not a row the cursor stops on, and
 a click on a heading or a comment line selects nothing and edits nothing.
-A value written inline (`tasks = { … }`) or as a dotted key
-(`tasks.sort = …`) is shown as text, not a stop, until a follow-up (ITM12)
-makes each one editable.
+A value written as a dotted key (`tasks.sort = …`) is a stop of its own,
+drawn as the file writes it, and a save keeps the dotted form. A value written
+inline (`tasks = { … }`) is shown as text, not a stop, until a follow-up makes
+its values editable.
 
 | value | how it changes |
 |---|---|

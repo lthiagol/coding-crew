@@ -1004,10 +1004,11 @@ impl Panel {
             let shape = if trimmed.starts_with('[') {
                 place = header(trimmed, &mut agents, &mut steps, &crew);
                 Shape::Toml(raw.clone())
-            } else if let Some((field, value)) = assignment(trimmed, &place) {
+            } else if let Some((field, key, value)) = assignment(trimmed, &place) {
                 let (value, comment) = split_comment(value.trim_start());
                 Shape::Value {
                     field,
+                    key: key.to_string(),
                     value: value.to_string(),
                     comment: comment.map(str::to_string),
                 }
@@ -1051,6 +1052,7 @@ impl Panel {
                     Part {
                         shape: Shape::Value {
                             field,
+                            key: field.key().to_string(),
                             value: if current.is_empty() {
                                 String::new()
                             } else {
@@ -1117,6 +1119,7 @@ impl Panel {
             parts.push(Part {
                 shape: Shape::Value {
                     field,
+                    key: field.key().to_string(),
                     value: field.literal(&field.text(&defaults)),
                     comment: None,
                 },
@@ -1214,9 +1217,10 @@ impl Panel {
             ),
             Shape::Value {
                 field,
+                key,
                 value,
                 comment,
-            } => self.value_line(*field, value, comment.as_deref(), room, theme),
+            } => self.value_line(*field, key, value, comment.as_deref(), room, theme),
         }
     }
 
@@ -1228,6 +1232,7 @@ impl Panel {
     fn value_line(
         &self,
         field: Field,
+        written_key: &str,
         shown: &str,
         comment: Option<&str>,
         room: usize,
@@ -1247,7 +1252,10 @@ impl Panel {
         } else {
             theme.document_style(DocRole::Text)
         };
-        let mut spans = vec![Span::styled(field.key(), key), Span::styled(" = ", equals)];
+        let mut spans = vec![
+            Span::styled(written_key.to_string(), key),
+            Span::styled(" = ", equals),
+        ];
         let checked = match typing {
             Some(edit) => {
                 let quoted = field.kind() == Kind::Text;
@@ -1256,7 +1264,7 @@ impl Panel {
                 } else {
                     edit.text.clone()
                 };
-                spans.extend(value_spans(field.key(), &open, theme));
+                spans.extend(value_spans(written_key, &open, theme));
                 spans.push(Span::styled(
                     " ",
                     Style::default().add_modifier(Modifier::REVERSED),
@@ -1282,7 +1290,7 @@ impl Panel {
                 if absent || none {
                     spans.push(Span::styled(written, dim));
                 } else {
-                    spans.extend(value_spans(field.key(), &written, theme));
+                    spans.extend(value_spans(written_key, &written, theme));
                 }
                 current.clone()
             }
@@ -1390,6 +1398,8 @@ enum Shape {
     /// the comment the line ends with.
     Value {
         field: Field,
+        /// The key as the line writes it: `tasks.sort` when dotted.
+        key: String,
         value: String,
         comment: Option<String>,
     },
@@ -1537,7 +1547,7 @@ fn agent_blocks(lines: &[String]) -> Vec<AgentBlock> {
             }
             continue;
         }
-        if let Some((field, _)) = assignment(trimmed, &place)
+        if let Some((field, _, _)) = assignment(trimmed, &place)
             && open
             && let Some(block) = blocks.last_mut()
         {
@@ -1581,20 +1591,40 @@ fn header(trimmed: &str, agents: &mut usize, steps: &mut usize, crew: &[Option<R
     Place { name, index }
 }
 
-/// The value a line assigns, when it assigns one the tab edits, with the text
-/// after the `=`.
-fn assignment<'a>(trimmed: &'a str, place: &Place) -> Option<(Field, &'a str)> {
+/// The value a line assigns, when it assigns one the tab edits, with the key
+/// as written and the text after the `=`. A dotted key joins its prefix to the
+/// section's name, so `tasks.sort` under `[raul]` is `raul.tasks`'s `sort`.
+fn assignment<'a>(trimmed: &'a str, place: &Place) -> Option<(Field, &'a str, &'a str)> {
     if trimmed.starts_with('#') || trimmed.starts_with('[') {
         return None;
     }
     let (key, value) = trimmed.split_once('=')?;
+    let written = key.trim();
+    // A quoted key such as `"tasks.sort"` is one literal key, not a dotted one.
+    if !written.split('.').all(|part| {
+        let part = part.trim();
+        !part.is_empty()
+            && part
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    }) {
+        return None;
+    }
+    let (prefix, leaf) = match written.rsplit_once('.') {
+        Some((prefix, leaf)) => (Some(prefix.trim()), leaf.trim()),
+        None => (None, written),
+    };
+    let table = match (place.name.as_str(), prefix) {
+        ("", Some(prefix)) => prefix.to_string(),
+        (section, Some(prefix)) => format!("{section}.{prefix}"),
+        (section, None) => section.to_string(),
+    };
     let index = place.index;
-    let agent = place
-        .name
+    let agent = table
         .strip_prefix("agents.")
         .and_then(role_of)
         .filter(|role| *role != Role::Planner);
-    let field = match (place.name.as_str(), key.trim()) {
+    let field = match (table.as_str(), leaf) {
         ("", "round_limit") => Field::Round,
         ("raul", "theme") => Field::Theme,
         ("raul", "icons") => Field::Icons,
@@ -1608,7 +1638,7 @@ fn assignment<'a>(trimmed: &'a str, place: &Place) -> Option<(Field, &'a str)> {
         ("order", "gates") => Field::StepGates(index?),
         _ => return None,
     };
-    Some((field, value))
+    Some((field, written, value))
 }
 
 /// A value's text and the comment after it, split at the first `#` that is
@@ -2447,39 +2477,104 @@ mod tests {
     }
 
     #[test]
-    fn a_value_written_inline_or_dotted_is_text_not_a_stop() {
-        // Valid TOML, and core saves into it; the tab shows the line as text for
-        // now. Making each value a stop is ITM12.
+    fn a_value_written_inline_is_text_not_a_stop() {
+        // An inline table puts several values on one line; the tab shows the
+        // line as text until a screen rule makes each value a stop.
         let base = Config::default()
             .to_toml()
             .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
-        for (number, form) in [
-            "tasks = { sort = \"id\", reverse = false }\n",
-            "tasks.sort = \"id\"\ntasks.reverse = false\n",
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let text = base.replace("icons = \"nerd\"\n", &format!("icons = \"nerd\"\n{form}"));
-            let (_scratch, home) = scratch(&format!("inline-stops-{number}"));
-            fs::create_dir_all(home_at(&home)).expect("the folder");
-            fs::write(config_path(&home), &text).expect("the file");
-            let panel = Panel::open(Some(&home), Overrides::default());
-            assert!(!panel.read_only(), "the file cannot be read");
-            let ids = panel.ids();
-            for id in ["raul.tasks.sort", "raul.tasks.reverse"] {
-                assert!(!ids.iter().any(|stop| stop == id), "{id} is a stop");
-            }
-            assert!(ids.iter().any(|stop| stop == "raul.theme"));
-            let rows = draw(&panel, 100, 200, None);
-            let shown = inner(&rows);
-            assert!(
-                shown.contains(form.lines().next().expect("a line")),
-                "{shown}"
-            );
-            // Both are set in the file, so neither is a default drawn in its place.
-            assert!(!shown.contains("(default, not in the file)"), "{shown}");
+        let form = "tasks = { sort = \"id\", reverse = false }\n";
+        let text = base.replace("icons = \"nerd\"\n", &format!("icons = \"nerd\"\n{form}"));
+        let (panel, _scratch) = panel_with("inline-stops", &text);
+        assert!(!panel.read_only(), "the file cannot be read");
+        let ids = panel.ids();
+        for id in ["raul.tasks.sort", "raul.tasks.reverse"] {
+            assert!(!ids.iter().any(|stop| stop == id), "{id} is a stop");
         }
+        assert!(ids.iter().any(|stop| stop == "raul.theme"));
+        let rows = draw(&panel, 100, 200, None);
+        let shown = inner(&rows);
+        assert!(
+            shown.contains(form.lines().next().expect("a line")),
+            "{shown}"
+        );
+        // Both are set in the file, so neither is a default drawn in its place.
+        assert!(!shown.contains("(default, not in the file)"), "{shown}");
+    }
+
+    #[test]
+    fn a_dotted_value_is_a_stop() {
+        // A dotted key under `[raul]` is a value the tab edits: `tasks.sort` is
+        // `raul.tasks`'s `sort`, drawn as the file writes it, and a save keeps
+        // the dotted form.
+        let base = Config::default()
+            .to_toml()
+            .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
+        let dotted = "tasks.sort = \"id\"\ntasks.reverse = false\n";
+        let text = base.replace("icons = \"nerd\"\n", &format!("icons = \"nerd\"\n{dotted}"));
+        let (mut panel, _scratch) = panel_with("dotted-stops", &text);
+        assert!(!panel.read_only(), "the file cannot be read");
+        let ids = panel.ids();
+        for id in ["raul.tasks.sort", "raul.tasks.reverse"] {
+            assert!(
+                ids.iter().any(|stop| stop == id),
+                "{id} is not a stop: {ids:?}"
+            );
+        }
+        let rows = draw(&panel, 100, 200, None);
+        let shown = inner(&rows);
+        for line in ["tasks.sort = \"id\"", "tasks.reverse = false"] {
+            assert!(shown.contains(line), "{line} is missing: {shown}");
+        }
+        assert!(!shown.contains("(default, not in the file)"), "{shown}");
+        // A change saves in place, keeping the dotted form.
+        choose(&mut panel, "raul.tasks.sort", 1);
+        assert!(panel.unsaved(), "the pick did not change the sort");
+        assert!(panel.save(), "{:?}", panel.notice());
+        let path = panel.path.clone().expect("the file path");
+        let saved = fs::read_to_string(&path).expect("the saved file");
+        assert!(saved.contains("tasks.sort = \"created\""), "{saved}");
+        assert!(saved.contains("tasks.reverse = false"), "{saved}");
+        assert!(!saved.contains("[raul.tasks]"), "{saved}");
+        let config = Config::from_toml(&saved).expect("the saved file reads");
+        assert_eq!(config.raul.tasks.sort, "created");
+        assert!(!config.raul.tasks.reverse);
+        let rows = draw(&panel, 100, 200, None);
+        assert!(
+            inner(&rows).contains("tasks.sort = \"created\""),
+            "{}",
+            rows.join("\n")
+        );
+    }
+
+    #[test]
+    fn a_quoted_key_with_a_dot_is_not_a_dotted_key() {
+        // `"tasks.sort"` is one literal key, not the dotted `tasks.sort`.
+        let base = Config::default()
+            .to_toml()
+            .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
+        let text = base.replace(
+            "icons = \"nerd\"\n",
+            "icons = \"nerd\"\n\"tasks.sort\" = \"id\"\n",
+        );
+        let (panel, _scratch) = panel_with("quoted-dot", &text);
+        assert!(!panel.read_only(), "the file cannot be read");
+        let ids = panel.ids();
+        // Only the default row the file leaves out is a stop; the quoted line
+        // is text.
+        assert_eq!(
+            ids.iter()
+                .filter(|stop| stop.as_str() == "raul.tasks.sort")
+                .count(),
+            1,
+            "{ids:?}"
+        );
+        let rows = draw(&panel, 100, 200, None);
+        assert!(
+            inner(&rows).contains("\"tasks.sort\" = \"id\""),
+            "{}",
+            rows.join("\n")
+        );
     }
 
     #[test]
