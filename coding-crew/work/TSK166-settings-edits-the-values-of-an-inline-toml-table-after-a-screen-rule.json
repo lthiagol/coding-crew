@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-14T16:18:16Z",
-  "updated": "2026-12-14T16:25:07Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-14T16:25:07Z",
+  "updated": "2026-12-15T05:06:45Z",
+  "revision": 44,
+  "status": "done",
+  "status_since": "2026-12-15T05:06:45Z",
   "overlays": {},
+  "claim": {
+    "by": "vqro5u-b-tsk166-0",
+    "session": "ses-builder-vqro5u-b-tsk166-0-topckntpwkg3",
+    "at": "2026-12-15T03:00:00Z",
+    "lease_expires_at": "2026-12-15T05:00:00Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,24 +41,117 @@
       "id": "ACCEPT-01",
       "description": "an inline table's values are stops and save in the inline form",
       "verification": "cargo test -p coding-crew-raul an_inline_table_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul an_inline_table_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T03:24:16Z",
+          "by": "vqro5u-b-tsk166-0",
+          "session": "ses-builder-vqro5u-b-tsk166-0-topckntpwkg3",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul an_inline_table_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T03:59:20Z",
+          "by": "vqro5u-b-tsk166-1",
+          "session": "ses-builder-vqro5u-b-tsk166-1-hzj32tdglgzi",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul an_inline_table_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T04:23:40Z",
+          "by": "vqro5u-b-tsk166-2",
+          "session": "ses-builder-vqro5u-b-tsk166-2-n5ef6vckvcv5",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul an_inline_table_value_is_a_stop 2>&1 | grep -q 'ok. 1 passed'",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T04:49:29Z",
+          "by": "vqro5u-b-tsk166-3",
+          "session": "ses-builder-vqro5u-b-tsk166-3-2oku54y7xo43",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "screens.md states the several-stops-per-line rule",
       "verification": "grep -qi 'inline table' docs/tui/screens.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -qi 'inline table' docs/tui/screens.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T03:24:18Z",
+          "by": "vqro5u-b-tsk166-0",
+          "session": "ses-builder-vqro5u-b-tsk166-0-topckntpwkg3",
+          "manual": false
+        },
+        {
+          "command": "grep -qi 'inline table' docs/tui/screens.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-15T03:59:19Z",
+          "by": "vqro5u-b-tsk166-1",
+          "session": "ses-builder-vqro5u-b-tsk166-1-hzj32tdglgzi",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T03:29:11Z",
+          "by": "vqro5u-b-tsk166-0",
+          "session": "ses-builder-vqro5u-b-tsk166-0-topckntpwkg3",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T04:04:15Z",
+          "by": "vqro5u-b-tsk166-1",
+          "session": "ses-builder-vqro5u-b-tsk166-1-hzj32tdglgzi",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T04:28:31Z",
+          "by": "vqro5u-b-tsk166-2",
+          "session": "ses-builder-vqro5u-b-tsk166-2-n5ef6vckvcv5",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-15T04:54:27Z",
+          "by": "vqro5u-b-tsk166-3",
+          "session": "ses-builder-vqro5u-b-tsk166-3-2oku54y7xo43",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -66,7 +165,7 @@
         "docs/tui/screens.md",
         "crates/raul/src/settings.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -78,9 +177,123 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-b-tsk166-0",
+        "session": "ses-builder-vqro5u-b-tsk166-0-topckntpwkg3",
+        "verdict": "ok",
+        "at": "2026-12-15T03:29:23Z",
+        "notes": "Recorded the inline-table rule in screens.md, built inline-table values as per-value stops with value-only highlight and in-place editing, kept the inline save form, and proved all three criteria with make check passing.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T03:41:44Z",
+        "notes": "The rule is recorded in docs/tui/screens.md as the human settled it, and the build follows it: an inline table's line reads as written, each value is a stop in the line's order (ids: raul.tasks.sort before raul.tasks.reverse), the cursor tints only the value it is on, enter edits in place, and a save keeps the inline form (core's format-preserving save; checked with single-quoted and quoted-key lines too). Dotted keys are untouched: assignment() was only refactored onto field_of(), with the same table/leaf match. Probes in a throwaway worktree at HEAD holding the changed file showed the parser holds on quoted keys, a brace or a # inside a string, non-ASCII values, a trailing comment, a nested table and an empty table, with no panic and the inline form kept on save. make check ran clean. One defect: a click on an inline line always answers to its first stop. Not a finding, noted for the record: an agent table written inline gets no 'not in the file yet' row for a harness or effort it leaves out, since agent_blocks() reads headers only; that gap predates this change and is outside the task's scope.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T04:15:36Z",
+        "notes": "Round 1's finding is fixed on the value line: each value of an inline table is its own hit region and a click selects the value under the pointer (checked in a throwaway worktree at HEAD holding the changed files). The column maths holds on the boundary cases I probed against the drawn buffer: a wide (CJK), a combining and an emoji value before a later value leave the later value's columns exact; a line cut by a narrow pane clamps the ranges to the visible part and drops the values it cut away; an open edit, a trailing comment, a nested table and the tall-block truncation keep their hits. make check ran clean (exit 0). One edge the fix left: the reason lines under an inline table's line still answer to the line's first stop.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "changes-needed",
+        "at": "2026-12-15T04:38:28Z",
+        "notes": "Round 2's finding is fixed: a reason line under an inline table's line answers to the entry it names (probed with an invalid builder model: the reason line's owner is agents.builder.model). What a bad file can do through the new parser: nothing found beyond the finding below. Thirty hostile-but-valid inline lines (quoted and escaped keys, an empty key, a trailing dot, tabs, a brace and a comma inside strings, nested tables and arrays, CJK and quoted-CJK keys, a trailing comma, an escaped ESC in a value, unbalanced braces and quotes) all parse or fall back to text with no panic, and every malformed line leaves the file read-only. Deep nesting (100 to 60000 levels) is refused by the document parser before the pane's parser runs, so there is no stack overflow; a 4000-entry line draws in about 0.2s. Raw control characters cannot reach the inline path through a file that parses, since TOML forbids them in strings. make check ran clean (exit 0).",
+        "findings": [
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "vqro5u-r",
+        "session": "ses-reviewer-vqro5u-r-dznmkkfsmvsy",
+        "verdict": "ok",
+        "at": "2026-12-15T05:06:42Z",
+        "notes": "Ran the built binary against real config files in a scratch home, driven through a pty. Stops and order: with an inline agents line and an inline tasks line, enter on each stop in turn names them in the pane's order — round_limit, agents.orchestrator.harness/model/effort, raul.theme, raul.icons, raul.tasks.sort, raul.tasks.reverse — and j past the last stop holds there. Highlight: the raw output paints the selection background on \"id\" alone when the cursor is on sort, then repaints \"id\" without it and paints false with it when the cursor moves to reverse, the bar staying on the line. Edit and save: enter on reverse opens its picker, k and enter keep true, the title says modified, and w leaves the file reading tasks = { sort = \"id\", reverse = true } — the inline form. Round 3's fix: a file whose multi-line basic and literal strings hold inline-table, dotted and header lines gives the eight real stops and no duplicate ids; a change and a save there touch only the real inline line, leaving both strings, the comment with a triple quote and the one-line string with escaped quotes as they were, and writing no [raul.tasks] table. Eighteen scanner variants (a triple quote in a comment, an unbalanced quote in a comment, a hash inside a string, quoted keys holding triple quotes, a literal string holding \"\"\", two quotes inside a multi-line string, an escaped quote, four closing quotes, a backslash before the delimiter, an open-and-close on one line) all classify correctly, and an unterminated string leaves the file read-only; a role line inside a string is not read by array_roles. The two tests added in job 3 fail with the string tracking stubbed out and pass with it. make check ran clean (exit 0), and all three criteria are passed.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/settings.rs:1717 (Block::drawn, fed by layout at 2387); defect: an inline table's line has one hit region owned by its first stop, so a click anywhere on the line selects and opens the first value, never the value under the pointer; scenario: a file with `tasks = { sort = \"id\", reverse = false }` under `[raul]` — click on `reverse = false`: the cursor goes to `raul.tasks.sort`, and a second click opens the sort picker, so `reverse` cannot be reached by mouse and the click edits the wrong value (docs/tui/screens.md: a click on a row selects it, a second click opens it, as enter does); fix: answer a click on an inline line with the stop whose value covers the clicked column — the slot ranges inline_line already computes — so each value on the line is its own hit region, or make the line answer with the stop under the pointer in the app's row lookup.",
+        "created": "2026-12-15T03:41:44Z",
+        "resolved": "2026-12-15T04:04:21Z",
+        "resolution": "An inline table's line now gives each value its own column hit region: settings computes the displayed column range of each stop, view/app carry the ranges as click hits, and a click selects the value under the pointer (second click edits it). Added tests for the hit ranges and for clicking reverse = false selecting raul.tasks.reverse; screens.md records the click behaviour. make check passes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/settings.rs:1763 (Block::drawn's owner for the block's own lines other than the value line; inline_line builds the reasons at 1438 without naming the entry each belongs to); defect: a reason line drawn under an inline table's line still answers to that line's first stop, so a click on it selects and then opens a value the pointer is not on; scenario: a file with `agents = { orchestrator = { harness = \"claude\", model = \"m\", effort = \"high\" }, builder = { harness = \"claude\", model = \"m\", effort = \"high\" } }`, type an invalid model for the builder (`a#b`) so the reason line `a model is one word; its effort is set beside it` is drawn under the line — click that reason line: the cursor goes to `agents.orchestrator.harness`, and a second click opens the orchestrator's harness picker, editing a value the user never clicked; fix: a reason line under an inline table's line must not answer to the line's first stop — either give it no owner, so a click on it selects nothing as on a comment line, or carry the entry's stop with each reason line so a click answers to the value the reason belongs to.",
+        "created": "2026-12-15T04:15:36Z",
+        "resolved": "2026-12-15T04:28:35Z",
+        "resolution": "A reason line drawn under an inline table's line now answers to the stop of the entry it names: inline_line pairs each reason with its entry's stop offset, Block carries reason_stops, and Block::drawn gives each reason line that stop's row instead of the block's first stop. Added a test typing an invalid model on an inline agents line and asserting the reason line's owner is agents.builder.model, not agents.orchestrator.harness. make check passes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/settings.rs:1025 (file_parts reads every line of the file as a statement, and the new inline_table branch is no exception); defect: a line inside a multi-line string is read as an inline table's stops, so the pane offers values the configuration does not hold and a save writes a table the file never had; scenario: a file with `note = \"\"\"` under `[raul]` holding the line `tasks = { sort = \"id\", reverse = true }` — the pane shows raul.tasks.sort and raul.tasks.reverse as stops on that string's line (twice, with the absent-default rows, so the ids duplicate), draws `reverse = true` while the configuration's reverse is false, and editing it then pressing `w` adds a real `[raul.tasks]` table with `reverse = true` to the file; fix: file_parts must know which lines are inside a multi-line string and read none of them as a header, an assignment or an inline table. The same hole already holds for a plain or dotted assignment inside a string (a `tasks.sort = \"id\"` line in a string is a stop today), so the fix belongs where the lines are classified and must cover all three shapes.",
+        "created": "2026-12-15T04:38:28Z",
+        "resolved": "2026-12-15T04:54:32Z",
+        "resolution": "file_parts now tracks multi-line basic and literal strings and reads no line inside one as a header, assignment or inline table; agent_blocks and array_roles skip those lines too. Added tests covering a multi-line string with header/assignment/inline lines (no duplicate stops, save writes no [raul.tasks]) and a multi-line literal with escaped quotes and comments. make check passes.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-15T04:04:23Z",
+        "after_round": 1,
+        "by": "vqro5u-b-tsk166-1",
+        "session": "ses-builder-vqro5u-b-tsk166-1-hzj32tdglgzi"
+      },
+      {
+        "at": "2026-12-15T04:28:36Z",
+        "after_round": 2,
+        "by": "vqro5u-b-tsk166-2",
+        "session": "ses-builder-vqro5u-b-tsk166-2-n5ef6vckvcv5"
+      },
+      {
+        "at": "2026-12-15T04:54:34Z",
+        "after_round": 3,
+        "by": "vqro5u-b-tsk166-3",
+        "session": "ses-builder-vqro5u-b-tsk166-3-2oku54y7xo43"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [
     {
@@ -95,15 +308,57 @@
       "instructed_by": "human"
     }
   ],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "vqro5u-b-tsk166-0",
+      "body": "Settings now parses inline-table assignments into per-value stops on the line: ↑/↓ visit them in order, the cursor's tint marks only the selected value, enter uses the existing in-place edit/picker, and core's save keeps the inline form. Added tests for stops/save, value-only highlight, and inline text editing; updated screens.md.",
+      "at": "2026-12-15T03:29:20Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-vqro5u-b-tsk166-0-topckntpwkg3": {
+      "actor": "vqro5u-b-tsk166-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_4adeefc3-1559-438d-8d7f-bf66e6e7bd01"
+    },
+    "ses-builder-vqro5u-b-tsk166-1-hzj32tdglgzi": {
+      "actor": "vqro5u-b-tsk166-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_86cf7914-7872-4c5e-af42-66a789cbfff3"
+    },
+    "ses-builder-vqro5u-b-tsk166-2-n5ef6vckvcv5": {
+      "actor": "vqro5u-b-tsk166-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_a6840c65-8e08-40f0-97ba-42c69c6fda63"
+    },
+    "ses-builder-vqro5u-b-tsk166-3-2oku54y7xo43": {
+      "actor": "vqro5u-b-tsk166-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_83cd867b-ed35-4d16-91ac-04f836a85224"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-vqro5u-r-dznmkkfsmvsy": {
+      "actor": "vqro5u-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_7b7febc6-20ee-4e8b-bcf0-a4316cc531bc"
     }
   }
 }

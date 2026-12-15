@@ -376,9 +376,12 @@ role or name for it to edit. Rows cannot be added or removed from
 raul; only values change. A comment line is not a row the cursor stops on, and
 a click on a heading or a comment line selects nothing and edits nothing.
 A value written as a dotted key (`tasks.sort = …`) is a stop of its own,
-drawn as the file writes it, and a save keeps the dotted form. A value written
-inline (`tasks = { … }`) is shown as text, not a stop, until a follow-up makes
-its values editable.
+drawn as the file writes it, and a save keeps the dotted form. An inline table
+(`tasks = { … }`) is drawn as the file writes it, on its one line, and each
+value in it is a stop of its own on that line: `↑`/`↓` visit the stops in
+order across lines, the cursor highlights only the value it is on, and `enter`
+edits that value in place. A click on a value selects it, and a second click
+edits it, as `enter` does. A save keeps the inline form.
 
 | value | how it changes |
 |---|---|

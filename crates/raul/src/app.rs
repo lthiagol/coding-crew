@@ -1013,20 +1013,40 @@ impl App {
             ),
         };
         if self.tab.lists() {
-            // The lines the pane drew are the rows a click answers to.
+            // The lines the pane drew are the rows a click answers to: a line
+            // one row covers whole, or an inline table's line the column ranges
+            // its values cover.
             let inner = body.inner(Margin::new(1, 1));
-            self.hits.rows = (0..inner.height)
-                .filter_map(|line| {
-                    let id = self.view.row_at(usize::from(line))?.to_string();
+            let mut rows = Vec::new();
+            for line in 0..usize::from(inner.height) {
+                let y = inner.y + u16::try_from(line).unwrap_or(0);
+                let hits = self.view.hits_at(line);
+                if !hits.is_empty() {
+                    for (columns, id) in hits {
+                        let start = columns.start.min(usize::from(inner.width));
+                        let end = columns.end.min(usize::from(inner.width));
+                        if end <= start {
+                            continue;
+                        }
+                        let rect = Rect {
+                            x: inner.x + u16::try_from(start).unwrap_or(0),
+                            y,
+                            width: u16::try_from(end - start).unwrap_or(0),
+                            height: 1,
+                        };
+                        rows.push((rect, id.clone()));
+                    }
+                } else if let Some(id) = self.view.row_at(line) {
                     let rect = Rect {
                         x: inner.x,
-                        y: inner.y + line,
+                        y,
                         width: inner.width,
                         height: 1,
                     };
-                    Some((rect, id))
-                })
-                .collect();
+                    rows.push((rect, id.to_string()));
+                }
+            }
+            self.hits.rows = rows;
         }
         if let Some(detail) = self.detail.as_mut() {
             // The pane covers the whole window: its own footer is the one
@@ -5406,6 +5426,55 @@ mod tests {
                 "{width}: only {found} values were on screen to click"
             );
         }
+    }
+
+    #[test]
+    fn a_click_on_an_inline_table_value_selects_that_value() {
+        // An inline table puts several values on one line: a click selects the
+        // value under the pointer, not the line's first stop, and a second
+        // click edits it, as enter does.
+        let work = mock_work();
+        let base = coding_crew_core::config::Config::default()
+            .to_toml()
+            .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
+        let text = base.replace(
+            "icons = \"nerd\"\n",
+            "icons = \"nerd\"\ntasks = { sort = \"id\", reverse = false }\n",
+        );
+        let home = tempfile::Builder::new()
+            .prefix("raul-inline-click-")
+            .tempdir()
+            .expect("a scratch home");
+        std::fs::create_dir_all(coding_crew_core::config::home_at(home.path()))
+            .expect("the config folder");
+        std::fs::write(coding_crew_core::config::config_path(home.path()), text)
+            .expect("the config file");
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Settings, false);
+        app.settings = settings::Panel::open(Some(home.path()), settings::Overrides::default());
+        let rows = render_work(&mut app, &work, 100, 200, now()).0;
+        let row = rows
+            .iter()
+            .position(|row| row.contains("tasks = { sort = \"id\", reverse = false }"))
+            .expect("the inline table is drawn at 100 columns");
+        let row_text = &rows[row];
+        let byte = row_text.find("reverse = false").expect("the value") + "reverse = ".len();
+        let column = row_text[..byte].chars().count() as u16;
+        let line = row as u16;
+        click_at(&mut app, &work, column, line);
+        assert_eq!(
+            app.selection.as_deref(),
+            Some("raul.tasks.reverse"),
+            "the click selected another value"
+        );
+        assert!(
+            !app.settings.picking() && !app.settings.editing(),
+            "the first click opened the value"
+        );
+        click_at(&mut app, &work, column, line);
+        assert!(
+            app.settings.picking() || app.settings.editing(),
+            "the second click did not edit the value"
+        );
     }
 
     #[test]

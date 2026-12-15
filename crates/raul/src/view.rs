@@ -16,6 +16,8 @@
 //! other row draws a space, so the columns line up whether a row is selected or
 //! not.
 
+use std::ops::Range;
+
 use ratatui::text::{Line, Span};
 
 use coding_crew_theme::{Icon, IconSet, Theme, selected_line};
@@ -71,6 +73,16 @@ pub fn barred(
 /// a heading, an announcement or any line that is not a row.
 pub type Owner = Option<usize>;
 
+/// A row's claim to part of a drawn line: the columns it covers and the row
+/// it answers to, as its index in the tab's rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hit {
+    /// The columns from the line's left edge the row covers.
+    pub columns: Range<usize>,
+    /// The row's index in the tab's rows.
+    pub row: usize,
+}
+
 /// The lines a window draws, each with the row it belongs to. A window adds
 /// its lines through `push` and `extend` only, so a line and its owner cannot
 /// drift apart.
@@ -78,6 +90,9 @@ pub type Owner = Option<usize>;
 pub struct Lines {
     pub lines: Vec<Line<'static>>,
     pub owners: Vec<Owner>,
+    /// The column hits of each line, empty when the line answers whole to its
+    /// owner or to no row.
+    pub hits: Vec<Vec<Hit>>,
 }
 
 impl Lines {
@@ -85,6 +100,15 @@ impl Lines {
     pub fn push(&mut self, line: Line<'static>, owner: Owner) {
         self.lines.push(line);
         self.owners.push(owner);
+        self.hits.push(Vec::new());
+    }
+
+    /// One line that answers to its rows by column: a click inside a hit's
+    /// columns selects that hit's row, and the rest of the line selects none.
+    pub fn push_slotted(&mut self, line: Line<'static>, hits: Vec<Hit>) {
+        self.lines.push(line);
+        self.owners.push(None);
+        self.hits.push(hits);
     }
 
     /// Lines that all belong to one row, or to none, as they are.
@@ -97,6 +121,7 @@ impl Lines {
     /// Lines that all belong to one row, or to none.
     pub fn extend(&mut self, lines: Vec<Line<'static>>, owner: Owner) {
         self.owners.extend(lines.iter().map(|_| owner));
+        self.hits.extend(lines.iter().map(|_| Vec::new()));
         self.lines.extend(lines);
     }
 
@@ -104,12 +129,14 @@ impl Lines {
     pub fn append(&mut self, other: Lines) {
         self.lines.extend(other.lines);
         self.owners.extend(other.owners);
+        self.hits.extend(other.hits);
     }
 
     /// Keep the first `count` lines, and their owners.
     pub fn truncate(&mut self, count: usize) {
         self.lines.truncate(count);
         self.owners.truncate(count);
+        self.hits.truncate(count);
     }
 
     /// The number of lines drawn.
@@ -139,6 +166,9 @@ pub struct View {
     /// The row each line the pane drew at the last draw belongs to, by id, in
     /// the order the lines are drawn. A click on a line is answered from this.
     lines: Vec<Option<String>>,
+    /// The column hits of each line, each with the row it answers to; empty
+    /// when the line answers whole through `lines`.
+    hits: Vec<Vec<(Range<usize>, String)>>,
 }
 
 impl View {
@@ -164,9 +194,17 @@ impl View {
         self.lines.get(line)?.as_deref()
     }
 
+    /// The column hits of the `line`th line the pane drew at the last draw:
+    /// each range of columns, from the line's left edge, with the id of the
+    /// row it answers to. Empty when the line answers whole or not at all.
+    pub fn hits_at(&self, line: usize) -> &[(Range<usize>, String)] {
+        self.hits.get(line).map_or(&[], Vec::as_slice)
+    }
+
     /// Forget the lines drawn: a frame that draws no rows leaves none to click.
     pub fn forget_lines(&mut self) {
         self.lines.clear();
+        self.hits.clear();
     }
 
     /// Draw a tab's rows through the window the keys move.
@@ -207,12 +245,24 @@ impl View {
         });
         let (drawn, announced, shown, _) = window(first);
         self.page = shown.len();
-        self.lines = drawn
-            .owners
+        let Lines {
+            lines,
+            owners,
+            hits,
+        } = drawn;
+        self.lines = owners
             .into_iter()
             .map(|owner| owner.and_then(|index| ids.get(index).cloned()))
             .collect();
-        (drawn.lines, announced)
+        self.hits = hits
+            .into_iter()
+            .map(|hits| {
+                hits.into_iter()
+                    .filter_map(|hit| Some((hit.columns, ids.get(hit.row)?.clone())))
+                    .collect()
+            })
+            .collect();
+        (lines, announced)
     }
 
     /// The first row to show so that the cursor is on a visible row.

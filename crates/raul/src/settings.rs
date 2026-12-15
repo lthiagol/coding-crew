@@ -9,9 +9,10 @@
 //! Tasks order repaint the window — and is written only by `w`.
 //!
 //! The file is what is on disk; the panel holds the draft being edited and what
-//! the file held when it was last read or saved. The cursor stops on the value
-//! lines: a comment, a header or a blank line is never a row. A file that cannot
-//! be used is shown read-only, with the defaults under it.
+//! the file held when it was last read or saved. The cursor stops on values: a
+//! value line is one stop, an inline table's line has one stop for each value
+//! on it, and a comment, a header or a blank line is never a row. A file that
+//! cannot be used is shown read-only, with the defaults under it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -661,12 +662,13 @@ impl Panel {
         })
     }
 
-    /// The cursor's ids, in the order the pane shows them: one per value line.
-    /// A read-only file's ids are its lines.
+    /// The cursor's ids, in the order the pane shows them: one per value, and
+    /// one per value in an inline table's line. A read-only file's ids are its
+    /// lines.
     pub fn ids(&self) -> Vec<String> {
         self.parts()
             .iter()
-            .filter_map(|part| part.stop.clone())
+            .flat_map(|part| part.stops.iter().cloned())
             .collect()
     }
 
@@ -919,22 +921,37 @@ impl Panel {
     /// The first changed value of the draft the file cannot hold, and why.
     fn first_reason(&self) -> Option<String> {
         self.parts().iter().find_map(|part| match &part.shape {
-            Shape::Value { field, .. } => {
-                let text = field.text(&self.draft);
-                if !self.checks(*field, &text) {
-                    return None;
-                }
-                self.reason(*field, &text)
-            }
+            Shape::Value { field, .. } => self.field_reason(*field),
+            Shape::Inline { entries, .. } => entries
+                .iter()
+                .find_map(|entry| self.field_reason(entry.field)),
             Shape::Text(..) | Shape::Toml(_) => None,
         })
     }
 
+    /// Why a field's value in the draft cannot be held, when it changed.
+    fn field_reason(&self, field: Field) -> Option<String> {
+        let text = field.text(&self.draft);
+        if !self.checks(field, &text) {
+            return None;
+        }
+        self.reason(field, &text)
+    }
+
     /// The value at a cursor id.
     fn field_at(&self, id: &str) -> Option<Field> {
-        self.parts().iter().find_map(|part| match &part.shape {
-            Shape::Value { field, .. } if part.stop.as_deref() == Some(id) => Some(*field),
-            _ => None,
+        self.parts().iter().find_map(|part| {
+            if !part.stops.iter().any(|stop| stop == id) {
+                return None;
+            }
+            match &part.shape {
+                Shape::Value { field, .. } => Some(*field),
+                Shape::Inline { entries, .. } => entries
+                    .iter()
+                    .find(|entry| entry.field.id() == id)
+                    .map(|entry| entry.field),
+                Shape::Text(..) | Shape::Toml(_) => None,
+            }
         })
     }
 
@@ -974,15 +991,16 @@ impl Panel {
             .enumerate()
             .map(|(index, shape)| Part {
                 shape,
-                stop: Some(format!("line:{index}")),
+                stops: vec![format!("line:{index}")],
                 section: LINES.to_string(),
             })
             .collect()
     }
 
     /// The file's lines. A line that assigns a value the tab edits is a value
-    /// and a cursor stop; every other line is text. The values the file leaves
-    /// out follow the lines: see `absent_parts`.
+    /// and a cursor stop, and an inline table's line is a stop for each value
+    /// on it; every other line is text. The values the file leaves out follow
+    /// the lines: see `absent_parts`.
     fn file_parts(&self) -> Vec<Part> {
         // The warnings come first, above the file's own lines: each names what
         // the file says that the flow does not run as written.
@@ -991,7 +1009,7 @@ impl Panel {
             .into_iter()
             .map(|warning| Part {
                 shape: Shape::Text(warning, Paint::Warn),
-                stop: None,
+                stops: Vec::new(),
                 section: TOP.to_string(),
             })
             .collect();
@@ -999,11 +1017,19 @@ impl Panel {
         let mut agents = 0;
         let mut steps = 0;
         let crew = array_roles(&self.text);
-        for raw in &self.text {
+        let in_string = string_continuations(&self.text);
+        for (raw, continued) in self.text.iter().zip(in_string) {
             let trimmed = raw.trim();
-            let shape = if trimmed.starts_with('[') {
+            let shape = if continued {
+                Shape::Toml(raw.clone())
+            } else if trimmed.starts_with('[') {
                 place = header(trimmed, &mut agents, &mut steps, &crew);
                 Shape::Toml(raw.clone())
+            } else if let Some(entries) = inline_table(trimmed, &place) {
+                Shape::Inline {
+                    line: trimmed.to_string(),
+                    entries,
+                }
             } else if let Some((field, key, value)) = assignment(trimmed, &place) {
                 let (value, comment) = split_comment(value.trim_start());
                 Shape::Value {
@@ -1015,10 +1041,7 @@ impl Panel {
             } else {
                 Shape::Toml(raw.clone())
             };
-            let stop = match &shape {
-                Shape::Value { field, .. } => Some(field.id()),
-                Shape::Text(..) | Shape::Toml(_) => None,
-            };
+            let stops = shape.stops();
             let section = if place.name.is_empty() {
                 TOP.to_string()
             } else if place.name.starts_with("agents.") {
@@ -1029,7 +1052,7 @@ impl Panel {
             };
             parts.push(Part {
                 shape,
-                stop,
+                stops,
                 section,
             });
         }
@@ -1060,7 +1083,7 @@ impl Panel {
                             },
                             comment: None,
                         },
-                        stop: Some(field.id()),
+                        stops: vec![field.id()],
                         section: "agents".to_string(),
                     },
                 );
@@ -1093,7 +1116,7 @@ impl Panel {
         let mut parts = vec![
             Part {
                 shape: Shape::Text(String::new(), Paint::Dim),
-                stop: None,
+                stops: Vec::new(),
                 section: TOP.to_string(),
             },
             Part {
@@ -1101,7 +1124,7 @@ impl Panel {
                     "# not in the file: the defaults in use".to_string(),
                     Paint::Dim,
                 ),
-                stop: None,
+                stops: Vec::new(),
                 section: TOP.to_string(),
             },
         ];
@@ -1112,7 +1135,7 @@ impl Panel {
                 section = name;
                 parts.push(Part {
                     shape: Shape::Text(format!("[{name}]"), Paint::Dim),
-                    stop: None,
+                    stops: Vec::new(),
                     section: name.to_string(),
                 });
             }
@@ -1123,7 +1146,7 @@ impl Panel {
                     value: field.literal(&field.text(&defaults)),
                     comment: None,
                 },
-                stop: Some(field.id()),
+                stops: vec![field.id()],
                 section: name.to_string(),
             });
         }
@@ -1148,7 +1171,8 @@ impl Panel {
     }
 
     /// The blocks the pane draws: each cursor stop with the lines above it that
-    /// belong to it, its own line, and the reason it is not kept.
+    /// belong to it, its own line, and the reason it is not kept. An inline
+    /// table's line is one block whose stops are the values on it.
     fn blocks(
         &self,
         width: usize,
@@ -1159,28 +1183,49 @@ impl Panel {
         let mut blocks: Vec<Block> = Vec::new();
         let mut pending: Vec<Line<'static>> = Vec::new();
         for part in self.parts() {
-            let mine = part.stop.is_some() && part.stop.as_deref() == selected;
-            let (line, reason) = self.paint(&part, width, theme);
-            let main = if part.stop.is_some() {
-                view::barred(line, width, mine, icons, theme)
+            let mine = part
+                .stops
+                .iter()
+                .any(|stop| Some(stop.as_str()) == selected);
+            let (line, reasons, columns) = self.paint(&part, width, theme, selected);
+            let inline = matches!(&part.shape, Shape::Inline { .. });
+            let main = if !part.stops.is_empty() {
+                if inline {
+                    // The cursor highlights the value, not the whole line: the
+                    // bar marks the line, and `inline_line` tinted the value.
+                    if mine {
+                        let mut spans = vec![view::bar(true, icons, theme)];
+                        spans.extend(line.spans);
+                        Line::from(spans)
+                    } else {
+                        indented(line)
+                    }
+                } else {
+                    view::barred(line, width, mine, icons, theme)
+                }
             } else {
                 indented(line)
             };
             let mut lines = vec![main];
-            lines.extend(reason.map(indented));
-            match part.stop {
-                Some(stop) => {
-                    let mut all = std::mem::take(&mut pending);
-                    let own = all.len()..all.len() + lines.len();
-                    all.extend(lines);
-                    blocks.push(Block {
-                        lines: all,
-                        stop: Some(stop),
-                        section: part.section,
-                        own,
-                    });
-                }
-                None => pending.extend(lines),
+            let mut reason_stops = Vec::with_capacity(reasons.len());
+            for (stop, reason) in reasons {
+                lines.push(indented(reason));
+                reason_stops.push(stop);
+            }
+            if !part.stops.is_empty() {
+                let mut all = std::mem::take(&mut pending);
+                let own = all.len()..all.len() + lines.len();
+                all.extend(lines);
+                blocks.push(Block {
+                    lines: all,
+                    stops: part.stops,
+                    columns,
+                    section: part.section,
+                    own,
+                    reason_stops,
+                });
+            } else {
+                pending.extend(lines);
             }
         }
         // Lines after the last value belong to it: the pane has no row for them.
@@ -1189,39 +1234,241 @@ impl Panel {
                 Some(last) => last.lines.extend(pending),
                 None => blocks.push(Block {
                     lines: pending,
-                    stop: None,
+                    stops: Vec::new(),
+                    columns: Vec::new(),
                     section: String::new(),
                     own: 0..0,
+                    reason_stops: Vec::new(),
                 }),
             }
         }
         blocks
     }
 
-    /// One line of the pane, and the reason line under it when there is one.
+    /// One line of the pane, and the reason lines under it when there are any.
     fn paint(
         &self,
         part: &Part,
         width: usize,
         theme: &Theme,
-    ) -> (Line<'static>, Option<Line<'static>>) {
+        selected: Option<&str>,
+    ) -> (
+        Line<'static>,
+        Vec<(usize, Line<'static>)>,
+        Vec<std::ops::Range<usize>>,
+    ) {
         let room = width.saturating_sub(BAR);
         match &part.shape {
             Shape::Text(text, paint) => (
                 Line::from(Span::styled(cut_to(text, room), paint_of(*paint, theme))),
-                None,
+                Vec::new(),
+                Vec::new(),
             ),
             Shape::Toml(text) => (
                 Line::from(cut_spans(grammar_spans(text, theme), room)),
-                None,
+                Vec::new(),
+                Vec::new(),
             ),
             Shape::Value {
                 field,
                 key,
                 value,
                 comment,
-            } => self.value_line(*field, key, value, comment.as_deref(), room, theme),
+            } => {
+                let (line, reason) =
+                    self.value_line(*field, key, value, comment.as_deref(), room, theme);
+                (
+                    line,
+                    reason.into_iter().map(|line| (0, line)).collect(),
+                    Vec::new(),
+                )
+            }
+            Shape::Inline { line, entries } => {
+                self.inline_line(line, entries, selected, room, theme)
+            }
         }
+    }
+
+    /// An inline table's line: the line as the file writes it, with each
+    /// editable value a stop of its own. The cursor's value keeps its colour
+    /// on the selection tint, and the rest of the line is not tinted. A
+    /// reason line is drawn under it for a value the file cannot hold, with
+    /// the offset of the stop it names.
+    fn inline_line(
+        &self,
+        line: &str,
+        entries: &[InlineEntry],
+        selected: Option<&str>,
+        room: usize,
+        theme: &Theme,
+    ) -> (
+        Line<'static>,
+        Vec<(usize, Line<'static>)>,
+        Vec<std::ops::Range<usize>>,
+    ) {
+        let mut display = String::new();
+        let mut last = 0;
+        let mut slots: Vec<Slot> = Vec::with_capacity(entries.len());
+        let mut edit_slot: Option<(std::ops::Range<usize>, Vec<Span<'static>>)> = None;
+        for entry in entries {
+            display.push_str(line.get(last..entry.range.start).unwrap_or_default());
+            let start = display.len();
+            let mut replacement = String::new();
+            let mut edit_spans: Option<Vec<Span<'static>>> = None;
+            let mut dim = false;
+            if let Some(edit) = self.edit.as_ref().filter(|edit| edit.field == entry.field) {
+                let quoted = entry.field.kind() == Kind::Text;
+                let open = if quoted {
+                    format!("\"{}", edit.text)
+                } else {
+                    edit.text.clone()
+                };
+                let mut spans = value_spans(entry.field.key(), &open, theme);
+                for span in &spans {
+                    replacement.push_str(&span.content);
+                }
+                replacement.push(' ');
+                spans.push(Span::styled(
+                    " ",
+                    Style::default().add_modifier(Modifier::REVERSED),
+                ));
+                if quoted {
+                    let style = theme.document_style(DocRole::SyntaxString);
+                    replacement.push('"');
+                    spans.push(Span::styled("\"", style));
+                }
+                edit_spans = Some(spans);
+            } else {
+                let current = entry.field.text(&self.draft);
+                if current.is_empty() && self.takes_no_effort(entry.field) {
+                    replacement.push('—');
+                    dim = true;
+                } else if entry.field.text(&self.saved) == current {
+                    replacement.push_str(line.get(entry.range.clone()).unwrap_or_default());
+                } else {
+                    replacement.push_str(&self.written(entry.field, &current));
+                }
+            }
+            display.push_str(&replacement);
+            let end = display.len();
+            if let Some(spans) = edit_spans {
+                edit_slot = Some((start..end, spans));
+            }
+            slots.push(Slot {
+                field: entry.field,
+                range: start..end,
+                dim,
+            });
+            last = entry.range.end;
+        }
+        display.push_str(line.get(last..).unwrap_or_default());
+
+        let mut pieces: Vec<Piece> = Vec::new();
+        let mut at = 0;
+        for (text, class) in toml_tokens(&display, shared_syntax()) {
+            let end = at + text.len();
+            pieces.push(Piece {
+                start: at,
+                end,
+                span: Span::styled(text, theme.document_style(token_role(class))),
+            });
+            at = end;
+        }
+        if at < display.len() {
+            let rest = display[at..].to_string();
+            let end = at + rest.len();
+            pieces.push(Piece {
+                start: at,
+                end,
+                span: Span::styled(rest, theme.document_style(DocRole::Text)),
+            });
+        }
+        let mut bounds: Vec<usize> = Vec::new();
+        for slot in &slots {
+            bounds.push(slot.range.start);
+            bounds.push(slot.range.end);
+        }
+        bounds.sort_unstable();
+        bounds.dedup();
+        pieces = split_pieces(pieces, &bounds);
+        if let Some((range, spans)) = edit_slot {
+            pieces.retain(|piece| piece.end <= range.start || piece.start >= range.end);
+            let mut at = range.start;
+            for span in spans {
+                let end = at + span.content.len();
+                pieces.push(Piece {
+                    start: at,
+                    end,
+                    span,
+                });
+                at = end;
+            }
+            pieces.sort_by_key(|piece| piece.start);
+        }
+        for slot in &slots {
+            if slot.dim {
+                for piece in pieces
+                    .iter_mut()
+                    .filter(|piece| piece.start >= slot.range.start && piece.end <= slot.range.end)
+                {
+                    piece.span.style = theme.text.dim;
+                }
+            }
+        }
+        if let Some(id) = selected
+            && let Some(slot) = slots.iter().find(|slot| slot.field.id() == id)
+        {
+            for piece in pieces
+                .iter_mut()
+                .filter(|piece| piece.start >= slot.range.start && piece.end <= slot.range.end)
+            {
+                piece.span.style = piece.span.style.patch(theme.text.selected_bg);
+            }
+        }
+        let spans: Vec<Span<'static>> = pieces.into_iter().map(|piece| piece.span).collect();
+        let mut tails: Vec<Vec<Span<'static>>> = Vec::new();
+        for entry in entries {
+            let current = entry.field.text(&self.draft);
+            if let Some(note) = self.overridden(entry.field, &current) {
+                tails.push(vec![Span::styled(format!("  {note}"), theme.text.dim)]);
+            }
+        }
+        let line = fit(spans, tails, room);
+        // Each value's columns in the drawn line: the bar takes the first
+        // column, and the value's bytes are measured on what the line shows.
+        // A value the line cut away answers to no column.
+        let limit = BAR + room;
+        let columns: Vec<std::ops::Range<usize>> = slots
+            .iter()
+            .map(|slot| {
+                let start = (BAR + text_width(display.get(..slot.range.start).unwrap_or_default()))
+                    .min(limit);
+                let end = (BAR + text_width(display.get(..slot.range.end).unwrap_or_default()))
+                    .min(limit)
+                    .max(start);
+                start..end
+            })
+            .collect();
+        let mut reasons = Vec::new();
+        for (stop, entry) in entries.iter().enumerate() {
+            let (checked, typing) =
+                match self.edit.as_ref().filter(|edit| edit.field == entry.field) {
+                    Some(edit) => (edit.text.clone(), true),
+                    None => (entry.field.text(&self.draft), false),
+                };
+            if (typing || self.checks(entry.field, &checked))
+                && let Some(reason) = self.reason(entry.field, &checked)
+            {
+                reasons.push((
+                    stop,
+                    Line::from(Span::styled(
+                        cut_to(&format!("  {reason}"), room),
+                        theme.semantic.error,
+                    )),
+                ));
+            }
+        }
+        (line, reasons, columns)
     }
 
     /// A value's line: `key = value`, then its comment, and the note of the flag
@@ -1380,8 +1627,9 @@ impl Panel {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Part {
     shape: Shape,
-    /// The cursor's id, for a line the cursor stops on.
-    stop: Option<String>,
+    /// The cursor's ids on the line, in the order the line has them: one for a
+    /// value line, each value for an inline table's line, none for text.
+    stops: Vec<String>,
     /// The group the announcement names the line by, when it is hidden.
     section: String,
 }
@@ -1403,6 +1651,76 @@ enum Shape {
         value: String,
         comment: Option<String>,
     },
+    /// An inline table the tab edits: the line as written, and the editable
+    /// values on it in order.
+    Inline {
+        line: String,
+        entries: Vec<InlineEntry>,
+    },
+}
+
+impl Shape {
+    /// The cursor stops on the line, in order.
+    fn stops(&self) -> Vec<String> {
+        match self {
+            Shape::Value { field, .. } => vec![field.id()],
+            Shape::Inline { entries, .. } => entries.iter().map(|entry| entry.field.id()).collect(),
+            Shape::Text(..) | Shape::Toml(_) => Vec::new(),
+        }
+    }
+}
+
+/// An editable value on an inline table's line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct InlineEntry {
+    field: Field,
+    /// The byte range of the value literal in the line.
+    range: std::ops::Range<usize>,
+}
+
+/// A value on an inline table's line, in the displayed line's bytes.
+struct Slot {
+    field: Field,
+    range: std::ops::Range<usize>,
+    /// The value is none (an effort on a model that takes none), drawn dim.
+    dim: bool,
+}
+
+/// A painted piece of the displayed line and its byte range in it.
+struct Piece {
+    start: usize,
+    end: usize,
+    span: Span<'static>,
+}
+
+/// Split painted pieces at every boundary in `bounds`, so a range can be
+/// restyled or replaced on its own.
+fn split_pieces(mut pieces: Vec<Piece>, bounds: &[usize]) -> Vec<Piece> {
+    for &at in bounds {
+        let mut next = Vec::with_capacity(pieces.len());
+        for piece in pieces {
+            if piece.start < at && at < piece.end {
+                let cut = at - piece.start;
+                let (head, tail) = piece.span.content.split_at(cut);
+                let head = Span::styled(head.to_string(), piece.span.style);
+                let tail = Span::styled(tail.to_string(), piece.span.style);
+                next.push(Piece {
+                    start: piece.start,
+                    end: at,
+                    span: head,
+                });
+                next.push(Piece {
+                    start: at,
+                    end: piece.end,
+                    span: tail,
+                });
+            } else {
+                next.push(piece);
+            }
+        }
+        pieces = next;
+    }
+    pieces
 }
 
 /// How a line of text is painted.
@@ -1423,25 +1741,56 @@ struct Place {
     index: Option<usize>,
 }
 
-/// A cursor stop and the lines drawn for it.
+/// A cursor stop, or the stops of an inline table's line, and the lines drawn
+/// for it.
 #[derive(Debug, Clone)]
 struct Block {
     lines: Vec<Line<'static>>,
-    stop: Option<String>,
+    /// The cursor stops on the block's own line, in order.
+    stops: Vec<String>,
+    /// The columns each of the line's stops covers, in the order of `stops`:
+    /// empty for a value line, whose whole line is its one stop.
+    columns: Vec<std::ops::Range<usize>>,
     section: String,
-    /// The lines that are the stop's own: its value line and the reason under
+    /// The lines the block's stops own: its value line and the reasons under
     /// it. The lines above and below are headings and comments, and a click on
     /// them answers to no row.
     own: std::ops::Range<usize>,
+    /// The stop each reason line answers to, as an offset from the block's
+    /// first stop: an inline table's reason line names the value it is drawn
+    /// under, and a value line's reason is its own stop.
+    reason_stops: Vec<usize>,
 }
 
 impl Block {
-    /// The block's lines from `from` on, each with the stop's row when it is the
-    /// stop's own line.
+    /// The block's lines from `from` on, each with the row it answers to: the
+    /// value line answers to its stop (by column for an inline line), each
+    /// reason line to the stop it names, and the lines above and below to none.
     fn drawn(&self, from: usize, stop: usize) -> Lines {
         let mut drawn = Lines::default();
         for (index, line) in self.lines.iter().enumerate().skip(from) {
-            let owner = self.own.contains(&index).then_some(stop);
+            if index == self.own.start && !self.columns.is_empty() {
+                let hits = self
+                    .columns
+                    .iter()
+                    .enumerate()
+                    .map(|(offset, columns)| view::Hit {
+                        columns: columns.clone(),
+                        row: stop + offset,
+                    })
+                    .collect();
+                drawn.push_slotted(line.clone(), hits);
+                continue;
+            }
+            let owner = if index == self.own.start {
+                Some(stop)
+            } else if self.own.contains(&index) {
+                self.reason_stops
+                    .get(index - self.own.start - 1)
+                    .map(|offset| stop + offset)
+            } else {
+                None
+            };
             drawn.push(line.clone(), owner);
         }
         drawn
@@ -1482,13 +1831,81 @@ fn read_lines(path: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Which lines of a file begin inside a multi-line string: such a line is the
+/// string's text, never a header, an assignment or an inline table.
+fn string_continuations(lines: &[String]) -> Vec<bool> {
+    let mut quote = None;
+    let mut inside = Vec::with_capacity(lines.len());
+    for line in lines {
+        inside.push(quote.is_some());
+        scan_strings(line, &mut quote);
+    }
+    inside
+}
+
+/// Advance over one line, tracking whether a multi-line basic (`"""`) or
+/// literal (`'''`) string is open. Comments and one-line strings are read, so a
+/// delimiter inside them opens nothing.
+fn scan_strings(line: &str, open: &mut Option<u8>) {
+    let bytes = line.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+        if let Some(quote) = *open {
+            if quote == b'"' && bytes[at] == b'\\' {
+                at += 2;
+                continue;
+            }
+            if bytes[at] == quote {
+                let run = bytes[at..]
+                    .iter()
+                    .take_while(|&&byte| byte == quote)
+                    .count();
+                at += run;
+                if run >= 3 {
+                    *open = None;
+                }
+                continue;
+            }
+            at += 1;
+            continue;
+        }
+        match bytes[at] {
+            b'#' => break,
+            quote @ (b'"' | b'\'') => {
+                if bytes[at..].starts_with(&[quote, quote, quote]) {
+                    *open = Some(quote);
+                    at += 3;
+                    continue;
+                }
+                at += 1;
+                while at < bytes.len() {
+                    let byte = bytes[at];
+                    if quote == b'"' && byte == b'\\' {
+                        at += 2;
+                    } else if byte == quote {
+                        at += 1;
+                        break;
+                    } else {
+                        at += 1;
+                    }
+                }
+            }
+            _ => at += 1,
+        }
+    }
+}
+
 /// The roles of an old file's `[[agents]]` entries, in the order they are
 /// written: each entry's `role` line. An
 /// entry with no role line, or a role that is not an agent's, has none.
 fn array_roles(lines: &[String]) -> Vec<Option<Role>> {
     let mut roles = Vec::new();
     let mut inside = false;
-    for raw in lines {
+    let in_string = string_continuations(lines);
+    for (raw, continued) in lines.iter().zip(in_string) {
+        if continued {
+            continue;
+        }
         let trimmed = raw.trim();
         if trimmed.starts_with('[') {
             inside = trimmed.starts_with("[[agents]]");
@@ -1527,7 +1944,11 @@ fn agent_blocks(lines: &[String]) -> Vec<AgentBlock> {
     let (mut agents, mut steps) = (0, 0);
     let mut blocks: Vec<AgentBlock> = Vec::new();
     let mut open = false;
-    for (index, raw) in lines.iter().enumerate() {
+    let in_string = string_continuations(lines);
+    for (index, (raw, continued)) in lines.iter().zip(in_string).enumerate() {
+        if continued {
+            continue;
+        }
         let trimmed = raw.trim();
         if trimmed.starts_with('[') {
             place = header(trimmed, &mut agents, &mut steps, &crew);
@@ -1600,14 +2021,7 @@ fn assignment<'a>(trimmed: &'a str, place: &Place) -> Option<(Field, &'a str, &'
     }
     let (key, value) = trimmed.split_once('=')?;
     let written = key.trim();
-    // A quoted key such as `"tasks.sort"` is one literal key, not a dotted one.
-    if !written.split('.').all(|part| {
-        let part = part.trim();
-        !part.is_empty()
-            && part
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-    }) {
+    if !bare_key(written) {
         return None;
     }
     let (prefix, leaf) = match written.rsplit_once('.') {
@@ -1619,26 +2033,315 @@ fn assignment<'a>(trimmed: &'a str, place: &Place) -> Option<(Field, &'a str, &'
         (section, Some(prefix)) => format!("{section}.{prefix}"),
         (section, None) => section.to_string(),
     };
-    let index = place.index;
+    let field = field_of(&table, leaf, place.index)?;
+    Some((field, written, value))
+}
+
+/// Whether a written key is bare and dotted, as the tab reads it: a quoted key
+/// such as `"tasks.sort"` is one literal key, not a dotted one.
+fn bare_key(written: &str) -> bool {
+    !written.is_empty()
+        && written.split('.').all(|part| {
+            let part = part.trim();
+            !part.is_empty()
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        })
+}
+
+/// The field a table's key names, when the tab edits it. A table is dotted, as
+/// `raul.tasks`; the root is the empty name. `index` is the place among an
+/// array's tables, for a step's values.
+fn field_of(table: &str, leaf: &str, index: Option<usize>) -> Option<Field> {
     let agent = table
         .strip_prefix("agents.")
         .and_then(role_of)
         .filter(|role| *role != Role::Planner);
-    let field = match (table.as_str(), leaf) {
-        ("", "round_limit") => Field::Round,
-        ("raul", "theme") => Field::Theme,
-        ("raul", "icons") => Field::Icons,
-        ("raul.tasks", "sort") => Field::Sort,
-        ("raul.tasks", "reverse") => Field::Reverse,
-        (_, "harness") if agent.is_some() => Field::AgentHarness(agent?),
-        (_, "model") if agent.is_some() => Field::AgentModel(agent?),
-        (_, "effort") if agent.is_some() => Field::AgentEffort(agent?),
-        ("order", "step") => Field::StepName(index?),
-        ("order", "role") => Field::StepRole(index?),
-        ("order", "gates") => Field::StepGates(index?),
-        _ => return None,
+    match (table, leaf) {
+        ("", "round_limit") => Some(Field::Round),
+        ("raul", "theme") => Some(Field::Theme),
+        ("raul", "icons") => Some(Field::Icons),
+        ("raul.tasks", "sort") => Some(Field::Sort),
+        ("raul.tasks", "reverse") => Some(Field::Reverse),
+        (_, "harness") if agent.is_some() => Some(Field::AgentHarness(agent?)),
+        (_, "model") if agent.is_some() => Some(Field::AgentModel(agent?)),
+        (_, "effort") if agent.is_some() => Some(Field::AgentEffort(agent?)),
+        ("order", "step") => Some(Field::StepName(index?)),
+        ("order", "role") => Some(Field::StepRole(index?)),
+        ("order", "gates") => Some(Field::StepGates(index?)),
+        _ => None,
+    }
+}
+
+/// Join a table's name and a key's path with dots.
+fn join_path(base: &str, rest: &str) -> String {
+    if base.is_empty() {
+        rest.to_string()
+    } else if rest.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}.{rest}")
+    }
+}
+
+/// The editable values of an inline table a line assigns, when it holds any:
+/// `tasks = { sort = "id", reverse = false }` under `[raul]` has the two values
+/// of `raul.tasks`. A line whose value is not an inline table, or that names
+/// none of the tab's values, is not one.
+fn inline_table(line: &str, place: &Place) -> Option<Vec<InlineEntry>> {
+    if line.starts_with('#') || line.starts_with('[') {
+        return None;
+    }
+    let (key, _) = line.split_once('=')?;
+    let written = key.trim();
+    if !bare_key(written) {
+        return None;
+    }
+    let base = join_path(&place.name, written);
+    let mut parser = InlineParser {
+        line,
+        pos: line.find('=')? + 1,
     };
-    Some((field, written, value))
+    parser.skip_ws();
+    if parser.peek() != Some(b'{') {
+        return None;
+    }
+    let mut entries = Vec::new();
+    parser.table(&base, place.index, &mut entries)?;
+    parser.skip_ws();
+    if parser.pos < line.len() && !line[parser.pos..].starts_with('#') {
+        return None;
+    }
+    if entries.is_empty() {
+        return None;
+    }
+    entries.sort_by_key(|entry| entry.range.start);
+    Some(entries)
+}
+
+/// Reads an inline table's entries, remembering the range of each value the
+/// tab edits. It reads the TOML shapes the file can hold: bare and quoted
+/// keys, dotted paths, strings, bare values, arrays and nested inline tables.
+struct InlineParser<'a> {
+    line: &'a str,
+    pos: usize,
+}
+
+impl InlineParser<'_> {
+    fn peek(&self) -> Option<u8> {
+        self.line.as_bytes().get(self.pos).copied()
+    }
+
+    fn skip_ws(&mut self) {
+        while matches!(self.peek(), Some(b' ' | b'\t')) {
+            self.pos += 1;
+        }
+    }
+
+    fn eat(&mut self, byte: u8) -> bool {
+        if self.peek() == Some(byte) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn table(
+        &mut self,
+        base: &str,
+        index: Option<usize>,
+        entries: &mut Vec<InlineEntry>,
+    ) -> Option<()> {
+        if !self.eat(b'{') {
+            return None;
+        }
+        self.skip_ws();
+        if self.eat(b'}') {
+            return Some(());
+        }
+        loop {
+            self.skip_ws();
+            let path = self.key_path()?;
+            self.skip_ws();
+            if !self.eat(b'=') {
+                return None;
+            }
+            self.skip_ws();
+            let start = self.pos;
+            let (leaf, prefix) = path.split_last()?;
+            if self.peek() == Some(b'{') {
+                let nested = join_path(base, &path.join("."));
+                self.table(&nested, index, entries)?;
+            } else {
+                self.value()?;
+                let end = self.pos;
+                let table = if prefix.is_empty() {
+                    base.to_string()
+                } else {
+                    join_path(base, &prefix.join("."))
+                };
+                if let Some(field) = field_of(&table, leaf, index) {
+                    entries.push(InlineEntry {
+                        field,
+                        range: start..end,
+                    });
+                }
+            }
+            self.skip_ws();
+            if self.eat(b',') {
+                self.skip_ws();
+                if self.eat(b'}') {
+                    return Some(());
+                }
+                continue;
+            }
+            if self.eat(b'}') {
+                return Some(());
+            }
+            return None;
+        }
+    }
+
+    fn key_path(&mut self) -> Option<Vec<String>> {
+        let mut parts = Vec::new();
+        loop {
+            self.skip_ws();
+            parts.push(self.key_segment()?);
+            self.skip_ws();
+            if self.eat(b'.') {
+                continue;
+            }
+            return Some(parts);
+        }
+    }
+
+    fn key_segment(&mut self) -> Option<String> {
+        match self.peek()? {
+            b'"' | b'\'' => self.string_key(),
+            byte if is_bare_key_byte(byte) => {
+                let start = self.pos;
+                while self.peek().is_some_and(is_bare_key_byte) {
+                    self.pos += 1;
+                }
+                Some(self.line[start..self.pos].to_string())
+            }
+            _ => None,
+        }
+    }
+
+    fn string_key(&mut self) -> Option<String> {
+        let start = self.pos;
+        self.string_scan()?;
+        let raw = &self.line[start..self.pos];
+        if raw.len() >= 6 && (raw.starts_with("\"\"\"") || raw.starts_with("'''")) {
+            Some(raw[3..raw.len() - 3].to_string())
+        } else if raw.len() >= 2 {
+            Some(raw[1..raw.len() - 1].to_string())
+        } else {
+            None
+        }
+    }
+
+    fn value(&mut self) -> Option<()> {
+        match self.peek()? {
+            b'[' | b'{' => self.skip_container(),
+            b'"' | b'\'' => self.string_scan(),
+            _ => {
+                let start = self.pos;
+                while let Some(byte) = self.peek() {
+                    if matches!(byte, b',' | b'}' | b']' | b' ' | b'\t' | b'#') {
+                        break;
+                    }
+                    self.pos += 1;
+                }
+                (self.pos > start).then_some(())
+            }
+        }
+    }
+
+    fn skip_container(&mut self) -> Option<()> {
+        let mut stack: Vec<u8> = Vec::new();
+        loop {
+            match self.peek()? {
+                b'"' | b'\'' => self.string_scan()?,
+                b'[' => {
+                    stack.push(b']');
+                    self.pos += 1;
+                }
+                b'{' => {
+                    stack.push(b'}');
+                    self.pos += 1;
+                }
+                b']' | b'}' => {
+                    let close = self.peek()?;
+                    if stack.pop()? != close {
+                        return None;
+                    }
+                    self.pos += 1;
+                    if stack.is_empty() {
+                        return Some(());
+                    }
+                }
+                _ => self.pos += 1,
+            }
+        }
+    }
+
+    fn string_scan(&mut self) -> Option<()> {
+        let quote = self.peek()?;
+        let delim = if quote == b'"' { "\"\"\"" } else { "'''" };
+        if self.line[self.pos..].starts_with(delim) {
+            self.pos += 3;
+            while self.pos < self.line.len() {
+                if quote == b'"' && self.peek() == Some(b'\\') {
+                    self.pos += 1;
+                    if self.pos < self.line.len() {
+                        self.pos += self.char_len_at();
+                    }
+                    continue;
+                }
+                if self.line[self.pos..].starts_with(delim) {
+                    self.pos += 3;
+                    return Some(());
+                }
+                self.pos += self.char_len_at();
+            }
+            return None;
+        }
+        self.pos += 1;
+        while let Some(byte) = self.peek() {
+            if quote == b'"' && byte == b'\\' {
+                self.pos += 1;
+                if self.pos < self.line.len() {
+                    self.pos += self.char_len_at();
+                }
+                continue;
+            }
+            if byte == quote {
+                self.pos += 1;
+                return Some(());
+            }
+            if byte == b'\n' || byte == b'\r' {
+                return None;
+            }
+            self.pos += self.char_len_at();
+        }
+        None
+    }
+
+    fn char_len_at(&self) -> usize {
+        self.line[self.pos..]
+            .chars()
+            .next()
+            .map_or(1, char::len_utf8)
+    }
+}
+
+/// Whether a byte can be part of a bare TOML key.
+fn is_bare_key_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-'
 }
 
 /// A value's text and the comment after it, split at the first `#` that is
@@ -1798,31 +2501,48 @@ fn indented(line: Line<'static>) -> Line<'static> {
 /// the stops they show. A block taller than the pane shows its last lines, so
 /// its own line stays on screen.
 fn layout(blocks: &[Block], first: usize, capacity: usize) -> (Lines, Vec<usize>) {
-    let start = blocks
-        .iter()
-        .enumerate()
-        .filter(|(_, block)| block.stop.is_some())
-        .nth(first)
-        .map_or(0, |(index, _)| index);
+    let mut start = 0;
+    let mut start_stop = 0;
+    let mut seen = 0;
+    let mut found = false;
+    for (index, block) in blocks.iter().enumerate() {
+        let count = block.stops.len();
+        if count == 0 {
+            continue;
+        }
+        if first < seen + count {
+            start = index;
+            start_stop = seen;
+            found = true;
+            break;
+        }
+        seen += count;
+    }
+    if !found {
+        start = 0;
+        start_stop = 0;
+    }
     let mut lines = Lines::default();
     let mut shown = Vec::new();
-    let mut stop = first;
+    let mut stop = start_stop;
     for block in &blocks[start..] {
-        // A block with a stop is the row the stop names: its own lines belong to
-        // that row, and the lines above and below it to none. A block without a
-        // stop is a heading, and belongs to none.
+        // A block with stops is the rows they name: its value line and the
+        // reason lines under it answer to those stops, and the lines above and
+        // below it to none. A block without a stop is a heading, and belongs to
+        // none.
+        let count = block.stops.len();
         if lines.len() + block.lines.len() > capacity {
-            if lines.is_empty() && block.stop.is_some() && capacity > 0 {
+            if lines.is_empty() && count > 0 && capacity > 0 {
                 let skip = block.lines.len() - capacity;
                 lines.append(block.drawn(skip, stop));
-                shown.push(stop);
+                shown.extend(stop..stop + count);
             }
             break;
         }
         lines.append(block.drawn(0, stop));
-        if block.stop.is_some() {
-            shown.push(stop);
-            stop += 1;
+        if count > 0 {
+            shown.extend(stop..stop + count);
+            stop += count;
         }
     }
     (lines, shown)
@@ -1830,30 +2550,23 @@ fn layout(blocks: &[Block], first: usize, capacity: usize) -> (Lines, Vec<usize>
 
 /// The groups of the stops a window does not show, each named by its section
 /// with the count of its stops that are out of view.
-fn hidden_groups(
-    blocks: &[Block],
-    first: usize,
-    shown: usize,
-    theme: &Theme,
-) -> Vec<announce::Group> {
+fn hidden_groups(blocks: &[Block], shown: &[usize], theme: &Theme) -> Vec<announce::Group> {
     let mut groups: Vec<announce::Group> = Vec::new();
-    for (stop, block) in blocks
-        .iter()
-        .filter(|block| block.stop.is_some())
-        .enumerate()
-    {
-        let hidden = stop < first || stop >= first + shown;
-        if !hidden {
-            continue;
-        }
-        match groups.iter_mut().find(|group| group.label == block.section) {
-            Some(group) => group.count += 1,
-            None => groups.push(announce::Group {
-                label: block.section.clone(),
-                style: theme.text.strong,
-                count: 1,
-                dropped: false,
-            }),
+    let mut stop = 0;
+    for block in blocks {
+        for _ in 0..block.stops.len() {
+            if !shown.contains(&stop) {
+                match groups.iter_mut().find(|group| group.label == block.section) {
+                    Some(group) => group.count += 1,
+                    None => groups.push(announce::Group {
+                        label: block.section.clone(),
+                        style: theme.text.strong,
+                        count: 1,
+                        dropped: false,
+                    }),
+                }
+            }
+            stop += 1;
         }
     }
     groups
@@ -1863,7 +2576,7 @@ fn hidden_groups(
 /// stops are hidden, the window keeps a line for the announcement and says
 /// what it hides.
 fn window(blocks: &[Block], first: usize, height: usize, width: usize, theme: &Theme) -> Window {
-    let stops = blocks.iter().filter(|block| block.stop.is_some()).count();
+    let stops: usize = blocks.iter().map(|block| block.stops.len()).sum();
     let (lines, shown) = layout(blocks, first, height);
     if stops == shown.len() || height < 2 {
         return Window {
@@ -1875,7 +2588,7 @@ fn window(blocks: &[Block], first: usize, height: usize, width: usize, theme: &T
     }
     let (mut lines, shown) = layout(blocks, first, height - 1);
     let room = height.saturating_sub(lines.len());
-    let groups = hidden_groups(blocks, first, shown.len(), theme);
+    let groups = hidden_groups(blocks, &shown, theme);
     let (said, cut) = announce::lines(&groups, width.saturating_sub(BAR), room, theme);
     let announced = !said.is_empty();
     lines.extend(said.into_iter().map(indented).collect(), None);
@@ -1904,7 +2617,7 @@ pub fn render_view(
     let blocks = panel.blocks(width, theme, icons, selected);
     let ids: Vec<String> = blocks
         .iter()
-        .filter_map(|block| block.stop.clone())
+        .flat_map(|block| block.stops.iter().cloned())
         .collect();
     let (rows, announced) = view.draw(&ids, selected, |first| {
         let window = window(&blocks, first, height, width, theme);
@@ -2476,30 +3189,322 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_value_written_inline_is_text_not_a_stop() {
-        // An inline table puts several values on one line; the tab shows the
-        // line as text until a screen rule makes each value a stop.
+    /// A file whose `[raul.tasks]` is written as an inline table.
+    fn inline_tasks(name: &str) -> (Panel, tempfile::TempDir) {
         let base = Config::default()
             .to_toml()
             .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
         let form = "tasks = { sort = \"id\", reverse = false }\n";
         let text = base.replace("icons = \"nerd\"\n", &format!("icons = \"nerd\"\n{form}"));
-        let (panel, _scratch) = panel_with("inline-stops", &text);
+        panel_with(name, &text)
+    }
+
+    #[test]
+    fn an_inline_table_value_is_a_stop() {
+        // An inline table puts several values on one line: each is a stop of
+        // its own, drawn as the file writes it, and a save keeps it inline.
+        let (mut panel, _scratch) = inline_tasks("inline-stops");
         assert!(!panel.read_only(), "the file cannot be read");
         let ids = panel.ids();
         for id in ["raul.tasks.sort", "raul.tasks.reverse"] {
-            assert!(!ids.iter().any(|stop| stop == id), "{id} is a stop");
+            assert!(
+                ids.iter().any(|stop| stop == id),
+                "{id} is not a stop: {ids:?}"
+            );
         }
-        assert!(ids.iter().any(|stop| stop == "raul.theme"));
+        assert!(
+            ids.iter().position(|id| id == "raul.tasks.sort")
+                < ids.iter().position(|id| id == "raul.tasks.reverse"),
+            "the stops are not in the line's order: {ids:?}"
+        );
         let rows = draw(&panel, 100, 200, None);
         let shown = inner(&rows);
         assert!(
-            shown.contains(form.lines().next().expect("a line")),
+            shown.contains("tasks = { sort = \"id\", reverse = false }"),
             "{shown}"
         );
         // Both are set in the file, so neither is a default drawn in its place.
         assert!(!shown.contains("(default, not in the file)"), "{shown}");
+
+        // A change edits the value in place, and the save keeps the inline form.
+        choose(&mut panel, "raul.tasks.sort", 1);
+        assert!(panel.unsaved(), "the pick did not change the sort");
+        let rows = draw(&panel, 100, 200, Some("raul.tasks.sort"));
+        assert!(
+            inner(&rows).contains("tasks = { sort = \"created\", reverse = false }"),
+            "{}",
+            rows.join("\n")
+        );
+        choose(&mut panel, "raul.tasks.reverse", -1);
+        assert!(panel.unsaved(), "the pick did not change reverse");
+        assert!(panel.save(), "{:?}", panel.notice());
+        let path = panel.path.clone().expect("the file path");
+        let saved = fs::read_to_string(&path).expect("the saved file");
+        assert!(
+            saved.contains("tasks = { sort = \"created\", reverse = true }"),
+            "{saved}"
+        );
+        assert!(!saved.contains("[raul.tasks]"), "{saved}");
+        let config = Config::from_toml(&saved).expect("the saved file reads");
+        assert_eq!(config.raul.tasks.sort, "created");
+        assert!(config.raul.tasks.reverse);
+        let rows = draw(&panel, 100, 200, None);
+        assert!(
+            inner(&rows).contains("tasks = { sort = \"created\", reverse = true }"),
+            "{}",
+            rows.join("\n")
+        );
+    }
+
+    #[test]
+    fn an_inline_table_text_value_is_typed_in_place() {
+        let text = "round_limit = 5\norder = []\nagents = { orchestrator = { harness = \"claude\", model = \"claude-opus-5-5\", effort = \"medium\" }, builder = { harness = \"claude\", model = \"claude-haiku-5-5\", effort = \"high\" } }\n";
+        let (mut panel, _scratch) = panel_with("inline-text", text);
+        assert!(!panel.read_only(), "the file cannot be read");
+        assert!(
+            panel.ids().iter().any(|id| id == "agents.builder.model"),
+            "{:?}",
+            panel.ids()
+        );
+        panel.begin("agents.builder.model");
+        panel.step_pick(99);
+        panel.keep_pick();
+        assert!(panel.editing(), "type an id… did not open the input");
+        panel
+            .typing()
+            .expect("the text")
+            .replace_range(.., "new-model");
+        let rows = draw(&panel, 300, 40, Some("agents.builder.model"));
+        assert!(
+            row_with(&rows, "agents = {").contains("model = \"new-model \""),
+            "{}",
+            rows.join("\n")
+        );
+        panel.keep();
+        assert!(!panel.editing());
+        assert_eq!(panel.draft.agents[1].model, "new-model");
+        assert!(panel.save(), "{:?}", panel.notice());
+        let path = panel.path.clone().expect("the file path");
+        let saved = fs::read_to_string(&path).expect("the saved file");
+        assert!(saved.contains("model = \"new-model\""), "{saved}");
+        assert!(saved.contains("agents = {"), "{saved}");
+        assert!(!saved.contains("[agents"), "{saved}");
+        let config = Config::from_toml(&saved).expect("the saved file reads");
+        assert_eq!(config.agents[1].model, "new-model");
+    }
+
+    #[test]
+    fn an_inline_table_stop_highlights_only_its_value() {
+        let theme = theme();
+        let (panel, _scratch) = inline_tasks("inline-highlight");
+        let tint = theme.text.selected_bg.bg.expect("a tint");
+        let line = "tasks = { sort = \"id\", reverse = false }";
+        let buffer = buffer_of(&panel, &theme, 100, 200, Some("raul.tasks.reverse"));
+        assert_eq!(cell_on(&buffer, line, "false").bg, tint, "the value");
+        for token in ["\"id\"", "reverse", "tasks"] {
+            assert_ne!(
+                cell_on(&buffer, line, token).bg,
+                tint,
+                "{token} was highlighted with the cursor"
+            );
+        }
+        let buffer = buffer_of(&panel, &theme, 100, 200, Some("raul.tasks.sort"));
+        assert_eq!(cell_on(&buffer, line, "\"id\"").bg, tint, "the other value");
+        for token in ["false", "sort", "tasks"] {
+            assert_ne!(
+                cell_on(&buffer, line, token).bg,
+                tint,
+                "{token} was highlighted with the cursor"
+            );
+        }
+    }
+
+    #[test]
+    fn an_inline_table_line_answers_a_click_on_each_value() {
+        let (panel, _scratch) = inline_tasks("inline-hits");
+        let theme = theme();
+        let mut terminal = Terminal::new(TestBackend::new(100, 200)).expect("a test terminal");
+        let mut view = View::default();
+        terminal
+            .draw(|frame| {
+                render_view(
+                    frame,
+                    frame.area(),
+                    &theme,
+                    IconSet::Nerd,
+                    None,
+                    &mut view,
+                    &panel,
+                );
+            })
+            .expect("drawing the settings tab");
+        let buffer = terminal.backend().buffer();
+        let area = *buffer.area();
+        let row_text = |y: u16| -> String {
+            (0..area.width)
+                .map(|x| buffer.cell((x, y)).map_or(" ", |cell| cell.symbol()))
+                .collect()
+        };
+        let row = (0..area.height)
+            .find(|y| row_text(*y).contains("tasks = { sort = \"id\", reverse = false }"))
+            .expect("the inline table is drawn");
+        // The border takes the first row, and the hit columns are from the
+        // line's left edge, where the bar takes the first column.
+        let hits = view.hits_at(usize::from(row - 1));
+        let ids: Vec<&str> = hits.iter().map(|(_, id)| id.as_str()).collect();
+        assert_eq!(ids, ["raul.tasks.sort", "raul.tasks.reverse"]);
+        let text = row_text(row);
+        for (columns, id) in hits {
+            let value = if id == "raul.tasks.sort" {
+                "\"id\""
+            } else {
+                "false"
+            };
+            let at = text.find(value).expect("the value is drawn");
+            let start = text[..at].chars().count() - 1;
+            assert_eq!(
+                *columns,
+                start..start + value.chars().count(),
+                "{id} covers another range: {hits:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_reason_line_under_an_inline_table_answers_to_the_value_it_names() {
+        // A reason line drawn under an inline table's line belongs to the
+        // value it names, not to the line's first stop: a click on it selects
+        // that value, so a second click edits that value and not another.
+        let text = "round_limit = 5\norder = []\nagents = { orchestrator = { harness = \"claude\", model = \"claude-opus-5-5\", effort = \"medium\" }, builder = { harness = \"claude\", model = \"claude-haiku-5-5\", effort = \"high\" } }\n";
+        let (mut panel, _scratch) = panel_with("inline-reason", text);
+        assert!(!panel.read_only(), "the file cannot be read");
+        type_a_model(&mut panel);
+        panel
+            .typing()
+            .expect("the model input")
+            .replace_range(.., "a#b");
+        let theme = theme();
+        let mut terminal = Terminal::new(TestBackend::new(100, 200)).expect("a test terminal");
+        let mut view = View::default();
+        terminal
+            .draw(|frame| {
+                render_view(
+                    frame,
+                    frame.area(),
+                    &theme,
+                    IconSet::Nerd,
+                    Some("agents.builder.model"),
+                    &mut view,
+                    &panel,
+                );
+            })
+            .expect("drawing the settings tab");
+        let buffer = terminal.backend().buffer();
+        let area = *buffer.area();
+        let row_text = |y: u16| -> String {
+            (0..area.width)
+                .map(|x| buffer.cell((x, y)).map_or(" ", |cell| cell.symbol()))
+                .collect()
+        };
+        let row = (0..area.height)
+            .find(|y| row_text(*y).contains("agents = {"))
+            .expect("the inline table is drawn");
+        assert!(
+            row_text(row + 1).contains("a model is one word"),
+            "{}",
+            row_text(row + 1)
+        );
+        // The border takes the first terminal row, so the reason is view line
+        // `row` when the inline line is terminal row `row`.
+        let reason_line = usize::from(row);
+        assert_eq!(
+            view.row_at(reason_line),
+            Some("agents.builder.model"),
+            "a click on the reason line answers to another value"
+        );
+        assert!(
+            view.hits_at(reason_line).is_empty(),
+            "the reason line answers by column: {:?}",
+            view.hits_at(reason_line)
+        );
+    }
+
+    #[test]
+    fn a_multi_line_string_hides_its_lines_from_the_pane() {
+        // A line inside a multi-line string is the string's text, not a header,
+        // an assignment or an inline table: it offers no stops, and a save
+        // writes no table the file never had.
+        let base = Config::default()
+            .to_toml()
+            .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
+        let string = "note = \"\"\"\n\
+tasks = { sort = \"id\", reverse = true }\n\
+theme = \"nord\"\n\
+tasks.sort = \"id\"\n\
+[agents.builder]\n\
+model = \"fake-model\"\n\
+\"\"\"\n";
+        let text = base.replace("icons = \"nerd\"\n", &format!("icons = \"nerd\"\n{string}"));
+        let (mut panel, _scratch) = panel_with("multiline-stops", &text);
+        assert!(!panel.read_only(), "the file cannot be read");
+        let ids = panel.ids();
+        for id in [
+            "raul.theme",
+            "raul.tasks.sort",
+            "raul.tasks.reverse",
+            "agents.builder.model",
+        ] {
+            assert_eq!(
+                ids.iter().filter(|stop| stop.as_str() == id).count(),
+                1,
+                "{id} has a stop from the string: {ids:?}"
+            );
+        }
+        let parts = panel.parts();
+        assert!(
+            !parts
+                .iter()
+                .any(|part| matches!(part.shape, Shape::Inline { .. })),
+            "a line of the string was read as an inline table"
+        );
+        let inside = "tasks = { sort = \"id\", reverse = true }";
+        let part = parts
+            .iter()
+            .find(|part| matches!(&part.shape, Shape::Toml(line) if line.as_str() == inside))
+            .expect("the string's line is drawn as text");
+        assert!(part.stops.is_empty(), "{:?}", part.stops);
+        // Nothing changed: a save keeps the string and writes no [raul.tasks].
+        assert!(panel.save(), "{:?}", panel.notice());
+        let path = panel.path.clone().expect("the file path");
+        let saved = fs::read_to_string(&path).expect("the saved file");
+        assert!(!saved.contains("[raul.tasks]"), "{saved}");
+        let config = Config::from_toml(&saved).expect("the saved file reads");
+        assert_eq!(config.raul.tasks.sort, "id");
+        assert!(!config.raul.tasks.reverse);
+        assert_eq!(config.agents[1].model, Config::default().agents[1].model);
+    }
+
+    #[test]
+    fn a_multi_line_literal_and_escaped_quotes_hide_only_their_own_lines() {
+        let base = Config::default()
+            .to_toml()
+            .replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
+        let comment = "# a \"\"\" in a comment opens nothing\n\
+label = \"escaped \\\"\\\"\\\" quotes\"\n";
+        let literal = "note = '''\n\
+tasks = { sort = \"created\", reverse = true }\n\
+'''\n";
+        let text = base.replace("[raul]\n", &format!("[raul]\n{comment}{literal}"));
+        let (panel, _scratch) = panel_with("multiline-literal", &text);
+        assert!(!panel.read_only(), "the file cannot be read");
+        let ids = panel.ids();
+        for id in ["raul.tasks.sort", "raul.tasks.reverse", "raul.theme"] {
+            assert_eq!(
+                ids.iter().filter(|stop| stop.as_str() == id).count(),
+                1,
+                "{id} is not read once: {ids:?}"
+            );
+        }
     }
 
     #[test]
