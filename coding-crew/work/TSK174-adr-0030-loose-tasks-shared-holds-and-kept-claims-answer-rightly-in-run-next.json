@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "id": "TSK174",
+  "title": "ADR 0030: loose tasks, shared holds and kept claims answer rightly in run next",
+  "slug": "adr-0030-loose-tasks-shared-holds-and-kept-claims-answer-rightly-in-run-next",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM61",
+  "created": "2026-12-15T18:33:28Z",
+  "updated": "2026-12-16T14:35:34Z",
+  "revision": 42,
+  "status": "done",
+  "status_since": "2026-12-16T14:35:34Z",
+  "overlays": {},
+  "claim": {
+    "by": "clzvsh-b-tsk174-0",
+    "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+    "at": "2026-12-16T14:03:23Z",
+    "lease_expires_at": "2026-12-16T16:03:23Z"
+  },
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "ADR 0030's decision table never drops a loose task as batch_left, and answers in-flight-conflict only when two different tasks may each have a live builder.",
+    "problem": "Review round 5 of TSK154 (FIND-08, 09, 10; ITM61-63): as written, batch_left is true of every row with no batch, so run next would drop all loose tasks; and the conflict row stops an ordinary fix, where the review row and the fix row hold one task, and a restart where a task in review keeps its claim."
+  },
+  "scope": {
+    "in_scope": [
+      "batch_left (ITM61): only a row whose batch id names a batch that is missing or no longer lists the task; a row with no batch is a loose task. The Inputs row, the table's batch_left row and the Follow-up tests say it, with the sentence 'a loose task is never batch_left'",
+      "conflict on holds (ITM62): count the distinct in-flight tasks that crew rows hold, not the rows; a hold on a task not in flight is no conflict. The conflict row, the stale-and-contradictory bullet and the Follow-up tests say it, with the sentence 'two rows holding the same in-flight task are not a conflict'",
+      "conflict on claims (ITM63): count live claims on executing and approved tasks only. The same three places say it, with the sentence 'a claim kept on a code-review or remediating task is not evidence of a live builder'"
+    ],
+    "out_of_scope": [
+      "building talita run next, the skills and the other docs: they are ADR 0030's follow-up tasks, planned once the human accepts the ADR"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "ADR 0030 says a loose task is never batch_left",
+      "verification": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a loose task is never batch_left' && echo 'loose tasks are never batch_left'",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a loose task is never batch_left' && echo 'loose tasks are never batch_left'",
+          "exit_code": 0,
+          "summary": "loose tasks are never batch_left",
+          "at": "2026-12-16T14:10:36Z",
+          "by": "clzvsh-b-tsk174-0",
+          "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+          "manual": false
+        },
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a loose task is never batch_left' && echo 'loose tasks are never batch_left'",
+          "exit_code": 0,
+          "summary": "loose tasks are never batch_left",
+          "at": "2026-12-16T14:10:48Z",
+          "by": "clzvsh-b-tsk174-0",
+          "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+          "manual": false
+        },
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a loose task is never batch_left' && echo 'loose tasks are never batch_left'",
+          "exit_code": 0,
+          "summary": "loose tasks are never batch_left",
+          "at": "2026-12-16T14:29:34Z",
+          "by": "clzvsh-b-tsk174-1",
+          "session": "ses-builder-clzvsh-b-tsk174-1-i7hvdqob7tw7",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "ADR 0030 says two rows on one in-flight task are no conflict",
+      "verification": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'two rows holding the same in-flight task are not a conflict' && echo 'a review row and a fix row on one task are no conflict'",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'two rows holding the same in-flight task are not a conflict' && echo 'a review row and a fix row on one task are no conflict'",
+          "exit_code": 0,
+          "summary": "a review row and a fix row on one task are no conflict",
+          "at": "2026-12-16T14:10:36Z",
+          "by": "clzvsh-b-tsk174-0",
+          "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+          "manual": false
+        },
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'two rows holding the same in-flight task are not a conflict' && echo 'a review row and a fix row on one task are no conflict'",
+          "exit_code": 0,
+          "summary": "a review row and a fix row on one task are no conflict",
+          "at": "2026-12-16T14:10:48Z",
+          "by": "clzvsh-b-tsk174-0",
+          "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+          "manual": false
+        },
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'two rows holding the same in-flight task are not a conflict' && echo 'a review row and a fix row on one task are no conflict'",
+          "exit_code": 0,
+          "summary": "a review row and a fix row on one task are no conflict",
+          "at": "2026-12-16T14:29:34Z",
+          "by": "clzvsh-b-tsk174-1",
+          "session": "ses-builder-clzvsh-b-tsk174-1-i7hvdqob7tw7",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "ADR 0030 says a claim kept in review or remediation is not a live builder",
+      "verification": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a claim kept on a code-review or remediating task is not evidence of a live builder' && echo 'kept claims are not live builders'",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a claim kept on a code-review or remediating task is not evidence of a live builder' && echo 'kept claims are not live builders'",
+          "exit_code": 0,
+          "summary": "kept claims are not live builders",
+          "at": "2026-12-16T14:10:36Z",
+          "by": "clzvsh-b-tsk174-0",
+          "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+          "manual": false
+        },
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a claim kept on a code-review or remediating task is not evidence of a live builder' && echo 'kept claims are not live builders'",
+          "exit_code": 0,
+          "summary": "kept claims are not live builders",
+          "at": "2026-12-16T14:10:49Z",
+          "by": "clzvsh-b-tsk174-0",
+          "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+          "manual": false
+        },
+        {
+          "command": "tr -d '`' < docs/decisions/0030-run-next-record-answers.md | tr -s '\\n ' ' ' | grep -qi 'a claim kept on a code-review or remediating task is not evidence of a live builder' && echo 'kept claims are not live builders'",
+          "exit_code": 0,
+          "summary": "kept claims are not live builders",
+          "at": "2026-12-16T14:29:34Z",
+          "by": "clzvsh-b-tsk174-1",
+          "session": "ses-builder-clzvsh-b-tsk174-1-i7hvdqob7tw7",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-05",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T14:15:40Z",
+          "by": "clzvsh-b-tsk174-0",
+          "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T14:34:22Z",
+          "by": "clzvsh-b-tsk174-1",
+          "session": "ses-builder-clzvsh-b-tsk174-1-i7hvdqob7tw7",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "correct the batch_left and conflict rules in ADR 0030's inputs, table, stale-and-contradictory bullets and Follow-up",
+      "done_when": "every criterion passes",
+      "files": [
+        "docs/decisions/0030-run-next-record-answers.md"
+      ],
+      "status": "done",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04",
+        "ACCEPT-05"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "clzvsh-b-tsk174-0",
+        "session": "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T14:15:51Z",
+        "notes": "Tightened the conflict row and stale-record bullet to count distinct in-flight tasks held by crew rows, matching the brief's wording and removing ambiguity; re-ran all four criteria.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "clzvsh-r",
+        "session": "ses-reviewer-clzvsh-r-hvyvjsbnrmi7",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T14:23:32Z",
+        "notes": "Read the whole change (one file, docs/decisions/0030-run-next-record-answers.md) against TSK174, ITM61-63, ADR 0024, ADR 0018, TM 10a.4/11.2, commands.md and flow.md. All three rules are in the three places the task names, with the sentences it names: a loose task is never batch_left (Inputs :69, batch_left row :148, Follow-up :364-365); two rows holding the same in-flight task are not a conflict (:144, bullet :216-230, Follow-up :366-369); a claim kept on a code-review or remediating task is not evidence of a live builder (:144, :225-227, Follow-up :370-373). TSK173's landed answers are untouched: the batch_left row's third column and the catch-all are byte-identical to HEAD, every row still answers, a marked row in flight stays. The new conflict rule does not contradict the kept-by-design claim bullet (:212-215) and narrows only what the conflict row counts. The skipped field (:119), the in-flight sentence (:129-136) and the Follow-up tests agree with both rows. Criteria ACCEPT-02..05 all passed in talita task show; make check re-run by me, exit 0. Scope holds: no code, skill or other doc changed (git diff --stat shows the ADR and talita-written records only). On the builder's open point: the residual batch_left wording in commands.md :515 and ADR 0024's Follow-up :242-243 ('names no batch') is a follow-up for ADR 0030's follow-up docs tasks, not a defect of this change - ADR 0024's decision text (:150-152, 'the batch is missing or its tasks[] no longer lists it') and TM 11.2 (:911-913, 'a row whose batch no longer lists its task') already read as the change does, and the change did not make them wrong. One finding: the conflict row's rationale column states a broader trigger than the row's own state read.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "clzvsh-r",
+        "session": "ses-reviewer-clzvsh-r-hvyvjsbnrmi7",
+        "verdict": "ok",
+        "at": "2026-12-16T14:35:32Z",
+        "notes": "scope: fixes only. Read fix-diff-r2.diff and re-derived the fix from the tree: diffing the task's docs diff as it stands now against the round-1 state (diff-before-fix-r1.diff) shows exactly one changed line, the conflict row's rationale at docs/decisions/0030-run-next-record-answers.md:144, which now reads 'two distinct in-flight tasks held by crew rows, or two live builders, contradict the record'. FIND-01 is resolved: the rationale now carries the state read's own qualifier, so the ITM63 scenario (a fresh run start with no crew rows, TSK01 in code-review keeping its claim and TSK02 executing with a live claim) reads as no conflict under both columns, as the bullet at :216-230 and the Follow-up test at :370-373 require. The row reads as one rule: state read, answer and rationale agree, and the two bolded sentences and the stale-hold sentence are untouched. No regression: the other two columns of the row, the rest of the table, the Inputs row, the skipped field and the Follow-up list are byte-identical to the round-1 state, and no other file changed (git status shows the ADR plus talita-written records only). Criteria ACCEPT-02, ACCEPT-03, ACCEPT-04 and ACCEPT-05 are all passed in talita task show with evidence re-recorded by the fix job; make check was run by me in round 1 on this task and the fix is a doc sentence in one cell. observation (low, carried from round 1, not new): docs/decisions/0030-run-next-record-answers.md:216; the bullet title 'Two tasks are in flight, or a crew row holds a task outside the queue' is broader than the body, which counts distinct in-flight tasks held by crew rows; a reader taking the title alone could answer stop in-flight-conflict for two in-flight tasks with no crew hold; fix: narrow the title to the body's rule. observation (low, carried from round 1, outside this task's scope): docs/talita/commands.md:515 and docs/decisions/0024-batches.md:242-243 still say 'names no batch'; ADR 0024's decision text (:150-152) and TM 11.2 (:911-913) already read as the change does; fix: align the wording when ADR 0030's follow-up docs tasks run.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:144, the conflict row's third column\ndefect: the rationale says \"two distinct in-flight tasks, or two live builders, contradict the record\", which drops the state read's own qualifier that the distinct in-flight tasks must be held by crew rows.\nscenario: a fresh run start over an earlier run's tasks with no crew rows, TSK01 in code-review keeping its claim and TSK02 executing with a live claim: the state read counts no crew-held task and one live-builder claim and answers the first in-flight row, but the rationale read literally answers stop in-flight-conflict - the ITM63 defect this row was changed to remove, and the opposite of the Follow-up test at :370-373.\nfix: write \"two distinct in-flight tasks held by crew rows, or two live builders\", so the rationale matches the state read and the bullet at :216-230.",
+        "created": "2026-12-16T14:23:32Z",
+        "resolved": "2026-12-16T14:29:29Z",
+        "resolution": "Fixed the conflict row's rationale in docs/decisions/0030-run-next-record-answers.md:144 to say 'two distinct in-flight tasks held by crew rows, or two live builders, contradict the record', matching the state read and the bullet.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T14:34:25Z",
+        "after_round": 1,
+        "by": "clzvsh-b-tsk174-1",
+        "session": "ses-builder-clzvsh-b-tsk174-1-i7hvdqob7tw7"
+      }
+    ],
+    "entry_round": 1
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM61",
+      "at": "2026-12-15T18:33:28Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "clzvsh-b-tsk174-0",
+      "body": "Edited only docs/decisions/0030-run-next-record-answers.md. ITM61: batch_left is true only for a batch id that is missing or a batch whose tasks[] no longer lists the task; a row with no batch is a loose task and a loose task is never batch_left (Inputs row, table batch_left row, Follow-up tests). ITM62/63: the conflict row and stale-and-contradictory bullet count distinct in-flight tasks held by crew rows and live claims that mean a builder may still run (executing and approved only), not rows or claims kept on code-review/remediating; two rows holding the same in-flight task are not a conflict, stale holds only warn crew.stale_hold, and a claim kept on a code-review or remediating task is not evidence of a live builder (both places plus Follow-up tests). TSK173's batch_left answers and marked-row-in-flight rule left intact. Doc-only change: no code test added (out of scope); ACCEPT-02..05 evidence passed, including make check.",
+      "at": "2026-12-16T14:15:46Z"
+    }
+  ],
+  "depends_on": [
+    "TSK173"
+  ],
+  "sessions": {
+    "ses-builder-clzvsh-b-tsk174-0-ihymxhbreafn": {
+      "actor": "clzvsh-b-tsk174-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_24872153-d516-4d04-9fb6-ddcb6ef170df"
+    },
+    "ses-builder-clzvsh-b-tsk174-1-i7hvdqob7tw7": {
+      "actor": "clzvsh-b-tsk174-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_30330e9f-c587-40fb-8849-b717ef9e2389"
+    },
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-reviewer-clzvsh-r-hvyvjsbnrmi7": {
+      "actor": "clzvsh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_da1d12b9-3707-4d36-9f6f-63e5468264ea"
+    }
+  }
+}

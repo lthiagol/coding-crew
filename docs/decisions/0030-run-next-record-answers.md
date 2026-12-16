@@ -66,7 +66,7 @@ only answers; the skill carries out the answer with the named verbs.
 | task state | `coding-crew/work/TSK*.json`: `status`, `status_since`, `overlays` (`blocked`, `deferred`, `cancelled`), `depends_on[]`, `notes[]` (the last note's body starting `held:`) | the task file |
 | claim | the task's `claim {by, session, at, lease_expires_at}`; liveness by the claim rule (`lease_expires_at` against now; an empty lease never expires; a malformed stamp reads expired); an empty lease on an `executing` or `approved` task stops `record-stale` as below | the task file, written by `claim` verbs |
 | review records | the task's `review.max_rounds`, `review.rounds[]` (`n`, `kind`, `focus`, `verdict`, `at`, `reviewer`, `session`, `findings[]`), `review.findings[]` (severity and open/closed state) and `review.re_reviews[]` | the task file, written by `round file`, `finding`, and `task` verbs |
-| batch membership | `coding-crew/batches/BAT*.json` `tasks[]`, `overlays.cancelled`; the row's `batch`; `batch_left` computed by `run next` itself from the batch file's `tasks[]` and the row's `batch` (true when its `batch` names no batch, or a batch whose `tasks[]` no longer lists the task; the mark is not stored in the runtime record and `queue show`/`run show` do not add it yet) | the batch file and the runtime row |
+| batch membership | `coding-crew/batches/BAT*.json` `tasks[]`, `overlays.cancelled`; the row's `batch`; `batch_left` computed by `run next` itself from the batch file's `tasks[]` and the row's `batch` (true only when its `batch` names a batch that is missing, or a batch whose `tasks[]` no longer lists the task; a row with no `batch` is a loose task and **a loose task is never `batch_left`**; the mark is not stored in the runtime record and `queue show`/`run show` do not add it yet) | the batch file and the runtime row |
 | crew | `runtime.json` `crew[].role`, `actor`, `holds`, `since`, `state` (`idle`, `executing`, `reviewing`, `blocked`) | the runtime record, written by `crew` verbs |
 | round limit | the configuration's `round_limit` (default 5), for the first-start check against the task's `review.max_rounds`; the file is `~/.config/coding-crew/config.toml` under the tool's home, read as core's `Config` in force through `coding_crew_core::crew::in_force` (the `HUGO_CREW` session crew first, then the file, the defaults when absent or unreadable), as `talita --skill` prints it | the configuration (provisional, tool-side) |
 
@@ -141,11 +141,11 @@ task* in the § Pick sense is the `done` task whose last note starts `held:`.
 | `stamp.runs: false` | `stop` `run-stopped` | there is no open run; the skill reports it and does not start work |
 | `stale: true` | `stop` `record-stale` | the record's last write is older than the longest held lease (or its stamp is corrupt); stop the run and ask the human rather than pick from a stale record |
 | a crew row is `blocked` | `stop` `agent-blocked`, naming the actor and its task | the one blocked-agent rule: `crew stall` is already recorded, stop the run and ask the human; never answer the prompt |
-| more than one crew row holds a task, or more than one in-flight task carries a live claim | `stop` `in-flight-conflict`, naming the conflicting rows or claims | the flow is sequential (TM § 11.2); two crew holds or two live in-flight claims contradict the record, so do not guess which builder is live. With neither, the first in-flight row in queue order answers |
+| more than one distinct task the task file shows in flight is held by crew rows, or more than one in-flight task carries a live claim that means a builder may still run (a live claim on an `executing` or `approved` task) | `stop` `in-flight-conflict`, naming the conflicting rows or claims | the flow is sequential (TM § 11.2): two distinct in-flight tasks held by crew rows, or two live builders, contradict the record, so do not guess which builder is live. **Two rows holding the same in-flight task are not a conflict** (a review row and a fix row hold one task); a hold on a task the task file does not show in flight only warns (`crew.stale_hold`), and **a claim kept on a `code-review` or `remediating` task is not evidence of a live builder**. With neither, the first in-flight row in queue order answers |
 | a `done` task whose last note starts `held:` (first in task-id order if more than one) | `resume` `held` | a § A gate red on HEAD hold: re-run the gate, then § Pass and commit, which settles and deletes the baseline; a red gate is attributed again. The baseline file and git stay in the skill |
 | the queue is empty | `stop` `empty-queue` | nothing to answer |
 | a row has the `blocked`, `deferred` or `cancelled` overlay, whatever its status | skipped (`reason` is the overlay, `status` included); continue | the human set it aside: neither resumed nor taken; name it in the report. An in-flight row's status lets the skill run § Every other exit's clean-up |
-| a row computed `batch_left` (its `batch` names no batch, or a batch whose `tasks[]` no longer lists the task) that is idle (no crew row holds the task, no live claim covers it, and its status is not `executing`, `code-review` or `remediating`) or is `done` | not a candidate; skipped (`batch-left`) with its `status`; continue | the skill drops the marked row with `talita queue drop <TSK>` before acting on the answer (ADR 0018, ADR 0024 amended) only when it is idle, and names it in the report when it was `done` or skipped; a marked row that is not idle is never dropped and stays in the queue, answered by the row that names its status (an in-flight row, the `needs-human` row, or the catch-all's `batch-left`), and a finished `done` marked row is skipped `batch-left` and named, never `not-approved`, dropped only when it becomes idle; the idle marked row is skipped whatever its status and is never the pick |
+| a row computed `batch_left` (its `batch` names a batch that is missing, or a batch whose `tasks[]` no longer lists the task; a row with no `batch` is a loose task and **a loose task is never `batch_left`**) that is idle (no crew row holds the task, no live claim covers it, and its status is not `executing`, `code-review` or `remediating`) or is `done` | not a candidate; skipped (`batch-left`) with its `status`; continue | the skill drops the marked row with `talita queue drop <TSK>` before acting on the answer (ADR 0018, ADR 0024 amended) only when it is idle, and names it in the report when it was `done` or skipped; a marked row that is not idle is never dropped and stays in the queue, answered by the row that names its status (an in-flight row, the `needs-human` row, or the catch-all's `batch-left`), and a finished `done` marked row is skipped `batch-left` and named, never `not-approved`, dropped only when it becomes idle; the idle marked row is skipped whatever its status and is never the pick |
 | an `executing` or `approved` task's claim has an empty `lease_expires_at` | `stop` `record-stale`, naming the task and holder in `why` | stop the run and ask the human: the claim rule treats an empty lease as never expiring, no held lease gives the stale check a length, and no record shows the holder is gone. The human has the holder run `claim release` (or ends the run); the verb neither waits on a lease that never passes nor releases or takes over a claim it cannot show is dead |
 | in flight: `executing` with no claim | `resume` `takeover` | new builder under the next job number `k`, `claim take` (a takeover, so no `task start`), continue at the first step not done; the saved patch and baseline stay § Resume |
 | in flight: `executing`, claim live | `resume` `wait`, with `claim` | a builder may still run: do not disturb it; the skill's wait, mux check and § When it goes wrong's live-claim cases stay |
@@ -214,13 +214,20 @@ The verb keeps the real defects reachable rather than assuming a tidy record.
   name the execution session (ADR 0020); its expiry is not a dead claim and
   never yields `release-claim` or `wait`.
 - **Two tasks are in flight, or a crew row holds a task outside the queue.**
-  More than one crew row holding a task, or more than one in-flight task
-  carrying a live claim, answers `stop` `in-flight-conflict`. With neither —
-  no crew row holds a task (or only one does) and at most one in-flight task
-  carries a live claim — the first in-flight row in queue order answers the
-  in-flight rows below. A crew row holding a task the task file does not show
-  in flight carries a `crew.stale_hold` warning; the task file still decides
-  the action, and a `blocked` row still answers `stop`.
+  More than one distinct task the task file shows in flight held by crew rows,
+  or more than one in-flight task carrying a live claim that means a builder
+  may still run (a live claim on an `executing` or `approved` task), answers
+  `stop` `in-flight-conflict`. **Two rows holding the same in-flight task are
+  not a conflict**: the rows count distinct in-flight tasks, not rows, so a
+  review row and a fix row on one task are one task. A crew row holding a task
+  the task file does not show in flight carries a `crew.stale_hold` warning,
+  not a conflict; the task file still decides the action, and a `blocked` row
+  still answers `stop`. **A claim kept on a `code-review` or `remediating`
+  task is not evidence of a live builder**: its lease expiry is not a dead
+  claim, as the bullet above says, so it is not counted. With neither — at most
+  one distinct in-flight task is held by crew rows and at most one in-flight
+  `executing` or `approved` task carries a live claim — the first in-flight row
+  in queue order answers the in-flight rows below.
 - **A task in flight has no crew row** (a fresh `run start` over an earlier
   run's tasks keeps their claims): the task file decides, and the first
   in-flight row in queue order is answered. A live claim is `wait`; a dead one
@@ -354,8 +361,17 @@ The flow's steps in `docs/talita/flow.md`:
   batch/task/record refusal, a configured `round_limit` mismatch and the
   default when the configuration is absent, a finished `done` row marked
   `batch_left` (and one with an overlay) reported in `skipped` with its reason
-  and status, and that `wrote` and `journal` are empty and `runtime.json` is
-  untouched.
+  and status, a loose row (no `batch`) never marked `batch_left` and picked
+  when `approved` and claimable (**a loose task is never `batch_left`**), two
+  crew rows (a review row and a fix row) holding the same in-flight task
+  answered by its in-flight row rather than `stop` `in-flight-conflict` and a
+  hold on a task the task file does not show in flight warned
+  `crew.stale_hold` and not conflicted (**two rows holding the same in-flight
+  task are not a conflict**), a live claim kept on a `code-review` or
+  `remediating` task beside a live claim on an `executing` task answered by
+  the first in-flight row rather than `in-flight-conflict` (**a claim kept on a
+  code-review or remediating task is not evidence of a live builder**), and
+  that `wrote` and `journal` are empty and `runtime.json` is untouched.
 - Document `run next` in `docs/talita/commands.md` (the `run` section) with its
   output fields and error codes; update `docs/talita/flow.md` W6, W7, W11,
   W13, W14, W16, W17, W18 and W18a and `docs/hugo/orchestrator.md`'s
