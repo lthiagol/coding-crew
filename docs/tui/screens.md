@@ -286,7 +286,7 @@ together, so the human sees one backlog.
 | kind | `idea` · `bug` · `feature` · `draft` |
 | title | the title |
 | scope | the scope, when it is known |
-| state | `open` · `dismissed` · `promoted` |
+| right | the value of the sort key in force — see **The order** |
 
 Below the row, the **body** — the item's own sentence, saying what the item
 is about. It is the row's **second line**, dim, indented to where the row's
@@ -299,8 +299,38 @@ it was. A row with a body is **two lines everywhere the tab counts** — the
 window, the announcement of what it hides, and the footer's count — and a row
 is drawn in both its lines or in neither.
 
-Smaller tasks are grouped by kind — ideas first, then the small tasks that
-could be worked. The grouping is derived from the kind; it is never stored.
+**The order.** `o` cycles the sort key — `id`, `created`, `updated`, `kind`,
+`state` — and `O` reverses it. Ties break by id, so the order is stable. The
+default is `state`, ascending: the window starts in the order the file's
+`[raul.backlog] sort` names, and in the state order when the file names none.
+Sorted by `kind` or `state`, the rows sit under group headers in the Backlog's
+style, the count a badge: `OPEN  3`, `▸ PROMOTED  1`. The kind sort keeps the
+Backlog's groups — `IDEAS`, `SMALL TASKS`, `DRAFTS` — and the state sort runs
+`OPEN`, `DRAFT`, `PROMOTED`, `DISMISSED`; the grouping is derived from the
+kind or the state and is never stored. A sort by `id` or a date is flat. The
+Settings tab's `[raul.backlog]` rows name the order the window starts in; `o`
+and `O` change the session's order, not those rows.
+
+**The right-hand column** shows the value of the sort key in force: sorted by
+`id` or `state` it is the state — `open`, `draft`, `dismissed`, and a promoted
+item names its task (`promoted → TSK159`); sorted by a date it is that date
+(`YYYY-MM-DD`); sorted by `kind` it is the kind. A draft's state is `draft`.
+A date key orders by the instant a stamp names, as on the Tasks tab, and the
+id still breaks the tie.
+
+**Closed work is folded.** An item is closed when it is promoted or dismissed.
+Sorted by `state`, the `PROMOTED` and `DISMISSED` groups start folded, each
+under its header — `▸ PROMOTED  1` — and those headers are rows of the cursor:
+`enter` on a folded header opens it, and on an open one folds it. Under any
+other order the closed rows are hidden, and a row at the foot of the pane says
+how many: `2 closed hidden`. One key — `f`, named in the footer and in the `?`
+overlay — shows or hides the closed rows under any order; the key and a folded
+header are one state per tab, and what it shows or folds lives for the session.
+
+**The pane names the sort in force.** The title carries the key and the
+direction beside the tab's name — `backlog · sorted by state ↓` — narrowing as
+the Tasks title does: `sorted by` gives way first and the key and its arrow
+stay (`backlog · state ↑`), and a narrower pane cuts what is left with `…`.
 
 `enter` on any row opens its document in the detail pane: a draft task opens
 as the task it is, and a smaller task opens its own document (below).
@@ -456,9 +486,10 @@ environment (`CODING_CREW_ICONS`), then the file, then the defaults. A value
 the flag overrides says so on its line: `theme = "nord"  (overridden by
 --theme dark)`. raul and hugo write the defaults — with a comment above each
 part — when the file is absent: `crates/core`'s defaults with the
-`[raul.tasks] sort` key left out. A fresh install opens the Tasks tab in the
-status order, while a file that names a key, `id` included, keeps its own.
-Settings writes `sort` only when a key is picked.
+`[raul.tasks] sort` and `[raul.backlog] sort` keys left out. A fresh install
+opens the Tasks tab in the status order and the Backlog in the state order,
+while a file that names a key, `id` included, keeps its own. Settings writes
+`sort` only when a key is picked.
 
 The `[raul]` table:
 
@@ -468,6 +499,8 @@ The `[raul]` table:
 | `icons` | `nerd` · `unicode` | `nerd` |
 | `[raul.tasks] sort` | `id` · `created` · `updated` · `status` · `priority` · `effort` | `status`, when the file names none |
 | `[raul.tasks] reverse` | `true` · `false` | `false` |
+| `[raul.backlog] sort` | `id` · `created` · `updated` · `kind` · `state` | `state`, when the file names none |
+| `[raul.backlog] reverse` | `true` · `false` | `false` |
 
 A harness or an effort the file leaves out is an empty row, `harness = ` with the note `(not in the file yet)` beside it: a cursor stop like the others, set with `enter` and saved with `w`. A file with no harness reads, so the empty row can be filled in; the flow names the gap when it starts.
 

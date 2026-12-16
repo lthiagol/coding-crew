@@ -18,6 +18,8 @@ pub enum Scope {
     /// The Tasks tab's rows: the order keys, the filter's opening key and the
     /// fold's key.
     Tasks,
+    /// The Backlog tab's rows: the order keys and the fold's key.
+    Backlog,
     /// The detail pane, while it covers the window.
     Detail,
     /// The filter line, while it is typed into: its keys type, and no other
@@ -284,12 +286,12 @@ pub const BINDINGS: [Binding; 61] = [
         act: Act::Open,
     },
     Binding {
-        scopes: &[Scope::Tasks],
+        scopes: &[Scope::Tasks, Scope::Backlog],
         chords: &[Chord::Key(KeyCode::Char('o'), false)],
         act: Act::NextSort,
     },
     Binding {
-        scopes: &[Scope::Tasks],
+        scopes: &[Scope::Tasks, Scope::Backlog],
         chords: &[Chord::Key(KeyCode::Char('O'), false)],
         act: Act::ReverseSort,
     },
@@ -305,9 +307,8 @@ pub const BINDINGS: [Binding; 61] = [
         act: Act::ClearFilter,
     },
     Binding {
-        // The fold's key. It is free on Tasks, Backlog and Batches: the
-        // Backlog takes it when it folds its settled rows (TSK168).
-        scopes: &[Scope::Tasks, Scope::Batches],
+        // The fold's key, on the tabs that fold closed work.
+        scopes: &[Scope::Tasks, Scope::Backlog, Scope::Batches],
         chords: &[Chord::Key(KeyCode::Char('f'), false)],
         act: Act::ToggleFold,
     },
@@ -605,7 +606,12 @@ mod tests {
         // them.
         let rank = |scope: Scope| match scope {
             Scope::Window => 0,
-            Scope::Rows | Scope::Tasks | Scope::Filter | Scope::Settings | Scope::Batches => 1,
+            Scope::Rows
+            | Scope::Tasks
+            | Scope::Backlog
+            | Scope::Filter
+            | Scope::Settings
+            | Scope::Batches => 1,
             Scope::Detail => 2,
             Scope::Picking | Scope::Value | Scope::Asking | Scope::Confirming => 3,
         };
@@ -638,6 +644,7 @@ mod tests {
             Scope::Window,
             Scope::Rows,
             Scope::Tasks,
+            Scope::Backlog,
             Scope::Detail,
             Scope::Filter,
             Scope::Settings,

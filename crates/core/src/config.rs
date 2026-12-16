@@ -217,7 +217,17 @@ impl Config {
              [raul.tasks]\n",
         );
         out.push_str(&format!("sort = {}\n", quote(&self.raul.tasks.sort)));
-        out.push_str(&format!("reverse = {}\n", self.raul.tasks.reverse));
+        out.push_str(&format!("reverse = {}\n\n", self.raul.tasks.reverse));
+        out.push_str(
+            "# The order the Backlog tab opens in: the key it sorts by, and whether\n\
+             # it runs backwards. The default state sort is left out of the\n\
+             # defaults written, as the Tasks sort is.\n\
+             [raul.backlog]\n",
+        );
+        if self.raul.backlog.sort != RaulBacklog::default().sort {
+            out.push_str(&format!("sort = {}\n", quote(&self.raul.backlog.sort)));
+        }
+        out.push_str(&format!("reverse = {}\n", self.raul.backlog.reverse));
         while out.ends_with("\n\n") {
             out.pop();
         }
@@ -1097,7 +1107,7 @@ fn agent_of(role: Role, stored: StoredAgent, legacy: Option<&str>) -> Result<Age
 }
 
 /// raul's own settings: the palette it paints with, the icons it draws, and the
-/// order the Tasks tab opens in.
+/// order the Tasks and Backlog tabs open in.
 ///
 /// The names are the words the file holds; raul checks them against its own
 /// presets and icon sets, which the core does not know.
@@ -1109,6 +1119,7 @@ pub struct Raul {
     /// The icon set: `nerd` or `unicode`.
     pub icons: String,
     pub tasks: RaulTasks,
+    pub backlog: RaulBacklog,
 }
 
 impl Default for Raul {
@@ -1117,6 +1128,7 @@ impl Default for Raul {
             theme: "dark".to_string(),
             icons: "nerd".to_string(),
             tasks: RaulTasks::default(),
+            backlog: RaulBacklog::default(),
         }
     }
 }
@@ -1134,6 +1146,24 @@ impl Default for RaulTasks {
     fn default() -> Self {
         Self {
             sort: "id".to_string(),
+            reverse: false,
+        }
+    }
+}
+
+/// The Backlog tab's order: the key it sorts by, and whether it runs backwards.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RaulBacklog {
+    /// The key: `id`, `created`, `updated`, `kind` or `state`.
+    pub sort: String,
+    pub reverse: bool,
+}
+
+impl Default for RaulBacklog {
+    fn default() -> Self {
+        Self {
+            sort: "state".to_string(),
             reverse: false,
         }
     }
@@ -1540,6 +1570,7 @@ mod tests {
             "[[order]]",
             "[raul]",
             "[raul.tasks]",
+            "[raul.backlog]",
         ] {
             assert!(text.contains(part), "{part} is not in the shape:\n{text}");
         }
@@ -1549,6 +1580,36 @@ mod tests {
         assert_eq!(
             Config::from_toml(&text).expect("the written shape parses"),
             Config::default()
+        );
+    }
+
+    #[test]
+    fn the_backlog_order_defaults_to_state_and_round_trips() {
+        // The defaults leave the state sort out of the file, as the Tasks
+        // sort is left out, and a named key is written and read back.
+        let text = Config::default().to_toml();
+        assert!(text.contains("[raul.backlog]\nreverse = false"), "{text}");
+        assert!(!text.contains("sort = \"state\""), "{text}");
+        let mut config = Config::default();
+        assert_eq!(
+            config.raul.backlog,
+            RaulBacklog {
+                sort: "state".to_string(),
+                reverse: false,
+            }
+        );
+        config.raul.backlog = RaulBacklog {
+            sort: "kind".to_string(),
+            reverse: true,
+        };
+        let written = config.to_toml();
+        assert!(
+            written.contains("[raul.backlog]\nsort = \"kind\"\nreverse = true"),
+            "{written}"
+        );
+        assert_eq!(
+            Config::from_toml(&written).expect("the written shape parses"),
+            config
         );
     }
 

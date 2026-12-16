@@ -228,7 +228,7 @@ pub fn is_closed(task: &Task) -> bool {
 /// `2026-11-02T09:00:30Z`, though `Z` sorts after `:`. Ranking the classes
 /// first keeps the order total: a malformed stamp that sorts between two
 /// instants as text cannot form a cycle with them.
-fn by_stamp(one: &str, other: &str) -> Ordering {
+pub(crate) fn by_stamp(one: &str, other: &str) -> Ordering {
     match (parse_rfc3339(one), parse_rfc3339(other)) {
         (Some(one_instant), Some(other_instant)) => {
             one_instant.cmp(&other_instant).then_with(|| one.cmp(other))
@@ -240,7 +240,7 @@ fn by_stamp(one: &str, other: &str) -> Ordering {
 }
 
 /// The day a stamp was made: its first ten characters.
-fn date(stamp: &str) -> String {
+pub(crate) fn date(stamp: &str) -> String {
     stamp.chars().take(10).collect()
 }
 

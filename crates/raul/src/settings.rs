@@ -6,7 +6,7 @@
 //! same list hugo's choices use, and the picker previews each choice as the
 //! cursor moves, esc restoring the value it had; a word or a number is typed
 //! inline with enter. A change previews at once — the theme, the icons and the
-//! Tasks order repaint the window — and is written only by `w`.
+//! Tasks and Backlog orders repaint the window — and is written only by `w`.
 //!
 //! The file is what is on disk; the panel holds the draft being edited and what
 //! the file held when it was last read or saved. The cursor stops on values: a
@@ -24,6 +24,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use crate::announce;
+use crate::backlog::{self, Key as BacklogKey, Order as BacklogOrder};
 use crate::detail::shared_syntax;
 use crate::tasks::{Key, Order};
 use crate::view::{self, BAR, Lines, View};
@@ -52,7 +53,14 @@ const ROLES: [&str; 4] = ["orchestrator", "builder", "reviewer", "planner"];
 const BOOLEANS: [&str; 2] = ["true", "false"];
 /// The values of raul's own table: the ones a file may leave out, when the
 /// defaults stand in for them.
-const RAUL_VALUES: [Field; 4] = [Field::Theme, Field::Icons, Field::Sort, Field::Reverse];
+const RAUL_VALUES: [Field; 6] = [
+    Field::Theme,
+    Field::Icons,
+    Field::Sort,
+    Field::Reverse,
+    Field::BacklogSort,
+    Field::BacklogReverse,
+];
 /// The group a file's top-level keys are named by in the announcement.
 const TOP: &str = "top";
 /// The group the lines of a read-only file are named by.
@@ -63,6 +71,7 @@ const LINES: &str = "lines";
 fn raul_defaults() -> Config {
     let mut config = Config::default();
     config.raul.tasks.sort = Order::default().key.name().to_string();
+    config.raul.backlog.sort = backlog::Order::default().key.name().to_string();
     config
 }
 
@@ -93,6 +102,8 @@ enum Field {
     Icons,
     Sort,
     Reverse,
+    BacklogSort,
+    BacklogReverse,
 }
 
 /// How a value is edited, which decides whether it is picked from a list or
@@ -124,6 +135,7 @@ impl Field {
             }
             Field::Theme | Field::Icons => ("raul", None),
             Field::Sort | Field::Reverse => ("raul.tasks", None),
+            Field::BacklogSort | Field::BacklogReverse => ("raul.backlog", None),
         }
     }
 
@@ -139,8 +151,8 @@ impl Field {
             Field::StepGates(_) => "gates",
             Field::Theme => "theme",
             Field::Icons => "icons",
-            Field::Sort => "sort",
-            Field::Reverse => "reverse",
+            Field::Sort | Field::BacklogSort => "sort",
+            Field::Reverse | Field::BacklogReverse => "reverse",
         }
     }
 
@@ -171,10 +183,11 @@ impl Field {
     fn kind(self) -> Kind {
         match self {
             Field::Round => Kind::Number,
-            Field::Reverse => Kind::Bool,
+            Field::Reverse | Field::BacklogReverse => Kind::Bool,
             Field::Theme
             | Field::Icons
             | Field::Sort
+            | Field::BacklogSort
             | Field::AgentHarness(_)
             | Field::AgentEffort(_)
             | Field::StepRole(_) => Kind::Choice,
@@ -198,6 +211,10 @@ impl Field {
                 .map(|set| set.name().to_string())
                 .collect(),
             Field::Sort => Key::ALL.iter().map(|key| key.name().to_string()).collect(),
+            Field::BacklogSort => backlog::Key::ALL
+                .iter()
+                .map(|key| key.name().to_string())
+                .collect(),
             Field::StepRole(_) => words(&ROLES),
             Field::AgentHarness(_) => words(&harness::names()),
             Field::AgentModel(role) => {
@@ -220,7 +237,7 @@ impl Field {
                 },
                 None => Vec::new(),
             },
-            Field::Reverse => words(&BOOLEANS),
+            Field::Reverse | Field::BacklogReverse => words(&BOOLEANS),
             _ => Vec::new(),
         }
     }
@@ -255,6 +272,8 @@ impl Field {
             Field::Icons => config.raul.icons.clone(),
             Field::Sort => config.raul.tasks.sort.clone(),
             Field::Reverse => config.raul.tasks.reverse.to_string(),
+            Field::BacklogSort => config.raul.backlog.sort.clone(),
+            Field::BacklogReverse => config.raul.backlog.reverse.to_string(),
         }
     }
 
@@ -363,6 +382,13 @@ impl Field {
                 config.raul.tasks.reverse =
                     choice(text, &self.options(config, levels, themes))? == "true";
             }
+            Field::BacklogSort => {
+                config.raul.backlog.sort = choice(text, &self.options(config, levels, themes))?
+            }
+            Field::BacklogReverse => {
+                config.raul.backlog.reverse =
+                    choice(text, &self.options(config, levels, themes))? == "true";
+            }
         }
         Ok(())
     }
@@ -462,6 +488,8 @@ pub struct Panel {
     draft: Config,
     /// The Tasks order the window last took from the draft.
     applied: Order,
+    /// The Backlog order the window last took from the draft.
+    applied_backlog: BacklogOrder,
     /// The value being typed in, when one is.
     edit: Option<Edit>,
     /// The choice open in the picker, when one is.
@@ -502,6 +530,7 @@ impl Panel {
             saved: defaults.clone(),
             draft: defaults,
             applied: Order::default(),
+            applied_backlog: BacklogOrder::default(),
             edit: None,
             pick: None,
             notice: None,
@@ -538,6 +567,7 @@ impl Panel {
         panel.text = read_lines(&path);
         panel.path = Some(path);
         panel.applied = panel.order();
+        panel.applied_backlog = panel.backlog_order();
         panel
     }
 
@@ -673,6 +703,25 @@ impl Panel {
         let order = self.order();
         (order != self.applied).then(|| {
             self.applied = order;
+            order
+        })
+    }
+
+    /// The Backlog order the draft holds. A key the file names that raul
+    /// cannot use is the default too.
+    fn backlog_order(&self) -> BacklogOrder {
+        BacklogOrder {
+            key: BacklogKey::from_name(&self.draft.raul.backlog.sort).unwrap_or_default(),
+            reverse: self.draft.raul.backlog.reverse,
+        }
+    }
+
+    /// The Backlog order the draft holds, when it is not the one the window
+    /// last took.
+    pub fn backlog_order_changed(&mut self) -> Option<BacklogOrder> {
+        let order = self.backlog_order();
+        (order != self.applied_backlog).then(|| {
+            self.applied_backlog = order;
             order
         })
     }
@@ -837,6 +886,7 @@ impl Panel {
         if let Some(pick) = self.pick.take() {
             self.draft = pick.before;
             self.applied = self.order();
+            self.applied_backlog = self.backlog_order();
         }
     }
 
@@ -933,8 +983,10 @@ impl Panel {
     /// Read the file again. The draft and the unsaved changes become the file's.
     pub fn reload(&mut self) {
         let applied = self.applied;
+        let applied_backlog = self.applied_backlog;
         *self = Panel::open(self.home.as_deref(), self.overrides.clone());
         self.applied = applied;
+        self.applied_backlog = applied_backlog;
     }
 
     /// Why a text is not a value the file can hold, when it is not.
@@ -2093,6 +2145,8 @@ fn field_of(table: &str, leaf: &str, index: Option<usize>) -> Option<Field> {
         ("raul", "icons") => Some(Field::Icons),
         ("raul.tasks", "sort") => Some(Field::Sort),
         ("raul.tasks", "reverse") => Some(Field::Reverse),
+        ("raul.backlog", "sort") => Some(Field::BacklogSort),
+        ("raul.backlog", "reverse") => Some(Field::BacklogReverse),
         (_, "harness") if agent.is_some() => Some(Field::AgentHarness(agent?)),
         (_, "model") if agent.is_some() => Some(Field::AgentModel(agent?)),
         (_, "effort") if agent.is_some() => Some(Field::AgentEffort(agent?)),
@@ -3218,7 +3272,9 @@ mod tests {
                 "raul.theme",
                 "raul.icons",
                 "raul.tasks.reverse",
+                "raul.backlog.reverse",
                 "raul.tasks.sort",
+                "raul.backlog.sort",
             ]
         );
     }
@@ -3258,7 +3314,12 @@ mod tests {
             "{shown}"
         );
         // Both are set in the file, so neither is a default drawn in its place.
-        assert!(!shown.contains("(default, not in the file)"), "{shown}");
+        assert!(
+            !shown
+                .lines()
+                .any(|line| line.contains("tasks = { sort = \"id\"") && line.contains("(default")),
+            "{shown}"
+        );
 
         // A change edits the value in place, and the save keeps the inline form.
         choose(&mut panel, "raul.tasks.sort", 1);
@@ -3565,7 +3626,12 @@ tasks = { sort = \"created\", reverse = true }\n\
         for line in ["tasks.sort = \"id\"", "tasks.reverse = false"] {
             assert!(shown.contains(line), "{line} is missing: {shown}");
         }
-        assert!(!shown.contains("(default, not in the file)"), "{shown}");
+        assert!(
+            !shown
+                .lines()
+                .any(|line| line.contains("tasks.sort = \"id\"") && line.contains("(default")),
+            "{shown}"
+        );
         // A change saves in place, keeping the dotted form.
         choose(&mut panel, "raul.tasks.sort", 1);
         assert!(panel.unsaved(), "the pick did not change the sort");
@@ -4506,10 +4572,16 @@ tasks = { sort = \"created\", reverse = true }\n\
         assert_eq!(config.raul.tasks.sort, "id");
         assert!(!panel.unsaved());
         let rows = draw(&panel, 100, 200, None);
+        let shown = inner(&rows);
         assert!(
-            inner(&rows).contains("sort = \"id\"") && !inner(&rows).contains("(default"),
-            "{}",
-            rows.join("\n")
+            shown.contains("[raul.tasks]") && shown.contains("sort = \"id\""),
+            "{shown}"
+        );
+        assert!(
+            !shown
+                .lines()
+                .any(|line| line.contains("sort = \"id\"") && line.contains("(default")),
+            "{shown}"
         );
     }
 
@@ -4786,5 +4858,116 @@ tasks = { sort = \"created\", reverse = true }\n\
             "{wide}"
         );
         assert!(wide.contains("round_limit = 5"), "{wide}");
+    }
+    #[test]
+    fn the_backlog_sort_rows_preview_and_save() {
+        // The Backlog's sort and reverse are rows of the Settings tab, read
+        // like the Tasks rows: the default state is an absent row, a pick
+        // previews the Backlog order, and a save writes the key.
+        let (mut panel, path, _scratch) = panel("backlog-sort-rows");
+        let ids = panel.ids();
+        for id in ["raul.backlog.sort", "raul.backlog.reverse"] {
+            assert!(
+                ids.iter().any(|stop| stop == id),
+                "{id} is not a stop: {ids:?}"
+            );
+        }
+        assert_eq!(panel.backlog_order(), BacklogOrder::default());
+        let rows = draw(&panel, 100, 300, None);
+        let shown = inner(&rows);
+        assert!(
+            shown.contains("sort = \"state\"  (default, not in the file)"),
+            "{shown}"
+        );
+        assert!(shown.contains("reverse = false"), "{shown}");
+        panel.begin("raul.backlog.sort");
+        assert_eq!(
+            panel.pick_cursor(),
+            Some(
+                backlog::Key::ALL
+                    .iter()
+                    .position(|key| *key == BacklogKey::State)
+                    .expect("state in the keys")
+            ),
+            "the picker did not open on the order in force"
+        );
+        panel.drop_pick();
+        assert!(!panel.unsaved(), "the default is an unsaved change");
+
+        choose(&mut panel, "raul.backlog.sort", -2);
+        let picked = BacklogOrder {
+            key: BacklogKey::Updated,
+            reverse: false,
+        };
+        assert_eq!(panel.backlog_order(), picked);
+        assert_eq!(panel.backlog_order_changed(), Some(picked));
+        assert!(panel.unsaved(), "picking a key did not change the draft");
+        choose(&mut panel, "raul.backlog.reverse", -1);
+        assert!(panel.backlog_order().reverse);
+        assert!(panel.save(), "{:?}", panel.notice());
+        let saved = fs::read_to_string(&path).expect("the file");
+        assert!(saved.contains("[raul.backlog]"), "{saved}");
+        assert!(saved.contains("sort = \"updated\""), "{saved}");
+        assert!(saved.contains("reverse = true"), "{saved}");
+        let config = Config::from_toml(&saved).expect("the saved file reads");
+        assert_eq!(config.raul.backlog.sort, "updated");
+        assert!(config.raul.backlog.reverse);
+        assert!(!panel.unsaved());
+    }
+
+    #[test]
+    fn a_backlog_sort_written_dotted_or_inline_is_a_stop() {
+        // The two TOML forms the Tasks rows take work for the Backlog rows too.
+        let base = Config::default().to_toml();
+        let head = &base[..base
+            .find("# The order the Tasks tab opens in")
+            .expect("the tables")];
+        for (form, text) in [
+            (
+                "dotted",
+                format!(
+                    "{head}tasks.sort = \"id\"\ntasks.reverse = false\nbacklog.sort = \"kind\"\nbacklog.reverse = true\n"
+                ),
+            ),
+            (
+                "inline",
+                format!(
+                    "{head}tasks = {{ sort = \"id\", reverse = false }}\nbacklog = {{ sort = \"kind\", reverse = true }}\n"
+                ),
+            ),
+        ] {
+            let (mut panel, _scratch) = panel_with(&format!("backlog-{form}"), &text);
+            let ids = panel.ids();
+            for id in ["raul.backlog.sort", "raul.backlog.reverse"] {
+                assert!(
+                    ids.iter().any(|stop| stop == id),
+                    "{form}: {id} is not a stop: {ids:?}"
+                );
+            }
+            assert_eq!(
+                panel.backlog_order(),
+                BacklogOrder {
+                    key: BacklogKey::Kind,
+                    reverse: true,
+                },
+                "{form}"
+            );
+            choose(&mut panel, "raul.backlog.sort", -1);
+            assert_eq!(panel.backlog_order().key, BacklogKey::Updated, "{form}");
+            assert!(panel.save(), "{form}: {:?}", panel.notice());
+            let saved =
+                fs::read_to_string(panel.path.clone().expect("the path")).expect("the file");
+            assert!(saved.contains("kind"), "{form}: {saved}");
+            assert!(saved.contains("updated"), "{form}: {saved}");
+            assert_eq!(
+                Config::from_toml(&saved)
+                    .expect("the saved file reads")
+                    .raul
+                    .backlog
+                    .sort,
+                "updated",
+                "{form}"
+            );
+        }
     }
 }

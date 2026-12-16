@@ -19,12 +19,14 @@ pub enum Sort {
     LongestWait,
     /// The claimable tasks in dependency order, then the waiting branches.
     Dependency,
-    /// The id, ascending, inside the tab's groups: ideas first.
+    /// The id, ascending.
     Id,
     /// The file's own order: its sections, top to bottom.
     File,
     /// The Tasks tab's order, which the window holds for the session.
     Tasks,
+    /// The Backlog tab's order, which the window holds for the session.
+    Backlog,
 }
 
 impl Sort {
@@ -46,6 +48,7 @@ impl Sort {
     ///
     /// The order is asserted, not assumed: a release build that is handed
     /// another `Sort` stops here instead of sorting another way.
+    #[cfg(test)]
     pub fn compare_ids(self, one: &str, other: &str) -> Ordering {
         assert_eq!(self, Sort::Id, "compare_ids is not the id order");
         by_number(one, other)
@@ -68,7 +71,8 @@ impl Tab {
             Tab::NeedsYou => Sort::LongestWait,
             Tab::Path => Sort::Dependency,
             Tab::Tasks => Sort::Tasks,
-            Tab::Backlog | Tab::Batches => Sort::Id,
+            Tab::Backlog => Sort::Backlog,
+            Tab::Batches => Sort::Id,
             Tab::Settings => Sort::File,
         }
     }
@@ -84,7 +88,8 @@ mod tests {
         assert_eq!(Tab::NeedsYou.sort(), Sort::LongestWait);
         assert_eq!(Tab::Path.sort(), Sort::Dependency);
         assert_eq!(Tab::Tasks.sort(), Sort::Tasks);
-        assert_eq!(Tab::Backlog.sort(), Sort::Id);
+        assert_eq!(Tab::Backlog.sort(), Sort::Backlog);
+        assert_eq!(Tab::Batches.sort(), Sort::Id);
         assert_eq!(Tab::Settings.sort(), Sort::File);
     }
 
@@ -112,7 +117,7 @@ mod tests {
         rows.sort_by(|one, other| sort.compare_waits((one.1, one.0), (other.1, other.0)));
         assert_eq!(rows, [("TSK03", 20), ("TSK01", 10), ("TSK02", 10)]);
         // The id, ascending.
-        let sort = Tab::Backlog.sort();
+        let sort = Tab::Batches.sort();
         let mut ids = ["ITM02", "ITM01", "TSK27"];
         ids.sort_by(|one, other| sort.compare_ids(one, other));
         assert_eq!(ids, ["ITM01", "ITM02", "TSK27"]);
@@ -120,7 +125,7 @@ mod tests {
 
     #[test]
     fn the_id_comparator_counts_numbers_by_value() {
-        let sort = Tab::Backlog.sort();
+        let sort = Tab::Batches.sort();
         let mut ids = vec!["TSK100", "TSK11", "TSK10", "TSK09"];
         ids.sort_by(|one, other| sort.compare_ids(one, other));
         assert_eq!(ids, ["TSK09", "TSK10", "TSK11", "TSK100"]);

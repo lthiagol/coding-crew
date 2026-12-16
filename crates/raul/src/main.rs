@@ -381,6 +381,7 @@ fn run(
     let mut app = App::new(options.root, look.theme, look.icons);
     app.shown = shown;
     app.order = look.order;
+    app.backlog_order = look.backlog_order;
     app.notice = look.problem;
     app.settings = panel;
     app.acts = acts::Acts::looked();
@@ -451,6 +452,7 @@ fn render_plain(options: Options, look: Look, panel: settings::Panel) -> Result<
     let mut app = App::new(options.root, look.theme, look.icons);
     app.shown = options.shown;
     app.order = look.order;
+    app.backlog_order = look.backlog_order;
     app.settings = panel;
     app.tab = options.tab;
     app.acts = acts::Acts::looked();

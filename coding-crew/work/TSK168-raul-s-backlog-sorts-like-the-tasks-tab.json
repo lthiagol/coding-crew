@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-14T18:05:55Z",
-  "updated": "2026-12-14T18:13:40Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-14T18:13:40Z",
+  "updated": "2026-12-16T09:07:39Z",
+  "revision": 47,
+  "status": "done",
+  "status_since": "2026-12-16T09:07:39Z",
   "overlays": {},
+  "claim": {
+    "by": "k2k4dk-b-tsk168-0",
+    "session": "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j",
+    "at": "2026-12-16T06:53:46Z",
+    "lease_expires_at": "2026-12-16T08:53:46Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -39,40 +45,126 @@
       "id": "ACCEPT-01",
       "description": "o and O order the Backlog by every key named, with group headers for kind and state, and the title and right column follow",
       "verification": "cargo test -p coding-crew-raul backlog",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul backlog",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T07:47:42Z",
+          "by": "k2k4dk-b-tsk168-0",
+          "session": "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul backlog",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T08:55:41Z",
+          "by": "k2k4dk-b-tsk168-1",
+          "session": "ses-builder-k2k4dk-b-tsk168-1-ciz5wywe4tni",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "[raul.backlog] sort sets the starting order and an unknown key is named",
       "verification": "cargo test -p coding-crew-raul config",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul config",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T07:47:48Z",
+          "by": "k2k4dk-b-tsk168-0",
+          "session": "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul config",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T08:55:41Z",
+          "by": "k2k4dk-b-tsk168-1",
+          "session": "ses-builder-k2k4dk-b-tsk168-1-ciz5wywe4tni",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "docs/tui/screens.md's Backlog section names the keys and the title",
       "verification": "awk '/^### Backlog/,/^### Batches/' docs/tui/screens.md | grep -n 'sorted by'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "awk '/^### Backlog/,/^### Batches/' docs/tui/screens.md | grep -n 'sorted by'",
+          "exit_code": 0,
+          "summary": "55:the Tasks title does: `sorted by` gives way first and the key and its arrow",
+          "at": "2026-12-16T07:47:48Z",
+          "by": "k2k4dk-b-tsk168-0",
+          "session": "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T07:52:48Z",
+          "by": "k2k4dk-b-tsk168-0",
+          "session": "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T09:00:40Z",
+          "by": "k2k4dk-b-tsk168-1",
+          "session": "ses-builder-k2k4dk-b-tsk168-1-ciz5wywe4tni",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-05",
       "description": "the Backlog starts sorted by state with PROMOTED and DISMISSED folded, and in other sorts the closed items are hidden behind TSK170's key",
       "verification": "cargo test -p coding-crew-raul backlog",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul backlog",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T07:48:02Z",
+          "by": "k2k4dk-b-tsk168-0",
+          "session": "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul backlog",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T08:55:56Z",
+          "by": "k2k4dk-b-tsk168-1",
+          "session": "ses-builder-k2k4dk-b-tsk168-1-ciz5wywe4tni",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -88,7 +180,7 @@
         "crates/raul/src/config.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -102,9 +194,76 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-b-tsk168-0",
+        "session": "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T07:53:00Z",
+        "notes": "Self-review renamed the stale Tasks-only sort test to cover Backlog and refreshed the save/preview doc comments.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T08:30:34Z",
+        "notes": "Scope and done-when met; all five criteria passed and the gate is green. The four new integration tests fail at HEAD in a throwaway worktree. Two findings: an empty Backlog keeps two invisible fold-header cursor rows (D1), and one Settings assertion was narrowed to a line check that can never fail (D2).",
+        "findings": [
+          "FIND-01",
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "ok",
+        "at": "2026-12-16T09:07:36Z",
+        "notes": "scope: fixes only. FIND-01: backlog.rs adds is_empty(groups), shared by cells_for and render_with, so an empty backlog yields no cells, ids or rows under every key and direction; verified on the real binary (a folder with no item and no draft now renders 'no backlog yet' with a footer of '? help · q quit' alone, where round 1 showed 'enter unfold · o/O sort'). The guard fires only when every group holds no row, the state render_with already drew as the empty state, so a backlog with rows — all-closed included — is unchanged. New tests an_empty_backlog_has_no_cursor_rows and an_empty_backlog_has_no_cursor_rows_and_no_row_keys pin it and would have failed on the round-1 tree. FIND-02: settings.rs:4580 now asserts no drawn line holds both 'sort = \"id\"' and '(default', which bites on the value line and does not trip on the Backlog's own default row. No regression from either fix, no new defect. All five criteria passed; make check exits 0; cargo test -p coding-crew-raul backlog green (70 unit, 4 integration).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/backlog.rs:523 (cells_for, the Promoted/Dismissed arm under the state order) against crates/raul/src/backlog.rs:670 (render_with's empty check); defect: a closed state group gets a foldable header cursor row whether or not it holds rows, so row_ids_for is never empty under the default order, while render_with draws `no backlog yet` and returns before the window is drawn; scenario: a project with no items and no draft tasks -> the pane reads `no backlog yet`, yet the footer reads `enter unfold · o/O sort`, the help lists the movement keys, and the cursor sits on an invisible PROMOTED header: j/k move between two rows nothing draws and enter toggles the fold, where before this change an empty Backlog had no cursor rows and no row keys; fix: leave the header out of cells/ids when a closed group has no rows (or have row_ids_for agree with render_with's empty check), so an empty backlog has no cursor rows and no row keys.",
+        "created": "2026-12-16T08:30:34Z",
+        "resolved": "2026-12-16T08:55:27Z",
+        "resolution": "cells_for now returns no cells or ids when the backlog is empty (is_empty shared with render_with), so an empty Backlog has no cursor rows and no row keys; added backlog and app tests",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/settings.rs:4583; defect: the assertion looks for a line holding both `[raul.tasks]` and `(default`, but the table header and its value are drawn on separate lines, so it holds for any drawing; scenario: a regression that marks the saved Tasks sort row `sort = \"id\"  (default, not in the file)` after the save passes a_file_that_names_no_sort_shows_and_picks_the_status_default, the assertion having been narrowed when the Backlog's default row legitimately added `(default, not in the file)` to the pane; fix: assert on the value line instead, e.g. no drawn line contains both `sort = \"id\"` and `(default`.",
+        "created": "2026-12-16T08:30:34Z",
+        "resolved": "2026-12-16T08:55:28Z",
+        "resolution": "the assertion now checks no drawn line holds both sort = \"id\" and (default, so a regressed default marker on the saved Tasks sort row fails",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T09:00:43Z",
+        "after_round": 1,
+        "by": "k2k4dk-b-tsk168-1",
+        "session": "ses-builder-k2k4dk-b-tsk168-1-ciz5wywe4tni"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -113,18 +272,45 @@
       "author": "claude",
       "body": "Revised on the human's word, 2026-12-14: default sort state, and the closed-work fold from TSK170.",
       "at": "2026-12-14T18:13:22Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "k2k4dk-b-tsk168-0",
+      "body": "Built the Backlog sort: o/O cycle id, created, updated, kind, state; state default with OPEN/DRAFT/PROMOTED/DISMISSED and folded closed groups via fold.rs; title and right column follow the key; [raul.backlog] sort/reverse read in raul config with Settings rows. Added RaulBacklog to crates/core/src/config.rs (named in report).",
+      "at": "2026-12-16T07:52:59Z"
     }
   ],
   "depends_on": [
     "TSK170"
   ],
   "sessions": {
+    "ses-builder-k2k4dk-b-tsk168-0-nh4c4imjln7j": {
+      "actor": "k2k4dk-b-tsk168-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_fe4a3903-0a02-49d3-a408-aec1259e61b6"
+    },
+    "ses-builder-k2k4dk-b-tsk168-1-ciz5wywe4tni": {
+      "actor": "k2k4dk-b-tsk168-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_5385050d-c3f3-4baf-9c05-1670d3420306"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "claude-code",
       "model": "claude-opus-5-5",
       "native": ""
+    },
+    "ses-reviewer-k2k4dk-r-ux4r74ph4vgf": {
+      "actor": "k2k4dk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_93a071e4-fead-4965-89ef-bbca97f3dc46"
     }
   }
 }

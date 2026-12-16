@@ -17,6 +17,7 @@ use anyhow::{Result, anyhow};
 use coding_crew_core::config::{Config, ConfigFile, Raul, config_path, home_at};
 use coding_crew_theme::{IconSet, Preset, Theme, theme_of};
 
+use crate::backlog::{Key as BacklogKey, Order as BacklogOrder};
 use crate::tasks::{Key, Order};
 
 /// The file a value is named by, in a message.
@@ -28,6 +29,7 @@ pub struct Look {
     pub theme: Theme,
     pub icons: IconSet,
     pub order: Order,
+    pub backlog_order: BacklogOrder,
     /// The one line that names what the file holds and raul could not use,
     /// and what it starts with instead. `None` when the file is usable.
     pub problem: Option<String>,
@@ -40,6 +42,9 @@ pub struct Loaded {
     /// Whether the file names `[raul.tasks] sort`. A file that names none
     /// opens the Tasks tab in the default order.
     pub names_sort: bool,
+    /// Whether the file names `[raul.backlog] sort`. A file that names none
+    /// opens the Backlog tab in the default order.
+    pub names_backlog_sort: bool,
     /// The file could not be read, created or parsed: the table is the
     /// defaults, and this is the line that says why.
     pub problem: Option<String>,
@@ -54,18 +59,21 @@ pub fn load(home: Option<&Path>) -> Loaded {
         return Loaded {
             raul: Raul::default(),
             names_sort: false,
+            names_backlog_sort: false,
             problem: None,
         };
     };
     match read(home) {
-        Ok((raul, names_sort)) => Loaded {
+        Ok((raul, names_sort, names_backlog_sort)) => Loaded {
             raul,
             names_sort,
+            names_backlog_sort,
             problem: None,
         },
         Err(error) => Loaded {
             raul: Raul::default(),
             names_sort: false,
+            names_backlog_sort: false,
             problem: Some(format!("{error:#}")),
         },
     }
@@ -75,12 +83,13 @@ pub fn load(home: Option<&Path>) -> Loaded {
 /// is absent, and whether the file names a sort. The reason leads and the path
 /// follows it: the notice row cuts a line at the window's width, and a long
 /// home folder must not push the reason out.
-fn read(home: &Path) -> Result<(Raul, bool)> {
+fn read(home: &Path) -> Result<(Raul, bool, bool)> {
     let path = config_path(home);
     let file = open_file(home, &path).map_err(|error| anyhow!("{error}"))?;
     Ok((
         file.config().raul.clone(),
         file.assigns("raul.tasks", "sort"),
+        file.assigns("raul.backlog", "sort"),
     ))
 }
 
@@ -181,6 +190,17 @@ pub fn resolve(
     } else {
         Order::default().key
     };
+    let backlog_key = if loaded.names_backlog_sort {
+        match backlog_key_in_file(&raul.backlog.sort) {
+            Ok(key) => key,
+            Err(error) => {
+                problems.push(error.to_string());
+                BacklogKey::default()
+            }
+        }
+    } else {
+        BacklogKey::default()
+    };
     let icons = IconSet::choose(icons, env, file_icons).map_err(|error| anyhow!("{error}"))?;
     Ok(Look {
         theme,
@@ -188,6 +208,10 @@ pub fn resolve(
         order: Order {
             key,
             reverse: raul.tasks.reverse,
+        },
+        backlog_order: BacklogOrder {
+            key: backlog_key,
+            reverse: raul.backlog.reverse,
         },
         problem: (!problems.is_empty()).then(|| problems.join("; ")),
     })
@@ -213,9 +237,19 @@ fn key_in_file(name: &str) -> Result<Key> {
     })
 }
 
+fn backlog_key_in_file(name: &str) -> Result<BacklogKey> {
+    BacklogKey::from_name(name).ok_or_else(|| {
+        let names: Vec<&str> = BacklogKey::ALL.iter().map(|key| key.name()).collect();
+        anyhow!(
+            "{FILE} [raul.backlog] sort: unknown key {name}: the keys are {}",
+            names.join(", ")
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use coding_crew_core::config::{CONFIG_FILE, Config, RaulTasks};
+    use coding_crew_core::config::{CONFIG_FILE, Config, RaulBacklog, RaulTasks};
     use ratatui::style::Color;
 
     use super::*;
@@ -240,8 +274,10 @@ mod tests {
                     sort: sort.to_string(),
                     reverse,
                 },
+                backlog: RaulBacklog::default(),
             },
             names_sort: true,
+            names_backlog_sort: false,
             problem: None,
         }
     }
@@ -257,10 +293,23 @@ mod tests {
                     sort: "id".to_string(),
                     reverse,
                 },
+                backlog: RaulBacklog::default(),
             },
             names_sort: false,
+            names_backlog_sort: false,
             problem: None,
         }
+    }
+
+    /// A table whose file names the Backlog sort given.
+    fn with_backlog(sort: &str, reverse: bool) -> Loaded {
+        let mut loaded = without_sort("dark", "nerd", false);
+        loaded.raul.backlog = RaulBacklog {
+            sort: sort.to_string(),
+            reverse,
+        };
+        loaded.names_backlog_sort = true;
+        loaded
     }
 
     #[test]
@@ -273,6 +322,7 @@ mod tests {
                 theme: Theme::preset(Preset::Dark),
                 icons: IconSet::Nerd,
                 order: Order::default(),
+                backlog_order: BacklogOrder::default(),
                 problem: None,
             }
         );
@@ -467,6 +517,7 @@ mod tests {
         let loaded = Loaded {
             raul: Raul::default(),
             names_sort: false,
+            names_backlog_sort: false,
             problem: Some("config.toml: syntax error".to_string()),
         };
         let look = resolve(None, None, None, &loaded, None).expect("the look");
@@ -568,6 +619,7 @@ mod tests {
             Loaded {
                 raul: Raul::default(),
                 names_sort: false,
+                names_backlog_sort: false,
                 problem: None,
             }
         );
@@ -588,6 +640,7 @@ mod tests {
             Loaded {
                 raul: Raul::default(),
                 names_sort: false,
+                names_backlog_sort: false,
                 problem: None,
             }
         );
@@ -621,6 +674,7 @@ mod tests {
             Loaded {
                 raul: Raul::default(),
                 names_sort: false,
+                names_backlog_sort: false,
                 problem: None,
             }
         );
@@ -664,5 +718,137 @@ mod tests {
         assert!(!reason.is_empty(), "{text}");
         assert!(folder.contains("coding-crew"), "{text}");
         assert!(!text.contains('\n'), "the problem is one line: {text}");
+    }
+    #[test]
+    fn the_file_sets_the_backlog_order() {
+        let loaded = with_backlog("created", true);
+        let look = resolve(None, None, None, &loaded, None).expect("the look");
+        assert_eq!(
+            look.backlog_order,
+            BacklogOrder {
+                key: BacklogKey::Created,
+                reverse: true,
+            }
+        );
+        assert_eq!(look.problem, None);
+    }
+
+    #[test]
+    fn the_backlog_tab_starts_sorted_by_state_when_the_file_names_no_sort() {
+        // A file that names no `[raul.backlog] sort` opens the Backlog in the
+        // state order, its reverse still the file's own; a file that names a
+        // key keeps it.
+        let (_scratch, home) = scratch_home("backlog-no-sort");
+        fs::create_dir_all(home_at(&home)).expect("the home");
+        let path = config_path(&home);
+        let text = Config::default().to_toml();
+        let named_and_ordered = |text: &str| {
+            fs::write(&path, text).expect("the file");
+            let loaded = load(Some(&home));
+            let look = resolve(None, None, None, &loaded, None).expect("the look");
+            assert_eq!(look.problem, None, "{text}");
+            (loaded.names_backlog_sort, look.backlog_order)
+        };
+        assert_eq!(BacklogOrder::default().key, BacklogKey::State);
+        // No `[raul]` table at all.
+        let old = &text[..text.find("# raul's own settings").expect("the table")];
+        assert_eq!(named_and_ordered(old), (false, BacklogOrder::default()));
+        // The table, and no backlog sort in it: core's defaults leave the
+        // state sort out.
+        assert_eq!(named_and_ordered(&text), (false, BacklogOrder::default()));
+        // The reverse is still the file's own.
+        let reversed = text.replace(
+            "[raul.backlog]\nreverse = false",
+            "[raul.backlog]\nreverse = true",
+        );
+        assert_eq!(
+            named_and_ordered(&reversed),
+            (
+                false,
+                BacklogOrder {
+                    key: BacklogKey::State,
+                    reverse: true,
+                }
+            )
+        );
+        // A file that names the sort opens in the order it names.
+        let named = text.replace(
+            "[raul.backlog]\nreverse = false",
+            "[raul.backlog]\nsort = \"kind\"\nreverse = false",
+        );
+        assert_eq!(
+            named_and_ordered(&named),
+            (
+                true,
+                BacklogOrder {
+                    key: BacklogKey::Kind,
+                    reverse: false,
+                }
+            )
+        );
+        // Written dotted or inline under `[raul]`, the key is named all the
+        // same.
+        let head = &text[..text
+            .find("# The order the Tasks tab opens in")
+            .expect("the tables")];
+        let dotted = format!(
+            "{head}tasks.sort = \"id\"\ntasks.reverse = false\nbacklog.sort = \"updated\"\nbacklog.reverse = true\n"
+        );
+        assert_eq!(
+            named_and_ordered(&dotted),
+            (
+                true,
+                BacklogOrder {
+                    key: BacklogKey::Updated,
+                    reverse: true,
+                }
+            )
+        );
+        let inline = format!(
+            "{head}tasks = {{ sort = \"id\", reverse = false }}\nbacklog = {{ sort = \"kind\", reverse = true }}\n"
+        );
+        assert_eq!(
+            named_and_ordered(&inline),
+            (
+                true,
+                BacklogOrder {
+                    key: BacklogKey::Kind,
+                    reverse: true,
+                }
+            )
+        );
+    }
+
+    #[test]
+    fn an_unknown_backlog_sort_is_named_and_the_default_is_used() {
+        let loaded = with_backlog("colour", false);
+        let look = resolve(None, None, None, &loaded, None).expect("the look");
+        assert_eq!(look.backlog_order.key, BacklogKey::State);
+        let text = look.problem.expect("the named value");
+        assert!(
+            text.contains("[raul.backlog] sort") && text.contains("colour"),
+            "{text}"
+        );
+        assert!(text.contains("kind") && text.contains("state"), "{text}");
+        // The rest of the file still applies.
+        let mut loaded = with_backlog("colour", true);
+        loaded.raul.tasks.sort = "created".to_string();
+        loaded.names_sort = true;
+        let look = resolve(None, None, None, &loaded, None).expect("the look");
+        assert_eq!(look.backlog_order.key, BacklogKey::State);
+        assert!(look.backlog_order.reverse);
+        assert_eq!(look.order.key, Key::Created);
+    }
+
+    #[test]
+    fn a_fresh_file_leaves_both_sort_keys_out() {
+        let (_scratch, home) = scratch_home("fresh-sorts");
+        let loaded = load(Some(&home));
+        assert!(!loaded.names_sort);
+        assert!(!loaded.names_backlog_sort);
+        let text = fs::read_to_string(config_path(&home)).expect("the file");
+        assert!(text.contains("[raul.tasks]"), "{text}");
+        assert!(text.contains("[raul.backlog]"), "{text}");
+        assert!(!text.contains("sort = "), "{text}");
     }
 }

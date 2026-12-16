@@ -11,6 +11,7 @@ use ratatui::widgets::{Block, BorderType, Clear, Paragraph, Wrap};
 
 use crate::acts::{self, Acts, Said};
 use crate::backlog;
+use crate::backlog::Order as BacklogOrder;
 use crate::batches;
 use crate::data::Work;
 use crate::detail::{self, Detail};
@@ -86,9 +87,14 @@ pub struct App {
     pub icons: IconSet,
     /// The order the Tasks tab keeps its rows in. It lives for the session.
     pub order: Order,
+    /// The order the Backlog tab keeps its rows in. It lives for the session.
+    pub backlog_order: BacklogOrder,
     /// The order the session kept when the open pick first previewed another:
     /// esc puts it back, as the pick restores the draft it opened on.
     pick_order: Option<Order>,
+    /// The Backlog order the session kept when the open pick first previewed
+    /// another.
+    pick_backlog_order: Option<BacklogOrder>,
     /// The filter text the Tasks tab narrows its rows by. It lives for the
     /// session.
     pub filter: String,
@@ -123,7 +129,9 @@ impl App {
             theme,
             icons,
             order: Order::default(),
+            backlog_order: BacklogOrder::default(),
             pick_order: None,
+            pick_backlog_order: None,
             filter: String::new(),
             typing: false,
             folds: Folds::default(),
@@ -346,6 +354,7 @@ impl App {
                 Some(Act::KeepPick) => {
                     self.settings.keep_pick();
                     self.pick_order = None;
+                    self.pick_backlog_order = None;
                     Action::Redraw
                 }
                 Some(Act::DropPick) => {
@@ -354,6 +363,9 @@ impl App {
                     // The previews took the file's order; the session keeps its own.
                     if let Some(order) = self.pick_order.take() {
                         self.order = order;
+                    }
+                    if let Some(order) = self.pick_backlog_order.take() {
+                        self.backlog_order = order;
                     }
                     Action::Redraw
                 }
@@ -420,6 +432,11 @@ impl App {
                     .flatten()
             })
             .or_else(|| {
+                (self.tab == Tab::Backlog)
+                    .then(|| keys::binding(Scope::Backlog, &key))
+                    .flatten()
+            })
+            .or_else(|| {
                 (self.tab == Tab::Batches)
                     .then(|| keys::binding(Scope::Batches, &key))
                     .flatten()
@@ -463,13 +480,21 @@ impl App {
                 Action::Redraw
             }
             Some(Act::NextSort) => {
-                // The cursor stays on its task: the window follows it to the
-                // task's new place.
-                self.order = self.order.cycled();
+                // The cursor stays on its row: the window follows it to the
+                // row's new place.
+                if self.tab == Tab::Backlog {
+                    self.backlog_order = self.backlog_order.cycled();
+                } else {
+                    self.order = self.order.cycled();
+                }
                 Action::Redraw
             }
             Some(Act::ReverseSort) => {
-                self.order = self.order.reversed();
+                if self.tab == Tab::Backlog {
+                    self.backlog_order = self.backlog_order.reversed();
+                } else {
+                    self.order = self.order.reversed();
+                }
                 Action::Redraw
             }
             Some(Act::ToggleFold) => {
@@ -729,6 +754,7 @@ impl App {
             if index == cursor {
                 self.settings.keep_pick();
                 self.pick_order = None;
+                self.pick_backlog_order = None;
             } else {
                 self.settings.step_pick(index as isize - cursor as isize);
                 self.apply_look();
@@ -783,7 +809,7 @@ impl App {
     }
 
     /// Repaint the window from the Settings draft: the theme and the icons at
-    /// once, and the Tasks order when the draft's changed.
+    /// once, and the Tasks and Backlog orders when the draft's changed.
     fn apply_look(&mut self) {
         // A theme that cannot be read keeps the one the window last painted,
         // and the pane names it.
@@ -795,9 +821,13 @@ impl App {
             // The first preview of an open pick takes the order the session
             // kept until then: esc restores it.
             self.pick_order.get_or_insert(self.order);
+            self.pick_backlog_order.get_or_insert(self.backlog_order);
         }
         if let Some(order) = self.settings.order_changed() {
             self.order = order;
+        }
+        if let Some(order) = self.settings.backlog_order_changed() {
+            self.backlog_order = order;
         }
     }
 
@@ -806,7 +836,15 @@ impl App {
     fn ids(&self, work: &Work, now: &str) -> Option<Vec<String>> {
         match self.tab {
             Tab::Settings => Some(self.settings.ids()),
-            tab => rows_of(work, tab, now, self.order, &self.filter, &self.folds),
+            tab => rows_at(
+                work,
+                tab,
+                now,
+                self.order,
+                self.backlog_order,
+                &self.filter,
+                &self.folds,
+            ),
         }
     }
 
@@ -855,7 +893,7 @@ impl App {
         let Some(cursor) = self.cursor(work, now) else {
             return false;
         };
-        matches!(self.tab, Tab::Tasks | Tab::Batches) && fold::is_header(&cursor)
+        matches!(self.tab, Tab::Tasks | Tab::Backlog | Tab::Batches) && fold::is_header(&cursor)
     }
 
     /// How many closed rows the tab's fold has to show: what the fold key
@@ -863,6 +901,7 @@ impl App {
     fn closed_count(&self, work: &Work, now: &str) -> usize {
         match self.tab {
             Tab::Tasks => tasks::closed_count(work, &self.filter, now),
+            Tab::Backlog => backlog::closed_count(work),
             Tab::Batches => batches::closed_count(work, now),
             _ => 0,
         }
@@ -1025,7 +1064,7 @@ impl App {
                 now,
                 self.folds.of(Tab::Tasks),
             ),
-            Tab::Backlog => Unsaid::rows(backlog::render_view(
+            Tab::Backlog => backlog::render_view(
                 frame,
                 body,
                 work,
@@ -1033,7 +1072,9 @@ impl App {
                 self.icons,
                 selected,
                 &mut self.view,
-            )),
+                self.backlog_order,
+                self.folds.of(Tab::Backlog),
+            ),
             Tab::Batches => batches::render_view(
                 frame,
                 body,
@@ -1139,6 +1180,7 @@ impl App {
         if self.help {
             let has_rows = self.ids(work, now).is_some_and(|ids| !ids.is_empty());
             let opens = self.tab.opens();
+            let sort = matches!(self.tab, Tab::Tasks | Tab::Backlog);
             let tasks = self.tab == Tab::Tasks;
             let settings = self.tab == Tab::Settings;
             let batch = (self.tab == Tab::Batches).then_some(self.acts.talita.is_some());
@@ -1146,6 +1188,7 @@ impl App {
                 &self.theme,
                 has_rows,
                 opens,
+                sort,
                 tasks,
                 settings,
                 batch,
@@ -1362,9 +1405,16 @@ impl App {
     /// items that are settled: its badge counts what is still to shape.
     fn badge(&self, tab: Tab, work: &Work, now: &str) -> Option<usize> {
         match tab {
-            Tab::NeedsYou => {
-                rows_of(work, tab, now, self.order, &self.filter, &self.folds).map(|ids| ids.len())
-            }
+            Tab::NeedsYou => rows_at(
+                work,
+                tab,
+                now,
+                self.order,
+                self.backlog_order,
+                &self.filter,
+                &self.folds,
+            )
+            .map(|ids| ids.len()),
             Tab::Backlog => Some(backlog_open(work)),
             Tab::Overview | Tab::Path | Tab::Tasks | Tab::Batches | Tab::Settings => None,
         }
@@ -1487,8 +1537,16 @@ impl App {
             }
             return (lead, actions, closing);
         }
-        let has_rows = rows_of(work, self.tab, now, self.order, &self.filter, &self.folds)
-            .is_some_and(|ids| !ids.is_empty());
+        let has_rows = rows_at(
+            work,
+            self.tab,
+            now,
+            self.order,
+            self.backlog_order,
+            &self.filter,
+            &self.folds,
+        )
+        .is_some_and(|ids| !ids.is_empty());
         // Enter is named only where it opens: the Settings tab is a list
         // whose rows are facts, and the tab reads. On the header of a group
         // the fold can fold, enter opens or folds the group.
@@ -1502,10 +1560,10 @@ impl App {
         } else if has_rows && self.open_target(work, now).is_some() {
             actions.push(chip("enter", "open"));
         }
+        if matches!(self.tab, Tab::Tasks | Tab::Backlog) && has_rows {
+            actions.push(chip("o/O", "sort"));
+        }
         if self.tab == Tab::Tasks {
-            if has_rows {
-                actions.push(chip("o/O", "sort"));
-            }
             actions.push(chip("/", "filter"));
         }
         if self.closed_count(work, now) > 0 {
@@ -1770,11 +1828,34 @@ fn columns(spans: &[Span]) -> usize {
 ///
 /// The rows a tab holds, when it holds rows the cursor moves through. The
 /// Overview is a summary, not a list: it has no rows.
+#[cfg(test)]
 fn rows_of(
     work: &Work,
     tab: Tab,
     now: &str,
     order: Order,
+    filter: &str,
+    folds: &Folds,
+) -> Option<Vec<String>> {
+    rows_at(
+        work,
+        tab,
+        now,
+        order,
+        BacklogOrder::default(),
+        filter,
+        folds,
+    )
+}
+
+/// The rows a tab holds, with the Backlog's order named too.
+#[allow(clippy::too_many_arguments)]
+fn rows_at(
+    work: &Work,
+    tab: Tab,
+    now: &str,
+    order: Order,
+    backlog_order: BacklogOrder,
     filter: &str,
     folds: &Folds,
 ) -> Option<Vec<String>> {
@@ -1788,7 +1869,11 @@ fn rows_of(
             now,
             folds.of(Tab::Tasks),
         )),
-        Tab::Backlog => Some(backlog::row_ids(work)),
+        Tab::Backlog => Some(backlog::row_ids_for(
+            work,
+            backlog_order,
+            folds.of(Tab::Backlog),
+        )),
         Tab::Batches => Some(batches::row_ids(work, now, folds.of(Tab::Batches))),
         // The Settings rows are the file's value lines: see `App::ids`.
         Tab::Settings | Tab::Overview => None,
@@ -1894,6 +1979,7 @@ fn help_lines(
     theme: &Theme,
     has_rows: bool,
     opens: bool,
+    sort: bool,
     tasks: bool,
     settings: bool,
     batches: Option<bool>,
@@ -1921,8 +2007,10 @@ fn help_lines(
             lines.push(line("enter", "open"));
         }
     }
-    if tasks {
+    if sort {
         lines.push(line("o O", "sort"));
+    }
+    if tasks {
         lines.push(line("/", "filter"));
         lines.push(line("enter", "keep the filter"));
         lines.push(line("esc", "clear the filter"));
@@ -2529,20 +2617,34 @@ mod tests {
         .0;
         let text = rows.join("\n");
         let work = mock_work();
-        let ideas = work
+        let open = work
             .items
             .iter()
-            .filter(|item| item.kind == coding_crew_core::ItemKind::Idea)
+            .filter(|item| item.status == coding_crew_core::ItemStatus::Open)
             .count();
-        let small = work.items.len() - ideas;
         let drafts = work
             .tasks
             .iter()
             .filter(|task| task.status == coding_crew_core::Status::Draft)
             .count();
-        assert!(text.contains(&format!("IDEAS  {ideas}")), "{text}");
-        assert!(text.contains(&format!("SMALL TASKS  {small}")), "{text}");
-        assert!(text.contains(&format!("DRAFTS  {drafts}")), "{text}");
+        let promoted = work
+            .items
+            .iter()
+            .filter(|item| item.status == coding_crew_core::ItemStatus::Promoted)
+            .count();
+        let dismissed = work
+            .items
+            .iter()
+            .filter(|item| item.status == coding_crew_core::ItemStatus::Dismissed)
+            .count();
+        assert!(text.contains("backlog · sorted by state ↓"), "{text}");
+        assert!(text.contains(&format!("OPEN  {open}")), "{text}");
+        assert!(text.contains(&format!("DRAFT  {drafts}")), "{text}");
+        assert!(text.contains(&format!("▸ PROMOTED  {promoted}")), "{text}");
+        assert!(
+            text.contains(&format!("▸ DISMISSED  {dismissed}")),
+            "{text}"
+        );
         assert!(!text.contains("not built yet"), "{text}");
     }
 
@@ -2981,6 +3083,189 @@ mod tests {
     }
 
     #[test]
+    fn the_backlog_keys_cycle_and_reverse_the_backlog_order() {
+        // `o` and `O` cycle and reverse the Backlog's own order, leaving the
+        // Tasks order alone. The keys start on the default state order.
+        let work = mock_work();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Backlog, false);
+        assert_eq!(app.backlog_order, BacklogOrder::default());
+        for key in [
+            backlog::Key::Id,
+            backlog::Key::Created,
+            backlog::Key::Updated,
+            backlog::Key::Kind,
+            backlog::Key::State,
+        ] {
+            app.on_key(key_char('o'), &work, now());
+            assert_eq!(app.backlog_order.key, key, "o did not reach {key:?}");
+            assert_eq!(
+                app.order,
+                Order::default(),
+                "the Backlog's o moved the Tasks order"
+            );
+        }
+        app.on_key(key_char('O'), &work, now());
+        assert_eq!(app.backlog_order, BacklogOrder::default().reversed());
+        assert_eq!(app.order, Order::default());
+        app.on_key(key_char('o'), &work, now());
+        assert_eq!(
+            app.backlog_order,
+            BacklogOrder::default().cycled().reversed()
+        );
+    }
+
+    fn key_char(letter: char) -> KeyEvent {
+        key(KeyCode::Char(letter))
+    }
+
+    #[test]
+    fn the_backlog_groups_fold_and_enter_on_a_folded_header_opens_them() {
+        // Sorted by state the closed groups start folded, with their headers
+        // as rows of the cursor. Enter on a folded header opens it and opens
+        // no record; on the open header it folds it again.
+        let work = mock_work();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Backlog, false);
+        let folded = render(&mut app, 100, 40).0.join("\n");
+        assert!(folded.contains("backlog · sorted by state ↓"), "{folded}");
+        assert!(folded.contains("▸ PROMOTED  1"), "{folded}");
+        assert!(folded.contains("▸ DISMISSED  1"), "{folded}");
+        assert!(
+            !folded.contains("ITM04") && !folded.contains("ITM05"),
+            "{folded}"
+        );
+        let header = fold::header_id("PROMOTED");
+        let ids = app.ids(&work, now()).expect("rows");
+        assert!(
+            ids.contains(&header),
+            "the header is not a cursor row: {ids:?}"
+        );
+        app.selection = Some(header.clone());
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(app.folds.of(Tab::Backlog).is_open(), "enter did not unfold");
+        assert!(app.detail.is_none(), "enter on a header opened a record");
+        let open = render(&mut app, 100, 40).0.join("\n");
+        assert!(open.contains("▾ PROMOTED  1"), "{open}");
+        assert!(open.contains("▾ DISMISSED  1"), "{open}");
+        assert!(open.contains("ITM05"), "{open}");
+        assert!(open.contains("promoted → TSK27"), "{open}");
+        assert!(open.contains("ITM04"), "{open}");
+        app.selection = Some(header);
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(!app.folds.of(Tab::Backlog).is_open(), "enter did not fold");
+        let folded = render(&mut app, 100, 40).0.join("\n");
+        assert!(!folded.contains("ITM05"), "{folded}");
+    }
+
+    #[test]
+    fn an_empty_backlog_has_no_cursor_rows_and_no_row_keys() {
+        // No item and no draft: the pane says `no backlog yet`, the footer and
+        // the help name no row keys, and j/k and enter do nothing.
+        let work = Work::default();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Backlog, false);
+        assert!(
+            app.ids(&work, now()).expect("a row tab").is_empty(),
+            "the empty backlog holds cursor rows"
+        );
+        let rows = render_work(&mut app, &work, 100, 20, now()).0;
+        let text = rows.join("\n");
+        assert!(text.contains("no backlog yet"), "{text}");
+        let footer = rows.last().expect("a footer row").trim_end().to_string();
+        for key in ["enter", "o/O"] {
+            assert!(!footer.contains(key), "the footer names {key}: {footer}");
+        }
+        app.help = true;
+        let help = render_work(&mut app, &work, 100, 24, now()).0.join("\n");
+        for key in ["j/k", "pgup/pgdn", "g/G"] {
+            assert!(!help.contains(key), "the help names {key}: {help}");
+        }
+        app.help = false;
+        app.on_key(key(KeyCode::Char('j')), &work, now());
+        app.on_key(key(KeyCode::Down), &work, now());
+        assert!(
+            app.selection.is_none(),
+            "a key moved an empty backlog's cursor"
+        );
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(
+            !app.folds.of(Tab::Backlog).is_open(),
+            "enter unfolded an empty group"
+        );
+        assert!(app.detail.is_none(), "enter opened a record");
+    }
+
+    #[test]
+    fn the_backlog_fold_key_shows_and_hides_closed_rows_under_a_flat_sort() {
+        // Under an order without closed groups the folded rows are hidden and
+        // counted; `f` shows them and hides them again, with the footer
+        // naming the key.
+        let work = mock_work();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Backlog, false);
+        app.on_key(key(KeyCode::Char('o')), &work, now());
+        assert_eq!(app.backlog_order.key, backlog::Key::Id);
+        let hidden = render(&mut app, 100, 30).0.join("\n");
+        assert!(hidden.contains("backlog · sorted by id ↓"), "{hidden}");
+        assert!(hidden.contains("2 closed hidden"), "{hidden}");
+        assert!(hidden.contains("f show closed"), "{hidden}");
+        assert!(
+            !hidden.contains("ITM04") && !hidden.contains("ITM05"),
+            "{hidden}"
+        );
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        let shown = render(&mut app, 100, 30).0.join("\n");
+        assert!(!shown.contains("closed hidden"), "{shown}");
+        assert!(
+            shown.contains("ITM04") && shown.contains("ITM05"),
+            "{shown}"
+        );
+        assert!(shown.contains("f fold closed"), "{shown}");
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        let hidden = render(&mut app, 100, 30).0.join("\n");
+        assert!(hidden.contains("2 closed hidden"), "{hidden}");
+    }
+
+    #[test]
+    fn the_backlog_names_every_sort_key_and_its_direction() {
+        for key in backlog::Key::ALL {
+            for reverse in [false, true] {
+                let order = BacklogOrder { key, reverse };
+                let theme = Theme::preset(Preset::Dark);
+                let mut app = window(&theme, Tab::Backlog, false);
+                app.backlog_order = order;
+                let text = render(&mut app, 100, 40).0.join("\n");
+                let arrow = if reverse { "↑" } else { "↓" };
+                let title = format!("backlog · sorted by {} {arrow}", key.name());
+                assert!(text.contains(&title), "{title} is missing: {text}");
+            }
+        }
+    }
+
+    #[test]
+    fn esc_restores_the_session_backlog_sort() {
+        // The Backlog order is the session's own: a Settings pick previews
+        // the file's order over it, and esc puts the session's back.
+        let work = mock_work();
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Backlog, false);
+        app.on_key(key(KeyCode::Char('O')), &work, now());
+        let session = BacklogOrder::default().reversed();
+        assert_eq!(app.backlog_order, session);
+        app.on_key(key(KeyCode::Char('7')), &work, now());
+        let (_scratch, panel) = settings_panel("esc-backlog-sort");
+        app.settings = panel;
+        app.selection = Some("raul.backlog.sort".to_string());
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(app.settings.picking(), "enter did not open the picker");
+        app.on_key(key(KeyCode::Up), &work, now());
+        assert_ne!(app.backlog_order, session, "the picker did not preview");
+        app.on_key(key(KeyCode::Esc), &work, now());
+        assert_eq!(app.backlog_order, session, "esc kept the preview");
+        assert!(!app.settings.unsaved());
+    }
+
+    #[test]
     fn esc_restores_the_session_sort() {
         // The Tasks order is the session's own: a sort pick previews the file's
         // order over it, and esc puts the session's back.
@@ -3090,10 +3375,11 @@ mod tests {
         let theme = Theme::preset(Preset::Dark);
         for binding in &keys::BINDINGS {
             for scope in binding.scopes {
-                // The sort and filter keys answer on the Tasks tab alone; the
+                // The sort and filter keys answer on their tabs; the
                 // Settings keys on the Settings tab; the rest on Path.
                 let tab = match scope {
                     Scope::Tasks | Scope::Filter => Tab::Tasks,
+                    Scope::Backlog => Tab::Backlog,
                     Scope::Settings | Scope::Picking | Scope::Value | Scope::Asking => {
                         Tab::Settings
                     }
@@ -3198,10 +3484,33 @@ mod tests {
                     Act::PreviousTab => assert_eq!(app.tab, Tab::NeedsYou, "{}", named(binding)),
                     Act::JumpTab => assert_eq!(app.tab, Tab::Settings, "{}", named(binding)),
                     Act::NextSort => {
-                        assert_eq!(app.order, Order::default().cycled(), "{}", named(binding));
+                        if app.tab == Tab::Backlog {
+                            assert_eq!(
+                                app.backlog_order,
+                                BacklogOrder::default().cycled(),
+                                "{}",
+                                named(binding)
+                            );
+                        } else {
+                            assert_eq!(app.order, Order::default().cycled(), "{}", named(binding));
+                        }
                     }
                     Act::ReverseSort => {
-                        assert_eq!(app.order, Order::default().reversed(), "{}", named(binding));
+                        if app.tab == Tab::Backlog {
+                            assert_eq!(
+                                app.backlog_order,
+                                BacklogOrder::default().reversed(),
+                                "{}",
+                                named(binding)
+                            );
+                        } else {
+                            assert_eq!(
+                                app.order,
+                                Order::default().reversed(),
+                                "{}",
+                                named(binding)
+                            );
+                        }
                     }
                     Act::ToggleFold => {
                         assert!(
@@ -4194,7 +4503,7 @@ mod tests {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         let mut app = window(&theme, Tab::Tasks, true);
-        let lines = help_lines(&theme, true, true, true, false, None, true).len();
+        let lines = help_lines(&theme, true, true, true, true, false, None, true).len();
         let rows = render(&mut app, 100, 60).0;
         let popup = help_popup_rows(&rows);
         assert_eq!(popup.len(), lines + 2, "{}", popup.join("\n"));
@@ -4560,7 +4869,7 @@ mod tests {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         for (tab, width, height) in [
-            (Tab::Backlog, 38u16, 6u16),
+            (Tab::Backlog, 100u16, 6u16),
             (Tab::NeedsYou, 31, 6),
             (Tab::Path, 80, 6),
             (Tab::Settings, 38, 6),
@@ -4694,24 +5003,24 @@ mod tests {
                         .to_string(),
                 ],
                 Tab::Backlog => {
-                    // The hidden count is what the group holds minus the rows
-                    // the scrolled window draws, both read from the fixtures
-                    // and the screen rather than kept by hand.
-                    let groups = backlog::groups(&work);
-                    let hidden = |group: &backlog::Group| {
-                        let shown = group
-                            .rows
-                            .iter()
-                            .filter(|row| text.lines().any(|line| line.contains(row.id.as_str())))
-                            .count();
-                        group.rows.len() - shown
-                    };
-                    vec![format!(
-                        "not shown: IDEAS ({} hidden), SMALL TASKS ({} hidden), DRAFTS ({} hidden)",
-                        hidden(&groups[0]),
-                        hidden(&groups[1]),
-                        hidden(&groups[2])
-                    )]
+                    // The window's own announcement, group by group: the rows
+                    // of a group the window does not draw. The folded headers
+                    // count their rows, so they are not named when on screen.
+                    let groups = backlog::groups_for(&work, BacklogOrder::default());
+                    groups
+                        .iter()
+                        .filter(|group| !group.closed)
+                        .map(|group| {
+                            let hidden = group
+                                .rows
+                                .iter()
+                                .filter(|row| {
+                                    !text.lines().any(|line| line.contains(row.id.as_str()))
+                                })
+                                .count();
+                            format!("{} ({hidden} hidden)", group.kind.label())
+                        })
+                        .collect()
                 }
                 Tab::Tasks => {
                     // The window's own announcement, group by group: the rows
@@ -4751,6 +5060,16 @@ mod tests {
                 assert!(
                     !text.contains("CANCELLED ("),
                     "the announcement names CANCELLED: {text}"
+                );
+            }
+            if tab == Tab::Backlog {
+                assert!(
+                    !text.contains("PROMOTED ("),
+                    "the announcement names PROMOTED: {text}"
+                );
+                assert!(
+                    !text.contains("DISMISSED ("),
+                    "the announcement names DISMISSED: {text}"
                 );
             }
         }
@@ -5015,9 +5334,9 @@ mod tests {
     }
 
     #[test]
-    fn the_sort_keys_answer_on_the_tasks_tab_alone() {
-        // o cycles the key and O reverses it on the Tasks tab; the other tabs
-        // do not sort by them.
+    fn the_sort_keys_answer_on_the_tasks_and_backlog_tabs_alone() {
+        // o cycles the key and O reverses it on the Tasks and Backlog tabs;
+        // the other tabs do not sort by them.
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         let mut app = window(&theme, Tab::Tasks, false);
@@ -5025,14 +5344,28 @@ mod tests {
         assert_eq!(app.order, Order::default().cycled());
         app.on_key(key(KeyCode::Char('O')), &work, now());
         assert_eq!(app.order, Order::default().cycled().reversed());
-        let mut path = window(&theme, Tab::Path, false);
-        path.on_key(key(KeyCode::Char('o')), &work, now());
-        path.on_key(key(KeyCode::Char('O')), &work, now());
+        let mut backlog = window(&theme, Tab::Backlog, false);
+        backlog.on_key(key(KeyCode::Char('o')), &work, now());
+        assert_eq!(backlog.backlog_order.key, backlog::Key::Id);
+        backlog.on_key(key(KeyCode::Char('O')), &work, now());
         assert_eq!(
-            path.order,
-            Order::default(),
-            "a sort key sorted another tab"
+            backlog.backlog_order,
+            BacklogOrder {
+                key: backlog::Key::Id,
+                reverse: true,
+            }
         );
+        for tab in [Tab::Overview, Tab::NeedsYou, Tab::Path, Tab::Batches] {
+            let mut other = window(&theme, tab, false);
+            other.on_key(key(KeyCode::Char('o')), &work, now());
+            other.on_key(key(KeyCode::Char('O')), &work, now());
+            assert_eq!(other.order, Order::default(), "{tab:?} sorted by o");
+            assert_eq!(
+                other.backlog_order,
+                BacklogOrder::default(),
+                "{tab:?} sorted by o"
+            );
+        }
     }
 
     #[test]
@@ -5053,7 +5386,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tasks_footer_and_help_name_the_sort_keys_and_no_other_tab_does() {
+    fn the_tasks_and_backlog_footers_name_the_sort_keys_and_no_other_tab_does() {
         let theme = Theme::preset(Preset::Dark);
         // The footer gives the sort chip up before the page keys at 100
         // columns, as it gives up any optional key; the help names it there.
@@ -5066,11 +5399,25 @@ mod tests {
             .0
             .join("\n");
         assert!(help.contains("o O"), "{help}");
-        for tab in [Tab::Path, Tab::NeedsYou, Tab::Backlog] {
+        let backlog = Tab::Backlog;
+        let footer = render(&mut window(&theme, backlog, false), 120, 20)
+            .0
+            .join("\n");
+        assert!(footer.contains("o/O"), "{backlog:?}: {footer}");
+        let help = render(&mut window(&theme, backlog, true), 100, 20)
+            .0
+            .join("\n");
+        assert!(help.contains("o O"), "{backlog:?}: {help}");
+        for tab in [Tab::Path, Tab::NeedsYou, Tab::Settings] {
             let text = render(&mut window(&theme, tab, false), 100, 20)
                 .0
                 .join("\n");
             assert!(!text.contains("o/O"), "{tab:?} names a sort key: {text}");
+            let help = render(&mut window(&theme, tab, true), 100, 20).0.join("\n");
+            assert!(
+                !help.contains("o O"),
+                "{tab:?} help names a sort key: {help}"
+            );
         }
     }
 
@@ -5120,15 +5467,8 @@ mod tests {
             shown.contains("TSK22") && shown.contains("TSK02"),
             "{shown}"
         );
-        // The key answers on no other tab: the Backlog keeps it for the fold
-        // it takes later (TSK168), and nothing else moves.
-        for tab in [
-            Tab::Overview,
-            Tab::NeedsYou,
-            Tab::Path,
-            Tab::Backlog,
-            Tab::Settings,
-        ] {
+        // The key answers on no other tab.
+        for tab in [Tab::Overview, Tab::NeedsYou, Tab::Path, Tab::Settings] {
             let mut other = window(&theme, tab, false);
             other.on_key(key(KeyCode::Char('f')), &work, now());
             assert!(
@@ -5339,13 +5679,7 @@ mod tests {
             assert!(!text.contains("closed"), "help={help_open}: {text}");
         }
         // No other tab names it.
-        for tab in [
-            Tab::Overview,
-            Tab::NeedsYou,
-            Tab::Path,
-            Tab::Backlog,
-            Tab::Settings,
-        ] {
+        for tab in [Tab::Overview, Tab::NeedsYou, Tab::Path, Tab::Settings] {
             for help_open in [false, true] {
                 let text = render(&mut window(&theme, tab, help_open), 120, 30)
                     .0

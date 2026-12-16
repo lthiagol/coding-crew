@@ -33,7 +33,7 @@
 │ [agents.reviewer]                    │
 │ harness = "claude"                   │
 │ model = "claude-opus-5-5"            │
-│ agents 1,order 18,raul 2,raul.tasks 2│
+│ not shown: agents (1 hidden)…        │
 ╰──────────────────────────────────────╯
 ────────────────────────────────────────
        w save · u undo · r reload

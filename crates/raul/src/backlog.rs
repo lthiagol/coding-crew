@@ -1,8 +1,14 @@
 //! The Backlog tab: what is not a task yet.
 //!
-//! The smaller tasks and the draft tasks, in one list. The groups are
-//! derived from the model — ideas, then small tasks, then drafts — and are
-//! never stored.
+//! The smaller tasks and the draft tasks, in one list. The order is the
+//! window's, not the tab's: `o` cycles the key and `O` reverses it, and the
+//! pane's title names the key and the direction in force. Kind and state sort
+//! under the Backlog's group headers; id and the dates are flat. Closed work —
+//! a promoted or dismissed item — is folded by default: under the state order
+//! its groups start folded, and under any other order its rows are hidden and
+//! counted on a row at the foot of the pane. One [`Fold`] a window shows both.
+
+use std::cmp::Ordering;
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -10,12 +16,13 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 
-use coding_crew_core::{Item, ItemKind, ItemStatus, Status, Task};
+use coding_crew_core::store::by_number;
+use coding_crew_core::{Item, ItemStatus, Status, Task};
 
 use crate::announce;
 use crate::data::Work;
-use crate::tabs::Tab;
-use crate::tasks::{empty_lines, unreadable_lines};
+use crate::fold::{self, Fold, Unsaid};
+use crate::tasks::{by_stamp, date, empty_lines, unreadable_lines};
 use crate::view::{self, Lines, View};
 use coding_crew_theme::chrome;
 use coding_crew_theme::text::{cut_to, pad, text_width};
@@ -37,11 +44,29 @@ pub enum GroupKind {
     SmallTasks,
     /// Draft tasks: a task that has not been groomed.
     Drafts,
+    /// Open items, under the state order.
+    Open,
+    /// Draft tasks, under the state order.
+    Draft,
+    /// Promoted items, a closed group under the state order.
+    Promoted,
+    /// Dismissed items, a closed group under the state order.
+    Dismissed,
+    /// A flat order's rows: no group header.
+    Flat,
 }
 
 impl GroupKind {
-    /// Every group, in the order of the tab.
+    /// The kind groups, in the order of the kind sort.
     pub const ALL: [GroupKind; 3] = [GroupKind::Ideas, GroupKind::SmallTasks, GroupKind::Drafts];
+
+    /// The state groups, in the order of the state sort.
+    pub const STATE: [GroupKind; 4] = [
+        GroupKind::Open,
+        GroupKind::Draft,
+        GroupKind::Promoted,
+        GroupKind::Dismissed,
+    ];
 
     /// The heading of the group.
     pub fn label(&self) -> &'static str {
@@ -49,8 +74,153 @@ impl GroupKind {
             GroupKind::Ideas => "IDEAS",
             GroupKind::SmallTasks => "SMALL TASKS",
             GroupKind::Drafts => "DRAFTS",
+            GroupKind::Open => "OPEN",
+            GroupKind::Draft => "DRAFT",
+            GroupKind::Promoted => "PROMOTED",
+            GroupKind::Dismissed => "DISMISSED",
+            GroupKind::Flat => "",
         }
     }
+
+    /// Whether the group is closed work the fold can fold.
+    pub fn closed(&self) -> bool {
+        matches!(self, GroupKind::Promoted | GroupKind::Dismissed)
+    }
+}
+
+/// The key the rows are ordered by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Key {
+    /// The id.
+    Id,
+    /// The creation stamp.
+    Created,
+    /// The last update stamp.
+    Updated,
+    /// What the row is: an idea, a feature, a bug or a draft.
+    Kind,
+    /// The state: open, draft, promoted or dismissed. The default.
+    #[default]
+    State,
+}
+
+impl Key {
+    /// Every key, in the order `o` cycles them.
+    pub const ALL: [Key; 5] = [Key::Id, Key::Created, Key::Updated, Key::Kind, Key::State];
+
+    /// The key's name, as the configuration file spells it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Key::Id => "id",
+            Key::Created => "created",
+            Key::Updated => "updated",
+            Key::Kind => "kind",
+            Key::State => "state",
+        }
+    }
+
+    /// The key of a name, if there is one.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Key::ALL.into_iter().find(|key| key.name() == name)
+    }
+
+    /// The key `o` moves to.
+    fn next(self) -> Key {
+        let index = Key::ALL
+            .iter()
+            .position(|key| *key == self)
+            .unwrap_or_default();
+        Key::ALL[(index + 1) % Key::ALL.len()]
+    }
+}
+
+/// The order of the rows: the key they are sorted by, and whether they run
+/// backwards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Order {
+    pub key: Key,
+    pub reverse: bool,
+}
+
+impl Order {
+    /// The order `o` moves to: the next key, in the same direction.
+    pub fn cycled(self) -> Order {
+        Order {
+            key: self.key.next(),
+            ..self
+        }
+    }
+
+    /// The order `O` moves to: the same key, the other way.
+    pub fn reversed(self) -> Order {
+        Order {
+            reverse: !self.reverse,
+            ..self
+        }
+    }
+
+    /// The order of two rows: the key, in the direction in force, and the id
+    /// when the key ties. The id breaks a tie either way, so the order is
+    /// stable.
+    pub fn compare(self, one: &Row, other: &Row) -> Ordering {
+        let by_key = match self.key {
+            Key::Id => by_number(&one.id, &other.id),
+            Key::Created => by_stamp(&one.created, &other.created),
+            Key::Updated => by_stamp(&one.updated, &other.updated),
+            Key::Kind => kind_rank(&one.kind).cmp(&kind_rank(&other.kind)),
+            Key::State => state_rank(&one.state).cmp(&state_rank(&other.state)),
+        };
+        let by_key = if self.reverse {
+            by_key.reverse()
+        } else {
+            by_key
+        };
+        by_key.then_with(|| by_number(&one.id, &other.id))
+    }
+
+    /// The value shown in the right-hand column on this key.
+    fn value(self, row: &Row) -> String {
+        match self.key {
+            Key::Id | Key::State => state_value(row),
+            Key::Created => date(&row.created),
+            Key::Updated => date(&row.updated),
+            Key::Kind => row.kind.clone(),
+        }
+    }
+}
+
+/// The rank of a kind in the kind order: ideas first, then the small tasks,
+/// then drafts.
+fn kind_rank(kind: &str) -> usize {
+    match kind {
+        "idea" => 0,
+        "feature" => 1,
+        "bug" => 2,
+        "draft" => 3,
+        _ => 4,
+    }
+}
+
+/// The rank of a state in the state order.
+fn state_rank(state: &str) -> usize {
+    match state {
+        "open" => 0,
+        "draft" => 1,
+        "promoted" => 2,
+        "dismissed" => 3,
+        _ => 4,
+    }
+}
+
+/// The state shown in the right-hand column: a promoted item names the task
+/// it became.
+fn state_value(row: &Row) -> String {
+    if row.state == "promoted"
+        && let Some(task) = row.promoted_to.as_deref().filter(|task| !task.is_empty())
+    {
+        return format!("promoted → {task}");
+    }
+    row.state.clone()
 }
 
 /// A row of the backlog.
@@ -66,10 +236,20 @@ pub struct Row {
     pub scope: Option<String>,
     /// `open`, `dismissed`, `promoted` or `draft`.
     pub state: String,
+    /// The right-hand column: the value of the sort key in force.
+    pub value: String,
     /// What the item is about: the body it carries, as one line.
     pub body: Option<String>,
     /// A draft or a settled item: the row may be dimmed.
     pub settled: bool,
+    /// Whether the row is closed work: promoted or dismissed.
+    pub closed: bool,
+    /// The creation stamp.
+    pub created: String,
+    /// The last update stamp.
+    pub updated: String,
+    /// The task a promoted item became.
+    pub promoted_to: Option<String>,
 }
 
 /// A group of rows.
@@ -77,89 +257,62 @@ pub struct Row {
 pub struct Group {
     /// Which group it is.
     pub kind: GroupKind,
-    /// The rows, sorted by id.
+    /// Whether the fold can fold the group's header (under the state order).
+    pub closed: bool,
+    /// The rows, sorted by the order in force.
     pub rows: Vec<Row>,
 }
 
-/// The ids of the tab's rows, in the order they are shown.
-///
-/// The detail pane opens from this tab: the rows are what it can open.
-pub fn row_ids(work: &Work) -> Vec<String> {
-    groups(work)
-        .into_iter()
-        .flat_map(|group| group.rows.into_iter().map(|row| row.id))
-        .collect()
-}
-
-/// The groups of the backlog, in the order of the tab.
-///
-/// The groups are always there, so a count of zero is a fact too. The rows
-/// are derived from the model: the item's kind, and the task's status.
-pub fn groups(work: &Work) -> [Group; 3] {
-    let mut ideas = Vec::new();
-    let mut small_tasks = Vec::new();
-    let mut drafts = Vec::new();
-    for item in &work.items {
-        let row = item_row(item);
-        match item.kind {
-            ItemKind::Idea => ideas.push(row),
-            ItemKind::Feature | ItemKind::Bug => small_tasks.push(row),
-        }
-    }
-    for task in &work.tasks {
-        if task.status == Status::Draft {
-            drafts.push(task_row(task));
-        }
-    }
-    let mut groups = [
-        Group {
-            kind: GroupKind::Ideas,
-            rows: ideas,
-        },
-        Group {
-            kind: GroupKind::SmallTasks,
-            rows: small_tasks,
-        },
-        Group {
-            kind: GroupKind::Drafts,
-            rows: drafts,
-        },
-    ];
-    for group in &mut groups {
-        // The id ascending: the order is the tab's sort, the same value the
-        // Settings tab names.
-        let sort = Tab::Backlog.sort();
-        group
-            .rows
-            .sort_by(|one, other| sort.compare_ids(&one.id, &other.id));
-    }
-    groups
+/// The rows of the tab, before grouping.
+fn base_rows(work: &Work) -> Vec<Row> {
+    let mut rows: Vec<Row> = work.items.iter().map(item_row).collect();
+    rows.extend(
+        work.tasks
+            .iter()
+            .filter(|task| task.status == Status::Draft)
+            .map(task_row),
+    );
+    rows
 }
 
 /// A smaller task, as the backlog holds it.
 fn item_row(item: &Item) -> Row {
-    Row {
+    let mut row = Row {
         id: item.id.clone(),
         kind: item.kind.as_str().to_string(),
         title: item.title.clone(),
         scope: scope_text(&item.scope),
         state: item.status.as_str().to_string(),
+        value: String::new(),
         body: body_text(&item.body),
         settled: item.status != ItemStatus::Open,
-    }
+        closed: matches!(item.status, ItemStatus::Promoted | ItemStatus::Dismissed),
+        created: item.created.clone(),
+        updated: item.updated.clone(),
+        promoted_to: item.promoted_to.clone(),
+    };
+    row.value = state_value(&row);
+    row
 }
 
 /// A draft task, as the backlog holds it.
 fn task_row(task: &Task) -> Row {
-    Row {
+    let mut row = Row {
         id: task.id.clone(),
         kind: "draft".to_string(),
         title: task.title.clone(),
         scope: scope_text(&task.scope.in_scope),
         state: Status::Draft.as_str().to_string(),
+        value: String::new(),
         body: None,
         settled: true,
-    }
+        closed: false,
+        created: task.created.clone(),
+        updated: task.updated.clone(),
+        promoted_to: None,
+    };
+    row.value = state_value(&row);
+    row
 }
 
 /// The item's body as one line of text, when it has one.
@@ -181,18 +334,297 @@ fn scope_text(scope: &[String]) -> Option<String> {
     (!known.is_empty()).then(|| known.join(", "))
 }
 
+/// The groups of the backlog, under the order in force.
+pub fn groups_for(work: &Work, order: Order) -> Vec<Group> {
+    let mut rows = base_rows(work);
+    for row in &mut rows {
+        row.value = order.value(row);
+    }
+    match order.key {
+        Key::Id | Key::Created | Key::Updated => {
+            rows.sort_by(|one, other| order.compare(one, other));
+            vec![Group {
+                kind: GroupKind::Flat,
+                closed: false,
+                rows,
+            }]
+        }
+        Key::Kind => {
+            let kinds: Vec<GroupKind> = if order.reverse {
+                GroupKind::ALL.into_iter().rev().collect()
+            } else {
+                GroupKind::ALL.to_vec()
+            };
+            kinds
+                .into_iter()
+                .map(|kind| {
+                    let mut group_rows: Vec<Row> = rows
+                        .iter()
+                        .filter(|row| kind_of_row(row) == kind)
+                        .cloned()
+                        .collect();
+                    group_rows.sort_by(|one, other| order.compare(one, other));
+                    Group {
+                        kind,
+                        closed: false,
+                        rows: group_rows,
+                    }
+                })
+                .collect()
+        }
+        Key::State => {
+            let kinds: Vec<GroupKind> = if order.reverse {
+                GroupKind::STATE.into_iter().rev().collect()
+            } else {
+                GroupKind::STATE.to_vec()
+            };
+            kinds
+                .into_iter()
+                .map(|kind| {
+                    let mut group_rows: Vec<Row> = rows
+                        .iter()
+                        .filter(|row| state_of_row(row) == kind)
+                        .cloned()
+                        .collect();
+                    group_rows.sort_by(|one, other| order.compare(one, other));
+                    Group {
+                        kind,
+                        closed: kind.closed(),
+                        rows: group_rows,
+                    }
+                })
+                .collect()
+        }
+    }
+}
+
+/// The kind group a row's kind sits in.
+fn kind_of_row(row: &Row) -> GroupKind {
+    match row.kind.as_str() {
+        "idea" => GroupKind::Ideas,
+        "draft" => GroupKind::Drafts,
+        _ => GroupKind::SmallTasks,
+    }
+}
+
+/// The state group a row's state sits in.
+fn state_of_row(row: &Row) -> GroupKind {
+    match row.state.as_str() {
+        "draft" => GroupKind::Draft,
+        "promoted" => GroupKind::Promoted,
+        "dismissed" => GroupKind::Dismissed,
+        _ => GroupKind::Open,
+    }
+}
+
+/// The old fixed kind grouping, for tests that read the tab's model.
+#[cfg(test)]
+pub fn groups(work: &Work) -> Vec<Group> {
+    let mut groups = groups_for(
+        work,
+        Order {
+            key: Key::Kind,
+            reverse: false,
+        },
+    );
+    for group in &mut groups {
+        group
+            .rows
+            .sort_by(|one, other| by_number(&one.id, &other.id));
+        for row in &mut group.rows {
+            row.value = state_value(row);
+        }
+    }
+    groups
+}
+
+/// How many closed rows the fold hides under an order without closed groups.
+pub fn closed_count(work: &Work) -> usize {
+    base_rows(work).iter().filter(|row| row.closed).count()
+}
+
+/// The cell of a group the window draws: a heading or a row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Cell {
+    /// A group's heading, and the cursor item it is when the fold can fold it.
+    Heading { group: usize, item: Option<usize> },
+    /// A row: its flat index and the cursor item it is.
+    Row {
+        group: usize,
+        row: usize,
+        item: usize,
+    },
+}
+
+impl Cell {
+    fn group(self) -> usize {
+        match self {
+            Cell::Heading { group, .. } | Cell::Row { group, .. } => group,
+        }
+    }
+
+    fn item(self) -> Option<usize> {
+        match self {
+            Cell::Heading { item, .. } => item,
+            Cell::Row { item, .. } => Some(item),
+        }
+    }
+}
+
+/// Whether the tab holds no item and no draft: the pane says `no backlog yet`.
+fn is_empty(groups: &[Group]) -> bool {
+    groups.iter().all(|group| group.rows.is_empty())
+}
+
+/// The cells the tab draws in the order in force, the cursor's ids in that
+/// order, and every row the groups hold, in flat order.
+///
+/// A closed group under the state order always has its header as a cursor row;
+/// its rows follow when the fold is open. Under the other orders closed rows
+/// are left out while the fold is closed, and a group the fold leaves no row
+/// in draws no heading. An empty backlog draws its named empty state, not the
+/// empty group headings: it has no cursor rows.
+fn cells_for(groups: &[Group], order: Order, fold: Fold) -> (Vec<Cell>, Vec<String>, Vec<Row>) {
+    if is_empty(groups) {
+        return (Vec::new(), Vec::new(), Vec::new());
+    }
+    let mut rows = Vec::new();
+    let mut cells = Vec::new();
+    let mut ids = Vec::new();
+    for (group_index, group) in groups.iter().enumerate() {
+        let row_indices: Vec<usize> = (0..group.rows.len())
+            .map(|offset| {
+                let at = rows.len();
+                rows.push(group.rows[offset].clone());
+                at
+            })
+            .collect();
+        match group.kind {
+            GroupKind::Flat => {
+                for row_index in row_indices {
+                    if rows[row_index].closed && !fold.is_open() {
+                        continue;
+                    }
+                    let item = ids.len();
+                    ids.push(rows[row_index].id.clone());
+                    cells.push(Cell::Row {
+                        group: group_index,
+                        row: row_index,
+                        item,
+                    });
+                }
+            }
+            GroupKind::Open | GroupKind::Draft => {
+                cells.push(Cell::Heading {
+                    group: group_index,
+                    item: None,
+                });
+                for row_index in row_indices {
+                    let item = ids.len();
+                    ids.push(rows[row_index].id.clone());
+                    cells.push(Cell::Row {
+                        group: group_index,
+                        row: row_index,
+                        item,
+                    });
+                }
+            }
+            GroupKind::Promoted | GroupKind::Dismissed if order.key == Key::State => {
+                let item = ids.len();
+                ids.push(fold::header_id(group.kind.label()));
+                cells.push(Cell::Heading {
+                    group: group_index,
+                    item: Some(item),
+                });
+                if fold.is_open() {
+                    for row_index in row_indices {
+                        let item = ids.len();
+                        ids.push(rows[row_index].id.clone());
+                        cells.push(Cell::Row {
+                            group: group_index,
+                            row: row_index,
+                            item,
+                        });
+                    }
+                }
+            }
+            GroupKind::Ideas | GroupKind::SmallTasks | GroupKind::Drafts => {
+                let visible: Vec<usize> = row_indices
+                    .into_iter()
+                    .filter(|index| !rows[*index].closed || fold.is_open())
+                    .collect();
+                if group.rows.is_empty() || !visible.is_empty() {
+                    cells.push(Cell::Heading {
+                        group: group_index,
+                        item: None,
+                    });
+                }
+                for row_index in visible {
+                    let item = ids.len();
+                    ids.push(rows[row_index].id.clone());
+                    cells.push(Cell::Row {
+                        group: group_index,
+                        row: row_index,
+                        item,
+                    });
+                }
+            }
+            _ => unreachable!("a group's kind belongs to the order in force"),
+        }
+    }
+    (cells, ids, rows)
+}
+
+/// The ids the cursor moves through, in the order they are drawn.
+pub fn row_ids_for(work: &Work, order: Order, fold: Fold) -> Vec<String> {
+    let groups = groups_for(work, order);
+    cells_for(&groups, order, fold).1
+}
+
+/// The old row ids, for tests that read the tab's model.
+#[cfg(test)]
+pub fn row_ids(work: &Work) -> Vec<String> {
+    groups(work)
+        .into_iter()
+        .flat_map(|group| group.rows.into_iter().map(|row| row.id))
+        .collect()
+}
+
+/// The closed rows the fold hides with no header to count them.
+fn closed_hidden(groups: &[Group], order: Order, fold: Fold) -> usize {
+    if order.key == Key::State || fold.is_open() {
+        return 0;
+    }
+    groups
+        .iter()
+        .flat_map(|group| &group.rows)
+        .filter(|row| row.closed)
+        .count()
+}
+
 /// Draw the tab at the top of its rows.
 #[cfg(test)]
 pub fn render(frame: &mut Frame, area: Rect, work: &Work, theme: &Theme, selected: Option<&str>) {
-    let mut view = View::default();
-    render_view(frame, area, work, theme, IconSet::Nerd, selected, &mut view);
+    render_with(
+        frame,
+        area,
+        work,
+        theme,
+        IconSet::Nerd,
+        selected,
+        &mut View::default(),
+        Order::default(),
+        Fold::default(),
+    );
 }
 
 /// Draw the tab through the window the keys move.
 ///
 /// `selected` is the row the cursor is on: its cells take the selection's
 /// paint. Every other row keeps its own. The window is settled so the cursor
-/// is on a row the pane shows.
+/// is on a row the pane shows. Returns what the pane had no room to say: the
+/// footer carries the counts then.
+#[allow(clippy::too_many_arguments)]
 pub fn render_view(
     frame: &mut Frame,
     area: Rect,
@@ -201,8 +633,31 @@ pub fn render_view(
     icons: IconSet,
     selected: Option<&str>,
     view: &mut View,
-) -> Option<usize> {
-    let block = chrome::pane("backlog", Icon::TabBacklog, icons, false, theme);
+    order: Order,
+    fold: Fold,
+) -> Unsaid {
+    render_with(frame, area, work, theme, icons, selected, view, order, fold)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_with(
+    frame: &mut Frame,
+    area: Rect,
+    work: &Work,
+    theme: &Theme,
+    icons: IconSet,
+    selected: Option<&str>,
+    view: &mut View,
+    order: Order,
+    fold: Fold,
+) -> Unsaid {
+    let block = chrome::pane(
+        &caption(order, usize::from(area.width), icons),
+        Icon::TabBacklog,
+        icons,
+        false,
+        theme,
+    );
     if let Some(missing) = work.missing {
         frame.render_widget(
             Paragraph::new(vec![
@@ -216,33 +671,69 @@ pub fn render_view(
             .block(block),
             area,
         );
-        return None;
+        return Unsaid::default();
     }
-    let groups = groups(work);
+    let groups = groups_for(work, order);
     let width = usize::from(area.width).saturating_sub(BORDER);
     let height = usize::from(area.height).saturating_sub(BORDER);
-    if groups.iter().all(|group| group.rows.is_empty()) {
+    if is_empty(&groups) {
         frame.render_widget(
             Paragraph::new(empty_lines(work, theme, width, height, "no backlog yet")).block(block),
             area,
         );
-        return None;
+        return Unsaid::default();
     }
-    let ids = row_ids(work);
+    let (cells, ids, rows) = cells_for(&groups, order, fold);
     // The unreadable files are drawn under the rows, and the rows give way to
-    // them: a file that could not be read is never silently left out.
+    // them: a file that could not be read is never silently left out. The row
+    // that counts closed rows the fold hides is drawn under the rows too.
     let unreadable = unreadable_lines(work, theme, width, height);
-    let rows_height = height.saturating_sub(unreadable.len());
-    let (mut rows, announced) = view.draw(&ids, selected, |first| {
-        window(&groups, width, rows_height, theme, icons, selected, first)
+    let room = height.saturating_sub(unreadable.len());
+    let closed = closed_hidden(&groups, order, fold);
+    let closed_row = (closed > 0 && room > 0).then(|| fold::hidden(closed, width, theme));
+    let rows_height = room.saturating_sub(usize::from(closed_row.is_some()));
+    let (mut drawn, announced) = view.draw(&ids, selected, |first| {
+        window(
+            &groups,
+            &rows,
+            &cells,
+            &ids,
+            width,
+            rows_height,
+            theme,
+            icons,
+            selected,
+            order,
+            fold,
+            first,
+        )
     });
-    rows.extend(unreadable);
+    drawn.extend(closed_row);
+    drawn.extend(unreadable);
     frame.render_widget(
-        Paragraph::new(rows).wrap(Wrap { trim: false }).block(block),
+        Paragraph::new(drawn)
+            .wrap(Wrap { trim: false })
+            .block(block),
         area,
     );
     let hidden = ids.len().saturating_sub(view.page());
-    (hidden > 0 && !announced).then_some(hidden)
+    Unsaid {
+        rows: (hidden > 0 && !announced).then_some(hidden),
+        closed: (closed > 0 && room == 0).then_some(closed),
+    }
+}
+
+/// The pane's title: the tab, and the sort in force — the key the rows are
+/// ordered by and the direction they run in.
+fn caption(order: Order, width: usize, icons: IconSet) -> String {
+    let arrow = if order.reverse { "↑" } else { "↓" };
+    let key = order.key.name();
+    let room = width.saturating_sub(BORDER + 4 + text_width(Icon::TabBacklog.glyph(icons)));
+    let full = format!("backlog · sorted by {key} {arrow}");
+    if text_width(&full) <= room {
+        return full;
+    }
+    cut_to(&format!("backlog · {key} {arrow}"), room)
 }
 
 /// The columns of a row: the fixed ones, and the ones that give way.
@@ -256,9 +747,6 @@ struct Columns {
 }
 
 /// The candidates, in the order the columns give way.
-///
-/// The title and the scope are what the reader is here for: the icon gives
-/// way first, then the id, the kind and the state, whole.
 const CANDIDATES: [Columns; 6] = [
     Columns {
         icon: true,
@@ -324,16 +812,18 @@ fn kind_width(groups: &[Group]) -> usize {
         .unwrap_or(0)
 }
 
-/// The width of the state column: the widest state.
+/// The width of the right-hand column: the widest value of the sort key.
 fn state_width(groups: &[Group]) -> usize {
     groups
         .iter()
         .flat_map(|group| group.rows.iter())
-        .map(|row| text_width(&row.state))
+        .map(|row| text_width(&row.value))
         .max()
         .unwrap_or(0)
 }
 
+/// The lines of the tab through the old fixed grouping, for the geometry
+/// tests.
 #[cfg(test)]
 fn lines(
     groups: &[Group],
@@ -343,25 +833,25 @@ fn lines(
     icons: IconSet,
     selected: Option<&str>,
 ) -> Vec<Line<'static>> {
-    window(groups, width, height, theme, icons, selected, 0)
-        .0
-        .lines
+    let order = Order {
+        key: Key::Kind,
+        reverse: false,
+    };
+    let fold = Fold::default();
+    let mut open = fold;
+    open.toggle();
+    let (cells, ids, rows) = cells_for(groups, order, open);
+    window(
+        groups, &rows, &cells, &ids, width, height, theme, icons, selected, order, open, 0,
+    )
+    .0
+    .lines
 }
 
-/// The lines of the tab, from the row at `first`, and the rows they show.
-///
-/// Everything fits at the default size, and there is nothing to announce.
-/// On a short pane the announcement comes first: a row or a header is only
-/// left out when the lines that say so are on screen. A group is never
-/// silently absent — it is either shown, header and rows, or named in the
-/// announcement with the number of its rows that are not in view, including
-/// the rows above the window.
-///
-/// A pane too short for the announcement and the cursor's row draws the row
-/// alone: the selection is never on nothing. The returned flag says whether
-/// the pane painted the announcement itself; when it did not, the window's
-/// caller carries the hidden count to the footer.
-fn window(
+/// The old window entry for the geometry tests: the fixed kind groups, all
+/// rows shown.
+#[cfg(test)]
+fn old_window(
     groups: &[Group],
     width: usize,
     height: usize,
@@ -370,293 +860,420 @@ fn window(
     selected: Option<&str>,
     first: usize,
 ) -> (Lines, bool, Vec<usize>, bool) {
+    let order = Order {
+        key: Key::Kind,
+        reverse: false,
+    };
+    let mut open = Fold::default();
+    open.toggle();
+    let (cells, ids, rows) = cells_for(groups, order, open);
+    window(
+        groups, &rows, &cells, &ids, width, height, theme, icons, selected, order, open, first,
+    )
+}
+
+/// The lines of the tab, from the row at `first`, and the rows they show.
+#[allow(clippy::too_many_arguments)]
+fn window(
+    groups: &[Group],
+    rows: &[Row],
+    cells: &[Cell],
+    ids: &[String],
+    width: usize,
+    height: usize,
+    theme: &Theme,
+    icons: IconSet,
+    selected: Option<&str>,
+    order: Order,
+    fold: Fold,
+    first: usize,
+) -> (Lines, bool, Vec<usize>, bool) {
     if height == 0 {
         return (Lines::default(), false, Vec::new(), false);
     }
-    let total: usize = groups.iter().map(|group| group.rows.len()).sum();
-    // The pane counts lines, and a row with a body is two of them.
-    let wanted: usize = groups
+    let wanted: usize = cells
         .iter()
-        .map(|group| 1 + group.rows.iter().map(row_height).sum::<usize>())
+        .map(|cell| match *cell {
+            Cell::Heading { .. } => 1,
+            Cell::Row { row, .. } => row_height(&rows[row]),
+        })
         .sum();
     if first == 0 && wanted <= height {
-        return (
-            all_lines(groups, width, icons, theme, selected),
-            false,
-            (0..total).collect(),
-            true,
-        );
+        let drawn = draw_cells(groups, rows, cells, width, theme, icons, selected, fold);
+        let shown: Vec<usize> = cells.iter().filter_map(|cell| cell.item()).collect();
+        return (drawn, false, shown, true);
     }
-    // Some line does not fit. The rows give way to the announcement: the
-    // first layout whose whole announcement fits wins, and the rows take
-    // what is left. When even the shortest announcement fills the pane,
-    // the announcement alone is shown, so no omission goes unsaid. The
-    // cursor's row is the one row the window may not leave out: a cut
-    // layout that shows it wins over the shortest one.
     let mut shortest: Option<(Lines, Lines, Vec<usize>)> = None;
     let mut with_cursor: Option<(Lines, Lines, Vec<usize>)> = None;
     for capacity in (0..=height).rev() {
-        let (rows, omitted, headers, shown) =
-            layout_groups(groups, capacity, width, icons, theme, selected, first);
-        let room = height.saturating_sub(rows.len());
-        let present = present_groups(groups, &shown);
-        let (word, cut) = announcement(&omitted, &headers, &present, width, room, theme);
+        let (drawn, omitted, headers, present, shown) = layout_cells(
+            groups, rows, cells, capacity, width, theme, icons, selected, first, order, fold,
+        );
+        let room = height.saturating_sub(drawn.len());
+        let (word, cut) = announcement(groups, &omitted, &headers, &present, width, room, theme);
         let said = Lines::of(word, None);
-        let has_cursor =
-            selected.is_none_or(|id| shown.iter().any(|index| row_id(groups, *index) == id));
+        let has_cursor = selected.is_none_or(|id| {
+            shown
+                .iter()
+                .any(|item| ids.get(*item).is_some_and(|other| other == id))
+        });
         if cut {
             if selected.is_some() && has_cursor {
-                // The announcement comes first: a cut layout that says more
-                // (and draws fewer rows) is the better cut.
-                let score = (said.len(), usize::MAX - rows.len());
+                let score = (said.len(), usize::MAX - drawn.len());
                 let better = with_cursor
                     .as_ref()
                     .is_none_or(|(rows, said, _)| score > (said.len(), usize::MAX - rows.len()));
                 if better {
-                    with_cursor = Some((rows.clone(), said.clone(), shown.clone()));
+                    with_cursor = Some((drawn.clone(), said.clone(), shown.clone()));
                 }
             }
-            shortest = Some((rows, said, shown));
+            shortest = Some((drawn, said, shown));
             continue;
         }
         if !has_cursor {
             continue;
         }
-        let mut out = rows;
+        let mut out = drawn;
         let announced = !said.is_empty();
         out.append(said);
         return (out, announced, shown, true);
     }
     if let Some((mut out, said, shown)) = with_cursor.or(shortest) {
         if let Some(id) = selected
-            && !shown.iter().any(|index| row_id(groups, *index) == id)
-            && let Some((index, mut rows)) = cursor_lines(groups, width, icons, theme, id)
+            && !shown
+                .iter()
+                .any(|index| ids.get(*index).is_some_and(|other| other == id))
+            && let Some((index, mut drawn)) =
+                cursor_lines(groups, rows, cells, width, theme, icons, order, fold, id)
         {
-            // The pane is too short for the cursor's row and the layout: the
-            // row is drawn, and what is left says what the pane hides. A pane
-            // of two lines shows a two-line row whole, with nothing left to
-            // say. A pane of one line shows the row alone, and there its body
-            // gives way with the pane: the row is drawn in the one line it is
-            // counted as.
-            rows.truncate(height);
-            let room = height - rows.len();
+            drawn.truncate(height);
+            let room = height - drawn.len();
             let mut announced = false;
             if room > 0 {
-                let omitted = omitted_with_only(groups, index);
-                let present = present_with_only(groups, index);
-                let headers = [false; 3];
-                let (word, _) = announcement(&omitted, &headers, &present, width, room, theme);
+                let omitted = omitted_with_only(cells, groups, index);
+                let present = present_with_only(cells, groups.len(), index);
+                let headers = vec![false; groups.len()];
+                let (word, _) =
+                    announcement(groups, &omitted, &headers, &present, width, room, theme);
                 announced = !word.is_empty();
-                rows.append(Lines::of(word, None));
+                drawn.append(Lines::of(word, None));
             }
-            return (rows, announced, vec![index], false);
+            return (drawn, announced, vec![index], false);
         }
         if said.is_empty()
             && height >= 2
             && let Some(id) = selected
-            && let Some(cursor) = (0..total).find(|at| row_id(groups, *at) == id)
-            && let Some((_, mut rows)) = cursor_lines(groups, width, icons, theme, id)
-            && rows.len() < height
+            && let Some(cursor) = ids.iter().position(|other| other == id)
+            && let Some((_, mut drawn)) =
+                cursor_lines(groups, rows, cells, width, theme, icons, order, fold, id)
+            && drawn.len() < height
         {
-            // The rows took every line and said nothing about what they hid.
-            // The header gives way: the cursor's row is drawn, and the rest of
-            // the pane names the groups and what they hide.
-            let omitted = omitted_with_only(groups, cursor);
-            let present = present_with_only(groups, cursor);
-            let headers = [false; 3];
-            let room = height - rows.len();
-            let (word, _) = announcement(&omitted, &headers, &present, width, room, theme);
+            let omitted = omitted_with_only(cells, groups, cursor);
+            let present = present_with_only(cells, groups.len(), cursor);
+            let headers = vec![false; groups.len()];
+            let room = height - drawn.len();
+            let (word, _) = announcement(groups, &omitted, &headers, &present, width, room, theme);
             if !word.is_empty() {
-                rows.append(Lines::of(word, None));
-                return (rows, true, vec![cursor], false);
+                drawn.append(Lines::of(word, None));
+                return (drawn, true, vec![cursor], false);
             }
         }
         let announced = !said.is_empty();
         out.append(said);
         return (out, announced, shown, false);
     }
-    // No layout was chosen: the pane is too narrow to draw a header and too
-    // short to say anything. The cursor's row is still drawn, alone.
     if let Some(id) = selected
-        && let Some((index, mut rows)) = cursor_lines(groups, width, icons, theme, id)
+        && let Some((index, mut drawn)) =
+            cursor_lines(groups, rows, cells, width, theme, icons, order, fold, id)
     {
-        rows.truncate(height);
-        return (rows, false, vec![index], false);
+        drawn.truncate(height);
+        return (drawn, false, vec![index], false);
     }
     (Lines::default(), false, Vec::new(), false)
 }
 
 /// What each group hides when only the row at `cursor` is shown.
-fn omitted_with_only(groups: &[Group], cursor: usize) -> [usize; 3] {
-    let mut omitted = [0usize; 3];
-    let mut at = 0usize;
-    for (index, group) in groups.iter().enumerate() {
-        omitted[index] = group.rows.len();
-        if (at..at + group.rows.len()).contains(&cursor) {
-            omitted[index] = group.rows.len().saturating_sub(1);
-        }
-        at += group.rows.len();
-    }
-    omitted
+fn omitted_with_only(cells: &[Cell], groups: &[Group], cursor: usize) -> Vec<usize> {
+    let cursor_group = cells
+        .iter()
+        .find(|cell| cell.item() == Some(cursor))
+        .map(|cell| cell.group());
+    groups
+        .iter()
+        .enumerate()
+        .map(|(index, _)| {
+            let rows = cells
+                .iter()
+                .filter(|cell| cell.group() == index && matches!(cell, Cell::Row { .. }))
+                .count();
+            if cursor_group == Some(index) && rows > 0 {
+                rows - 1
+            } else {
+                rows
+            }
+        })
+        .collect()
 }
 
 /// Which groups have a row on screen.
-fn present_groups(groups: &[Group], shown: &[usize]) -> [bool; 3] {
-    let mut present = [false; 3];
-    for index in shown {
-        let mut at = *index;
-        for (group, rows) in groups.iter().enumerate() {
-            if at < rows.rows.len() {
-                present[group] = true;
-                break;
-            }
-            at -= rows.rows.len();
-        }
-    }
-    present
-}
-
-/// Which group is on screen when only the row at `cursor` is shown.
-fn present_with_only(groups: &[Group], cursor: usize) -> [bool; 3] {
-    let mut present = [false; 3];
-    let mut at = 0usize;
-    for (index, group) in groups.iter().enumerate() {
-        if (at..at + group.rows.len()).contains(&cursor) {
-            present[index] = true;
-            break;
-        }
-        at += group.rows.len();
+fn present_with_only(cells: &[Cell], total: usize, cursor: usize) -> Vec<bool> {
+    let mut present = vec![false; total];
+    if let Some(group) = cells
+        .iter()
+        .find(|cell| cell.item() == Some(cursor))
+        .map(|cell| cell.group())
+        && let Some(p) = present.get_mut(group)
+    {
+        *p = true;
     }
     present
 }
 
 /// The lines of the cursor's row, and its place among the tab's rows.
+#[allow(clippy::too_many_arguments)]
 fn cursor_lines(
     groups: &[Group],
+    rows: &[Row],
+    cells: &[Cell],
     width: usize,
-    icons: IconSet,
     theme: &Theme,
+    icons: IconSet,
+    order: Order,
+    fold: Fold,
     id: &str,
 ) -> Option<(usize, Lines)> {
-    let mut index = 0;
-    for group in groups {
-        let metrics = group_metrics(groups, group, width);
-        for row in &group.rows {
-            if row.id == id {
-                return Some((
-                    index,
-                    Lines::of(
-                        row_lines(row, width, metrics, icons, theme, Some(id)),
-                        Some(index),
-                    ),
-                ));
-            }
-            index += 1;
+    // Find the item index by matching the cursor's id in the cells: a row by
+    // its row id, a foldable heading by the header marker.
+    let (index, at) = cells.iter().enumerate().find_map(|(at, cell)| {
+        let item = cell.item()?;
+        let matches = match *cell {
+            Cell::Row { row, .. } => rows[row].id == id,
+            Cell::Heading { group, .. } => fold::header_id(groups[group].kind.label()) == id,
+        };
+        matches.then_some((item, at))
+    })?;
+    let cell = cells[at];
+    let lines = match cell {
+        Cell::Row { group, row, .. } => {
+            let metrics = group_metrics(groups, &groups[group], width);
+            Lines::of(
+                row_lines(&rows[row], width, metrics, icons, theme, Some(id)),
+                Some(index),
+            )
         }
-    }
-    None
+        Cell::Heading { group, .. } => {
+            let group = &groups[group];
+            let selected = order.key == Key::State
+                && group.closed
+                && fold::header_id(group.kind.label()) == id;
+            let line = if selected {
+                let label = group.kind.label();
+                let line = fold::header(
+                    label,
+                    group.rows.len(),
+                    fold.is_open(),
+                    width.saturating_sub(view::BAR),
+                    group_style(group.kind, theme),
+                    theme,
+                );
+                view::barred(line, width, true, icons, theme)
+            } else {
+                header_for(group, fold, width, theme)
+            };
+            Lines::of(vec![line], Some(index))
+        }
+    };
+    Some((index, lines))
 }
 
-/// The id of the row at an index of the tab's rows.
-fn row_id(groups: &[Group], index: usize) -> &str {
-    let mut at = index;
-    for group in groups {
-        if at < group.rows.len() {
-            return &group.rows[at].id;
-        }
-        at -= group.rows.len();
-    }
-    ""
+/// The rows of a group the fold leaves in.
+fn rows_left(group: &Group, fold: Fold) -> usize {
+    group
+        .rows
+        .iter()
+        .filter(|row| fold.is_open() || !row.closed)
+        .count()
 }
 
-/// Every group, header and rows, in the order of the tab.
-fn all_lines(
+/// Every cell drawn, in order: each heading and row, with its cursor item.
+#[allow(clippy::too_many_arguments)]
+fn draw_cells(
     groups: &[Group],
+    rows: &[Row],
+    cells: &[Cell],
     width: usize,
-    icons: IconSet,
     theme: &Theme,
+    icons: IconSet,
     selected: Option<&str>,
+    fold: Fold,
 ) -> Lines {
     let mut out = Lines::default();
-    let mut index = 0;
-    for group in groups {
-        let metrics = group_metrics(groups, group, width);
-        out.push(header(group, width, theme), None);
-        for row in &group.rows {
-            let lines = row_lines(row, width, metrics, icons, theme, selected);
-            out.extend(lines, Some(index));
-            index += 1;
+    for cell in cells {
+        match *cell {
+            Cell::Heading { group, item } => {
+                let g = &groups[group];
+                let line = match item {
+                    Some(_) => {
+                        let id = fold::header_id(g.kind.label());
+                        let chosen = selected == Some(id.as_str());
+                        let line = fold::header(
+                            g.kind.label(),
+                            g.rows.len(),
+                            fold.is_open(),
+                            width.saturating_sub(view::BAR),
+                            group_style(g.kind, theme),
+                            theme,
+                        );
+                        view::barred(line, width, chosen, icons, theme)
+                    }
+                    None => header_for(g, fold, width, theme),
+                };
+                out.push(line, item);
+            }
+            Cell::Row { group, row, item } => {
+                let g = &groups[group];
+                let metrics = group_metrics(groups, g, width);
+                out.extend(
+                    row_lines(&rows[row], width, metrics, icons, theme, selected),
+                    Some(item),
+                );
+            }
         }
     }
     out
 }
 
-/// The rows of the tab that fit in `capacity` lines, how many rows of each
-/// group are left out of them, which headers are shown, and the rows drawn.
-///
-/// The capacity is in lines, and a row is atomic: its columns and its body
-/// are drawn together or not at all, so the row the window counts is the row
-/// it draws. The groups keep their order: the header of a group, then its
-/// rows. A header's count is the whole group; the omitted count is what the
-/// announcement says instead, and the two are meant to differ. A group
-/// whose header does not fit is not shown at all, every one of its rows is
-/// left out of view, and the announcement says the header itself was hidden
-/// even when the group holds no rows.
+/// The layout of the tab in `capacity` lines, from the cursor's row `first`:
+/// lines drawn, omitted rows per group, headers drawn, groups with a row
+/// drawn, and the cursor items shown.
 #[allow(clippy::too_many_arguments)]
-fn layout_groups(
+fn layout_cells(
     groups: &[Group],
+    rows: &[Row],
+    cells: &[Cell],
     capacity: usize,
     width: usize,
-    icons: IconSet,
     theme: &Theme,
+    icons: IconSet,
     selected: Option<&str>,
     first: usize,
-) -> (Lines, [usize; 3], [bool; 3], Vec<usize>) {
+    order: Order,
+    fold: Fold,
+) -> (Lines, Vec<usize>, Vec<bool>, Vec<bool>, Vec<usize>) {
     let mut out = Lines::default();
-    let mut omitted = [0usize; 3];
-    let mut headers = [false; 3];
-    let mut shown_rows = Vec::new();
+    let mut omitted = vec![0usize; groups.len()];
+    let mut headers = vec![false; groups.len()];
+    let mut present = vec![false; groups.len()];
+    let mut shown = Vec::new();
     let mut used = 0usize;
-    let mut row_index = 0usize;
-    for (index, group) in groups.iter().enumerate() {
-        let start = row_index;
-        row_index += group.rows.len();
-        // An empty group has no rows above the window, so its header is
-        // shown wherever the window starts.
-        if !group.rows.is_empty() && row_index <= first {
-            // The whole group is above the window: its header is hidden too.
-            omitted[index] = group.rows.len();
+    let start_group = if first == 0 {
+        0
+    } else {
+        cells
+            .iter()
+            .find(|cell| cell.item() == Some(first))
+            .map(|cell| cell.group())
+            .unwrap_or(0)
+    };
+    for group_index in 0..groups.len() {
+        let group = &groups[group_index];
+        let group_cells: Vec<Cell> = cells
+            .iter()
+            .filter(|cell| cell.group() == group_index)
+            .copied()
+            .collect();
+        if group_cells.is_empty() {
             continue;
         }
-        if used + 1 > capacity {
-            omitted[index] = group.rows.len();
+        let row_cells: Vec<(usize, usize)> = group_cells
+            .iter()
+            .filter_map(|cell| match *cell {
+                Cell::Row { row, item, .. } => Some((row, item)),
+                Cell::Heading { .. } => None,
+            })
+            .collect();
+        let header_cell = group_cells.iter().find_map(|cell| match *cell {
+            Cell::Heading { item, .. } => Some(item),
+            Cell::Row { .. } => None,
+        });
+        let folded_here = order.key == Key::State && group.closed && !fold.is_open();
+        if group_index < start_group {
+            headers[group_index] = false;
+            omitted[group_index] = if row_cells.is_empty() {
+                if folded_here || group.closed {
+                    group.rows.len()
+                } else {
+                    0
+                }
+            } else {
+                row_cells.len()
+            };
             continue;
         }
+        if let Some(header_item) = header_cell {
+            if used + 1 > capacity {
+                omitted[group_index] = if folded_here {
+                    group.rows.len()
+                } else if row_cells.is_empty() {
+                    0
+                } else {
+                    row_cells.len()
+                };
+                continue;
+            }
+            let line = match header_item {
+                Some(item) => {
+                    let id = fold::header_id(group.kind.label());
+                    let chosen = selected == Some(id.as_str());
+                    let line = fold::header(
+                        group.kind.label(),
+                        group.rows.len(),
+                        fold.is_open(),
+                        width.saturating_sub(view::BAR),
+                        group_style(group.kind, theme),
+                        theme,
+                    );
+                    let line = view::barred(line, width, chosen, icons, theme);
+                    out.push(line, Some(item));
+                    shown.push(item);
+                    used += 1;
+                    headers[group_index] = true;
+                    None
+                }
+                None => Some(header_for(group, fold, width, theme)),
+            };
+            if let Some(line) = line {
+                out.push(line, None);
+                used += 1;
+                headers[group_index] = true;
+            }
+        }
+        let mut shown_rows = 0usize;
         let metrics = group_metrics(groups, group, width);
-        out.push(header(group, width, theme), None);
-        headers[index] = true;
-        used += 1;
-        let skip = first.saturating_sub(start).min(group.rows.len());
-        let mut shown = 0;
-        for (offset, row) in group.rows.iter().skip(skip).enumerate() {
-            let height = row_height(row);
+        for (row, item) in &row_cells {
+            if group_index == start_group && *item < first {
+                continue;
+            }
+            let height = row_height(&rows[*row]);
             if used + height > capacity {
                 break;
             }
-            let at = start + skip + offset;
             out.extend(
-                row_lines(row, width, metrics, icons, theme, selected),
-                Some(at),
+                row_lines(&rows[*row], width, metrics, icons, theme, selected),
+                Some(*item),
             );
-            shown_rows.push(at);
+            present[group_index] = true;
+            shown.push(*item);
+            shown_rows += 1;
             used += height;
-            shown += 1;
         }
-        if shown < group.rows.len() {
-            omitted[index] = group.rows.len() - shown;
+        if (folded_here && headers[group_index]) || row_cells.is_empty() {
+            omitted[group_index] = 0;
+        } else {
+            omitted[group_index] = row_cells.len() - shown_rows;
         }
     }
-    (out, omitted, headers, shown_rows)
+    (out, omitted, headers, present, shown)
 }
 
 /// The widths of the fixed columns, and the candidate the group shows.
@@ -671,14 +1288,6 @@ struct Metrics {
 }
 
 /// The metrics of a group of a pane `width` wide.
-///
-/// The columns are decided for the group, not the row: the group shows the
-/// first candidate that every one of its rows fits, so its icons, ids, kinds
-/// and states share their columns. The group headers separate the groups, so
-/// a group that gives its columns up does not take them from the others.
-///
-/// A title that no candidate can draw whole is cut anyway. The group then
-/// keeps its ids and cuts the titles, rather than give the ids up for them.
 fn group_metrics(groups: &[Group], group: &Group, width: usize) -> Metrics {
     let width = width.saturating_sub(view::BAR);
     let titles_whole = group.rows.iter().all(|row| text_width(&row.title) <= width);
@@ -704,16 +1313,12 @@ fn group_metrics(groups: &[Group], group: &Group, width: usize) -> Metrics {
 /// How a row is laid out in the pane.
 #[derive(Debug, Clone, Copy)]
 struct Layout {
-    /// The columns that are shown.
     columns: Columns,
-    /// The width of the title.
     title: usize,
-    /// The width of the scope.
     scope: usize,
 }
 
-/// The layout of a row: the group's candidate, or the first candidate after it
-/// that leaves the fixed columns whole and room for the title and the scope.
+/// The layout of a row.
 fn layout(row: &Row, width: usize, metrics: Metrics) -> Layout {
     CANDIDATES
         .iter()
@@ -732,8 +1337,7 @@ fn layout(row: &Row, width: usize, metrics: Metrics) -> Layout {
         })
 }
 
-/// The layout of a row in a candidate, if the candidate's fixed columns fit
-/// the row with room for its title and its scope.
+/// The layout of a row in a candidate, if the candidate's fixed columns fit.
 fn fit(row: &Row, width: usize, metrics: Metrics, candidate: Columns) -> Option<Layout> {
     let title = text_width(&row.title);
     let scope = row.scope.as_deref().map(text_width).unwrap_or(0);
@@ -750,9 +1354,6 @@ fn fit(row: &Row, width: usize, metrics: Metrics, candidate: Columns) -> Option<
         return None;
     }
     let available = width - fixed - gaps;
-    // A fixed column is kept only when the title and the scope still fit
-    // whole: otherwise it gives way, so they are not cut to make room for it.
-    // A group that cuts its titles keeps the fixed columns instead.
     let has_fixed = columns.id || columns.kind || columns.state;
     if has_fixed && !metrics.cut && title + scope > available {
         return None;
@@ -775,8 +1376,6 @@ fn row_icon(row: &Row) -> Option<Icon> {
 }
 
 /// The width of the fixed columns, and the gaps between every column.
-///
-/// The icon's lead is fixed but takes no gap: it stands before the id.
 fn fixed_width(columns: Columns, metrics: Metrics) -> (usize, usize) {
     let mut fixed = 0;
     let mut count: usize = 1; // the title is always there
@@ -802,10 +1401,6 @@ fn fixed_width(columns: Columns, metrics: Metrics) -> (usize, usize) {
 }
 
 /// The width of the title and the scope in the room left.
-///
-/// Both keep room: the scope takes at most half, and the title takes the
-/// rest. A column that does not fit is cut with an ellipsis; the fixed
-/// columns are never cut.
 fn flex_widths(title: usize, scope: usize, available: usize, has_scope: bool) -> (usize, usize) {
     if !has_scope {
         return (available.min(title), 0);
@@ -816,8 +1411,6 @@ fn flex_widths(title: usize, scope: usize, available: usize, has_scope: bool) ->
     let mut scope_width = scope.min(available / 2);
     let mut title_width = title.min(available - scope_width);
     let leftover = available - title_width - scope_width;
-    // The title is first in the reading order: it takes the leftover first,
-    // and the scope gets what remains of its own text.
     let to_title = leftover.min(title - title_width);
     title_width += to_title;
     let leftover = leftover - to_title;
@@ -826,10 +1419,6 @@ fn flex_widths(title: usize, scope: usize, available: usize, has_scope: bool) ->
 }
 
 /// The lines a row takes in the pane.
-///
-/// A row with a body is two lines: its columns, then the body. Everything the
-/// tab counts — the window, the announcement and the hidden count — counts
-/// these lines, so a row drawn in two lines is never counted as one.
 fn row_height(row: &Row) -> usize {
     1 + usize::from(row.body.is_some())
 }
@@ -843,8 +1432,6 @@ fn row_lines(
     theme: &Theme,
     selected: Option<&str>,
 ) -> Vec<Line<'static>> {
-    // The selection bar takes the row's first column: the columns are laid
-    // out in the rest.
     let layout = layout(row, width.saturating_sub(view::BAR), metrics);
     let mut lines = vec![columns_line(
         row, &layout, width, metrics, icons, theme, selected,
@@ -855,11 +1442,7 @@ fn row_lines(
     lines
 }
 
-/// The row's columns line: the bar, the icon, the id, the kind, the title, the
-/// scope and the state.
-///
-/// The tests read a row's first line through this; the tab draws a row
-/// through [`row_lines`].
+/// The row's columns line.
 #[cfg(test)]
 fn row_line(
     row: &Row,
@@ -874,11 +1457,7 @@ fn row_line(
 }
 
 /// The row's own line: the bar, the icon, the id, the kind, the title, the
-/// scope and the state.
-///
-/// The bar is the row's first column, drawn whether the row is selected or not,
-/// so the rows line up. The icon is painted in the row's slot: a draft is
-/// settled, so its icon is the dim slot the draft phase has.
+/// scope and the right-hand value.
 fn columns_line(
     row: &Row,
     layout: &Layout,
@@ -931,15 +1510,10 @@ fn columns_line(
     }
     if layout.columns.state {
         push_gap(&mut spans);
-        spans.push(Span::styled(pad(&row.state, metrics.state), row_style));
+        spans.push(Span::styled(pad(&row.value, metrics.state), row_style));
     }
-    // The row is padded as it is built; trim the trailing padding that
-    // carries no information.
     trim_trailing(&mut spans);
     let mut line = Line::from(spans);
-    // A row whose content is zero columns wide is not silently blank: the
-    // marker says that something was dropped. A pane one column wide has no
-    // room for the bar beside the marker, so the marker takes the bar's column.
     if line.width() == 0 && width > 0 {
         if inner == 0 {
             return Line::from(Span::styled(cut_to("…", width), theme.text.dim));
@@ -957,8 +1531,7 @@ fn columns_line(
     )
 }
 
-/// The column the row's title starts at: the columns before it, their gaps,
-/// and the icon's lead. The selection bar's column is not counted here.
+/// The column the row's title starts at.
 fn title_start(layout: &Layout, metrics: Metrics) -> usize {
     let mut start = 0;
     if layout.columns.icon {
@@ -973,24 +1546,13 @@ fn title_start(layout: &Layout, metrics: Metrics) -> usize {
     start
 }
 
-/// The column the row's body starts at: where the title starts, the selection
-/// bar's column included.
-///
-/// The indent gives way before the body does: a row with no room beside its
-/// indent starts the body at the edge, so the body's marker is drawn.
+/// The column the row's body starts at.
 fn body_indent(layout: &Layout, metrics: Metrics, width: usize) -> usize {
     let indent = view::BAR + title_start(layout, metrics);
     if indent < width { indent } else { 0 }
 }
 
 /// The row's second line: the item's own body, cut, under the row's text.
-///
-/// The body is indented to where the row's title starts, the selection bar's
-/// column included, so it reads as the row's own and not as a row of its own.
-/// It is painted with the dim slot, the grade the tab gives a hint or a
-/// marker, so it never competes with the title. It is the body, cut by the
-/// shared grapheme helper: never a summary, and a cut body always ends in the
-/// tab's own marker.
 fn body_line(
     row: &Row,
     layout: &Layout,
@@ -1000,8 +1562,6 @@ fn body_line(
     selected: Option<&str>,
 ) -> Option<Line<'static>> {
     let body = row.body.as_deref()?;
-    // A pane with no content columns draws the body as a blank line, as the
-    // columns line does: the row is still counted as two lines.
     if width == 0 {
         return Some(Line::from(""));
     }
@@ -1041,25 +1601,30 @@ fn trim_trailing(spans: &mut Vec<Span<'static>>) {
 }
 
 /// The style of a group's label.
-///
-/// A label carries the same fact as the rows under it: the drafts are the
-/// `draft` phase, whose slot is `text.dim`, so the heading is dim too.
 fn group_style(kind: GroupKind, theme: &Theme) -> Style {
     match kind {
-        GroupKind::Ideas | GroupKind::SmallTasks => theme.text.normal,
-        GroupKind::Drafts => phase_style(theme, Status::Draft),
+        GroupKind::Ideas | GroupKind::SmallTasks | GroupKind::Open => theme.text.normal,
+        GroupKind::Drafts | GroupKind::Draft => phase_style(theme, Status::Draft),
+        GroupKind::Promoted | GroupKind::Dismissed | GroupKind::Flat => theme.text.dim,
     }
 }
 
-/// The header of a group: its name, and the count of its rows as a badge.
-///
-/// The count is `text.strong`, as every count is. It is never cut; when the
-/// pane is too narrow for the whole header, the name gives way.
-fn header(group: &Group, width: usize, theme: &Theme) -> Line<'static> {
-    let count = group.rows.len();
+/// The header of a group the fold cannot fold: its label and the count of the
+/// rows the fold leaves in it as a badge.
+fn header_for(group: &Group, fold: Fold, width: usize, theme: &Theme) -> Line<'static> {
+    let count = if group.kind.closed() {
+        group.rows.len()
+    } else {
+        rows_left(group, fold)
+    };
+    header(group.kind, count, width, theme)
+}
+
+/// The header of a group: its label, and the count of its rows as a badge.
+fn header(kind: GroupKind, count: usize, width: usize, theme: &Theme) -> Line<'static> {
+    let label = kind.label();
     let digits = count.to_string();
-    let label = group.kind.label();
-    let style = group_style(group.kind, theme);
+    let style = group_style(kind, theme);
     let separator = "  ";
     let fixed = text_width(separator) + text_width(&digits);
     if width >= text_width(label) + fixed {
@@ -1085,26 +1650,49 @@ fn header(group: &Group, width: usize, theme: &Theme) -> Line<'static> {
 
 /// What the tab does not show, announced through the shared rule: each group
 /// with the rows of it that are left out. A group whose header was dropped for
-/// room is named as hidden, not as zero.
+/// room is named as hidden, not as zero. Under a flat order the count is one
+/// summary row, as on the Tasks tab.
 fn announcement(
-    omitted: &[usize; 3],
-    headers: &[bool; 3],
-    present: &[bool; 3],
+    groups: &[Group],
+    omitted: &[usize],
+    headers: &[bool],
+    present: &[bool],
     width: usize,
     room: usize,
     theme: &Theme,
 ) -> (Vec<Line<'static>>, bool) {
-    let groups: Vec<announce::Group> = GroupKind::ALL
+    if groups.len() == 1 && groups[0].kind == GroupKind::Flat {
+        let count = omitted.first().copied().unwrap_or(0);
+        let digits = count.to_string();
+        let line = if text_width(&digits) + text_width(" hidden") <= width {
+            Line::from(vec![
+                Span::styled(digits, theme.text.strong),
+                Span::styled(" hidden".to_string(), theme.text.dim),
+            ])
+        } else {
+            Line::from(Span::styled(cut_to(&digits, width), theme.text.strong))
+        };
+        if room == 0 {
+            return (Vec::new(), true);
+        }
+        return (vec![line], false);
+    }
+    let named: Vec<announce::Group> = groups
         .iter()
         .enumerate()
-        .map(|(index, kind)| announce::Group {
-            label: kind.label().to_string(),
-            style: group_style(*kind, theme),
-            count: omitted[index],
-            dropped: omitted[index] == 0 && !headers[index] && !present[index],
+        .filter_map(|(index, group)| {
+            if group.closed && headers[index] && omitted[index] == 0 {
+                return None;
+            }
+            Some(announce::Group {
+                label: group.kind.label().to_string(),
+                style: group_style(group.kind, theme),
+                count: omitted[index],
+                dropped: omitted[index] == 0 && !headers[index] && !present[index],
+            })
         })
         .collect();
-    announce::lines(&groups, width, room, theme)
+    announce::lines(&named, width, room, theme)
 }
 
 #[cfg(test)]
@@ -1116,6 +1704,7 @@ mod tests {
     use ratatui::style::Color;
 
     use super::*;
+    use coding_crew_core::ItemKind;
     use coding_crew_theme::Preset;
 
     fn mock_work() -> Work {
@@ -1141,6 +1730,64 @@ mod tests {
                     .collect::<String>()
             })
             .collect()
+    }
+
+    /// Draw the tab under an order and fold of the test's choosing.
+    fn render_with_order(
+        work: &Work,
+        width: u16,
+        height: u16,
+        order: Order,
+        fold: Fold,
+    ) -> Vec<String> {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("a test terminal");
+        terminal
+            .draw(|frame| {
+                let _ = render_with(
+                    frame,
+                    frame.area(),
+                    work,
+                    &theme(),
+                    IconSet::Nerd,
+                    None,
+                    &mut View::default(),
+                    order,
+                    fold,
+                );
+            })
+            .expect("drawing the backlog");
+        let buffer = terminal.backend().buffer();
+        let area = *buffer.area();
+        (0..area.height)
+            .map(|y| {
+                (0..area.width)
+                    .map(|x| buffer.cell((x, y)).map(|cell| cell.symbol()).unwrap_or(" "))
+                    .collect::<String>()
+            })
+            .collect()
+    }
+
+    /// A fold that shows the closed rows.
+    fn open_fold() -> Fold {
+        let mut fold = Fold::default();
+        fold.toggle();
+        fold
+    }
+
+    /// Compare fixture rows by the fields the model pins, leaving the stamps
+    /// and the derived values to the sort tests.
+    fn assert_fixture(actual: &[Row], expected: &[Row]) {
+        assert_eq!(actual.len(), expected.len());
+        for (row, want) in actual.iter().zip(expected) {
+            assert_eq!(row.id, want.id);
+            assert_eq!(row.kind, want.kind);
+            assert_eq!(row.title, want.title);
+            assert_eq!(row.scope, want.scope);
+            assert_eq!(row.state, want.state);
+            assert_eq!(row.body, want.body);
+            assert_eq!(row.settled, want.settled);
+            assert_eq!(row.closed, want.closed);
+        }
     }
 
     /// Draw the tab and return every cell, with its colour.
@@ -1250,8 +1897,17 @@ mod tests {
             title: title.to_string(),
             scope: scope.map(str::to_string),
             state: state.to_string(),
+            value: if state == "promoted" {
+                "promoted".to_string()
+            } else {
+                state.to_string()
+            },
             body: body.map(str::to_string),
             settled,
+            closed: matches!(state, "promoted" | "dismissed"),
+            created: String::new(),
+            updated: String::new(),
+            promoted_to: None,
         }
     }
 
@@ -1267,9 +1923,9 @@ mod tests {
         assert_eq!(groups[0].rows.len(), 1, "ideas");
         assert_eq!(groups[1].rows.len(), 4, "small tasks");
         assert_eq!(groups[2].rows.len(), 6, "drafts");
-        assert_eq!(
-            groups[0].rows,
-            vec![row(
+        assert_fixture(
+            &groups[0].rows,
+            &[row(
                 "ITM01",
                 "idea",
                 "The Overview says how long the run has been going",
@@ -1277,11 +1933,12 @@ mod tests {
                 "open",
                 Some("The activity block says what happened; it does not say when the run began."),
                 false,
-            )]
+            )],
         );
-        assert_eq!(
-            groups[1].rows,
-            vec![
+
+        assert_fixture(
+            &groups[1].rows,
+            &[
                 row(
                     "ITM02",
                     "feature",
@@ -1298,7 +1955,7 @@ mod tests {
                     Some("hugo's sidebar, the configuration home"),
                     "open",
                     Some(
-                        "A home that cannot be created blanks the sidebar instead of naming the path."
+                        "A home that cannot be created blanks the sidebar instead of naming the path.",
                     ),
                     false,
                 ),
@@ -1309,7 +1966,7 @@ mod tests {
                     Some("Catppuccin Latte, Nord Light, Dracula Alucard"),
                     "dismissed",
                     Some(
-                        "Catppuccin Latte, Nord Light and Dracula Alucard would finish the families."
+                        "Catppuccin Latte, Nord Light and Dracula Alucard would finish the families.",
                     ),
                     true,
                 ),
@@ -1322,11 +1979,12 @@ mod tests {
                     Some("The candidate row overflows when the title is wider than the row."),
                     true,
                 ),
-            ]
+            ],
         );
-        assert_eq!(
-            groups[2].rows,
-            vec![
+
+        assert_fixture(
+            &groups[2].rows,
+            &[
                 row(
                     "TSK01",
                     "draft",
@@ -1381,7 +2039,7 @@ mod tests {
                     None,
                     true,
                 ),
-            ]
+            ],
         );
     }
 
@@ -1409,7 +2067,9 @@ mod tests {
         // The two empty groups' headers are dropped for room. Their entries
         // say the groups are hidden, not that they hide zero rows.
         let theme = theme();
+        let groups = groups(&mock_work());
         let (rows, _) = announcement(
+            &groups,
             &[0, 0, 0],
             &[true, false, false],
             &[false; 3],
@@ -1443,7 +2103,9 @@ mod tests {
         // but the group is on screen: the announcement says none of it is
         // hidden rather than claiming the whole group is.
         let theme = theme();
+        let groups = groups(&mock_work());
         let (rows, _) = announcement(
+            &groups,
             &[0, 4, 5],
             &[false, false, false],
             &[true, false, false],
@@ -1463,10 +2125,12 @@ mod tests {
         let groups = [
             Group {
                 kind: GroupKind::Ideas,
+                closed: false,
                 rows: Vec::new(),
             },
             Group {
                 kind: GroupKind::SmallTasks,
+                closed: false,
                 rows: (1..=8)
                     .map(|n| {
                         row(
@@ -1495,7 +2159,9 @@ mod tests {
         // not fit beside them. It is not dropped silently: the row is marked
         // with `…`.
         let theme = theme();
+        let groups = groups(&mock_work());
         let (rows, cut) = announcement(
+            &groups,
             &[0, 4, 5],
             &[true, false, false],
             &[true, false, false],
@@ -1518,7 +2184,7 @@ mod tests {
         let work = mock_work();
         let groups = groups(&work);
         let (rows, announced, shown, _) =
-            window(&groups, 0, 1, &theme(), IconSet::Nerd, Some("ITM01"), 0);
+            old_window(&groups, 0, 1, &theme(), IconSet::Nerd, Some("ITM01"), 0);
         assert!(rows.len() <= 1, "{rows:?}");
         assert!(!announced);
         assert!(shown.len() <= 1);
@@ -1582,7 +2248,8 @@ mod tests {
     fn a_dismissed_and_a_promoted_item_are_visible_as_such() {
         // The group keeps its states once every one of its rows fits them: at
         // 110 inside the border every row of SMALL TASKS does.
-        let rows = draw(&mock_work(), 112, 40).join("\n");
+        let rows =
+            render_with_order(&mock_work(), 112, 40, Order::default(), open_fold()).join("\n");
         let dismissed = rows
             .lines()
             .find(|line| line.contains("ITM04"))
@@ -1593,6 +2260,7 @@ mod tests {
             .find(|line| line.contains("ITM05"))
             .unwrap_or_else(|| panic!("no promoted row: {rows}"));
         assert!(promoted.contains("promoted"), "{promoted}");
+        assert!(promoted.contains("TSK27"), "{promoted}");
     }
 
     #[test]
@@ -1632,16 +2300,49 @@ mod tests {
     #[test]
     fn the_groups_have_the_shape_of_the_spec() {
         let work = mock_work();
-        let groups = groups(&work);
         let text = draw(&work, 100, 40).join("\n");
-        for group in &groups {
-            let heading = format!("{}  {}", group.kind.label(), group.rows.len());
+        for (name, count) in [("OPEN", 3), ("DRAFT", 6)] {
+            let heading = format!("{name}  {count}");
             assert!(text.contains(&heading), "{heading} is missing: {text}");
         }
-        let ideas = text.find("IDEAS").expect("the ideas heading");
-        let small = text.find("SMALL TASKS").expect("the small tasks heading");
-        let drafts = text.find("DRAFTS").expect("the drafts heading");
-        assert!(ideas < small && small < drafts, "{text}");
+        for (name, count) in [("PROMOTED", 1), ("DISMISSED", 1)] {
+            let heading = format!("▸ {name}  {count}");
+            assert!(text.contains(&heading), "{heading} is missing: {text}");
+        }
+        let open = text.find("OPEN  3").expect("the open heading");
+        let draft = text.find("DRAFT  6").expect("the draft heading");
+        let promoted = text.find("PROMOTED  1").expect("the promoted heading");
+        let dismissed = text.find("DISMISSED  1").expect("the dismissed heading");
+        assert!(
+            open < draft && draft < promoted && promoted < dismissed,
+            "{text}"
+        );
+        // The kind order keeps the Backlog's three kind groups.
+        let kind = render_with_order(
+            &work,
+            100,
+            40,
+            Order {
+                key: Key::Kind,
+                reverse: false,
+            },
+            Fold::default(),
+        )
+        .join("\n");
+        for (name, count) in [("IDEAS", 1), ("SMALL TASKS", 2), ("DRAFTS", 6)] {
+            let heading = format!("{name}  {count}");
+            assert!(
+                kind.contains(&heading),
+                "{heading} is missing in the kind order: {kind}"
+            );
+        }
+        assert!(kind.contains("2 closed hidden"), "{kind}");
+        let ideas = kind.find("IDEAS  1").expect("the ideas heading");
+        let small = kind
+            .find("SMALL TASKS  2")
+            .expect("the small tasks heading");
+        let drafts = kind.find("DRAFTS  6").expect("the drafts heading");
+        assert!(ideas < small && small < drafts, "{kind}");
     }
 
     #[test]
@@ -1650,7 +2351,8 @@ mod tests {
         // fits them beside its title and scope: at 118 inside the border every
         // row of SMALL TASKS does, and the selection bar and the icon's lead
         // take their columns.
-        let text = draw(&mock_work(), 120, 40).join("\n");
+        let text =
+            render_with_order(&mock_work(), 120, 40, Order::default(), open_fold()).join("\n");
         let row = text
             .lines()
             .find(|line| line.contains("ITM04"))
@@ -1749,8 +2451,8 @@ mod tests {
                     }
                     if layout.columns.state {
                         assert!(
-                            text.trim_end().ends_with(&row.state),
-                            "{width}: a cut state: {text:?}"
+                            text.trim_end().ends_with(&row.value),
+                            "{width}: a cut value: {text:?}"
                         );
                     }
                 }
@@ -1846,7 +2548,7 @@ mod tests {
         for width in [40usize, 60, 98] {
             for height in 1..=14 {
                 let (built, _, shown, _) =
-                    window(&groups, width, height, &theme, IconSet::Nerd, None, 0);
+                    old_window(&groups, width, height, &theme, IconSet::Nerd, None, 0);
                 assert!(
                     built.len() <= height,
                     "{width}x{height}: {} lines",
@@ -1883,7 +2585,7 @@ mod tests {
         let work = mock_work();
         let groups = groups(&work);
         let (built, announced, shown, whole) =
-            window(&groups, 98, 5, &theme(), IconSet::Nerd, None, 0);
+            old_window(&groups, 98, 5, &theme(), IconSet::Nerd, None, 0);
         assert!(announced && whole, "the window did not choose to announce");
         assert_eq!(shown, vec![0], "the window shows one row");
         let text = text_of(&built.lines);
@@ -1912,7 +2614,7 @@ mod tests {
         for first in 0..rows.len() {
             for height in 2..=12 {
                 let (built, _, shown, _) =
-                    window(&groups, 98, height, &theme, IconSet::Nerd, None, first);
+                    old_window(&groups, 98, height, &theme, IconSet::Nerd, None, first);
                 assert!(
                     built.len() <= height,
                     "{first}/{height}: {} lines in the pane",
@@ -2010,7 +2712,7 @@ mod tests {
             let metrics = metrics_of(&groups, id, 98);
             for height in 2..=10 {
                 let (built, _, _, _) =
-                    window(&groups, 98, height, &theme, IconSet::Nerd, Some(id), 0);
+                    old_window(&groups, 98, height, &theme, IconSet::Nerd, Some(id), 0);
                 for line in row_lines(row, 98, metrics, IconSet::Nerd, &theme, Some(id)) {
                     let text = line_text(&line);
                     assert!(
@@ -2024,7 +2726,7 @@ mod tests {
             }
             // A one-line pane draws the columns line, and counts one row.
             let (built, announced, shown, _) =
-                window(&groups, 98, 1, &theme, IconSet::Nerd, Some(id), 0);
+                old_window(&groups, 98, 1, &theme, IconSet::Nerd, Some(id), 0);
             assert_eq!(built.len(), 1, "{id}: a one-line pane drew more");
             assert!(!announced, "{id}: a one-line pane announced");
             assert_eq!(shown, vec![index], "{id}: the cursor's row is not counted");
@@ -2388,13 +3090,20 @@ mod tests {
 
     #[test]
     fn every_row_is_on_screen_at_the_default_size() {
+        // With the fold open every item and draft is on screen at the default
+        // size; with the fold closed the closed rows are folded away.
         let work = mock_work();
-        let text = draw(&work, 100, 40).join("\n");
+        let text = render_with_order(&work, 100, 40, Order::default(), open_fold()).join("\n");
         for group in groups(&work) {
             for row in group.rows {
                 assert!(text.contains(&row.id), "{} is missing", row.id);
             }
         }
+        let folded = draw(&work, 100, 40).join("\n");
+        assert!(folded.contains("▸ PROMOTED  1"), "{folded}");
+        assert!(folded.contains("▸ DISMISSED  1"), "{folded}");
+        assert!(!folded.contains("ITM04"), "{folded}");
+        assert!(!folded.contains("ITM05"), "{folded}");
     }
 
     #[test]
@@ -2403,13 +3112,28 @@ mod tests {
         // and its header is shown whenever the pane has the room.
         let work = work_of(Vec::new(), vec![Item::new("ITM01", "only an idea")]);
         let text = draw(&work, 100, 40).join("\n");
-        assert!(text.contains("IDEAS  1"), "{text}");
-        assert!(text.contains("SMALL TASKS  0"), "{text}");
-        assert!(text.contains("DRAFTS  0"), "{text}");
-        let ideas = text.find("IDEAS  1").expect("the ideas header");
-        let small = text.find("SMALL TASKS  0").expect("the small tasks header");
-        let drafts = text.find("DRAFTS  0").expect("the drafts header");
-        assert!(ideas < small && small < drafts, "{text}");
+        assert!(text.contains("OPEN  1"), "{text}");
+        assert!(text.contains("DRAFT  0"), "{text}");
+        assert!(text.contains("▸ PROMOTED  0"), "{text}");
+        assert!(text.contains("▸ DISMISSED  0"), "{text}");
+        let kind = render_with_order(
+            &work,
+            100,
+            40,
+            Order {
+                key: Key::Kind,
+                reverse: false,
+            },
+            Fold::default(),
+        )
+        .join("\n");
+        assert!(kind.contains("IDEAS  1"), "{kind}");
+        assert!(kind.contains("SMALL TASKS  0"), "{kind}");
+        assert!(kind.contains("DRAFTS  0"), "{kind}");
+        let ideas = kind.find("IDEAS  1").expect("the ideas header");
+        let small = kind.find("SMALL TASKS  0").expect("the small tasks header");
+        let drafts = kind.find("DRAFTS  0").expect("the drafts header");
+        assert!(ideas < small && small < drafts, "{kind}");
     }
 
     #[test]
@@ -2426,7 +3150,7 @@ mod tests {
         // lead-in says the counts are the counts of what is hidden.
         let text = draw(&mock_work(), 30, 8).join("\n");
         assert!(text.contains("not shown"), "{text}");
-        for name in ["IDEAS", "SMALL TASKS", "DRAFTS"] {
+        for name in ["OPEN", "DRAFT", "PROMOTED", "DISMISSED"] {
             let line = text
                 .lines()
                 .find(|line| line.contains(name) && !line.contains('·'))
@@ -2447,20 +3171,18 @@ mod tests {
 
     #[test]
     fn the_announcement_counts_the_hidden_rows_and_not_the_group_total() {
-        // At 100x10 the SMALL TASKS header holds the whole group's count, and
-        // the announcement says what is left out of view instead.
+        // At 100x11 the DRAFT header holds the whole group's count, and the
+        // announcement says what is left out of view instead.
         let work = mock_work();
-        let small = groups(&work)[1].rows.len();
-        let text = draw(&work, 100, 10).join("\n");
-        assert!(text.contains(&format!("SMALL TASKS  {small}")), "{text}");
-        assert!(
-            text.contains(&format!("SMALL TASKS ({} hidden)", small - 1)),
-            "{text}"
-        );
-        assert!(
-            !text.contains(&format!("SMALL TASKS  {}", small - 1)),
-            "{text}"
-        );
+        let drafts = work
+            .tasks
+            .iter()
+            .filter(|task| task.status == Status::Draft)
+            .count();
+        let text = draw(&work, 100, 11).join("\n");
+        assert!(text.contains(&format!("DRAFT  {drafts}")), "{text}");
+        assert!(text.contains(&format!("DRAFT ({drafts} hidden)")), "{text}");
+        assert!(!text.contains(&format!("DRAFT  {}", drafts - 1)), "{text}");
     }
 
     #[test]
@@ -2513,17 +3235,21 @@ mod tests {
             "the test cannot tell normal from dim"
         );
         let work = mock_work();
-        let drafts = groups(&work)[2].rows.len();
+        let drafts = work
+            .tasks
+            .iter()
+            .filter(|task| task.status == Status::Draft)
+            .count();
         let cells = draw_cells(&work, 100, 40);
         let row = cells
             .iter()
             .find(|row| {
                 let text: String = row.iter().map(|(symbol, _)| *symbol).collect();
-                text.contains("DRAFTS") && text.contains(&format!("DRAFTS  {drafts}"))
+                text.contains(&format!("DRAFT  {drafts}"))
             })
-            .unwrap_or_else(|| panic!("no DRAFTS header"));
+            .unwrap_or_else(|| panic!("no DRAFT header"));
         assert_eq!(
-            colour_at(row, "DRAFTS"),
+            colour_at(row, "DRAFT"),
             Some(&dim),
             "the draft heading is not dim"
         );
@@ -2531,11 +3257,11 @@ mod tests {
         let at = count
             .windows(2)
             .position(|window| window == [' ', ' '])
-            .expect("the DRAFTS count");
+            .expect("the DRAFT count");
         let colour = row
             .get(at + 2)
             .map(|(_, colour)| *colour)
-            .expect("the DRAFTS count");
+            .expect("the DRAFT count");
         assert_eq!(colour, strong, "the draft count is not strong");
     }
 
@@ -2587,6 +3313,432 @@ mod tests {
                 "{width}: {:?}",
                 too_wide(&built, width)
             );
+        }
+    }
+    fn fixture_item(
+        id: &str,
+        kind: ItemKind,
+        status: ItemStatus,
+        created: &str,
+        updated: &str,
+        promoted_to: Option<&str>,
+    ) -> Item {
+        let mut item = Item::new(id, format!("title of {id}"));
+        item.kind = kind;
+        item.status = status;
+        item.created = created.to_string();
+        item.updated = updated.to_string();
+        item.promoted_to = promoted_to.map(str::to_string);
+        item
+    }
+
+    fn fixture_draft(id: &str, created: &str, updated: &str) -> Task {
+        let mut task = Task::new(id, format!("title of {id}"));
+        task.status = Status::Draft;
+        task.created = created.to_string();
+        task.updated = updated.to_string();
+        task
+    }
+
+    fn sort_work() -> Work {
+        work_of(
+            vec![fixture_draft(
+                "TSK01",
+                "2026-02-01T10:00:00Z",
+                "2026-01-05T09:00:00Z",
+            )],
+            vec![
+                fixture_item(
+                    "ITM02",
+                    ItemKind::Bug,
+                    ItemStatus::Open,
+                    "2026-01-02T09:00:00Z",
+                    "2026-01-03T09:00:00Z",
+                    None,
+                ),
+                fixture_item(
+                    "ITM01",
+                    ItemKind::Feature,
+                    ItemStatus::Dismissed,
+                    "2026-01-01T09:00:00Z",
+                    "2026-01-04T09:00:00Z",
+                    None,
+                ),
+                fixture_item(
+                    "ITM03",
+                    ItemKind::Feature,
+                    ItemStatus::Promoted,
+                    "2026-01-03T09:00:00Z",
+                    "2026-01-01T09:00:00Z",
+                    Some("TSK09"),
+                ),
+            ],
+        )
+    }
+
+    fn flat_ids(work: &Work, order: Order) -> Vec<String> {
+        groups_for(work, order)
+            .into_iter()
+            .flat_map(|group| group.rows.into_iter().map(|row| row.id))
+            .collect()
+    }
+
+    #[test]
+    fn the_backlog_orders_by_every_key_and_reverses() {
+        let work = sort_work();
+        let at = |key: Key, reverse: bool| flat_ids(&work, Order { key, reverse });
+        assert_eq!(at(Key::Id, false), ["ITM01", "ITM02", "ITM03", "TSK01"]);
+        assert_eq!(at(Key::Id, true), ["TSK01", "ITM03", "ITM02", "ITM01"]);
+        assert_eq!(
+            at(Key::Created, false),
+            ["ITM01", "ITM02", "ITM03", "TSK01"]
+        );
+        assert_eq!(at(Key::Created, true), ["TSK01", "ITM03", "ITM02", "ITM01"]);
+        assert_eq!(
+            at(Key::Updated, false),
+            ["ITM03", "ITM02", "ITM01", "TSK01"]
+        );
+        assert_eq!(at(Key::Updated, true), ["TSK01", "ITM01", "ITM02", "ITM03"]);
+        // Kind: ideas, then features, bugs, then drafts.
+        assert_eq!(at(Key::Kind, false), ["ITM01", "ITM03", "ITM02", "TSK01"]);
+        assert_eq!(at(Key::Kind, true), ["TSK01", "ITM02", "ITM01", "ITM03"]);
+        // State: open, draft, promoted, dismissed.
+        assert_eq!(at(Key::State, false), ["ITM02", "TSK01", "ITM03", "ITM01"]);
+        assert_eq!(at(Key::State, true), ["ITM01", "ITM03", "TSK01", "ITM02"]);
+    }
+
+    #[test]
+    fn the_backlog_groups_kind_and_state_and_is_flat_for_id_and_dates() {
+        let work = sort_work();
+        let state = groups_for(&work, Order::default());
+        assert_eq!(
+            state.iter().map(|group| group.kind).collect::<Vec<_>>(),
+            [
+                GroupKind::Open,
+                GroupKind::Draft,
+                GroupKind::Promoted,
+                GroupKind::Dismissed,
+            ]
+        );
+        assert!(!state[0].closed && !state[1].closed);
+        assert!(state[2].closed && state[3].closed);
+        let reversed = groups_for(
+            &work,
+            Order {
+                key: Key::State,
+                reverse: true,
+            },
+        );
+        assert_eq!(
+            reversed.iter().map(|group| group.kind).collect::<Vec<_>>(),
+            [
+                GroupKind::Dismissed,
+                GroupKind::Promoted,
+                GroupKind::Draft,
+                GroupKind::Open,
+            ]
+        );
+        let kind = groups_for(
+            &work,
+            Order {
+                key: Key::Kind,
+                reverse: false,
+            },
+        );
+        assert_eq!(
+            kind.iter().map(|group| group.kind).collect::<Vec<_>>(),
+            [GroupKind::Ideas, GroupKind::SmallTasks, GroupKind::Drafts]
+        );
+        for key in [Key::Id, Key::Created, Key::Updated] {
+            let groups = groups_for(
+                &work,
+                Order {
+                    key,
+                    reverse: false,
+                },
+            );
+            assert_eq!(groups.len(), 1);
+            assert_eq!(groups[0].kind, GroupKind::Flat);
+            assert_eq!(groups[0].kind.label(), "");
+        }
+    }
+
+    #[test]
+    fn the_right_column_shows_the_sort_keys_value() {
+        let work = sort_work();
+        let rows = |key: Key| -> Vec<(String, String)> {
+            groups_for(
+                &work,
+                Order {
+                    key,
+                    reverse: false,
+                },
+            )
+            .into_iter()
+            .flat_map(|group| group.rows)
+            .map(|row| (row.id, row.value))
+            .collect()
+        };
+        assert_eq!(
+            rows(Key::Id),
+            vec![
+                ("ITM01".to_string(), "dismissed".to_string()),
+                ("ITM02".to_string(), "open".to_string()),
+                ("ITM03".to_string(), "promoted → TSK09".to_string()),
+                ("TSK01".to_string(), "draft".to_string()),
+            ]
+        );
+        assert_eq!(
+            rows(Key::Created),
+            vec![
+                ("ITM01".to_string(), "2026-01-01".to_string()),
+                ("ITM02".to_string(), "2026-01-02".to_string()),
+                ("ITM03".to_string(), "2026-01-03".to_string()),
+                ("TSK01".to_string(), "2026-02-01".to_string()),
+            ]
+        );
+        assert_eq!(
+            rows(Key::Updated),
+            vec![
+                ("ITM03".to_string(), "2026-01-01".to_string()),
+                ("ITM02".to_string(), "2026-01-03".to_string()),
+                ("ITM01".to_string(), "2026-01-04".to_string()),
+                ("TSK01".to_string(), "2026-01-05".to_string()),
+            ]
+        );
+        assert_eq!(
+            rows(Key::Kind),
+            vec![
+                ("ITM01".to_string(), "feature".to_string()),
+                ("ITM03".to_string(), "feature".to_string()),
+                ("ITM02".to_string(), "bug".to_string()),
+                ("TSK01".to_string(), "draft".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn ties_break_by_id_in_both_directions() {
+        let work = work_of(
+            Vec::new(),
+            vec![
+                fixture_item(
+                    "ITM02",
+                    ItemKind::Bug,
+                    ItemStatus::Open,
+                    "2026-01-01T09:00:00Z",
+                    "2026-01-01T09:00:00Z",
+                    None,
+                ),
+                fixture_item(
+                    "ITM01",
+                    ItemKind::Bug,
+                    ItemStatus::Open,
+                    "2026-01-01T09:00:00Z",
+                    "2026-01-01T09:00:00Z",
+                    None,
+                ),
+            ],
+        );
+        for key in [Key::Created, Key::Updated, Key::Kind, Key::State] {
+            for reverse in [false, true] {
+                assert_eq!(
+                    flat_ids(&work, Order { key, reverse }),
+                    ["ITM01", "ITM02"],
+                    "{key:?} reversed={reverse}"
+                );
+            }
+        }
+        // An id order has no ties to break: reversing it reverses the ids.
+        assert_eq!(
+            flat_ids(
+                &work,
+                Order {
+                    key: Key::Id,
+                    reverse: false,
+                }
+            ),
+            ["ITM01", "ITM02"]
+        );
+        assert_eq!(
+            flat_ids(
+                &work,
+                Order {
+                    key: Key::Id,
+                    reverse: true,
+                }
+            ),
+            ["ITM02", "ITM01"]
+        );
+    }
+
+    #[test]
+    fn dates_order_by_instant_and_text_order_breaks_the_ties() {
+        // `09:00:00Z` precedes `09:00:30Z` as an instant, though `:` sorts
+        // after `Z` as text; stamps that do not parse order after instants.
+        let work = work_of(
+            Vec::new(),
+            vec![
+                fixture_item(
+                    "ITM03",
+                    ItemKind::Idea,
+                    ItemStatus::Open,
+                    "2026-11-02T09:00:30Z",
+                    "",
+                    None,
+                ),
+                fixture_item(
+                    "ITM02",
+                    ItemKind::Idea,
+                    ItemStatus::Open,
+                    "2026-11-02T09:00:00Z",
+                    "",
+                    None,
+                ),
+                fixture_item(
+                    "ITM01",
+                    ItemKind::Idea,
+                    ItemStatus::Open,
+                    "not a stamp",
+                    "",
+                    None,
+                ),
+            ],
+        );
+        assert_eq!(
+            flat_ids(
+                &work,
+                Order {
+                    key: Key::Created,
+                    reverse: false
+                }
+            ),
+            ["ITM02", "ITM03", "ITM01"]
+        );
+        assert_eq!(
+            flat_ids(
+                &work,
+                Order {
+                    key: Key::Created,
+                    reverse: true
+                }
+            ),
+            ["ITM01", "ITM03", "ITM02"]
+        );
+    }
+
+    #[test]
+    fn closed_work_is_hidden_in_other_sorts_and_folded_in_state() {
+        let work = sort_work();
+        let state = groups_for(&work, Order::default());
+        let (_, ids, _) = cells_for(&state, Order::default(), Fold::default());
+        assert!(ids.contains(&fold::header_id("PROMOTED")));
+        assert!(ids.contains(&fold::header_id("DISMISSED")));
+        assert!(!ids.iter().any(|id| id == "ITM01" || id == "ITM03"));
+        let open = open_fold();
+        let (_, open_ids, _) = cells_for(&state, Order::default(), open);
+        assert!(open_ids.iter().any(|id| id == "ITM01"));
+        assert!(open_ids.iter().any(|id| id == "ITM03"));
+        let flat = groups_for(
+            &work,
+            Order {
+                key: Key::Id,
+                reverse: false,
+            },
+        );
+        let (_, hidden, _) = cells_for(
+            &flat,
+            Order {
+                key: Key::Id,
+                reverse: false,
+            },
+            Fold::default(),
+        );
+        assert!(!hidden.iter().any(|id| id == "ITM01" || id == "ITM03"));
+        assert_eq!(
+            closed_hidden(
+                &flat,
+                Order {
+                    key: Key::Id,
+                    reverse: false
+                },
+                Fold::default()
+            ),
+            2
+        );
+        let (_, shown, _) = cells_for(
+            &flat,
+            Order {
+                key: Key::Id,
+                reverse: false,
+            },
+            open,
+        );
+        assert!(shown.iter().any(|id| id == "ITM01"));
+        assert!(shown.iter().any(|id| id == "ITM03"));
+        assert_eq!(
+            closed_hidden(
+                &flat,
+                Order {
+                    key: Key::Id,
+                    reverse: false
+                },
+                open
+            ),
+            0
+        );
+        // The state order has no foot count: the folded headers carry it.
+        assert_eq!(closed_hidden(&state, Order::default(), Fold::default()), 0);
+    }
+
+    #[test]
+    fn an_empty_backlog_has_no_cursor_rows() {
+        // No item and no draft: the pane says `no backlog yet`, and no group
+        // header stands in as a cursor row under any order.
+        let work = work_of(Vec::new(), Vec::new());
+        for key in Key::ALL {
+            for reverse in [false, true] {
+                let order = Order { key, reverse };
+                assert!(
+                    row_ids_for(&work, order, Fold::default()).is_empty(),
+                    "{key:?} reversed={reverse}"
+                );
+                let groups = groups_for(&work, order);
+                let (cells, ids, rows) = cells_for(&groups, order, Fold::default());
+                assert!(ids.is_empty(), "{key:?} reversed={reverse}");
+                assert!(cells.is_empty(), "{key:?} reversed={reverse}");
+                assert!(rows.is_empty(), "{key:?} reversed={reverse}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_backlog_caption_names_the_sort_and_narrows_as_the_tasks_title_does() {
+        let icons = IconSet::Nerd;
+        let state = Order::default();
+        let full = caption(state, 100, icons);
+        assert_eq!(full, "backlog · sorted by state ↓");
+        let reversed = caption(
+            Order {
+                key: Key::Kind,
+                reverse: true,
+            },
+            100,
+            icons,
+        );
+        assert_eq!(reversed, "backlog · sorted by kind ↑");
+        for width in 0..=100usize {
+            let text = caption(state, width, icons);
+            let room = width.saturating_sub(BORDER + 4 + text_width(Icon::TabBacklog.glyph(icons)));
+            assert!(text_width(&text) <= room, "{width}: {text:?}");
+            let short = "backlog · state ↓";
+            if text_width("backlog · sorted by state ↓") <= room {
+                assert_eq!(text, "backlog · sorted by state ↓");
+            } else if text_width(short) <= room {
+                assert_eq!(text, short, "{width}");
+            } else if room > 0 {
+                assert!(text.ends_with('…'), "{width}: {text:?}");
+            }
         }
     }
 }
