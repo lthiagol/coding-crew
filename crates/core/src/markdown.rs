@@ -987,6 +987,7 @@ fn focus_str(focus: Focus) -> &'static str {
         Focus::Security => "security",
         Focus::Empirical => "empirical",
         Focus::Design => "design",
+        Focus::Fixes => "fixes",
     }
 }
 

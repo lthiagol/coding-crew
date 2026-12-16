@@ -1409,6 +1409,23 @@ fn an_unrun_criterion_mirrors_unproven() {
 }
 
 #[test]
+fn fixes_is_a_focus_and_the_old_values_still_read() {
+    for (text, focus) in [
+        ("spec-compliance", Focus::SpecCompliance),
+        ("edge-cases", Focus::EdgeCases),
+        ("security", Focus::Security),
+        ("empirical", Focus::Empirical),
+        ("design", Focus::Design),
+        ("fixes", Focus::Fixes),
+    ] {
+        let json = format!("\"{text}\"");
+        let read: Focus = serde_json::from_str(&json).expect("a focus");
+        assert_eq!(read, focus);
+        assert_eq!(serde_json::to_string(&focus).expect("a focus"), json);
+    }
+}
+
+#[test]
 fn every_fixture_criterion_stores_the_status_it_derives() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")

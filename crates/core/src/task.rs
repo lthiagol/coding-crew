@@ -681,6 +681,7 @@ pub enum Focus {
     Security,
     Empirical,
     Design,
+    Fixes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

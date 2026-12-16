@@ -12,7 +12,7 @@ use std::process::{Command, Stdio};
 use coding_crew_core::claim::{self, DEFAULT_LEASE};
 use coding_crew_core::{
     Actor, Evidence, FindingStatus, Focus, Role, Round, RoundKind, Status, StepStatus, Store, Task,
-    Verdict,
+    Verdict, task_to_markdown,
 };
 use serde_json::{Value, json};
 
@@ -805,6 +805,182 @@ fn round_file_checks_the_status_the_session_the_budget_and_the_focus() {
 /// The warning rides the envelope's top-level `warnings`, as ADR 0014 and
 /// `criterion add` have it: a caller reading the envelope finds it, and no
 /// verb leaves one under `data`.
+#[test]
+fn a_fixes_round_is_filed_and_shown() {
+    let (_scratch, dir) = project("fixes");
+    let id = to_review(&dir);
+
+    // Filed by flag.
+    let filed = applied(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "fixes",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+    );
+    assert_eq!(filed["data"]["round"]["n"], 1, "{filed}");
+    assert_eq!(filed["data"]["round"]["focus"], "fixes", "{filed}");
+    assert!(filed.get("warnings").is_none(), "{filed}");
+    let task = read(&dir, &id);
+    assert_eq!(task.review.rounds.last().unwrap().focus, Focus::Fixes);
+    let shown = applied(talita(&dir, &[], &["round", "show", &id]), "round show");
+    assert_eq!(
+        shown["data"]["rounds"][1]["round"]["focus"], "fixes",
+        "{shown}"
+    );
+    let doc = task_to_markdown(&task, &[]);
+    assert!(doc.contains("- **focus:** `fixes`"), "{doc}");
+
+    // Filed by input, on a task of its own.
+    let input_id = to_review(&dir);
+    let filed = input_round(&dir, &input_id, "fixes", "ok", json!([]));
+    assert_eq!(filed["data"]["round"]["focus"], "fixes", "{filed}");
+    let task = read(&dir, &input_id);
+    assert_eq!(task.review.rounds.last().unwrap().focus, Focus::Fixes);
+    let shown = applied(
+        talita(&dir, &[], &["round", "show", &input_id]),
+        "round show",
+    );
+    assert_eq!(
+        shown["data"]["rounds"][1]["round"]["focus"], "fixes",
+        "{shown}"
+    );
+}
+
+#[test]
+fn a_second_fixes_round_warns_and_is_filed() {
+    let (_scratch, dir) = project("fixes-repeated");
+    let id = to_review(&dir);
+
+    // Round 1 is the full review; round 2 reviews the fixes.
+    input_round(
+        &dir,
+        &id,
+        "spec-compliance",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "medium", "description": "a defect"}]),
+    );
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-01",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+
+    let first_fixes = input_round(
+        &dir,
+        &id,
+        "fixes",
+        "changes-needed",
+        json!([{"ref": "D1", "severity": "low", "description": "a defect in the fix"}]),
+    );
+    assert_eq!(first_fixes["data"]["round"]["n"], 2, "{first_fixes}");
+    assert!(first_fixes.get("warnings").is_none(), "{first_fixes}");
+    applied(
+        talita(&dir, &REVIEWER, &["task", "request-changes", &id]),
+        "task request-changes",
+    );
+    applied(
+        talita(
+            &dir,
+            &RUNNER2,
+            &[
+                "finding",
+                "resolve",
+                &id,
+                "FIND-02",
+                "--resolution",
+                "fixed",
+            ],
+        ),
+        "finding resolve",
+    );
+    applied(
+        talita(&dir, &RUNNER2, &["task", "re-review", &id]),
+        "task re-review",
+    );
+
+    // The second fixes round repeats the previous focus: warned, not refused.
+    let filed = applied(
+        talita(
+            &dir,
+            &REVIEWER,
+            &[
+                "round",
+                "file",
+                &id,
+                "--kind",
+                "external",
+                "--focus",
+                "fixes",
+                "--verdict",
+                "ok",
+            ],
+        ),
+        "round file",
+    );
+    assert_eq!(filed["data"]["round"]["n"], 3, "{filed}");
+    assert_eq!(filed["data"]["round"]["focus"], "fixes", "{filed}");
+    let warnings = filed["warnings"].as_array().expect("top-level warnings");
+    assert_eq!(warnings.len(), 1, "{filed}");
+    assert_eq!(warnings[0]["code"], "review.focus_repeated", "{filed}");
+    assert_eq!(
+        warnings[0]["message"], "fixes repeats the previous external round's focus",
+        "{filed}"
+    );
+    let task = read(&dir, &id);
+    assert_eq!(task.status, Status::CodeReview);
+    assert_eq!(task.review.rounds.last().unwrap().focus, Focus::Fixes);
+    assert_eq!(task.external_rounds(), 3);
+}
+
+#[test]
+fn round_file_help_lists_fixes_focus() {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_talita"));
+    command
+        .args(["round", "file", "--help"])
+        .stdin(Stdio::null());
+    for name in ENVS {
+        command.env_remove(name);
+    }
+    let output = command.output().expect("talita runs");
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stderr.is_empty());
+    let stdout = String::from_utf8(output.stdout).expect("utf-8");
+    assert!(
+        stdout.contains("spec-compliance, edge-cases, security, empirical, design or fixes"),
+        "{stdout}"
+    );
+}
+
 #[test]
 fn focus_repeated_is_a_top_level_warning() {
     let (_scratch, dir) = project("focus-repeated");

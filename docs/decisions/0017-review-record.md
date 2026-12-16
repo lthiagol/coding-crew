@@ -46,7 +46,7 @@ Two more gaps:
 
 ```
 talita round file TSK04 --input round.json          # external, any verdict, with findings
-talita round file TSK04 --kind external --focus edge-cases --verdict ok
+talita round file TSK04 --kind external --focus fixes --verdict ok
 talita round file TSK04 --kind self --focus spec-compliance --verdict ok
 ```
 

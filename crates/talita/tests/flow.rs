@@ -314,7 +314,7 @@ fn the_main_path_and_its_branches_run_through_talita() {
 
     // W11–W14, four times: a changes-needed round, request-changes, a fix
     // builder in a new session.
-    let focuses = ["security", "design", "edge-cases", "empirical", "security"];
+    let focuses = ["spec-compliance", "fixes", "fixes", "fixes", "fixes"];
     for (n, focus) in focuses.iter().enumerate().take(4) {
         orchestrator.run(&dir, &["crew", "assign", "reviewer-1", &id], "crew assign");
         assert_eq!(row(&dir, "reviewer-1")["state"], "reviewing");
@@ -404,7 +404,7 @@ fn the_main_path_and_its_branches_run_through_talita() {
 
     // W12–W13: an ok round, then the pass.
     orchestrator.run(&dir, &["crew", "assign", "reviewer-1", &id], "crew assign");
-    let filed = review(&dir, &reviewer, &id, "edge-cases", false);
+    let filed = review(&dir, &reviewer, &id, "fixes", false);
     assert_eq!(filed["data"]["round"]["n"], 6, "{filed}");
     let passed = reviewer.run(&dir, &["task", "pass-review", &id], "task pass-review");
     assert_eq!(passed["data"]["status"], "done");
@@ -436,7 +436,7 @@ fn the_main_path_and_its_branches_run_through_talita() {
     assert!(last_event(&dir, &id)["note"].is_null(), "a plain claim");
     work(&dir, &builder2, &id);
     builder2.run(&dir, &["task", "finish", &id], "task finish");
-    let filed = review(&dir, &reviewer, &id, "design", false);
+    let filed = review(&dir, &reviewer, &id, "fixes", false);
     assert_eq!(filed["data"]["round"]["n"], 7, "{filed}");
     reviewer.run(&dir, &["task", "pass-review", &id], "task pass-review");
     assert_eq!(status(&dir, &id), "done");

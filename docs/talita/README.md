@@ -271,7 +271,7 @@ sequenceDiagram
 
     Note over O,V: external round 2
     O->>T: talita crew assign reviewer-1 TSK04
-    V->>T: talita round file TSK04 --kind external --focus edge-cases --verdict ok
+    V->>T: talita round file TSK04 --kind external --focus fixes --verdict ok
     V->>T: talita task pass-review TSK04
     Note right of T: journal completed, holds cleared, queue TSK04 done
 

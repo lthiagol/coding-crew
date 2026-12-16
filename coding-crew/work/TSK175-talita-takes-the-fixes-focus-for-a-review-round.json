@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-15T20:58:10Z",
-  "updated": "2026-12-15T21:04:12Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-15T21:04:12Z",
+  "updated": "2026-12-16T15:48:19Z",
+  "revision": 37,
+  "status": "done",
+  "status_since": "2026-12-16T15:48:19Z",
   "overlays": {},
+  "claim": {
+    "by": "d63fps-b-tsk175-0",
+    "session": "ses-builder-d63fps-b-tsk175-0-hwplq5azehs6",
+    "at": "2026-12-16T15:01:10Z",
+    "lease_expires_at": "2026-12-16T17:01:10Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "high",
@@ -36,32 +42,90 @@
       "id": "ACCEPT-01",
       "description": "a fixes round is filed by flag and by input, and shown",
       "verification": "cargo test -p coding-crew-talita --test review a_fixes_round_is_filed_and_shown -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_fixes_round_is_filed_and_shown passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test review a_fixes_round_is_filed_and_shown -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_fixes_round_is_filed_and_shown passed'",
+          "exit_code": 0,
+          "summary": "a_fixes_round_is_filed_and_shown passed",
+          "at": "2026-12-16T15:09:00Z",
+          "by": "d63fps-b-tsk175-0",
+          "session": "ses-builder-d63fps-b-tsk175-0-hwplq5azehs6",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test review a_fixes_round_is_filed_and_shown -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_fixes_round_is_filed_and_shown passed'",
+          "exit_code": 0,
+          "summary": "a_fixes_round_is_filed_and_shown passed",
+          "at": "2026-12-16T15:29:03Z",
+          "by": "d63fps-b-tsk175-1",
+          "session": "ses-builder-d63fps-b-tsk175-1-kb6ewnm47w65",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "a second fixes round warns and is not refused",
       "verification": "cargo test -p coding-crew-talita --test review a_second_fixes_round_warns_and_is_filed -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_second_fixes_round_warns_and_is_filed passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test review a_second_fixes_round_warns_and_is_filed -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_second_fixes_round_warns_and_is_filed passed'",
+          "exit_code": 0,
+          "summary": "a_second_fixes_round_warns_and_is_filed passed",
+          "at": "2026-12-16T15:09:00Z",
+          "by": "d63fps-b-tsk175-0",
+          "session": "ses-builder-d63fps-b-tsk175-0-hwplq5azehs6",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "no external example names the retired edge-cases focus",
       "verification": "! grep -n 'kind external --focus edge-cases' docs/talita/README.md docs/decisions/0017-review-record.md && echo 'no external example names edge-cases'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -n 'kind external --focus edge-cases' docs/talita/README.md docs/decisions/0017-review-record.md && echo 'no external example names edge-cases'",
+          "exit_code": 0,
+          "summary": "no external example names edge-cases",
+          "at": "2026-12-16T15:09:00Z",
+          "by": "d63fps-b-tsk175-0",
+          "session": "ses-builder-d63fps-b-tsk175-0-hwplq5azehs6",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T15:13:44Z",
+          "by": "d63fps-b-tsk175-0",
+          "session": "ses-builder-d63fps-b-tsk175-0-hwplq5azehs6",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T15:34:37Z",
+          "by": "d63fps-b-tsk175-1",
+          "session": "ses-builder-d63fps-b-tsk175-1-kb6ewnm47w65",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -79,7 +143,7 @@
         "crates/core/tests/task_model.rs",
         "crates/talita/tests/flow.rs"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02"
@@ -96,7 +160,7 @@
         "docs/talita/README.md",
         "docs/decisions/0017-review-record.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-03",
         "ACCEPT-04"
@@ -107,20 +171,104 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "d63fps-b-tsk175-0",
+        "session": "ses-builder-d63fps-b-tsk175-0-hwplq5azehs6",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T15:13:51Z",
+        "notes": "Fixed rustfmt formatting in the new review tests.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "d63fps-r",
+        "session": "ses-reviewer-d63fps-r-ken3asthy4gf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T15:21:52Z",
+        "notes": "Full review of the whole change, code and spec. The contract holds: Focus::Fixes joins core's kebab-case enum and focus_str, parse_focus takes fixes by flag and by JSON input (read_round goes through parse_focus), the five old values still read, and review.focus_repeated stays a top-level warning that refuses nothing on a second fixes round (ADR 0017 decision 20, ADR 0025 amendment). The two external doc examples now name fixes, as the follow-up asks. All four criteria are passed, make check exits 0, and the two named tests fail at HEAD in a throwaway worktree (no Focus::Fixes). One low finding: the --focus help still lists five values. Outside the diff and not a finding: docs/hugo/orchestrator.md and the skills still describe the retired rotation, which is the next task's scope.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "fixes",
+        "reviewer": "d63fps-r",
+        "session": "ses-reviewer-d63fps-r-ken3asthy4gf",
+        "verdict": "ok",
+        "at": "2026-12-16T15:48:11Z",
+        "notes": "scope: fixes only. The fixes diff is the cli.rs --focus help doc comment, now `spec-compliance, edge-cases, security, empirical, design or fixes.`, and the new test round_file_help_lists_fixes_focus, which runs `talita round file --help` and pins that wording. That is the fix FIND-01 asked for, and nothing else changed. The test passes in the tree and fails in a throwaway worktree holding the whole change with the help line reverted, so it tests the fix and not the change around it; clap carries no wrap_help feature, so the pinned line cannot be broken by terminal width. No regression: the help text is the only behaviour touched, parse_focus's list and its error message are unchanged, and make check exits 0 with every criterion passed. No new observations outside the diff.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/src/cli.rs:543\ndefect: the --focus help of round file still lists only the five old values, so the flag's own help omits the fixes value this change makes valid.\nscenario: an agent or human runs `talita round file --help` after this change and reads `spec-compliance, edge-cases, security, empirical or design`, concludes fixes is not accepted, and never files a fixes round; the help disagrees with parse_focus's error message and with docs/talita/commands.md, which both name fixes.\nfix: change the doc comment to `spec-compliance, edge-cases, security, empirical, design or fixes.`",
+        "created": "2026-12-16T15:21:52Z",
+        "resolved": "2026-12-16T15:28:56Z",
+        "resolution": "Updated the round file --focus help to list fixes and added round_file_help_lists_fixes_focus; make check passes.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T15:34:47Z",
+        "after_round": 1,
+        "by": "d63fps-b-tsk175-1",
+        "session": "ses-builder-d63fps-b-tsk175-1-kb6ewnm47w65"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "d63fps-b-tsk175-0",
+      "body": "Adds Focus::Fixes (serde kebab-case fixes), renders it in markdown, and accepts fixes in parse_focus by flag and JSON input; old focus values stay readable. Added a_fixes_round_is_filed_and_shown and a_second_fixes_round_warns_and_is_filed in review tests plus Focus serde test and flow updates; corrected the two external doc examples. make check passes.",
+      "at": "2026-12-16T15:13:51Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-d63fps-b-tsk175-0-hwplq5azehs6": {
+      "actor": "d63fps-b-tsk175-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_1070d745-af28-4494-8fc7-d4dc0c6c5641"
+    },
+    "ses-builder-d63fps-b-tsk175-1-kb6ewnm47w65": {
+      "actor": "d63fps-b-tsk175-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_d42d4702-e659-46b7-ad3e-7c7c538c359b"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-d63fps-r-ken3asthy4gf": {
+      "actor": "d63fps-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_267d09ac-47e4-48b2-bea5-450737184301"
     }
   }
 }

@@ -540,7 +540,7 @@ enum RoundVerb {
         /// self or external.
         #[arg(long, required_unless_present = "input", conflicts_with = "input")]
         kind: Option<String>,
-        /// spec-compliance, edge-cases, security, empirical or design.
+        /// spec-compliance, edge-cases, security, empirical, design or fixes.
         #[arg(long, required_unless_present = "input", conflicts_with = "input")]
         focus: Option<String>,
         /// ok or changes-needed.

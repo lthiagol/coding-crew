@@ -872,11 +872,12 @@ fn parse_focus(value: &str) -> Result<Focus, Failure> {
         "security" => Focus::Security,
         "empirical" => Focus::Empirical,
         "design" => Focus::Design,
+        "fixes" => Focus::Fixes,
         other => {
             return Err(Failure::new(
                 Code::InputInvalid,
                 format!(
-                    "focus `{other}` is not one of spec-compliance, edge-cases, security, empirical, design"
+                    "focus `{other}` is not one of spec-compliance, edge-cases, security, empirical, design, fixes"
                 ),
             ));
         }
