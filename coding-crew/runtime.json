@@ -1,11 +1,17 @@
 {
   "started_at": "2026-12-16T19:17:45Z",
-  "updated_at": "2026-12-16T19:52:19Z",
+  "updated_at": "2026-12-16T20:43:03Z",
   "crew": [
     {
       "role": "orchestrator",
       "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
       "actor": "orchestrator",
+      "state": "idle"
+    },
+    {
+      "role": "reviewer",
+      "model": "minimax-coding-plan/m4-builder",
+      "actor": "cta3xf-r",
       "state": "idle"
     }
   ],
@@ -19,8 +25,8 @@
     },
     {
       "id": "TSK179",
-      "status": "approved",
-      "claimable": true,
+      "status": "done",
+      "claimable": false,
       "overlays": {},
       "batch": "BAT27"
     },

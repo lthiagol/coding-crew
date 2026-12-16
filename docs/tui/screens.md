@@ -128,7 +128,7 @@ dependency each task waits on.
 | spine | the claimable tasks: `approved`, every dependency `done`, no overlay, no live claim — in dependency order, then urgency (urgent, high, normal, low), then id by number. The first is marked `●`: it is what happens next |
 | AWAITING APPROVAL | `groomed` — waiting on the human to approve |
 | WAITING | `approved`, waiting on a dependency that is not done. Forked under **the first of its dependencies that is not done**, in a group named `waiting on TSKnn`, and the row names every dependency it waits on, that one included |
-| BLOCKED | `approved`, held: an overlay, or a claim another session holds. A task held and waiting says both on its row |
+| BLOCKED | `approved`, held: a `blocked` or `deferred` overlay, or a claim another session holds. A task held and waiting says both on its row |
 | RUNNING | `executing` and `remediating` |
 | REVIEW | `code-review` |
 | ESCALATED | `needs-human` — the review budget ran out |
@@ -141,11 +141,12 @@ Rules:
   `done`. Drafts are the Backlog tab's.
 - A **cancelled** task is not live work, whatever its status: it leaves the
   tree and the counts. A task **blocked or deferred** stays in its branch, and
-  its row says that an overlay holds it.
+  its row names its hold: `blocked`, `deferred`, or `blocked and deferred`
+  when both are set.
 - A **dependency wait is not a hold**: a task that only waits on unfinished
   work sits in WAITING, forked under what it waits on; a task an overlay or a
   claim holds sits in BLOCKED, whatever it waits on. The two never share a
-  word.
+  word; a claim hold reads `claim held elsewhere`.
 - The **finished work is counted, not listed**. FINISHED is one row, not a
   task: the cursor does not reach it, and `enter` does nothing on it. The
   Tasks tab holds the finished tasks themselves. Decided 2026-11-22.

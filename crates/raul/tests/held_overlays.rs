@@ -160,21 +160,40 @@ fn cancelled_task_leaves_live_tree_and_counts() {
             "the cancelled {id} is still in the tree: {path}"
         );
     }
-    for (id, title) in [
-        ("TSK02", "blocked while executing"),
-        ("TSK03", "deferred in review"),
-        ("TSK05", "running with nothing holding it"),
+    for (id, title, hold) in [
+        (
+            "TSK02",
+            "blocked while executing",
+            Some(("blocked", "deferred")),
+        ),
+        ("TSK03", "deferred in review", Some(("deferred", "blocked"))),
+        ("TSK05", "running with nothing holding it", None),
     ] {
         let row = path
             .lines()
             .find(|row| row.contains(id))
             .unwrap_or_else(|| panic!("{id} is not drawn: {path}"));
         assert!(row.contains(title), "{id}: the row names no title: {row}");
-        assert_eq!(
-            row.contains("overlay"),
-            id != "TSK05",
-            "{id}: the row does not say what holds it: {row}"
-        );
+        match hold {
+            Some((word, other)) => {
+                assert!(
+                    row.contains(word),
+                    "{id}: the row does not name its hold: {row}"
+                );
+                assert!(
+                    !row.contains(other),
+                    "{id}: the row names the other hold: {row}"
+                );
+                assert!(
+                    !row.contains("overlay"),
+                    "{id}: the row says overlay: {row}"
+                );
+            }
+            None => assert!(
+                !row.contains("blocked") && !row.contains("deferred") && !row.contains("overlay"),
+                "{id}: the row says something holds it: {row}"
+            ),
+        }
     }
 
     // The Overview: the counts are of the live work, so the cancelled tasks are

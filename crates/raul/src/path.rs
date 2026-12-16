@@ -98,8 +98,12 @@ impl Branch {
 /// What holds a task that is not waiting on a dependency.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hold {
-    /// An overlay: the task is held on purpose.
-    Overlay,
+    /// The `blocked` overlay: the task is held on purpose.
+    Blocked,
+    /// The `deferred` overlay: the task is held on purpose.
+    Deferred,
+    /// Both the `blocked` and `deferred` overlays.
+    BlockedAndDeferred,
     /// A claim another session holds.
     Claim,
 }
@@ -108,9 +112,27 @@ impl Hold {
     /// The words that say what holds the task.
     pub fn label(&self) -> &'static str {
         match self {
-            Hold::Overlay => "overlay",
+            Hold::Blocked => "blocked",
+            Hold::Deferred => "deferred",
+            Hold::BlockedAndDeferred => "blocked and deferred",
             Hold::Claim => "claim held elsewhere",
         }
+    }
+}
+
+/// The hold the task's overlays put on it: `blocked`, `deferred`, or both.
+///
+/// A cancelled task is not live work and leaves the tree before its overlays
+/// are read here.
+fn overlay_hold(task: &Task) -> Option<Hold> {
+    match (
+        task.overlays.blocked.is_some(),
+        task.overlays.deferred.is_some(),
+    ) {
+        (true, true) => Some(Hold::BlockedAndDeferred),
+        (true, false) => Some(Hold::Blocked),
+        (false, true) => Some(Hold::Deferred),
+        (false, false) => None,
     }
 }
 
@@ -271,7 +293,7 @@ fn branch_view(work: &Work, branch: Branch, now: &str) -> BranchView {
                 .filter(|task| task.status == Status::Groomed)
                 .filter(|task| !cancelled(task))
                 .map(|task| Entry {
-                    hold: has_overlay(task).then_some(Hold::Overlay),
+                    hold: overlay_hold(task),
                     ..entry(task, work)
                 })
                 .collect();
@@ -291,7 +313,7 @@ fn branch_view(work: &Work, branch: Branch, now: &str) -> BranchView {
 ///
 /// A cancelled task is not live work: it leaves the branch, and the count with
 /// it, whatever its status. A blocked or deferred one is still in flight, and
-/// its row says that an overlay holds it.
+/// its row names its hold.
 fn live(branch: Branch, work: &Work, is_in: impl Fn(&Task) -> bool) -> BranchView {
     let rows = work
         .tasks
@@ -299,7 +321,7 @@ fn live(branch: Branch, work: &Work, is_in: impl Fn(&Task) -> bool) -> BranchVie
         .filter(|task| is_in(task))
         .filter(|task| !cancelled(task))
         .map(|task| Entry {
-            hold: has_overlay(task).then_some(Hold::Overlay),
+            hold: overlay_hold(task),
             ..entry(task, work)
         })
         .collect();
@@ -385,8 +407,8 @@ fn blocked(work: &Work, now: &str) -> BranchView {
         .filter(|task| task.status == Status::Approved)
         .filter(|task| !cancelled(task))
         .filter_map(|task| {
-            let hold = if has_overlay(task) {
-                Some(Hold::Overlay)
+            let hold = if let Some(hold) = overlay_hold(task) {
+                Some(hold)
             } else if live_claim(task, now) {
                 Some(Hold::Claim)
             } else {
@@ -1864,7 +1886,60 @@ mod tests {
             .flat_map(|group| group.rows.iter())
             .find(|row| row.id == "TSK05")
             .expect("TSK05 in awaiting approval");
-        assert_eq!(row.hold, Some(Hold::Overlay));
+        assert_eq!(row.hold, Some(Hold::Blocked));
+    }
+
+    #[test]
+    fn a_held_row_names_its_hold() {
+        // A held task names the overlay that holds it: blocked, deferred, or
+        // both when both are set. The word `overlay` is the model's, not the
+        // row's.
+        let mut blocked = approved_at("TSK01", Priority::Normal, &[]);
+        blocked.overlays.blocked = Some(overlay("blocked"));
+        let mut deferred = approved_at("TSK02", Priority::Normal, &[]);
+        deferred.overlays.deferred = Some(overlay("deferred"));
+        let mut both = approved_at("TSK03", Priority::Normal, &[]);
+        both.overlays.blocked = Some(overlay("blocked"));
+        both.overlays.deferred = Some(overlay("deferred"));
+        let mut groomed = Task::new("TSK04", "groomed task");
+        groomed.status = Status::Groomed;
+        groomed.overlays.blocked = Some(overlay("blocked"));
+        let mut running = Task::new("TSK05", "running task");
+        running.status = Status::Executing;
+        running.overlays.deferred = Some(overlay("deferred"));
+        let work = work_with(vec![blocked, deferred, both, groomed, running]);
+        let hold = |id: &str| -> Hold {
+            tree(&work, now())
+                .branches
+                .iter()
+                .flat_map(|view| view.groups.iter())
+                .flat_map(|group| group.rows.iter())
+                .find(|row| row.id == id)
+                .and_then(|row| row.hold)
+                .unwrap_or_else(|| panic!("{id} is held"))
+        };
+        assert_eq!(hold("TSK01"), Hold::Blocked);
+        assert_eq!(hold("TSK02"), Hold::Deferred);
+        assert_eq!(hold("TSK03"), Hold::BlockedAndDeferred);
+        assert_eq!(hold("TSK04"), Hold::Blocked);
+        assert_eq!(hold("TSK05"), Hold::Deferred);
+        let text = text_of(&draw(&work, 100, 40));
+        for (id, words) in [
+            ("TSK01", "blocked"),
+            ("TSK02", "deferred"),
+            ("TSK03", "blocked and deferred"),
+            ("TSK04", "blocked"),
+            ("TSK05", "deferred"),
+        ] {
+            let row = text
+                .lines()
+                .find(|line| line.contains(id))
+                .unwrap_or_else(|| panic!("{id} is drawn: {text}"));
+            assert!(row.contains(words), "{id}: {row}");
+        }
+        assert!(!text.contains("overlay"), "{text}");
+        let mock = text_of(&draw(&mock_work(), 100, 40));
+        assert!(!mock.contains("overlay"), "{mock}");
     }
 
     #[test]
@@ -2391,7 +2466,7 @@ mod tests {
             .flat_map(|group| group.rows.iter())
             .map(|row| row.hold)
             .collect();
-        assert_eq!(holds, vec![Some(Hold::Overlay), Some(Hold::Claim)]);
+        assert_eq!(holds, vec![Some(Hold::Blocked), Some(Hold::Claim)]);
         for row in blocked
             .groups
             .iter()
@@ -2931,7 +3006,14 @@ mod tests {
         // and a task held by an overlay or a claim is in the blocked branch.
         assert!(text.contains("waiting on TSK04"), "{text}");
         assert!(!text.contains("blocked-by"), "{text}");
-        assert!(text.contains("overlay"), "{text}");
+        assert!(!text.contains("overlay"), "{text}");
+        assert!(
+            text.contains(&format!(
+                "{blocked} blocked",
+                blocked = Icon::Blocked.glyph(IconSet::Nerd)
+            )),
+            "{text}"
+        );
         assert!(text.contains("claim held elsewhere"), "{text}");
         // A row names what it waits on, the fork parent included.
         assert!(text.contains("waits on TSK04, TSK05"), "{text}");
@@ -3004,7 +3086,7 @@ mod tests {
         let rows = inner(&draw(&mock_work(), 100, 40));
         let blocked = Icon::Blocked.glyph(IconSet::Nerd);
         for (id, reason, connector) in [
-            ("TSK08", "overlay", " │   ├─ "),
+            ("TSK08", "blocked", " │   ├─ "),
             ("TSK09", "claim held elsewhere", " │   └─ "),
         ] {
             let row = rows

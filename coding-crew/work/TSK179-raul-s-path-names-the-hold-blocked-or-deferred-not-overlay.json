@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-16T15:25:01Z",
-  "updated": "2026-12-16T15:28:31Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-16T15:28:31Z",
+  "updated": "2026-12-16T20:43:03Z",
+  "revision": 29,
+  "status": "done",
+  "status_since": "2026-12-16T20:43:03Z",
   "overlays": {},
+  "claim": {
+    "by": "cta3xf-b-tsk179-0",
+    "session": "ses-builder-cta3xf-b-tsk179-0-oqsn34b4rkir",
+    "at": "2026-12-16T20:02:36Z",
+    "lease_expires_at": "2026-12-16T22:02:36Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -35,24 +41,63 @@
       "id": "ACCEPT-01",
       "description": "a blocked row says blocked, a deferred row says deferred, a row with both says both, and no Path row says overlay",
       "verification": "cargo test -p coding-crew-raul path",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul path",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T20:13:33Z",
+          "by": "cta3xf-b-tsk179-0",
+          "session": "ses-builder-cta3xf-b-tsk179-0-oqsn34b4rkir",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul path",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T20:41:03Z",
+          "by": "cta3xf-b-tsk179-1",
+          "session": "ses-builder-cta3xf-b-tsk179-1-e6jk5mtai3g6",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "screens.md's Path section names the hold words",
       "verification": "awk '/^### Path/,/^### Tasks/' docs/tui/screens.md | tr -s '\\n ' ' ' | grep -F 'names its hold'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "awk '/^### Path/,/^### Tasks/' docs/tui/screens.md | tr -s '\\n ' ' ' | grep -F 'names its hold'",
+          "exit_code": 0,
+          "summary": "### Path Master-plan's Path tab, reproduced: a **spine** of what can run now, with **branches** for what is waiting, and the waiting branch forked under the dependency each task waits on. ``` Path Tre",
+          "at": "2026-12-16T20:13:38Z",
+          "by": "cta3xf-b-tsk179-0",
+          "session": "ses-builder-cta3xf-b-tsk179-0-oqsn34b4rkir",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T20:18:22Z",
+          "by": "cta3xf-b-tsk179-0",
+          "session": "ses-builder-cta3xf-b-tsk179-0-oqsn34b4rkir",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -66,7 +111,7 @@
         "crates/raul/src/path.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -78,9 +123,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cta3xf-b-tsk179-0",
+        "session": "ses-builder-cta3xf-b-tsk179-0-oqsn34b4rkir",
+        "verdict": "ok",
+        "at": "2026-12-16T20:18:32Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cta3xf-r",
+        "session": "ses-reviewer-cta3xf-r-zupp3uwq62oc",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T20:28:13Z",
+        "notes": "Read the task, the whole diff of crates/raul/src/path.rs, docs/tui/screens.md and crates/raul/tests/held_overlays.rs, and the REPORT. Criteria: ACCEPT-01, ACCEPT-02 and ACCEPT-03 all read passed; none failed. Ran the gate once (make check, exit 0) and the ACCEPT-01 verification (cargo test -p coding-crew-raul path: path::tests::a_held_row_names_its_hold runs and passes). Spec: overlay_hold names the hold from the record's own overlays (blocked, deferred, blocked and deferred) at all three places a row can be held (groomed, live branches, BLOCKED), the cancelled filter still precedes it, and nothing else builds a held Entry, so no Path row says overlay; screens.md's Path section states the three words and 'names its hold'. Touching crates/raul/tests/held_overlays.rs was the right call: it pinned the old word and the gate needs it; the change there keeps the cancelled-task and Overview assertions intact. Showed the changed integration test fails without the change in a throwaway worktree at HEAD holding only the new test file (TSK02: the row says overlay); the new unit test cannot even compile at HEAD, where Hold::Overlay is the only overlay variant. The clone was not touched. One low finding: the rewritten positive assertion in that integration test is vacuous for both held rows.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "fixes",
+        "reviewer": "cta3xf-r",
+        "session": "ses-reviewer-cta3xf-r-zupp3uwq62oc",
+        "verdict": "ok",
+        "at": "2026-12-16T20:43:02Z",
+        "notes": "Read the fixes diff: the remediation is the crates/raul/tests/held_overlays.rs hunk alone; the other hunks are the run's records and another session's files, not this task's work. FIND-01 is fixed: each held row now asserts its hold word and that the other hold word is absent (TSK02 has no `deferred`, TSK03 has no `blocked`), beside the no-`overlay` assertion; the None arm is untouched. No production code changed and no other file of the task moved, so no regression is carried. Verified the strengthened assertion bites: in a throwaway worktree at HEAD holding the task's three files, with Hold::Deferred labelled `blocked`, cancelled_task_leaves_live_tree_and_counts fails at held_overlays.rs:183 with `TSK03: the row names the other hold`, the exact scenario of the finding; the old assertion would have passed. In the clone the test passes as committed (2 passed). Criteria ACCEPT-01, ACCEPT-02 and ACCEPT-03 all read passed; none failed. No new defect outside the fixes diff.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/tests/held_overlays.rs:176\ndefect: the rewritten hold assertion checks a word the fixture's own titles already contain, so it no longer tests that the row names its hold, which the old `row.contains(\"overlay\")` did test.\nscenario: a later change labels a deferred row `blocked`; TSK03's row still contains `deferred` through its title `deferred in review`, and it does not contain `overlay`, so `cancelled_task_leaves_live_tree_and_counts` passes while the row misnames its hold.\nfix: assert what the note says rather than a word the title carries: for each held row also assert the other hold word is absent (TSK02's row has no `deferred`, TSK03's has no `blocked`), or match the drawn note (`{blocked glyph} {word}`), as crates/raul/src/path.rs's a_hold_without_a_blocker_hangs_on_the_branch_with_its_icon does.",
+        "created": "2026-12-16T20:28:13Z",
+        "resolved": "2026-12-16T20:40:06Z",
+        "resolution": "Held rows in held_overlays.rs now assert the other hold word is absent too, so a mislabelled row fails even when its title carries the expected word.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T20:41:05Z",
+        "after_round": 1,
+        "by": "cta3xf-b-tsk179-1",
+        "session": "ses-builder-cta3xf-b-tsk179-1-e6jk5mtai3g6"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [],
@@ -88,12 +189,33 @@
     "TSK178"
   ],
   "sessions": {
+    "ses-builder-cta3xf-b-tsk179-0-oqsn34b4rkir": {
+      "actor": "cta3xf-b-tsk179-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7cc16916-ef28-414b-8825-4d33f75522d0"
+    },
+    "ses-builder-cta3xf-b-tsk179-1-e6jk5mtai3g6": {
+      "actor": "cta3xf-b-tsk179-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_136ec8f9-fc67-4e52-92bd-2bfb61ab437b"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cta3xf-r-zupp3uwq62oc": {
+      "actor": "cta3xf-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_297a4bf2-0aa8-46f1-9ca4-d2ce761b1e2b"
     }
   }
 }
