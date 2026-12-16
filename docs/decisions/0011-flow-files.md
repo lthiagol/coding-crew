@@ -3,6 +3,7 @@
 - **Status:** ✅ accepted
 - **Date:** 2026-11-21
 - **Deciders:** coding-crew
+- **Amended by:** [0029](0029-run-owns-its-files.md) (proposed, 2026-12-16) — `coding-crew/flow/project.toml` joins the project's flow files, written by talita, naming the project's commands
 
 ## Context
 

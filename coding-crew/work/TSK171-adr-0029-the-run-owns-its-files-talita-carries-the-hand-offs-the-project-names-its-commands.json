@@ -6,11 +6,17 @@
   "children": [],
   "kind": "task",
   "created": "2026-12-14T21:35:11Z",
-  "updated": "2026-12-14T21:40:54Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-14T21:40:54Z",
+  "updated": "2026-12-16T12:16:30Z",
+  "revision": 56,
+  "status": "done",
+  "status_since": "2026-12-16T12:16:30Z",
   "overlays": {},
+  "claim": {
+    "by": "k2k4dk-b-tsk171-0",
+    "session": "ses-builder-k2k4dk-b-tsk171-0-d4cb5sbwr6yy",
+    "at": "2026-12-16T10:34:33Z",
+    "lease_expires_at": "2026-12-16T12:34:33Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "high",
@@ -44,32 +50,135 @@
       "id": "ACCEPT-01",
       "description": "docs/decisions/0029-*.md exists with context, decision, rejected options and consequences, and covers every in-scope point",
       "verification": "ls docs/decisions/0029-*.md && grep -c -i -E 'project.toml|TMPDIR|task brief|clean_after_run|runtime' docs/decisions/0029-*.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "ls docs/decisions/0029-*.md && grep -c -i -E 'project.toml|TMPDIR|task brief|clean_after_run|runtime' docs/decisions/0029-*.md",
+          "exit_code": 0,
+          "summary": "25",
+          "at": "2026-12-16T10:38:18Z",
+          "by": "k2k4dk-b-tsk171-0",
+          "session": "ses-builder-k2k4dk-b-tsk171-0-d4cb5sbwr6yy",
+          "manual": false
+        },
+        {
+          "command": "ls docs/decisions/0029-*.md && grep -c -i -E 'project.toml|TMPDIR|task brief|clean_after_run|runtime' docs/decisions/0029-*.md",
+          "exit_code": 0,
+          "summary": "30",
+          "at": "2026-12-16T11:05:33Z",
+          "by": "k2k4dk-b-tsk171-1",
+          "session": "ses-builder-k2k4dk-b-tsk171-1-fu26skfyx5xc",
+          "manual": false
+        },
+        {
+          "command": "ls docs/decisions/0029-*.md && grep -c -i -E 'project.toml|TMPDIR|task brief|clean_after_run|runtime' docs/decisions/0029-*.md",
+          "exit_code": 0,
+          "summary": "30",
+          "at": "2026-12-16T12:01:35Z",
+          "by": "clzvsh-b-tsk171-5",
+          "session": "ses-builder-clzvsh-b-tsk171-5-kz4pf2r7bf6g",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "docs/README.md and the amended ADRs link the new ADR",
       "verification": "grep -rln '0029' docs/README.md docs/decisions/",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -rln '0029' docs/README.md docs/decisions/",
+          "exit_code": 0,
+          "summary": "docs/decisions/0029-run-owns-its-files.md",
+          "at": "2026-12-16T10:38:18Z",
+          "by": "k2k4dk-b-tsk171-0",
+          "session": "ses-builder-k2k4dk-b-tsk171-0-d4cb5sbwr6yy",
+          "manual": false
+        },
+        {
+          "command": "grep -rln '0029' docs/README.md docs/decisions/",
+          "exit_code": 0,
+          "summary": "docs/decisions/0029-run-owns-its-files.md",
+          "at": "2026-12-16T11:05:33Z",
+          "by": "k2k4dk-b-tsk171-1",
+          "session": "ses-builder-k2k4dk-b-tsk171-1-fu26skfyx5xc",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T10:43:20Z",
+          "by": "k2k4dk-b-tsk171-0",
+          "session": "ses-builder-k2k4dk-b-tsk171-0-d4cb5sbwr6yy",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T11:10:27Z",
+          "by": "k2k4dk-b-tsk171-1",
+          "session": "ses-builder-k2k4dk-b-tsk171-1-fu26skfyx5xc",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T12:06:34Z",
+          "by": "clzvsh-b-tsk171-5",
+          "session": "ses-builder-clzvsh-b-tsk171-5-kz4pf2r7bf6g",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "the ADR's context lists the nine problems, and each maps to a decision or to out-of-scope",
       "verification": "grep -c -i -E 'ITM21|TSK142|target/|killed' docs/decisions/0029-*.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -c -i -E 'ITM21|TSK142|target/|killed' docs/decisions/0029-*.md",
+          "exit_code": 0,
+          "summary": "9",
+          "at": "2026-12-16T10:38:18Z",
+          "by": "k2k4dk-b-tsk171-0",
+          "session": "ses-builder-k2k4dk-b-tsk171-0-d4cb5sbwr6yy",
+          "manual": false
+        },
+        {
+          "command": "grep -c -i -E 'ITM21|TSK142|target/|killed' docs/decisions/0029-*.md",
+          "exit_code": 0,
+          "summary": "9",
+          "at": "2026-12-16T11:05:33Z",
+          "by": "k2k4dk-b-tsk171-1",
+          "session": "ses-builder-k2k4dk-b-tsk171-1-fu26skfyx5xc",
+          "manual": false
+        },
+        {
+          "command": "grep -c -i -E 'ITM21|TSK142|target/|killed' docs/decisions/0029-*.md",
+          "exit_code": 0,
+          "summary": "9",
+          "at": "2026-12-16T12:06:34Z",
+          "by": "clzvsh-b-tsk171-5",
+          "session": "ses-builder-clzvsh-b-tsk171-5-kz4pf2r7bf6g",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -83,7 +192,7 @@
         "docs/decisions",
         "docs/README.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -96,9 +205,116 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-b-tsk171-0",
+        "session": "ses-builder-k2k4dk-b-tsk171-0-d4cb5sbwr6yy",
+        "verdict": "ok",
+        "at": "2026-12-16T10:43:39Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T10:55:44Z",
+        "notes": "The ADR covers every in-scope point, names the nine problems, amends 0011 and 0018 and the skills' REPORT rules, and lists the implementation tasks; the links and the index row are in place and make check exits 0. Three defects: the gate in the task's scratch contradicts the pinned short TMPDIR, the reviewer's session and native ids get a second home beside ADR 0021's gated map, and the claim not to contradict its neighbours is false for ADR 0030.",
+        "findings": [
+          "FIND-01",
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T11:20:01Z",
+        "notes": "scope: fixes only. The three fixes are in place and the fix diff touches only docs/decisions/0029-run-owns-its-files.md (Amends line, Context, Run state in talita, Scratch, Consequences Negative, Follow-up 4); no other file changed and no regression came with them. FIND-02 and FIND-03 are answered: the sessions map is named authoritative for the reviewer's native id and the gates that read it, and the Amends line plus the Context now name ADR 0030's changed rows instead of claiming no contradiction. FIND-01's exemption from the skill's /tmp-rooted, at-most-13-character pin is correct and needed (crates/talita/tests/skill.rs:2202-2213), but the same paragraphs rest on a premise about raul's test that does not hold - see D1. Correction to round 1: my FIND-01 scenario asserted that a longer base turns raul's a_missing_path_is_refused_by_name red; that part was wrong, and the finding stands on the skill's pin alone.\nobservation (low): docs/decisions/0030-run-next-record-answers.md; the fix makes 0029 amend 0030 but 0030 carries no reciprocal 'Amended by: 0029' line, while 0011 and 0018 do; a reader of 0030 alone still sees native ids, briefs, reports and the round folder kept in the skill; add the reciprocal header line to 0030 (another task's file).\nGate: make check exit 0 on this tree.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "clzvsh-r",
+        "session": "ses-reviewer-clzvsh-r-hvyvjsbnrmi7",
+        "verdict": "ok",
+        "at": "2026-12-16T12:16:28Z",
+        "notes": "scope: fixes only. The fix is the FIND-04 answer and nothing else: I reverse-applied fix-diff-r3.diff to the current ADR and compared it with the round-2 file taken from diff-before-fix-r2.diff - byte-identical, so the three hunks are the whole change; docs/README.md, docs/decisions/0011, 0018 and docs/decisions/README.md are unchanged since round 2. Scratch, the Negative bullet and Follow-up 4 now drop the raul-test amendment and say only that raul's a_missing_path_is_refused_by_name stays green as it is; the exemption from the skill's pin, the fresh short g.XXXXXX leaf and the skill/pin-test update stay. I checked both claims the ADR now rests on myself: the pin test the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit (crates/talita/tests/skill.rs:2201-2212) does assert template.starts_with(\"/tmp/\") and template.len() <= 13, so the exemption is needed as recorded; and the whole raul render_plain suite passes under a 204-character TMPDIR (60 passed, 0 failed), so the 'stays green as it is' sentence is true. No regression came with the fix and no sentence elsewhere in the ADR still claims the raul test must change (grep for a_missing_path, render_plain and 13-character shows only the three fixed places). Gate: make check exit 0 on this tree.\nobservation (low): crates/talita/tests/skill.rs:2207,2211; the pin test's assertion messages still say a longer gate TMPDIR turns raul's a_missing_path_is_refused_by_name red, which this round established is not so; the message misleads whoever hits it; correct the wording when Follow-up 4 updates the skill and its pin test.\nobservation (low): docs/decisions/0030-run-next-record-answers.md; the ADR now amends 0030 but 0030 carries no reciprocal 'Amended by: 0029' line, while 0011 and 0018 do; a reader of 0030 alone still sees native ids, briefs, reports and the round folder kept in the skill; add the reciprocal header line (another task's file).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0029-run-owns-its-files.md:83 (and follow-up 4, :166-169)\ndefect: The ADR decides the orchestrator's own gate runs with the task's scratch as its TMPDIR, a base far longer than the one the orchestrator skill and its pin require, and says nothing about the conflict.\nscenario: TMPDIR=~/.cache/coding-crew/coding-crew-ab12cd34/run-k3f9ds/TSK171/ for the gate at Pass and commit, or on HEAD -> the base is many characters longer than /tmp/g.XXXXXX, so make's nested test folders overflow raul's box and a_missing_path_is_refused_by_name (crates/raul/tests/render_plain.rs:599) goes red; the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit (crates/talita/tests/skill.rs:2209-2213) refuses any gate TMPDIR template over 13 characters or not rooted at /tmp, so the follow-up task cannot land as written.\nfix: Say in the ADR how the gate's TMPDIR stays short (a short per-task base under the run folder, or a recorded exemption), and name the pin test and the raul test in follow-up 4.",
+        "created": "2026-12-16T10:55:44Z",
+        "resolved": "2026-12-16T11:05:30Z",
+        "resolution": "ADR Scratch decides the gate's TMPDIR is a fresh short g.XXXXXX leaf under the task scratch, records the exemption from the old /tmp-rooted <=13-char pin, and Follow-up 4 names the skill pin test the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit (crates/talita/tests/skill.rs:2209-2213) and raul's a_missing_path_is_refused_by_name (crates/raul/tests/render_plain.rs:599); Consequences notes the amended pin and longer base.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0029-run-owns-its-files.md:68-74 (against :26-31, the claim that ADR 0021 stands uncontradicted)\ndefect: The ADR makes the reviewer's session and native ids fields of runtime.json while declaring ADR 0021 unamended, though 0021 already records them per task and a gate reads that map.\nscenario: a reviewer's pane id moves after a /clear on the second task -> ADR 0021 keeps the id of the session's first write on that task and refuses a write naming another (identity.conflict, docs/decisions/0021-the-sessions-map.md:60-66), and review.independent reads the map (docs/tasks/task-model.md:311,331); the runtime.json field would hold a per-run value no gate reads, so the two records can disagree and nothing says which wins.\nfix: State that the task's sessions map stays authoritative for the reviewer's native id and what the runtime field is for, or name 0021 in the Amends line.",
+        "created": "2026-12-16T10:55:44Z",
+        "resolved": "2026-12-16T11:05:30Z",
+        "resolution": "ADR Run state and Context state the task's sessions map (ADR 0021) stays authoritative for the reviewer's native id and the gates that read it (review.independent, identity.conflict); the runtime field records only the run's dispatched session/native view, and the map wins on disagreement.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0029-run-owns-its-files.md:26-31\ndefect: The Context says the ADR contradicts none of its neighbours, but ADR 0030 keeps exactly what 0029 moves: native ids minted and checked outside the record, and the brief, report and round-folder files in the skill.\nscenario: an implementation task planned from 0029 (no brief, report or review files; tab ids and native ids in runtime.json) against 0030's table - 'Native ids stays: harness session ids are minted and checked outside the record', 'Brief stays: briefs, the two counters, takeover reason and focus', 'the mux state, report files, round folder and tree are not in the record' (docs/decisions/0030-run-next-record-answers.md:245,249,258) -> two proposed records direct the same skill text opposite ways and neither names the other.\nfix: Name 0030 in the Amends line, or drop the non-contradiction claim and say which rows of 0030's 'stays in the skill' table change.",
+        "created": "2026-12-16T10:55:44Z",
+        "resolved": "2026-12-16T11:05:30Z",
+        "resolution": "ADR Amends line names ADR 0030 and the changed 'stays in the skill' rows/Context facts (native ids, briefs, reports, review files, round folder, baseline's place); Context drops the non-contradiction claim and says where 0030's table changes.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0029-run-owns-its-files.md:96-100 (and :164-166, :190-194)\ndefect: The FIND-01 fix states that raul's a_missing_path_is_refused_by_name assumes the short /tmp/g.XXXXXX base and must be changed with the skill's pin test, a claim about the code that does not hold.\nscenario: TMPDIR set to a base of 216 characters, then 641, then the whole raul suite through make test with a 216-character base -> a_missing_path_is_refused_by_name (crates/raul/tests/render_plain.rs:599) passes every time (60 passed, 0 failed in render_plain under make test), so Follow-up 4 sends an implementer to amend a passing guard test in another crate for no reason, and the ADR records a false fact about it.\nfix: Drop the raul-test amendment from Scratch, the Negative bullet and Follow-up 4; keep the exemption from the skill's pin (crates/talita/tests/skill.rs:2202-2213, which really does refuse a template not rooted at /tmp or longer than 13 characters) and, if the raul test is named at all, say only that it stays green as it is.",
+        "created": "2026-12-16T11:20:01Z",
+        "resolved": "2026-12-16T12:01:31Z",
+        "resolution": "ADR Scratch, Consequences Negative and Follow-up 4 drop the raul-test amendment and say only that raul's a_missing_path_is_refused_by_name stays green as it is (confirmed: render_plain 60 passed, 0 failed under a 216-character TMPDIR); the exemption from the skill's pin test the_orchestrator_runs_the_gate_unpiped_and_reads_its_own_exit (crates/talita/tests/skill.rs:2209-2213) and the fresh short g.XXXXXX leaf under the task scratch remain.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T11:10:30Z",
+        "after_round": 1,
+        "by": "k2k4dk-b-tsk171-1",
+        "session": "ses-builder-k2k4dk-b-tsk171-1-fu26skfyx5xc"
+      },
+      {
+        "at": "2026-12-16T12:06:37Z",
+        "after_round": 2,
+        "by": "clzvsh-b-tsk171-5",
+        "session": "ses-builder-clzvsh-b-tsk171-5-kz4pf2r7bf6g"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
   "notes": [
@@ -107,16 +323,76 @@
       "author": "claude",
       "body": "The human's word, 2026-12-14 (discussion during the BAT21-25 run): reports as existing records plus a closing note; review reasoning in findings and round notes; gate and clean both in project.toml; Settings one tab with a project group. Orchestrator owns cleanup; per-task scratch drop by explicit call after commit (assumed, stated to the human).",
       "at": "2026-12-14T21:35:12Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "Builder job 2 (the FIND-04 fix) ran on minimax-coding-plan/MiniMax-M4-tuned at medium, not the crew's opencode-go/deepseek-v4.1-flash, which the crew row and journal name. The start config was right: opencode's console answered HTTP 500 for the provider config at 2026-12-16T11:20:48Z, so the opencode-go provider was missing and opencode fell back with no error. A second case of ITM66, with another cause.",
+      "at": "2026-12-16T11:22:02Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "claude",
+      "body": "Correction to the note before this: builder job 2 did not make the FIND-04 fix. The orchestrator saw the wrong model and closed it before it changed a file; job 3 fell back the same way and got no brief. The fix is the work of the first builder after them that showed DeepSeek V4.1 Flash.",
+      "at": "2026-12-16T11:24:12Z"
+    },
+    {
+      "id": "NOTE-04",
+      "author": "orchestrator",
+      "body": "the fix job for FIND-04 could not be dispatched: three starts of k2k4dk-b-tsk171-4 fell back to MiniMax-M4 (opencode-go's provider answered HTTP 500, so opencode-go was missing and opencode fell back silently); no brief was sent and the tree holds no work from those starts. FIND-04 stays open; the reviewed ADR stays in the tree.",
+      "at": "2026-12-16T11:29:26Z"
     }
   ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-clzvsh-b-tsk171-5-kz4pf2r7bf6g": {
+      "actor": "clzvsh-b-tsk171-5",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_fd153b89-d671-40fd-a920-24f1213ccbd1"
+    },
+    "ses-builder-k2k4dk-b-tsk171-0-d4cb5sbwr6yy": {
+      "actor": "k2k4dk-b-tsk171-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_0c621faa-517a-4569-b2e6-87436885b323"
+    },
+    "ses-builder-k2k4dk-b-tsk171-1-fu26skfyx5xc": {
+      "actor": "k2k4dk-b-tsk171-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_98094617-bdf1-4ab3-9095-2155506e9f7b"
+    },
+    "ses-orchestrator-orchestrator-kymcjvk2k4dk": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "native": "ses_9dc1b8e7-70a6-49ea-968f-a8f8b790e1d8"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "claude-code",
       "model": "claude-opus-5-5",
       "native": ""
+    },
+    "ses-reviewer-clzvsh-r-hvyvjsbnrmi7": {
+      "actor": "clzvsh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_da1d12b9-3707-4d36-9f6f-63e5468264ea"
+    },
+    "ses-reviewer-k2k4dk-r-ux4r74ph4vgf": {
+      "actor": "k2k4dk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_93a071e4-fead-4965-89ef-bbca97f3dc46"
     }
   }
 }

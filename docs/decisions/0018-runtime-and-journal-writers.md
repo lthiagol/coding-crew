@@ -6,6 +6,7 @@
 - **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
 - **Amended by:** TSK148 (2026-12-14, the human) — an event of an unknown kind is a pass-through: the reader skips it, and `journal repair` leaves it in place (see the amendment below)
 - **Amended by:** TSK155 (2026-12-14, the human) — the orchestrator drops the queue row of a batch member the human removed once it is stuck, done or released, never in flight; the queue keeps every other task the run took
+- **Amended by:** [0029](0029-run-owns-its-files.md) (proposed, 2026-12-16) — the run record gains the run's tab ids, the reviewer's session and native ids and the baseline's place, written by talita verbs; the orchestrator writes no plumbing files
 
 ## Context
 

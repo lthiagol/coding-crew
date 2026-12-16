@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-15T17:44:17Z",
-  "updated_at": "2026-12-16T11:29:26Z",
+  "started_at": "2026-12-16T11:43:05Z",
+  "updated_at": "2026-12-16T12:16:30Z",
   "crew": [
     {
       "role": "orchestrator",
@@ -11,59 +11,14 @@
     {
       "role": "reviewer",
       "model": "minimax-coding-plan/m4-builder",
-      "actor": "k2k4dk-r",
-      "holds": "TSK171",
-      "since": "2026-12-16T11:10:55Z",
-      "state": "idle"
-    },
-    {
-      "role": "builder",
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "actor": "k2k4dk-b-tsk171-4",
-      "holds": "TSK171",
-      "since": "2026-12-16T11:23:39Z",
+      "actor": "clzvsh-r",
       "state": "idle"
     }
   ],
   "queue": [
     {
-      "id": "TSK154",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT24"
-    },
-    {
-      "id": "TSK157",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT24"
-    },
-    {
-      "id": "TSK170",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT25"
-    },
-    {
-      "id": "TSK168",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT25"
-    },
-    {
-      "id": "TSK169",
-      "status": "done",
-      "claimable": false,
-      "overlays": {},
-      "batch": "BAT25"
-    },
-    {
       "id": "TSK171",
-      "status": "remediating",
+      "status": "done",
       "claimable": false,
       "overlays": {}
     },
@@ -80,33 +35,12 @@
       "overlays": {}
     }
   ],
-  "round": {
-    "task": "TSK171",
-    "stage": "external",
-    "number": 3,
-    "earlier": [
-      {
-        "number": 1,
-        "raised": 3
-      },
-      {
-        "number": 2,
-        "raised": 1
-      }
-    ]
-  },
   "budget": {
-    "spent": 3,
-    "total": 5
+    "spent": 0,
+    "total": 0
   },
-  "findings": 1,
-  "severities": {
-    "high": 0,
-    "medium": 1,
-    "low": 0
-  },
+  "findings": 0,
   "stamp": {
-    "runs": false,
-    "why": "the builder's model fell back three times: opencode-go/deepseek-v4.1-flash is unreachable"
+    "runs": true
   }
 }
