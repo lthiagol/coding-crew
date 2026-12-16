@@ -63,7 +63,7 @@ Not a list — a summary the human reads in one screen.
 
 | block | shows |
 |---|---|
-| counts | tasks per status — a task cancelled in flight is in none of them, and a task a blocked or deferred overlay holds in flight is counted and named as held; smaller tasks per kind |
+| counts | tasks per status — a cancelled task is not live work and is in none of them, whatever its status, and a task a blocked or deferred overlay holds in flight is counted and named as held; smaller tasks per kind |
 | needs you | the same count *Needs you* shows, with the three reasons: to approve, to review, escalated |
 | claimable | how many tasks an agent could take right now |
 | activity | the last few events; when there is no journal, the block says so |
@@ -139,9 +139,9 @@ Rules:
 
 - The tree holds the **live work**: the tasks that are neither `draft` nor
   `done`. Drafts are the Backlog tab's.
-- A task **cancelled in flight** is not live work either: it leaves the tree
-  and the counts. A task **blocked or deferred** stays in its branch, and its
-  row says that an overlay holds it.
+- A **cancelled** task is not live work, whatever its status: it leaves the
+  tree and the counts. A task **blocked or deferred** stays in its branch, and
+  its row says that an overlay holds it.
 - A **dependency wait is not a hold**: a task that only waits on unfinished
   work sits in WAITING, forked under what it waits on; a task an overlay or a
   claim holds sits in BLOCKED, whatever it waits on. The two never share a

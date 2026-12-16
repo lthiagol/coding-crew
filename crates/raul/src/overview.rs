@@ -10,7 +10,7 @@ use ratatui::widgets::{Block, Padding, Paragraph, Wrap};
 
 use coding_crew_core::{ActivityEvent, EventKind, Status, Task};
 
-use crate::data::{Missing, Reason, Work, has_overlay, live_claim};
+use crate::data::{Missing, Reason, Work, cancelled, has_overlay, live_claim};
 use crate::needs::reason_icon;
 use coding_crew_theme::chrome;
 use coding_crew_theme::text::{cut_to, head_to, text_width};
@@ -1231,13 +1231,15 @@ fn next_panel(work: &Work, icons: IconSet, theme: &Theme, now: &str) -> Panel {
 
 /// What holds the approved tasks at `now`, when none is claimable.
 ///
-/// Each approved task is held by one thing, taken in the order the claimable
-/// test takes them: an overlay, a live claim, or a dependency not done.
+/// Each approved task that is not cancelled is held by one thing, taken in the
+/// order the claimable test takes them: an overlay, a live claim, or a
+/// dependency not done.
 fn held_by(work: &Work, now: &str) -> String {
     let approved: Vec<&Task> = work
         .tasks
         .iter()
         .filter(|task| task.status == Status::Approved)
+        .filter(|task| !cancelled(task))
         .collect();
     if approved.is_empty() {
         return "no task is approved".to_string();
@@ -1474,10 +1476,8 @@ mod tests {
     fn the_overview_shows_the_counts_and_the_next_task() {
         let work = mock_work();
         let text = draw(&work, 100, 40).join("\n");
-        assert!(
-            text.contains(&format!("{} tasks by status", work.tasks.len())),
-            "{text}"
-        );
+        let live: usize = work.status_counts().iter().map(|(_, count)| count).sum();
+        assert!(text.contains(&format!("{live} tasks by status")), "{text}");
         assert!(text.contains("draft"), "{text}");
         assert!(text.contains("needs-human"), "{text}");
         assert!(text.contains("idea"), "{text}");
@@ -1672,6 +1672,77 @@ mod tests {
         assert_eq!(
             held_by(&work_of(vec![overlaid, waiting]), now),
             "every approved task is held: 1 by an overlay, 1 by unmet dependencies"
+        );
+    }
+
+    fn overview_work(tasks: Vec<Task>) -> Work {
+        Work {
+            root: std::path::PathBuf::new(),
+            tasks,
+            items: Vec::new(),
+            batches: Vec::new(),
+            errors: Vec::new(),
+            activity: None,
+            missing: None,
+        }
+    }
+
+    fn overview_overlay(reason: &str) -> coding_crew_core::Overlay {
+        coding_crew_core::Overlay {
+            reason: reason.into(),
+            by: "human".into(),
+            at: now().into(),
+            ..coding_crew_core::Overlay::default()
+        }
+    }
+
+    fn overview_task(id: &str, status: Status) -> Task {
+        let mut task = Task::new(id, "a task");
+        task.status = status;
+        task
+    }
+
+    fn overview_count(work: &Work, status: Status) -> usize {
+        work.status_counts()
+            .into_iter()
+            .find(|(counted, _)| *counted == status)
+            .map(|(_, count)| count)
+            .unwrap_or(0)
+    }
+
+    #[test]
+    fn a_task_cancelled_at_groomed_leaves_the_overview_counts() {
+        let mut cancelled_groomed = overview_task("TSK01", Status::Groomed);
+        cancelled_groomed.overlays.cancelled = Some(overview_overlay("cancelled"));
+        let mut deferred = overview_task("TSK02", Status::Groomed);
+        deferred.overlays.deferred = Some(overview_overlay("deferred"));
+        let work = overview_work(vec![cancelled_groomed, deferred]);
+        assert_eq!(overview_count(&work, Status::Groomed), 1);
+        let total: usize = work.status_counts().iter().map(|(_, count)| count).sum();
+        assert_eq!(total, 1);
+        let text = draw(&work, 100, 40).join("\n");
+        assert!(text.contains("1 task by status"), "{text}");
+    }
+
+    #[test]
+    fn a_task_cancelled_at_approved_leaves_the_overview_counts_and_held_sentence() {
+        let mut cancelled_approved = overview_task("TSK01", Status::Approved);
+        cancelled_approved.overlays.cancelled = Some(overview_overlay("cancelled"));
+        let mut blocked = overview_task("TSK02", Status::Approved);
+        blocked.overlays.blocked = Some(overview_overlay("blocked"));
+        let work = overview_work(vec![cancelled_approved, blocked]);
+        assert_eq!(overview_count(&work, Status::Approved), 1);
+        let total: usize = work.status_counts().iter().map(|(_, count)| count).sum();
+        assert_eq!(total, 1);
+        assert_eq!(
+            held_by(&work, now()),
+            "every approved task is held: 1 by an overlay"
+        );
+        let text = draw(&work, 100, 40).join("\n");
+        assert!(text.contains("1 task by status"), "{text}");
+        assert!(
+            text.contains("every approved task is held: 1 by an overlay"),
+            "{text}"
         );
     }
 
@@ -2227,7 +2298,7 @@ mod tests {
     fn the_cards_pad_one_column_inside_their_borders_and_part_their_columns() {
         let rows = draw(&mock_work(), 100, 40);
         assert!(
-            rows.iter().any(|row| row.contains("│ 32 tasks by status")),
+            rows.iter().any(|row| row.contains("│ 31 tasks by status")),
             "{}",
             rows.join("\n")
         );
@@ -2242,7 +2313,7 @@ mod tests {
     fn the_status_bars_are_proportional_to_the_largest_count() {
         let work = mock_work();
         let panel = counts_panel(&work, 40, IconSet::Nerd, &theme());
-        // Draft holds the largest count, six: its bar is full. Groomed holds
+        // Done holds the largest count, six: its bar is full. Groomed holds
         // three, half of it, so its bar is half full.
         let bar = |label: &str| -> (usize, usize) {
             let row = panel
@@ -2253,10 +2324,10 @@ mod tests {
                 .unwrap_or_else(|| panic!("no row for {label}"));
             (row.matches('█').count(), row.matches('░').count())
         };
-        let (draft, draft_empty) = bar("draft");
-        assert_eq!(draft_empty, 0, "the largest count does not fill its bar");
+        let (done, done_empty) = bar("done");
+        assert_eq!(done_empty, 0, "the largest count does not fill its bar");
         let (groomed, _) = bar("groomed");
-        assert_eq!(groomed * 2, draft, "groomed is not half of draft");
+        assert_eq!(groomed * 2, done, "groomed is not half of done");
     }
 
     /// The first of some lines that holds `needle`.

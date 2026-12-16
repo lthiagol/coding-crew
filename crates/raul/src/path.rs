@@ -21,7 +21,7 @@ use ratatui::widgets::{Paragraph, Wrap};
 use coding_crew_core::store::by_number;
 use coding_crew_core::{Status, Task};
 
-use crate::data::{Work, cancelled_in_flight, has_overlay, live_claim, printable};
+use crate::data::{Work, cancelled, has_overlay, live_claim, printable};
 use crate::review_state::{self, Part};
 use crate::tabs::Tab;
 use crate::tasks::{empty_lines, state_lines, unreadable_lines};
@@ -222,6 +222,7 @@ pub fn tree(work: &Work, now: &str) -> Tree {
         .tasks
         .iter()
         .filter(|task| task.status == Status::Done)
+        .filter(|task| !cancelled(task))
         .count();
     Tree {
         spine,
@@ -261,12 +262,14 @@ fn unfinished(task: &Task, work: &Work) -> Vec<String> {
 fn branch_view(work: &Work, branch: Branch, now: &str) -> BranchView {
     match branch {
         Branch::AwaitingApproval => {
-            // A task with an overlay still waits on the human's approval: its
-            // row says that it is held too.
+            // A cancelled task is not live work and leaves the branch; a task
+            // with another overlay still waits on the human's approval, and
+            // its row says that it is held too.
             let rows = work
                 .tasks
                 .iter()
                 .filter(|task| task.status == Status::Groomed)
+                .filter(|task| !cancelled(task))
                 .map(|task| Entry {
                     hold: has_overlay(task).then_some(Hold::Overlay),
                     ..entry(task, work)
@@ -287,14 +290,14 @@ fn branch_view(work: &Work, branch: Branch, now: &str) -> BranchView {
 /// A branch of the work in flight: the tasks of one set of statuses.
 ///
 /// A cancelled task is not live work: it leaves the branch, and the count with
-/// it. A blocked or deferred one is still in flight, and its row says that an
-/// overlay holds it.
+/// it, whatever its status. A blocked or deferred one is still in flight, and
+/// its row says that an overlay holds it.
 fn live(branch: Branch, work: &Work, is_in: impl Fn(&Task) -> bool) -> BranchView {
     let rows = work
         .tasks
         .iter()
         .filter(|task| is_in(task))
-        .filter(|task| !cancelled_in_flight(task))
+        .filter(|task| !cancelled(task))
         .map(|task| Entry {
             hold: has_overlay(task).then_some(Hold::Overlay),
             ..entry(task, work)
@@ -380,6 +383,7 @@ fn blocked(work: &Work, now: &str) -> BranchView {
         .tasks
         .iter()
         .filter(|task| task.status == Status::Approved)
+        .filter(|task| !cancelled(task))
         .filter_map(|task| {
             let hold = if has_overlay(task) {
                 Some(Hold::Overlay)
@@ -1722,6 +1726,7 @@ mod tests {
 
     use super::*;
     use crate::data::Missing;
+    use coding_crew_core::Overlay;
     use coding_crew_core::task::Priority;
 
     fn mock_work() -> Work {
@@ -2031,6 +2036,122 @@ mod tests {
         task.meta.priority = priority;
         task.depends_on = depends_on.iter().map(|id| id.to_string()).collect();
         task
+    }
+
+    fn overlay(reason: &str) -> Overlay {
+        Overlay {
+            reason: reason.into(),
+            by: "human".into(),
+            at: "2026-11-02T09:00Z".into(),
+            ..Overlay::default()
+        }
+    }
+
+    fn cancelled_task(mut task: Task) -> Task {
+        task.overlays.cancelled = Some(overlay("cancelled"));
+        task
+    }
+
+    #[test]
+    fn a_cancelled_task_leaves_its_branch_whatever_its_status() {
+        for status in [
+            Status::Draft,
+            Status::Groomed,
+            Status::Approved,
+            Status::Executing,
+            Status::CodeReview,
+            Status::Remediating,
+            Status::NeedsHuman,
+            Status::Done,
+        ] {
+            let mut task = Task::new("TSK01", "cancelled");
+            task.status = status;
+            let work = work_with(vec![cancelled_task(task)]);
+            let tree = tree(&work, now());
+            assert!(
+                tree.is_empty(),
+                "{status:?}: a cancelled task is still in the tree"
+            );
+        }
+    }
+
+    #[test]
+    fn a_task_cancelled_at_groomed_leaves_awaiting_approval() {
+        let mut cancelled_groomed = Task::new("TSK01", "cancelled before approval");
+        cancelled_groomed.status = Status::Groomed;
+        let mut blocked = Task::new("TSK02", "blocked while groomed");
+        blocked.status = Status::Groomed;
+        blocked.overlays.blocked = Some(overlay("blocked"));
+        let mut deferred = Task::new("TSK03", "deferred while groomed");
+        deferred.status = Status::Groomed;
+        deferred.overlays.deferred = Some(overlay("deferred"));
+        let work = work_with(vec![cancelled_task(cancelled_groomed), blocked, deferred]);
+        let tree = tree(&work, now());
+        let awaiting = tree
+            .branches
+            .iter()
+            .find(|view| view.branch == Branch::AwaitingApproval)
+            .expect("the awaiting branch");
+        let ids: Vec<&str> = awaiting
+            .groups
+            .iter()
+            .flat_map(|group| group.rows.iter())
+            .map(|row| row.id.as_str())
+            .collect();
+        assert_eq!(ids, ["TSK02", "TSK03"]);
+        assert_eq!(awaiting.count, 2);
+        assert!(!tree.row_ids().contains(&"TSK01".to_string()));
+        let text = text_of(&draw(&work, 100, 40));
+        assert!(!text.contains("TSK01"), "{text}");
+    }
+
+    #[test]
+    fn a_task_cancelled_at_approved_leaves_blocked_and_waiting() {
+        let mut cancelled_approved = Task::new("TSK01", "cancelled after approval");
+        cancelled_approved.status = Status::Approved;
+        let mut cancelled_waiting = Task::new("TSK02", "cancelled while waiting");
+        cancelled_waiting.status = Status::Approved;
+        cancelled_waiting.depends_on = vec!["TSK09".into()];
+        let mut blocked = Task::new("TSK03", "blocked at approved");
+        blocked.status = Status::Approved;
+        blocked.overlays.blocked = Some(overlay("blocked"));
+        let mut deferred = Task::new("TSK04", "deferred at approved");
+        deferred.status = Status::Approved;
+        deferred.overlays.deferred = Some(overlay("deferred"));
+        let work = work_with(vec![
+            cancelled_task(cancelled_approved),
+            cancelled_task(cancelled_waiting),
+            blocked,
+            deferred,
+        ]);
+        let tree = tree(&work, now());
+        assert!(tree.spine.is_empty(), "a cancelled task is on the spine");
+        assert!(
+            !tree
+                .branches
+                .iter()
+                .any(|view| view.branch == Branch::Waiting),
+            "a cancelled task is in the waiting branch"
+        );
+        let blocked_branch = tree
+            .branches
+            .iter()
+            .find(|view| view.branch == Branch::Blocked)
+            .expect("the blocked branch");
+        let ids: Vec<&str> = blocked_branch
+            .groups
+            .iter()
+            .flat_map(|group| group.rows.iter())
+            .map(|row| row.id.as_str())
+            .collect();
+        assert_eq!(ids, ["TSK03", "TSK04"]);
+        assert_eq!(blocked_branch.count, 2);
+        for id in ["TSK01", "TSK02"] {
+            assert!(!tree.row_ids().contains(&id.to_string()), "{id} is drawn");
+        }
+        let text = text_of(&draw(&work, 100, 40));
+        assert!(!text.contains("TSK01"), "{text}");
+        assert!(!text.contains("TSK02"), "{text}");
     }
 
     fn work_with(tasks: Vec<Task>) -> Work {

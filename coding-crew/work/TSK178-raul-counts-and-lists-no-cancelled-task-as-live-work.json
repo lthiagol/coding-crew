@@ -6,11 +6,17 @@
   "children": [],
   "kind": "bug",
   "created": "2026-12-16T15:25:00Z",
-  "updated": "2026-12-16T15:28:31Z",
-  "revision": 13,
-  "status": "approved",
-  "status_since": "2026-12-16T15:28:31Z",
+  "updated": "2026-12-16T19:52:02Z",
+  "revision": 25,
+  "status": "done",
+  "status_since": "2026-12-16T19:52:02Z",
   "overlays": {},
+  "claim": {
+    "by": "cta3xf-b-tsk178-0",
+    "session": "ses-builder-cta3xf-b-tsk178-0-kuhux3ruefod",
+    "at": "2026-12-16T19:18:06Z",
+    "lease_expires_at": "2026-12-16T21:18:06Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -36,24 +42,54 @@
       "id": "ACCEPT-01",
       "description": "Path and the Overview leave out tasks cancelled at groomed and at approved, with a test for each, and keep blocked and deferred ones",
       "verification": "cargo test -p coding-crew-raul cancelled",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul cancelled",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T19:36:18Z",
+          "by": "cta3xf-b-tsk178-0",
+          "session": "ses-builder-cta3xf-b-tsk178-0-kuhux3ruefod",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "screens.md says a cancelled task is not live work whatever its status, and no longer limits it to one cancelled in flight",
       "verification": "! grep -niE 'cancelled( \\*\\*)? in flight|cancelled in flight' docs/tui/screens.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -niE 'cancelled( \\*\\*)? in flight|cancelled in flight' docs/tui/screens.md",
+          "exit_code": 0,
+          "summary": "exit 0",
+          "at": "2026-12-16T19:36:18Z",
+          "by": "cta3xf-b-tsk178-0",
+          "session": "ses-builder-cta3xf-b-tsk178-0-kuhux3ruefod",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T19:40:58Z",
+          "by": "cta3xf-b-tsk178-0",
+          "session": "ses-builder-cta3xf-b-tsk178-0-kuhux3ruefod",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -69,7 +105,7 @@
         "crates/raul/src/overview.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -81,20 +117,66 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "cta3xf-b-tsk178-0",
+        "session": "ses-builder-cta3xf-b-tsk178-0-kuhux3ruefod",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T19:41:06Z",
+        "notes": "Updated screens.md counts row to say cancelled is not live work whatever its status and split Overview cancelled tests by groomed and approved.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "cta3xf-r",
+        "session": "ses-reviewer-cta3xf-r-zupp3uwq62oc",
+        "verdict": "ok",
+        "at": "2026-12-16T19:51:59Z",
+        "notes": "Read the whole change through CODE and SPEC. `cancelled` replaces `cancelled_in_flight` in data.rs and drops the in-flight condition, so status_counts, held, Path's AWAITING APPROVAL / live branches / BLOCKED / FINISHED count and Overview's held_by all leave a cancelled task out whatever its status; the spine already excluded it through `!has_overlay`, and WAITING through the same test. Blocked and deferred tasks stay, pinned by the path, overview and data tests. The Overview total is the sum of the counts, so the heading and the three snapshots move together (32 -> 31, draft 6 -> 5). screens.md states the rule in both the Overview counts row and Path's live-work bullet, and no 'cancelled in flight' wording is left. Tests would fail without the change: in a throwaway worktree at HEAD with only the test-module hunks applied, all seven new tests fail (data::a_cancelled_task_is_not_counted_whatever_its_status, path::a_cancelled_task_leaves_its_branch_whatever_its_status, path::a_task_cancelled_at_groomed_leaves_awaiting_approval, path::a_task_cancelled_at_approved_leaves_blocked_and_waiting, overview::a_task_cancelled_at_groomed_leaves_the_overview_counts, overview::a_task_cancelled_at_approved_leaves_the_overview_counts_and_held_sentence) with the two updated existing tests; the worktree was removed afterwards and the clone was not touched. Gate run in the foreground: `make check` exit 0. All three criteria read `passed`. observation (low): coding-crew/work/TSK178-*.json ACCEPT-01 evidence; the recorded summary of `cargo test -p coding-crew-raul cancelled` is the doc-test line only (0 passed, 1 filtered out), so it does not show the unit tests ran; the reviewer ran the suite itself; re-record the summary from the bin target. observation (low): crates/raul/src/backlog.rs and the tab bar; a cancelled draft is still counted in the Backlog tab (9 in the mock), which reads against 'a cancelled task is not live work'; pre-existing and outside this task's scope (counts block, Path branches, screens.md); leave it or open a task.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
     "findings": [],
-    "re_reviews": []
+    "re_reviews": [],
+    "entry_round": 0
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "cta3xf-b-tsk178-0",
+      "body": "A cancelled task is not live work whatever its status: status_counts and held exclude any cancelled task, Path drops any cancelled task from its branches and FINISHED count, Overview's held sentence drops cancelled approved tasks, and screens.md states the rule. Blocked and deferred tasks stay.",
+      "at": "2026-12-16T19:36:13Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-cta3xf-b-tsk178-0-kuhux3ruefod": {
+      "actor": "cta3xf-b-tsk178-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_518734ce-20f2-42a2-ac63-24923e3edc77"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-cta3xf-r-zupp3uwq62oc": {
+      "actor": "cta3xf-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_297a4bf2-0aa8-46f1-9ca4-d2ce761b1e2b"
     }
   }
 }

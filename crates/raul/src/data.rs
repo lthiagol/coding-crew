@@ -232,9 +232,9 @@ impl Work {
 
     /// Tasks per status, in the order of the lifecycle.
     ///
-    /// The counts are of the live work: a task that was cancelled in flight is
-    /// not work in any status, so it is left out. A blocked or deferred one is
-    /// still counted — `held` names those.
+    /// The counts are of the live work: a cancelled task is not work in any
+    /// status, so it is left out whatever its status. A blocked or deferred
+    /// one is still counted — `held` names those.
     pub fn status_counts(&self) -> Vec<(Status, usize)> {
         STATUSES
             .iter()
@@ -243,7 +243,7 @@ impl Work {
                     .tasks
                     .iter()
                     .filter(|task| task.status == *status)
-                    .filter(|task| !cancelled_in_flight(task))
+                    .filter(|task| !cancelled(task))
                     .count();
                 (*status, count)
             })
@@ -254,13 +254,13 @@ impl Work {
     ///
     /// They are still live work, so the counts keep them; the screens that
     /// count the live work name them as held rather than let them read as
-    /// moving. A task cancelled in flight is not live work at all, so no
-    /// overlay holds it: it leaves the counts with its status.
+    /// moving. A cancelled task is not live work at all, so no overlay holds
+    /// it: it leaves the counts with its status.
     pub fn held(&self) -> Vec<&Task> {
         self.tasks
             .iter()
             .filter(|task| in_flight(task))
-            .filter(|task| !cancelled_in_flight(task))
+            .filter(|task| !cancelled(task))
             .filter(|task| task.overlays.blocked.is_some() || task.overlays.deferred.is_some())
             .collect()
     }
@@ -419,10 +419,10 @@ pub fn in_flight(task: &Task) -> bool {
     )
 }
 
-/// Whether the task was cancelled in flight: it is over whatever its status
-/// still says, so it is not live work.
-pub fn cancelled_in_flight(task: &Task) -> bool {
-    in_flight(task) && task.overlays.cancelled.is_some()
+/// Whether the task is cancelled: it is over whatever its status still says,
+/// so it is not live work.
+pub fn cancelled(task: &Task) -> bool {
+    task.overlays.cancelled.is_some()
 }
 
 /// Whether a claim is live — held, and not expired.
@@ -461,6 +461,20 @@ mod tests {
         let mut task = Task::new(id, format!("task {id}"));
         task.status = Status::Approved;
         task.depends_on = depends_on.iter().map(|id| id.to_string()).collect();
+        task
+    }
+
+    fn overlay(reason: &str) -> Overlay {
+        Overlay {
+            reason: reason.into(),
+            by: "human".into(),
+            at: "2026-11-02T09:00Z".into(),
+            ..Overlay::default()
+        }
+    }
+
+    fn cancelled_task(mut task: Task) -> Task {
+        task.overlays.cancelled = Some(overlay("cancelled"));
         task
     }
 
@@ -602,7 +616,9 @@ mod tests {
     fn counts_the_tasks_by_status() {
         let work = mock_work();
         let counts = work.status_counts();
-        assert_eq!(count_of(&counts, Status::Draft), 6);
+        // The mock's TSK02 is a draft cancelled: it is not live work, so the
+        // draft count leaves it out.
+        assert_eq!(count_of(&counts, Status::Draft), 5);
         assert_eq!(count_of(&counts, Status::Groomed), 3);
         assert_eq!(count_of(&counts, Status::Approved), 4);
         assert_eq!(count_of(&counts, Status::Executing), 3);
@@ -610,6 +626,36 @@ mod tests {
         assert_eq!(count_of(&counts, Status::Remediating), 3);
         assert_eq!(count_of(&counts, Status::NeedsHuman), 3);
         assert_eq!(count_of(&counts, Status::Done), 6);
+    }
+
+    #[test]
+    fn a_cancelled_task_is_not_counted_whatever_its_status() {
+        for status in STATUSES {
+            let mut task = Task::new("TSK01", "cancelled");
+            task.status = status;
+            let work = work_of(vec![cancelled_task(task)]);
+            let counts = work.status_counts();
+            assert_eq!(count_of(&counts, status), 0, "{status:?} still counted");
+        }
+    }
+
+    #[test]
+    fn a_cancelled_task_leaves_blocked_and_deferred_ones_counted_and_held() {
+        let mut blocked = Task::new("TSK01", "blocked");
+        blocked.status = Status::CodeReview;
+        blocked.overlays.blocked = Some(overlay("blocked"));
+        let mut deferred = Task::new("TSK02", "deferred");
+        deferred.status = Status::Executing;
+        deferred.overlays.deferred = Some(overlay("deferred"));
+        let mut cancelled = cancelled_task(Task::new("TSK03", "cancelled"));
+        cancelled.status = Status::NeedsHuman;
+        let work = work_of(vec![blocked, deferred, cancelled]);
+        let counts = work.status_counts();
+        assert_eq!(count_of(&counts, Status::CodeReview), 1);
+        assert_eq!(count_of(&counts, Status::Executing), 1);
+        assert_eq!(count_of(&counts, Status::NeedsHuman), 0);
+        let held: Vec<&str> = work.held().iter().map(|task| task.id.as_str()).collect();
+        assert_eq!(held, ["TSK01", "TSK02"]);
     }
 
     #[test]
