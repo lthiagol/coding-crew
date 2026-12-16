@@ -113,7 +113,7 @@ skill holds:
 The round folder's files are named by two counters, and they never mix:
 
 - `k`, the builder job number per task, from 0: the build job is `0`; each fix job, retry or takeover takes the next. It names `brief<k>.md` and `report<k>.md`.
-- `r`, the external review round: the external rounds filed + 1, read from `talita round show TSK04` — the rounds of kind `external`; a self round does not count. It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`.
+- `r`, the external review round: the external rounds filed + 1, read from `talita round show TSK04` — the rounds of kind `external`; a self round does not count. It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`, the round's tree snapshot in `$(git rev-parse --git-dir)/crew-baselines/TSK04.tree<r>`, and from round 2 the fixes diff `fixes<r>.diff`.
 
 No single counter serves both: a builder job's brief is `brief<k>.md`, a review brief is `review-brief<r>.md`.
 
@@ -303,9 +303,29 @@ rounds filed so far.
   from `talita task show`, not from the brief.
 - An external review round `r` writes `<round>/TSK04/review-brief<r>.md`: the `REPORT` of the last builder job —
   `REPORT=<round>/TSK04/report<k>.md` of the highest `k` this task ran — plus
-  `OUTFILE=<round>/TSK04/review<r>.md`, `INPUT=<round>/TSK04/round<r>.json` and `FOCUS`. A task resumed straight into Review,
+  `OUTFILE=<round>/TSK04/review<r>.md`, `INPUT=<round>/TSK04/round<r>.json` and `FOCUS`, and from round 2
+  `FIXES=<round>/TSK04/fixes<r>.diff`, the fixes diff the round reads. A task resumed straight into Review,
   with no builder job in this run, names no REPORT and says so in the brief.
-- Focus: `r` = 1 `spec-compliance`; each later round the first unused of `edge-cases`, `security`, `empirical`, `design`.
+- Before its brief, each external round `r` snapshots the tree into
+  `$(git rev-parse --git-dir)/crew-baselines/TSK04.tree<r>`, beside the task's
+  baseline rather than in the round folder, without touching the tree or the
+  clone's own index: a temporary index reads HEAD and adds the working tree, and
+  the tree id is written down. From round 2 the round's tree is diffed against
+  the previous round's snapshot (`TSK04.tree<r-1>`) into
+  `<round>/TSK04/fixes<r>.diff`, the fixes diff the brief names at `FIXES`; the
+  shared clone stays uncommitted until S7, so `git diff` there returns the whole
+  change from HEAD at every round. If the previous round's snapshot is missing
+  even there — a fresh clone holds no baseline either — stop the run for the
+  human (`talita run stop --why "TSK04's tree snapshot for round <r-1> is
+  missing"`) and name it in the report; never brief a fixes round without its
+  fixes diff.
+- Focus: round 1 is `spec-compliance`, the full review of the whole change; from
+  round 2 the brief names `FOCUS=fixes` and the diff since the last external round
+  — the remediation the previous round asked for — and its regressions. A new low
+  or medium defect outside that diff is recorded in the round's `notes` as an
+  observation, not as a finding, in this shape:
+  `observation (low|medium): where; defect; scenario; fix`. A new high defect is
+  filed as a finding wherever it is, and escalated as before.
 
 ### S4 Build — builder
 
@@ -428,7 +448,10 @@ Orchestrator:
   reads one high (D-F7).
 
 Reviewer:
-- `talita task show TSK04`, then the diff. Writes `review<r>.md` (the OUTFILE, in
+- `talita task show TSK04`, then the diff: round 1 reads the whole change via
+  `git diff` and `git status`; a `fixes` round reads the fixes diff the brief
+  names at `FIXES`, not `git diff` or `git status`, which return the whole
+  uncommitted change from HEAD. Writes `review<r>.md` (the OUTFILE, in
   scratch) and `round<r>.json` (the input).
 - Never resets the shared clone: `git stash`, `git checkout -- <path>`,
   `git restore`, `git reset` and `git clean` are forbidden in the reviewer's own
@@ -459,8 +482,14 @@ Reviewer:
   predecessor filed the last round escalates when a high finding is open
   (`talita task escalate TSK04` → S8); with the predicate holding the
   orchestrator settles as above and no replacement is sent.
-- Focus: round 1 `spec-compliance`; each later round the first unused of
-  `edge-cases`, `security`, `empirical`, `design`.
+- Focus: round 1 is `spec-compliance`, the full review of the whole change; from
+  round 2 the focus is `fixes` — the fixes diff the brief names at `FIXES` and its
+  regressions — and the verdict rests on that fixes diff alone. A new low or
+  medium defect outside that diff goes in the round's `notes` as an observation
+  (`observation (low|medium): where; defect; scenario; fix`), not as a finding; a
+  high one is filed as a finding and escalated as before. The repeated-focus
+  warning stays a warning: a `fixes` round repeats the previous external round's
+  focus by design.
 
 Orchestrator: wait for the OUTFILE and for the status to move (`done`,
 `remediating` or `needs-human`), or for the last round's report back, by S4's
@@ -604,10 +633,12 @@ builder cannot `git checkout` under auto mode (`AGENTS.md`, the lessons).
   `coding-crew/activity.json` + `coding-crew/runtime.json`. No `git add -A`; no
   `commit.sh`, which the project lacks. Once the commit succeeds, delete the
   baseline file, `$(git rev-parse --git-dir)/crew-baselines/TSK04.txt`, before the
-  push: a committed task never keeps one. Delete a saved patch too
-  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.patch`): the task is settled,
-  and its work is in the commit. Then `git push` (TSK11): a refused push is
-  reported, never forced, and stops the run.
+  push: a committed task never keeps one. Delete the saved patch and the task's
+  tree snapshots too
+  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.patch` and
+  `rm -f -- "$(git rev-parse --git-dir)/crew-baselines/TSK04.tree"*`): the task
+  is settled, and its work is in the commit. Then `git push` (TSK11): a refused
+  push is reported, never forced, and stops the run.
 - Every other exit — `needs-human`, cancelled, blocked (`task block`) or failed
   (the gate above): save TSK04's code first, so a resume continues from it instead
   of rebuilding from HEAD. The patch holds the code paths alone: TSK04's paths
@@ -635,9 +666,11 @@ builder cannot `git checkout` under auto mode (`AGENTS.md`, the lessons).
   two records alone, revert nothing, name it in the report, and stop. The
   baseline file is deleted once the code is reverted, as Pass deletes it. The
   patch stays: a `needs-human`, blocked or failed task may be resumed, and
-  Resume or S6 puts it back once, deleting it when the apply succeeds. A
-  cancelled task settles, so delete its patch too
-  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.patch`).
+  Resume or S6 puts it back once, deleting it when the apply succeeds. The tree
+  snapshots stay too for a resumed task's later rounds. A cancelled task
+  settles, so delete its patch too, and its tree snapshots
+  (`$(git rev-parse --git-dir)/crew-baselines/TSK04.patch` and
+  `rm -f -- "$(git rev-parse --git-dir)/crew-baselines/TSK04.tree"*`).
 - Back to S2.
 
 **A gate red on HEAD.** A gate failure may have a cause outside the task. The
@@ -785,7 +818,7 @@ is, replaced by a talita call or a hugo action, or dropped.
 | `changed.sh`, `commit.sh` | replaced: the orchestrator lists the paths with `git status` and commits by name with plain git at S7. The project has no `scripts/commit.sh` |
 | `lib.sh` (`crew_tab`, `crew_status`, `crew_owner`, `crew_tree_state`) | kept |
 | `templates/full-review.md` | kept outside the loop: a whole-project review has no task |
-| round folder: `review<r>.md`, `report<k>.md`, `log`, tree digests | kept as scratch. Findings and verdicts live in the task (ADR 0011). The folder does not survive the machine; the task's baseline is not here, it lives in the git dir (§ S4) |
+| round folder: `review<r>.md`, `report<k>.md`, `log` | kept as scratch. Findings and verdicts live in the task (ADR 0011). The folder does not survive the machine; the task's baseline and round tree snapshots are not here, they live in the git dir (§ S3, § S4) |
 
 ## Choices made here
 
@@ -794,7 +827,9 @@ is, replaced by a talita call or a hugo action, or dropped.
   unclaimed task (TSK06).
 - Sequential: one task in flight, one build at a time (herdr-crew's rule).
 - The reviewer keeps one session for the run; the builder gets a fresh one per job.
-- Focus rotates through the five; a repeat is a warning in talita, not a refusal.
+- Focus: round 1 is the full review (`spec-compliance`); from round 2 the focus
+  is `fixes`, the diff since the last external round and its regressions, so a
+  repeat is a warning in talita, not a refusal.
 - The builder runs the gate as evidence; the reviewer runs it once (`delta-rules`).
 
 ## Open questions

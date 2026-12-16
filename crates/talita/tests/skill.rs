@@ -4278,3 +4278,325 @@ fn orchestrator_last_round_branch_names_filed_without_a_verdict_verb() {
         "the last-round settle does not name its 3-agent scope:\n{flat}"
     );
 }
+
+#[test]
+fn later_rounds_review_the_fixes() {
+    // TSK176, ADR 0025 amended 2026-12-14: round 1 is the full review; from
+    // round 2 the focus is `fixes` — the diff since the last external round and
+    // its regressions. The rotation is retired, and a new low or medium defect
+    // outside the fixes diff is an observation in the notes, not a finding.
+    let (_scratch, home) = fresh_home("later-rounds-fixes");
+    let orchestrator = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let flat = orchestrator
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "Focus: round 1 is `spec-compliance`, the full review of the whole change; from round 2 the brief names `FOCUS=fixes` and the diff since the last external round",
+        "A new low or medium defect outside that diff is recorded in the round's `notes` as an observation, not as a finding, in this shape: `observation (low|medium): where; defect; scenario; fix`.",
+        "A new high defect is filed as a finding wherever it is, and escalated as before.",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{orchestrator}"
+        );
+    }
+
+    let reviewer = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = reviewer.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "Round 1 is the full review with the `spec-compliance` focus: read the whole change through both CODE and SPEC, every criterion, the tests and the gate",
+        "From round 2 the focus is `fixes`: read the diff since the last external round — the remediation the previous round asked for — and the regressions it caused",
+        "The verdict rests on that fixes diff alone: `ok` when the fixes and their regressions are sound, `changes-needed` when they are not.",
+        "A new low or medium defect outside the fixes diff is not a finding: record it in the round's `notes` as an observation, in this shape: `observation (low|medium): where; defect; scenario; fix`.",
+        "A new high defect is filed as a finding wherever it is, and escalated as before.",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{reviewer}"
+        );
+    }
+
+    let builder = stdout_of(&run(Some(&home), &["--skill", "builder"]));
+    let flat = builder.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains(
+            "A round's focus is one of `spec-compliance`, `fixes`, `edge-cases`, `security`, `empirical`, `design`: round 1 is `spec-compliance`, and from round 2 it is `fixes`, the diff since the last external round and its regressions."
+        ),
+        "the builder's focus list is missing `fixes`:\n{builder}"
+    );
+
+    for (name, text) in [
+        ("orchestrator", orchestrator),
+        ("reviewer", reviewer),
+        ("builder", builder),
+    ] {
+        for retired in [
+            "first unused",
+            "rotates through the five",
+            "Pick the focus the previous round did not",
+        ] {
+            assert!(
+                !text.contains(retired),
+                "{name} still carries the retired rotation, {retired}:\n{text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn later_rounds_read_the_fixes_diff_the_brief_names() {
+    // TSK176 FIND-01: the task's code stays uncommitted in the shared clone
+    // until § Pass and commit, so `git diff` and `git status` return the whole
+    // change from HEAD on every round. The orchestrator snapshots the tree at
+    // each external round and writes the diff against the previous round's
+    // snapshot into the round folder; the brief names it at FIXES, and the
+    // reviewer reads that file for a `fixes` round while round 1 keeps
+    // `git diff` and `git status`.
+    let (_scratch, home) = fresh_home("fixes-diff");
+    let orchestrator = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let flat = orchestrator
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "`FIXES=<round>/<TSK>/fixes<r>.diff`, the fixes diff the round reads",
+        "Before its brief, each external round `r` snapshots the tree into `$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r>`, beside the task's baseline in the git dir rather than in the round folder, so a later run reads it back",
+        "From round 2 the round's tree is diffed against the previous round's snapshot (`<TSK>.tree<r-1>`) into `<round>/<TSK>/fixes<r>.diff`, the fixes diff the brief names at `FIXES`.",
+        "The task's code stays uncommitted in the shared clone until § Pass and commit, so `git diff` there returns the whole change from HEAD at every round; the snapshot diff is the fixes diff a later round reads.",
+        "GIT_INDEX_FILE=\"$IDX\" git read-tree HEAD",
+        "GIT_INDEX_FILE=\"$IDX\" git add -A",
+        "GIT_INDEX_FILE=\"$IDX\" git write-tree",
+        "git diff --binary \"$PREV\" \"$TREE\" > <round>/<TSK>/fixes$r.diff",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{orchestrator}"
+        );
+    }
+
+    let reviewer = stdout_of(&run(Some(&home), &["--skill", "reviewer"]));
+    let flat = reviewer.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "and from round 2 the fixes diff `FIXES`",
+        "Round 1 is the full review with the `spec-compliance` focus: read the whole change through both CODE and SPEC, every criterion, the tests and the gate, using `git diff` and `git status` for new files",
+        "That diff is the one the brief names at `FIXES=<round>/<TSK>/fixes<r>.diff`; read it, not `git diff` or `git status`",
+        "round 1 keeps `git diff` and `git status` for the whole change",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{reviewer}"
+        );
+    }
+
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let path = docs.join("hugo/orchestrator.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let s3 = section(&body, "### S3 Brief", "### S4 Build");
+    let flat = s3.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`FIXES=<round>/TSK04/fixes<r>.diff`, the fixes diff the round reads",
+        "`$(git rev-parse --git-dir)/crew-baselines/TSK04.tree<r>`",
+        "`<round>/TSK04/fixes<r>.diff`, the fixes diff the brief names at `FIXES`",
+        "the shared clone stays uncommitted until S7, so `git diff` there returns the whole change from HEAD at every round",
+    ] {
+        assert!(flat.contains(expected), "S3 is missing {expected}:\n{s3}");
+    }
+    let s5 = section(&body, "### S5 Review", "### S6 Fix");
+    let flat = s5.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        flat.contains(
+            "a `fixes` round reads the fixes diff the brief names at `FIXES`, not `git diff` or `git status`, which return the whole uncommitted change from HEAD"
+        ),
+        "S5 does not name the fixes diff the reviewer reads:\n{s5}"
+    );
+
+    let path = docs.join("skills/task-review.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let flat = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "the reviewer reads the fixes diff the brief names at `FIXES` (`<round>/<TSK>/fixes<r>.diff`)",
+        "A `fixes` round does not use `git diff` or `git status` for that diff: the shared clone stays uncommitted until the pass, so they return the whole change from HEAD.",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "task-review.md is missing {expected}:\n{body}"
+        );
+    }
+}
+
+#[test]
+fn fixes_diff_snapshot_lives_in_the_git_dir_and_fails_when_missing() {
+    // TSK176 FIND-02/FIND-03: the round's tree id lives beside the task's
+    // baseline in the git dir, not in the scratch round folder, so a later run
+    // reads it back. The snippet assigns `r`, names a missing previous
+    // snapshot as a stop for the human, and fails loudly when the fixes diff
+    // is missing.
+    let (_scratch, home) = fresh_home("fixes-snapshot");
+    let orchestrator = stdout_of(&run(Some(&home), &["--skill", "orchestrator"]));
+    let flat = orchestrator
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for expected in [
+        "the round's tree snapshot in `$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r>`",
+        "Before its brief, each external round `r` snapshots the tree into `$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r>`, beside the task's baseline in the git dir rather than in the round folder, so a later run reads it back",
+        "From round 2 the round's tree is diffed against the previous round's snapshot (`<TSK>.tree<r-1>`) into `<round>/<TSK>/fixes<r>.diff`, the fixes diff the brief names at `FIXES`.",
+        "If the previous round's snapshot is missing even there — a fresh clone, whose git dir holds no baseline either — stop the run for the human (`talita run stop --why \"<TSK>'s tree snapshot for round <r-1> is missing\"`) and name it in the report; never brief a fixes round without its fixes diff.",
+        "r=<r> # external review round, from talita round show <TSK>",
+        "BASE=\"$(git rev-parse --git-dir)/crew-baselines\"",
+        "printf '%s\\n' \"$TREE\" > \"$BASE/<TSK>.tree$r\" || { echo \"tree snapshot write failed\"; exit 1; }",
+        "if [ \"$r\" -gt 1 ]; then",
+        "PREV=$(cat \"$BASE/<TSK>.tree$((r-1))\") || { echo \"tree snapshot for round $((r-1)) is missing\"; exit 1; }",
+        "git diff --binary \"$PREV\" \"$TREE\" > <round>/<TSK>/fixes$r.diff || { echo \"fixes diff failed\"; exit 1; }",
+        "[ -s <round>/<TSK>/fixes$r.diff ] || { echo \"no fixes diff\"; exit 1; }",
+    ] {
+        assert!(
+            flat.contains(expected),
+            "{expected} is missing:\n{orchestrator}"
+        );
+    }
+
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("docs");
+    let path = docs.join("hugo/orchestrator.md");
+    let body =
+        fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let s3 = section(&body, "### S3 Brief", "### S4 Build");
+    let flat = s3.split_whitespace().collect::<Vec<_>>().join(" ");
+    for expected in [
+        "`$(git rev-parse --git-dir)/crew-baselines/TSK04.tree<r>`",
+        "`<round>/TSK04/fixes<r>.diff`, the fixes diff the brief names at `FIXES`",
+        "(`TSK04.tree<r-1>`)",
+        "If the previous round's snapshot is missing even there — a fresh clone holds no baseline either — stop the run for the human (`talita run stop --why \"TSK04's tree snapshot for round <r-1> is missing\"`) and name it in the report; never brief a fixes round without its fixes diff.",
+    ] {
+        assert!(flat.contains(expected), "S3 is missing {expected}:\n{s3}");
+    }
+
+    let snippet = orchestrator
+        .split("```sh\n")
+        .skip(1)
+        .filter_map(|rest| rest.split("\n```").next())
+        .find(|block| block.contains("r=<r>"))
+        .expect("the tree snapshot snippet");
+
+    let scratch = tempfile::tempdir().expect("a scratch repo");
+    let repo = scratch.path().join("repo");
+    fs::create_dir(&repo).expect("the repo folder");
+    let round_one = scratch.path().join("round-one");
+    let round_two = scratch.path().join("round-two");
+    fs::create_dir_all(round_one.join("TSK04")).expect("the first round folder");
+    fs::create_dir_all(round_two.join("TSK04")).expect("the second round folder");
+
+    let git = |args: &[&str]| -> String {
+        let output = Command::new("git")
+            .current_dir(&repo)
+            .args(args)
+            .output()
+            .expect("git runs");
+        assert!(
+            output.status.success(),
+            "git {args:?} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).expect("git prints UTF-8")
+    };
+    git(&["init", "-q"]);
+    fs::write(repo.join("base.txt"), "base\n").expect("the base file");
+    git(&["add", "base.txt"]);
+    git(&[
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-q",
+        "-m",
+        "base",
+    ]);
+
+    let run_snapshot = |r: &str, round_root: &Path| {
+        let script = snippet
+            .replace(
+                "<round>",
+                round_root.to_str().expect("the round path is UTF-8"),
+            )
+            .replace("<TSK>", "TSK04")
+            .replace("<r>", r);
+        let path = scratch.path().join(format!("snapshot-{r}.sh"));
+        fs::write(&path, script).expect("the snapshot script");
+        Command::new("bash")
+            .arg(&path)
+            .current_dir(&repo)
+            .output()
+            .expect("bash runs")
+    };
+
+    let output = run_snapshot("1", &round_one);
+    assert!(
+        output.status.success(),
+        "round 1 snapshot failed: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let tree_file = repo.join(".git/crew-baselines/TSK04.tree1");
+    let tree1 = fs::read_to_string(&tree_file).expect("the tree id in the git dir");
+    assert!(
+        !tree1.trim().is_empty() && tree1.trim().chars().all(|c| c.is_ascii_hexdigit()),
+        "not a tree id: {tree1:?}"
+    );
+    assert!(
+        !round_one.join("TSK04/tree1").exists(),
+        "the tree snapshot was written in the scratch round folder"
+    );
+
+    fs::write(repo.join("base.txt"), "base\nfix\n").expect("the fix");
+    fs::write(repo.join("new.txt"), "new\n").expect("an untracked file");
+    let output = run_snapshot("2", &round_two);
+    assert!(
+        output.status.success(),
+        "round 2 snapshot failed: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(repo.join(".git/crew-baselines/TSK04.tree2").exists());
+    let fixes = fs::read_to_string(round_two.join("TSK04/fixes2.diff")).expect("the fixes diff");
+    assert!(
+        fixes.contains("base.txt") && fixes.contains("new.txt"),
+        "the fixes diff does not hold the round's change:\n{fixes}"
+    );
+
+    let output = run_snapshot("3", &round_two);
+    assert!(
+        !output.status.success(),
+        "an empty fixes diff exited 0: {:?}",
+        output.status
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("no fixes diff"),
+        "an empty fixes diff was not named: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+
+    fs::remove_file(repo.join(".git/crew-baselines/TSK04.tree3")).expect("remove the snapshot");
+    let output = run_snapshot("4", &round_two);
+    assert!(
+        !output.status.success(),
+        "a missing previous snapshot exited 0: {:?}",
+        output.status
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("tree snapshot for round 3 is missing"),
+        "a missing snapshot was not named: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}

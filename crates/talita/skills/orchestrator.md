@@ -81,7 +81,10 @@ The files in the round folder are named by two counters, and they never mix:
   and the job's tab id file `builder-tab<k>` (§ Build).
 - `r` is the external review round: the external rounds filed + 1, read from
   `talita round show <TSK>` — the rounds of kind `external`; a `self` round does not
-  count. It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`.
+  count. It names `review-brief<r>.md`, `review<r>.md` and `round<r>.json`, the
+  round's tree snapshot in
+  `$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r>`, and from round 2
+  the fixes diff `fixes<r>.diff`.
 
 No single counter serves both: a builder job's brief is `brief<k>.md`, a review brief
 is `review-brief<r>.md`.
@@ -302,7 +305,8 @@ the note is what tells the new builder where the attempt before it stopped.
 An external review round `r` writes `<round>/<TSK>/review-brief<r>.md`. It names the
 `REPORT` of the last builder job — `REPORT=<round>/<TSK>/report<k>.md` of the highest
 `k` this task ran — plus `OUTFILE=<round>/<TSK>/review<r>.md`,
-`INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`. In a 3-agent crew it also names the
+`INPUT=<round>/<TSK>/round<r>.json` and `FOCUS`, and from round 2
+`FIXES=<round>/<TSK>/fixes<r>.diff`, the fixes diff the round reads. In a 3-agent crew it also names the
 native id § Review's mux check settled on for the reviewer — the minted id, the
 one a `/clear` moved the pane to, or the one the task's record holds — and tells
 the reviewer to pass
@@ -310,8 +314,47 @@ it as `--native-session <id>` on every review call of that task; a brief that na
 no id leaves the reviewer writing with its tab env's
 `TALITA_NATIVE_SESSION`, which a `/clear` may have left behind. A task resumed
 straight into Review, with no builder job in this run, names no REPORT and says so
-in the brief. Focus: `r` = 1 `spec-compliance`; each later round the first unused of
-`edge-cases`, `security`, `empirical`, `design`.
+in the brief. Focus: round 1 is `spec-compliance`, the full review of the whole
+change; from round 2 the brief names `FOCUS=fixes` and the diff since the last
+external round — the remediation the previous round asked for — and its
+regressions. A new low or medium defect outside that diff is recorded in the
+round's `notes` as an observation, not as a finding, in this shape:
+`observation (low|medium): where; defect; scenario; fix`. A new high defect is
+filed as a finding wherever it is, and escalated as before.
+
+Before its brief, each external round `r` snapshots the tree into
+`$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r>`, beside the task's
+baseline in the git dir rather than in the round folder, so a later run reads it
+back: a temporary index reads HEAD and adds the working tree, and the tree id is
+written down without touching the tree or the clone's own index. From round 2
+the round's tree is diffed against the previous round's snapshot
+(`<TSK>.tree<r-1>`) into `<round>/<TSK>/fixes<r>.diff`, the fixes diff the brief
+names at `FIXES`. The task's code stays uncommitted in the shared clone until §
+Pass and commit, so `git diff` there returns the whole change from HEAD at every
+round; the snapshot diff is the fixes diff a later round reads.
+
+If the previous round's snapshot is missing even there — a fresh clone, whose
+git dir holds no baseline either — stop the run for the human
+(`talita run stop --why "<TSK>'s tree snapshot for round <r-1> is missing"`)
+and name it in the report; never brief a fixes round without its fixes diff.
+
+```sh
+r=<r>                                               # external review round, from talita round show <TSK>
+BASE="$(git rev-parse --git-dir)/crew-baselines"
+IDX=<round>/<TSK>/tree$r.index
+rm -f "$IDX"
+GIT_INDEX_FILE="$IDX" git read-tree HEAD &&
+GIT_INDEX_FILE="$IDX" git add -A &&
+TREE=$(GIT_INDEX_FILE="$IDX" git write-tree) || { rm -f "$IDX"; echo "tree snapshot failed"; exit 1; }
+rm -f "$IDX"
+mkdir -p "$BASE" || { echo "baseline folder failed"; exit 1; }
+printf '%s\n' "$TREE" > "$BASE/<TSK>.tree$r" || { echo "tree snapshot write failed"; exit 1; }
+if [ "$r" -gt 1 ]; then
+  PREV=$(cat "$BASE/<TSK>.tree$((r-1))") || { echo "tree snapshot for round $((r-1)) is missing"; exit 1; }
+  git diff --binary "$PREV" "$TREE" > <round>/<TSK>/fixes$r.diff || { echo "fixes diff failed"; exit 1; }
+  [ -s <round>/<TSK>/fixes$r.diff ] || { echo "no fixes diff"; exit 1; }
+fi
+```
 
 ### Build
 
@@ -800,9 +843,10 @@ under auto mode.
   Conventional subject. Never `git add -A` or `git add .`.
 - Delete the baseline file (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.txt"`)
   as soon as the commit succeeds, before the push: a committed task never keeps
-  one. Delete a saved patch too
-  (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.patch"`): the task is
-  settled, and its work is in the commit.
+  one. Delete the saved patch and the task's tree snapshots too
+  (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.patch"` and
+  `rm -f -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree"*`): the task
+  is settled, and its work is in the commit.
 - Push after the commit: `git push`. A refused push is reported and never
   forced; it stops the run:
   `talita run stop --why "push refused after <TSK>"`.
@@ -862,9 +906,11 @@ rebuilding from HEAD. Before the loop moves on, or the run stops:
   records alone, revert nothing, name it in the report, and stop the run.
 - Delete the baseline file once the code is reverted (§ Build), as Pass does. The
   patch stays: a `needs-human`, blocked or failed task may be resumed, and
-  § Resume or § Fix puts it back once, deleting it when the apply succeeds. A
-  cancelled task settles, so delete its patch too
-  (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.patch"`).
+  § Resume or § Fix puts it back once, deleting it when the apply succeeds. The
+  tree snapshots stay too for a resumed task's later rounds. A cancelled task
+  settles, so delete its patch too, and its tree snapshots
+  (`rm -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.patch"` and
+  `rm -f -- "$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree"*`).
 
 Then continue, or stop, as the exit says: `needs-human` → Pick; cancelled or
 blocked → the next task; failed → Stop. A failed batch member → Stop

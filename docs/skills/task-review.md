@@ -56,25 +56,43 @@ The builder files the `self` round first. Your round comes after it: the task is
 in `code-review` with the work done, the criteria proven or failed with a
 reason, evidence attached, and at least one `self` round on file. If any of
 that is missing, the task is not ready for you and the gate that refuses it
-names the missing piece.
+names the missing piece. Round 1 is the full review; from round 2 each external
+round reviews the fixes since the last external round and their regressions.
 
 ## The focus
 
-Each round carries a `focus`, so successive rounds look at the change through
-different lenses instead of repeating the same check.
+Each round carries a `focus`. Round 1 is the full review with the
+`spec-compliance` focus: the whole change, code and spec, every criterion, the
+tests and the gate, using `git diff` and `git status`. From round 2 the focus
+is `fixes`: the reviewer reads the fixes diff the brief names at `FIXES`
+(`<round>/<TSK>/fixes<r>.diff`) — the diff since the last external round, the
+remediation the previous round asked for, written by the orchestrator at the
+round from tree snapshots — and its regressions, and the verdict rests on that
+fixes diff alone. A `fixes` round does not use `git diff` or `git status` for
+that diff: the shared clone stays uncommitted until the pass, so they return
+the whole change from HEAD. The rotation after round 1 is retired; `edge-cases`,
+`security`, `empirical` and `design` remain focus values the record
+understands, not a rotation to follow.
 
 | focus | the question it asks |
 |---|---|
 | `spec-compliance` | does the change do exactly what the task said, and nothing outside `scope`? |
+| `fixes` | are the fixes since the last external round, and the regressions they caused, sound? |
 | `edge-cases` | what happens at the boundaries — empty, one, many, malformed, concurrent? |
 | `security` | what could an untrusted input or a hostile caller reach? |
 | `empirical` | does the evidence actually show it? Run the targeted command that proves it; do not trust the summary |
 | `design` | does it fit the codebase's seams, or is it a new shape bolted on? |
 
-Pick the focus the previous round did not. The point of a focus is that a
-second round reading the same lens finds nothing new. The focus is what the
-round records; the axes are how the diff is read, and a first review runs both
-CODE and SPEC.
+The focus is what the round records; the axes are how the diff is read, and a
+first review runs both CODE and SPEC.
+
+A new low or medium defect outside the fixes diff is not a finding: it is
+recorded in the round's `notes` as an observation, in this shape:
+`observation (low|medium): where; defect; scenario; fix`. The task does not
+move and no finding opens. A new high defect is filed as a finding wherever it
+is, and escalated as before. The verdict rests on the fixes diff alone: `ok`
+when the fixes and their regressions are sound, even with observations in the
+notes, and `changes-needed` when they are not.
 
 Round fields:
 
@@ -82,7 +100,7 @@ Round fields:
 |---|---|
 | `n` | the round number. The count is of **external** rounds |
 | `kind` | `self` \| `external` |
-| `focus` | the five above |
+| `focus` | `spec-compliance` \| `fixes` \| `edge-cases` \| `security` \| `empirical` \| `design` |
 | `reviewer` | who reviewed: the actor id |
 | `session` | the session that filed the round |
 | `verdict` | `ok` \| `changes-needed` |
@@ -243,7 +261,7 @@ unknown keys are refused.
 ```json
 {
   "kind": "external",
-  "focus": "edge-cases",
+  "focus": "spec-compliance",
   "verdict": "changes-needed",
   "notes": "free text",
   "findings": [

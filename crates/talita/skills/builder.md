@@ -90,8 +90,10 @@ talita evidence run <TSK> <ACCEPT>                     # each criterion the fix 
 talita task re-review <TSK>
 ```
 
-The focus is one of `spec-compliance`, `edge-cases`, `security`, `empirical`,
-`design`. A refusal names its gates; do not go around it by editing the task
+A round's focus is one of `spec-compliance`, `fixes`, `edge-cases`, `security`,
+`empirical`, `design`: round 1 is `spec-compliance`, and from round 2 it is
+`fixes`, the diff since the last external round and its regressions. A refusal
+names its gates; do not go around it by editing the task
 file. A refusal naming `task.cancelled` means the task was cancelled: stop, write
 `REPORT` naming it, and touch nothing else.
 

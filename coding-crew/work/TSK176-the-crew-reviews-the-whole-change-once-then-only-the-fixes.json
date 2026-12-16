@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-15T20:58:28Z",
-  "updated": "2026-12-15T21:04:12Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-15T21:04:12Z",
+  "updated": "2026-12-16T17:19:46Z",
+  "revision": 43,
+  "status": "done",
+  "status_since": "2026-12-16T17:19:46Z",
   "overlays": {},
+  "claim": {
+    "by": "d63fps-b-tsk176-0",
+    "session": "ses-builder-d63fps-b-tsk176-0-s3u3d7zcmrx4",
+    "at": "2026-12-16T15:59:40Z",
+    "lease_expires_at": "2026-12-16T17:59:40Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "high",
@@ -37,24 +43,108 @@
       "id": "ACCEPT-01",
       "description": "the printed orchestrator and reviewer skills carry the fixes rule and no rotation, pinned by a test",
       "verification": "cargo test -p coding-crew-talita --test skill later_rounds_review_the_fixes -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'later_rounds_review_the_fixes passed'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-talita --test skill later_rounds_review_the_fixes -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'later_rounds_review_the_fixes passed'",
+          "exit_code": 0,
+          "summary": "later_rounds_review_the_fixes passed",
+          "at": "2026-12-16T16:03:22Z",
+          "by": "d63fps-b-tsk176-0",
+          "session": "ses-builder-d63fps-b-tsk176-0-s3u3d7zcmrx4",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill later_rounds_review_the_fixes -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'later_rounds_review_the_fixes passed'",
+          "exit_code": 0,
+          "summary": "later_rounds_review_the_fixes passed",
+          "at": "2026-12-16T16:37:18Z",
+          "by": "d63fps-b-tsk176-1",
+          "session": "ses-builder-d63fps-b-tsk176-1-kva36ys52xak",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-talita --test skill later_rounds_review_the_fixes -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'later_rounds_review_the_fixes passed'",
+          "exit_code": 0,
+          "summary": "later_rounds_review_the_fixes passed",
+          "at": "2026-12-16T17:06:33Z",
+          "by": "d63fps-b-tsk176-2",
+          "session": "ses-builder-d63fps-b-tsk176-2-zg5ksccpcbnt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "no skill or doc tells a later round to rotate",
       "verification": "! grep -rn -i 'first unused\\|rotates through the five\\|Pick the focus the previous round did not' crates/talita/skills docs/skills docs/hugo/orchestrator.md && echo 'no rotation left'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "! grep -rn -i 'first unused\\|rotates through the five\\|Pick the focus the previous round did not' crates/talita/skills docs/skills docs/hugo/orchestrator.md && echo 'no rotation left'",
+          "exit_code": 0,
+          "summary": "no rotation left",
+          "at": "2026-12-16T16:03:12Z",
+          "by": "d63fps-b-tsk176-0",
+          "session": "ses-builder-d63fps-b-tsk176-0-s3u3d7zcmrx4",
+          "manual": false
+        },
+        {
+          "command": "! grep -rn -i 'first unused\\|rotates through the five\\|Pick the focus the previous round did not' crates/talita/skills docs/skills docs/hugo/orchestrator.md && echo 'no rotation left'",
+          "exit_code": 0,
+          "summary": "no rotation left",
+          "at": "2026-12-16T16:37:18Z",
+          "by": "d63fps-b-tsk176-1",
+          "session": "ses-builder-d63fps-b-tsk176-1-kva36ys52xak",
+          "manual": false
+        },
+        {
+          "command": "! grep -rn -i 'first unused\\|rotates through the five\\|Pick the focus the previous round did not' crates/talita/skills docs/skills docs/hugo/orchestrator.md && echo 'no rotation left'",
+          "exit_code": 0,
+          "summary": "no rotation left",
+          "at": "2026-12-16T17:06:37Z",
+          "by": "d63fps-b-tsk176-2",
+          "session": "ses-builder-d63fps-b-tsk176-2-zg5ksccpcbnt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T16:13:13Z",
+          "by": "d63fps-b-tsk176-0",
+          "session": "ses-builder-d63fps-b-tsk176-0-s3u3d7zcmrx4",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T16:42:04Z",
+          "by": "d63fps-b-tsk176-1",
+          "session": "ses-builder-d63fps-b-tsk176-1-kva36ys52xak",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T17:11:19Z",
+          "by": "d63fps-b-tsk176-2",
+          "session": "ses-builder-d63fps-b-tsk176-2-zg5ksccpcbnt",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -72,7 +162,7 @@
         "docs/skills/task-review.md",
         "docs/hugo/orchestrator.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -84,22 +174,153 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "d63fps-b-tsk176-0",
+        "session": "ses-builder-d63fps-b-tsk176-0-s3u3d7zcmrx4",
+        "verdict": "ok",
+        "at": "2026-12-16T16:13:32Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "d63fps-r",
+        "session": "ses-reviewer-d63fps-r-ken3asthy4gf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T16:21:26Z",
+        "notes": "Full review of the whole change. Criteria ACCEPT-01..03 all passed; make check exit 0 in this review; later_rounds_review_the_fixes passes in the tree and fails in a throwaway worktree at HEAD holding only the changed test. The skills and the two docs carry the amendment's rule and no rotation phrase is left. One medium finding: the round-2 rule names no source for the fixes diff.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "fixes",
+        "reviewer": "d63fps-r",
+        "session": "ses-reviewer-d63fps-r-ken3asthy4gf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T16:48:59Z",
+        "notes": "scope: fixes only. The fix answers FIND-01: the orchestrator snapshots the tree per round and writes fixes<r>.diff, the brief names it at FIXES, and the reviewer skill reads that file for a fixes round while round 1 keeps git diff and git status; the docs say the same. later_rounds_read_the_fixes_diff_the_brief_names fails in a throwaway worktree at HEAD holding only the changed test file and passes in the tree; all 90 skill tests pass; make check exit 0 in this review; ACCEPT-01..03 passed. Two defects in the fixes diff, both reproduced on a scratch repo outside the clone. The planner's case is confirmed and the skill covers it nowhere: § Resume's code-review branch, § Build line 366 and docs/hugo/orchestrator.md:330 and :811 all say the round folder is scratch a later run does not reuse, and only the baseline is kept in the git dir.",
+        "findings": [
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "fixes",
+        "reviewer": "d63fps-r",
+        "session": "ses-reviewer-d63fps-r-ken3asthy4gf",
+        "verdict": "ok",
+        "at": "2026-12-16T17:19:44Z",
+        "notes": "scope: fixes only. The fixes diff answers FIND-02 and FIND-03: each round's tree id lives in $(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r> beside the task baseline, the skill names the stop for the human when the previous snapshot is missing even there, the snippet assigns r=<r> and fails loudly on a missing snapshot, a failed git diff or an empty fixes diff, and docs/hugo/orchestrator.md matches at S3, S7, the every-other-exit exit and the round-folder table row. Ran the snippet from the skill in a scratch repo outside the clone: round 1 writes TSK04.tree1 in the git dir and nothing in the round folder, round 2 writes fixes2.diff with the change. The path behind FIND-03's silent skip is closed: with <r> unsubstituted the line r=<r> is a bash syntax error (exit 2) and nothing runs. fixes_diff_snapshot_lives_in_the_git_dir_and_fails_when_missing fails in a throwaway worktree at HEAD holding only the changed test file and passes in the tree; all 91 skill tests pass; make check exit 0 in this review; ACCEPT-01..03 passed. No observations.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/reviewer.md:15-17 (with crates/talita/skills/orchestrator.md:313-316); defect: the round-2 rule tells the reviewer to read the diff since the last external round with `git diff` and `git status`, which in the shared clone return the whole uncommitted change, and no skill tells the orchestrator to write the fixes diff its brief is said to name; scenario: round 1 asks for a fix in one file, and in round 2 `git diff` returns every path the task touched since HEAD, so the reviewer re-reads the whole change and cannot tell the fix from code round 1 already passed; fix: the orchestrator skill writes the fixes diff into the round folder at each external round and the brief names its path, and the reviewer skill reads that named diff for a `fixes` round, keeping `git diff` and `git status` for round 1",
+        "created": "2026-12-16T16:21:26Z",
+        "resolved": "2026-12-16T16:42:07Z",
+        "resolution": "The orchestrator skill snapshots the tree at each external round into tree<r> and writes the fixes diff against the previous round's snapshot into fixes<r>.diff (named FIXES in the brief from round 2); the reviewer skill reads that named diff for a fixes round and keeps git diff and git status for round 1. Pinned by later_rounds_read_the_fixes_diff_the_brief_names.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:323-343 (the read at line 341); defect: the fixes diff is taken against `<round>/<TSK>/tree<r-1>`, but the round folder is scratch a later run does not reuse, and the skill names no fallback when the previous round's snapshot is missing; scenario: a run stops with round 1 filed and a new run resumes the task into Review at round 2, so `cat <round>/<TSK>/tree1` fails, `git diff --binary \"\" \"$TREE\"` is fatal, and the step prints `fixes diff failed` and exits 1 with no remedy, leaving the round no FIXES to brief; fix: keep each round's tree id in `$(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r>` so it survives the round folder, and name what the orchestrator does when the previous snapshot is still missing — brief the reviewer with the whole change from HEAD and say so, or stop for the human",
+        "created": "2026-12-16T16:48:59Z",
+        "resolved": "2026-12-16T17:11:29Z",
+        "resolution": "Tree ids now live in $(git rev-parse --git-dir)/crew-baselines/<TSK>.tree<r> beside the task baseline, so a later run reads them back; the orchestrator skill and docs/hugo/orchestrator.md stop the run for the human when the previous snapshot is still missing (a fresh clone) and name it in the report. Pinned by fixes_diff_snapshot_lives_in_the_git_dir_and_fails_when_missing.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/talita/skills/orchestrator.md:332-343; defect: the snippet mixes placeholders with a shell variable `r` it never assigns, and `[ \"$r\" -gt 1 ]` with `r` unset errors and reads false, so no `fixes<r>.diff` is written and the step exits 0; scenario: an orchestrator that substitutes the placeholders in the file names but does not set `r` runs the step on round 2, bash prints `[: : integer expression expected`, the `if` is false, the step exits 0, and the brief names a FIXES file that does not exist; fix: assign `r` in the snippet or write the round number as a placeholder, and make a missing fixes diff a failure the step reports",
+        "created": "2026-12-16T16:48:59Z",
+        "resolved": "2026-12-16T17:11:33Z",
+        "resolution": "The snapshot snippet now assigns r=<r> from the external round, writes and reads tree ids under $BASE, and fails loudly when the previous snapshot is missing, git diff fails, or the fixes diff is absent or empty ([ -s <round>/<TSK>/fixes$r.diff ] || { echo \"no fixes diff\"; exit 1; }). Pinned by fixes_diff_snapshot_lives_in_the_git_dir_and_fails_when_missing.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T16:42:07Z",
+        "after_round": 1,
+        "by": "d63fps-b-tsk176-1",
+        "session": "ses-builder-d63fps-b-tsk176-1-kva36ys52xak"
+      },
+      {
+        "at": "2026-12-16T17:12:46Z",
+        "after_round": 2,
+        "by": "d63fps-b-tsk176-2",
+        "session": "ses-builder-d63fps-b-tsk176-2-zg5ksccpcbnt"
+      }
+    ],
+    "entry_round": 2
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "d63fps-b-tsk176-0",
+      "body": "Skills and docs state round 1 full review (spec-compliance), round 2+ focus fixes over the diff since the last external round, observations in notes for low/medium outside the diff; added later_rounds_review_the_fixes test; ACCEPT-01..03 pass.",
+      "at": "2026-12-16T16:13:30Z"
+    }
+  ],
   "depends_on": [
     "TSK175"
   ],
   "sessions": {
+    "ses-builder-d63fps-b-tsk176-0-s3u3d7zcmrx4": {
+      "actor": "d63fps-b-tsk176-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_ec28157d-682a-49ad-8b79-d95c851f58bd"
+    },
+    "ses-builder-d63fps-b-tsk176-1-kva36ys52xak": {
+      "actor": "d63fps-b-tsk176-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_e23c0f90-58e2-4668-849f-41f9e598d5cd"
+    },
+    "ses-builder-d63fps-b-tsk176-2-zg5ksccpcbnt": {
+      "actor": "d63fps-b-tsk176-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_2df446cb-9691-41df-891b-f01b0cde51cf"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "",
       "model": "",
       "native": ""
+    },
+    "ses-reviewer-d63fps-r-ken3asthy4gf": {
+      "actor": "d63fps-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_267d09ac-47e4-48b2-bea5-450737184301"
     }
   }
 }
