@@ -2594,6 +2594,46 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-16 · BAT26, the reviews converge: the fixes focus, and the skills that read only the fixes
+
+hugo on rex, run tag `d63fps`: MiniMax M3.1 Flash (tuned, medium) orchestrating,
+DeepSeek V4.1 Flash 1214 builders (max), MiniMax M4 reviewer (medium), all on
+opencode. Two tasks done, every task commit green in CI. Rounds are external
+rounds.
+- TSK175 (rounds 1–2, `e57bb7e`): core's `Focus` and talita's `parse_focus` take
+  `fixes`, by flag and by JSON input; the old values stay readable, since filed
+  rounds hold them; `review.focus_repeated` stays a warning that refuses
+  nothing; the external round examples in `docs/talita/README.md` and
+  `docs/decisions/0017-review-record.md` name a focus the ADR 0025 amendment
+  allows. Round 1 raised one low finding — the `round file --focus` help still
+  listed the five old values — and the fix job closed it and pinned the
+  wording with a test.
+- TSK176 (rounds 1–3, `5cd04d6`): the orchestrator, reviewer and builder
+  skills and the review docs carry the ADR 0025 amendment — round 1 is the full
+  review with `spec-compliance`, from round 2 the focus is `fixes` over the
+  diff since the last external round and its regressions, the verdict rests on
+  that diff alone, a new low or medium defect outside it goes in the round's
+  notes as `observation (low|medium): where; defect; scenario; fix`, a new high
+  one is filed as a finding, and the focus rotation is retired.
+
+Two lessons, both from the fixes rounds and both now in the skills. The first:
+a round that reads only the fixes needs the fixes diff to exist, and the
+reviewer cannot produce it — the task's code is uncommitted in the shared
+clone, so `git diff` returns the whole change and the round reads the code
+round 1 already passed. The orchestrator writes the diff and the brief names
+its path. The second: that diff is taken against a tree snapshot, and the round
+folder is scratch a later run does not reuse, so the snapshot's id lives in the
+git dir beside the task's baseline; a missing snapshot stops the run for the
+human rather than silently producing no diff. A third defect the round found
+in its own fix: a snippet that mixed placeholders with an unassigned variable
+could skip the diff and still exit 0 — a step that writes nothing must fail.
+
+The run followed the planner's rule of the day: round 1 reviews the whole
+change, every later round reads only the fixes diff and the regressions it
+caused, and the observation shape for a low or medium defect outside it. Five
+rounds for two tasks, three of them fixes rounds; the first review found one
+real defect in each task.
+
 ### 2026-12-16 · BAT24, BAT25, TSK171, TSK173, TSK174 on hugo: flow ADRs, raul folds, sorts and filters its Backlog
 
 hugo on rex, run tags `faaqgm` (stopped by a power cut), `k2k4dk` (stopped when
