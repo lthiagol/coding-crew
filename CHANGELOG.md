@@ -5,6 +5,8 @@ it was built is in [`DONE.md`](DONE.md).
 
 ## Unreleased
 
+## v0.1.13 (2026-12-16)
+
 ### Added
 
 - talita: `round file --focus fixes`, for a round that reviews only the fixes.
