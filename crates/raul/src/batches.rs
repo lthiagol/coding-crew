@@ -2,9 +2,10 @@
 //!
 //! Each batch is a row — its id, its title, its derived status and `n of m
 //! done` — with its members under it, one row each, in run order. Open
-//! batches come first; done and cancelled ones follow under `CLOSED`. The
-//! status is core's one rule over the work folder: no runtime record is read.
-//! The tab reads; its acts are talita calls (`crate::acts`).
+//! batches come first; done and cancelled ones follow under `CLOSED`, which
+//! starts folded: the header is a row of the cursor, which enter opens and
+//! folds. The status is core's one rule over the work folder: no runtime
+//! record is read. The tab reads; its acts are talita calls (`crate::acts`).
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -16,6 +17,7 @@ use coding_crew_core::Status;
 use coding_crew_core::batch::{BatchStatus, Tasks};
 
 use crate::data::Work;
+use crate::fold::{self, Fold, Unsaid};
 use crate::view::{self, Lines, View};
 use coding_crew_theme::chrome;
 use coding_crew_theme::text::{cut_to, pad, text_width};
@@ -114,21 +116,18 @@ pub fn task_of(row: &str) -> Option<&str> {
     row.split_once(SEPARATOR).map(|(_, task)| task)
 }
 
-/// The ids of the tab's rows, in the order they are shown: each batch, then
-/// its members.
-pub fn row_ids(work: &Work, now: &str) -> Vec<String> {
+/// The ids of the cursor's rows, in the order they are shown: each batch,
+/// then its members, and the closed batches' header where they begin.
+pub fn row_ids(work: &Work, now: &str, fold: Fold) -> Vec<String> {
     let (open, closed) = entries(work, now);
-    open.iter()
-        .chain(closed.iter())
-        .flat_map(|entry| {
-            std::iter::once(entry.id.clone()).chain(
-                entry
-                    .members
-                    .iter()
-                    .map(|member| member_id(&entry.id, &member.id)),
-            )
-        })
-        .collect()
+    let open_count = open.len();
+    let all: Vec<Entry> = open.into_iter().chain(closed).collect();
+    cells(&all, open_count, 0, fold).1
+}
+
+/// How many batches are closed: what the fold key has to show.
+pub fn closed_count(work: &Work, now: &str) -> usize {
+    entries(work, now).1.len()
 }
 
 /// The row under the cursor, as the acts read it.
@@ -187,49 +186,68 @@ enum Cell {
     Member(usize, usize, usize),
     /// A cancelled batch's reason, under the row at an index.
     Reason(usize, usize),
-    /// The closed batches' header.
-    Closed,
+    /// The closed batches' header, on the row at an index.
+    Closed(usize),
     /// An unreadable batch file, by its index.
     Unreadable(usize),
 }
 
 impl Cell {
+    /// The cursor's row the cell draws, or answers to, when it is one.
     fn row(self) -> Option<usize> {
         match self {
             Cell::Batch(_, row) | Cell::Member(_, _, row) => Some(row),
-            Cell::Reason(_, row) => Some(row),
-            Cell::Closed | Cell::Unreadable(_) => None,
+            Cell::Reason(_, row) | Cell::Closed(row) => Some(row),
+            Cell::Unreadable(_) => None,
         }
     }
 }
 
-/// The lines of the tab, in the order they are drawn.
-fn cells(entries: &[Entry], open: usize, unreadable: usize) -> Vec<Cell> {
+/// The lines of the tab, in the order they are drawn, and the ids of the
+/// cursor's rows in that order.
+///
+/// The closed batches' header is a row of the cursor: folded, the header
+/// stands alone; open, the closed batches follow it. An unreadable file is
+/// drawn either way.
+fn cells(
+    entries: &[Entry],
+    open: usize,
+    unreadable: usize,
+    fold: Fold,
+) -> (Vec<Cell>, Vec<String>) {
     let mut cells = Vec::new();
+    let mut ids = Vec::new();
     let mut row = 0;
     for (index, entry) in entries.iter().enumerate() {
         if index == open {
-            cells.push(Cell::Closed);
+            ids.push(fold::header_id(CLOSED));
+            cells.push(Cell::Closed(row));
+            row += 1;
+            if !fold.is_open() {
+                break;
+            }
         }
         let batch_row = row;
+        ids.push(entry.id.clone());
         cells.push(Cell::Batch(index, batch_row));
         row += 1;
         if entry.reason.is_some() {
             cells.push(Cell::Reason(index, batch_row));
         }
         for position in 0..entry.members.len() {
+            ids.push(member_id(&entry.id, &entry.members[position].id));
             cells.push(Cell::Member(index, position, row));
             row += 1;
         }
     }
     cells.extend((0..unreadable).map(Cell::Unreadable));
-    cells
+    (cells, ids)
 }
 
 /// Draw the tab through the window the keys move.
 ///
-/// Returns the hidden count when the pane has no room to announce it: the
-/// footer carries the count then.
+/// Returns what the pane had no room to say: the footer carries the count
+/// then.
 #[allow(clippy::too_many_arguments)]
 pub fn render_view(
     frame: &mut Frame,
@@ -241,7 +259,8 @@ pub fn render_view(
     view: &mut View,
     now: &str,
     acts: bool,
-) -> Option<usize> {
+    fold: Fold,
+) -> Unsaid {
     // The empty state names the act that ends it, when the acts are on.
     let empty = if acts {
         "no batches yet · n new batch"
@@ -262,7 +281,7 @@ pub fn render_view(
             .block(block),
             area,
         );
-        return None;
+        return Unsaid::default();
     }
     let unreadable: Vec<String> = work
         .batch_errors()
@@ -273,7 +292,7 @@ pub fn render_view(
             Paragraph::new(Line::from(Span::styled(empty, theme.text.dim))).block(block),
             area,
         );
-        return None;
+        return Unsaid::default();
     }
     let width = usize::from(area.width).saturating_sub(BORDER);
     let height = usize::from(area.height).saturating_sub(BORDER);
@@ -281,11 +300,11 @@ pub fn render_view(
     let open_count = open.len();
     let closed_count = closed.len();
     let all: Vec<Entry> = open.into_iter().chain(closed).collect();
-    let line_cells = cells(&all, open_count, unreadable.len());
-    let ids = row_ids(work, now);
+    let (line_cells, ids) = cells(&all, open_count, unreadable.len(), fold);
     let paint = Paint {
         entries: &all,
         closed: closed_count,
+        open: fold.is_open(),
         unreadable: &unreadable,
         width,
         theme,
@@ -294,7 +313,7 @@ pub fn render_view(
         ids: &ids,
     };
     let (rows_drawn, announced) = view.draw(&ids, selected, |first| {
-        window(&paint, &line_cells, height, first)
+        window(&paint, &line_cells, height, fold, first)
     });
     frame.render_widget(
         Paragraph::new(rows_drawn)
@@ -303,13 +322,15 @@ pub fn render_view(
         area,
     );
     let hidden = ids.len().saturating_sub(view.page());
-    (hidden > 0 && !announced).then_some(hidden)
+    Unsaid::rows((hidden > 0 && !announced).then_some(hidden))
 }
 
 /// What every line of the tab is drawn from.
 struct Paint<'a> {
     entries: &'a [Entry],
     closed: usize,
+    /// Whether the fold shows the closed batches.
+    open: bool,
     unreadable: &'a [String],
     width: usize,
     theme: &'a Theme,
@@ -349,7 +370,17 @@ impl Paint<'_> {
                     ),
                 ])
             }
-            Cell::Closed => header(self.closed, self.width, theme),
+            Cell::Closed(row) => {
+                let line = fold::header(
+                    CLOSED,
+                    self.closed,
+                    self.open,
+                    self.width.saturating_sub(view::BAR),
+                    theme.text.normal,
+                    theme,
+                );
+                self.barred(line, row)
+            }
             Cell::Unreadable(index) => Line::from(Span::styled(
                 cut_to(&self.unreadable[index], self.width),
                 theme.semantic.error,
@@ -371,32 +402,36 @@ fn window(
     paint: &Paint,
     cells: &[Cell],
     height: usize,
+    fold: Fold,
     first: usize,
 ) -> (Lines, bool, Vec<usize>, bool) {
     if height == 0 || paint.width <= view::BAR {
         return (Lines::default(), false, Vec::new(), false);
     }
     let total = paint.ids.len();
-    let start = cells
-        .iter()
-        .position(|cell| cell.row() == Some(first))
-        .map_or(0, |at| {
-            match at.checked_sub(1).map(|before| cells[before]) {
-                Some(Cell::Closed) => at - 1,
-                _ => at,
-            }
-        });
+    let at = cells.iter().position(|cell| cell.row() == Some(first));
     let draw = |capacity: usize| {
+        // The window starts with the closed batches' header when the first
+        // row opens them and the pane has a line for both: a one-line pane
+        // draws the row alone, so the cursor is on a row it shows.
+        let start = match at {
+            Some(at) if capacity > 1 && at > 0 && matches!(cells[at - 1], Cell::Closed(_)) => {
+                at - 1
+            }
+            Some(at) => at,
+            None => 0,
+        };
         let mut taken: Vec<Cell> = cells[start..].iter().take(capacity).copied().collect();
-        // A header is drawn with a row under it, or not at all.
-        if matches!(taken.last(), Some(Cell::Closed)) {
+        // A header is drawn with a row under it, or not at all — unless the
+        // fold folded its rows away.
+        if fold.is_open() && matches!(taken.last(), Some(Cell::Closed(_))) {
             taken.pop();
         }
         let mut out = Lines::default();
         let mut shown = Vec::new();
         for cell in taken {
             let owner = cell.row();
-            if let Cell::Batch(_, row) | Cell::Member(_, _, row) = cell {
+            if let Cell::Batch(_, row) | Cell::Member(_, _, row) | Cell::Closed(row) = cell {
                 shown.push(row);
             }
             out.push(paint.line(cell), owner);
@@ -531,21 +566,6 @@ fn member_line(
     Line::from(Span::styled(cut_to(&text, width), theme.text.strong))
 }
 
-/// The closed batches' header: `CLOSED` and the count as a badge.
-fn header(count: usize, width: usize, theme: &Theme) -> Line<'static> {
-    let digits = count.to_string();
-    let separator = "  ";
-    let fixed = text_width(separator) + text_width(&digits);
-    if width >= text_width(CLOSED) + fixed {
-        return Line::from(vec![
-            Span::styled(CLOSED, theme.text.normal),
-            Span::raw(separator),
-            chrome::badge(count, theme),
-        ]);
-    }
-    Line::from(Span::styled(cut_to(CLOSED, width), theme.text.normal))
-}
-
 /// The announcement: how many rows the window does not show.
 fn announcement(hidden: usize, width: usize, theme: &Theme) -> Line<'static> {
     let count = hidden.to_string();
@@ -568,6 +588,14 @@ mod tests {
 
     fn mock_work() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../mock-data/coding-crew/work")
+    }
+
+    /// The fold that shows the closed batches: the tests that read every row
+    /// draw with it.
+    fn unfolded() -> Fold {
+        let mut fold = Fold::default();
+        fold.toggle();
+        fold
     }
 
     /// A project copied from the mock data, under a fresh temp folder.
@@ -594,7 +622,7 @@ mod tests {
         assert_eq!(ids, ["BAT01", "BAT02"]);
         let members: Vec<&str> = open[1].members.iter().map(|m| m.id.as_str()).collect();
         assert_eq!(members, ["TSK23", "TSK11", "TSK16"], "the run order");
-        let rows = row_ids(&work, NOW);
+        let rows = row_ids(&work, NOW, unfolded());
         assert_eq!(rows[0], "BAT01");
         assert_eq!(rows[1], "BAT01/TSK26");
         assert_eq!(task_of(&rows[1]), Some("TSK26"));
@@ -606,7 +634,7 @@ mod tests {
         let (_scratch, work) = copy_project("empty");
         let work = Work::load(&work);
         assert!(work.batches.is_empty());
-        assert!(row_ids(&work, NOW).is_empty());
+        assert!(row_ids(&work, NOW, unfolded()).is_empty());
     }
 
     #[test]
@@ -653,6 +681,7 @@ mod tests {
                     &mut view,
                     NOW,
                     false,
+                    unfolded(),
                 );
             })
             .expect("a frame");
@@ -694,6 +723,180 @@ mod tests {
 
     fn theme() -> Theme {
         Theme::preset(coding_crew_theme::Preset::Dark)
+    }
+
+    /// The tab drawn at a size with a fold, as plain text.
+    fn draw(
+        work: &Work,
+        width: u16,
+        height: u16,
+        selected: Option<&str>,
+        fold: Fold,
+    ) -> Vec<String> {
+        use ratatui::Terminal;
+        use ratatui::backend::TestBackend;
+        let backend = TestBackend::new(width, height);
+        let mut terminal = Terminal::new(backend).expect("a terminal");
+        let mut view = View::default();
+        let theme = theme();
+        terminal
+            .draw(|frame| {
+                render_view(
+                    frame,
+                    frame.area(),
+                    work,
+                    &theme,
+                    IconSet::Unicode,
+                    selected,
+                    &mut view,
+                    NOW,
+                    false,
+                    fold,
+                );
+            })
+            .expect("a frame");
+        let buffer = terminal.backend().buffer().clone();
+        (0..height)
+            .map(|y| {
+                (0..width)
+                    .map(|x| buffer[(x, y)].symbol().to_string())
+                    .collect::<String>()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_closed_group_starts_folded_and_the_fold_opens_it() {
+        // CLOSED is a row of the cursor that counts the closed batches and
+        // starts folded: no closed batch is drawn or reached. The fold opens
+        // it, and the batches come back under it. A file that could not be
+        // read is named either way.
+        let (_scratch, work) = copy_project("fold");
+        let batches = work.parent().expect("a data folder").join("batches");
+        fs::create_dir_all(&batches).expect("a batches folder");
+        for entry in fs::read_dir(mock_work().parent().expect("mock").join("batches"))
+            .expect("the mock batches")
+        {
+            let path = entry.expect("an entry").path();
+            fs::copy(&path, batches.join(path.file_name().expect("a name"))).expect("a copy");
+        }
+        fs::write(
+            batches.join("BAT03-the-first-plan.json"),
+            r#"{"schema_version":1,"id":"BAT03","title":"The first plan","slug":"the-first-plan",
+               "tasks":["TSK26","TSK99"],
+               "overlays":{"cancelled":{"reason":"replanned as BAT01","by":"human","at":"2026-11-10T09:00Z"}}}"#,
+        )
+        .expect("a cancelled batch");
+        fs::write(batches.join("BAT04-broken.json"), "{ not json").expect("a broken file");
+        let work = Work::load(&work);
+        assert_eq!(closed_count(&work, NOW), 1);
+
+        let closed_header = fold::header_id("CLOSED");
+        let folded = row_ids(&work, NOW, Fold::default());
+        let ids: Vec<&str> = folded.iter().map(String::as_str).collect();
+        assert_eq!(
+            ids,
+            [
+                "BAT01",
+                "BAT01/TSK26",
+                "BAT01/TSK29",
+                "BAT02",
+                "BAT02/TSK23",
+                "BAT02/TSK11",
+                "BAT02/TSK16",
+                closed_header.as_str()
+            ],
+            "{ids:?}"
+        );
+        assert!(fold::is_header(&closed_header));
+        assert!(!fold::is_header("CLOSED"));
+        assert!(!fold::is_header("BAT01") && !fold::is_header("BAT01/TSK26"));
+        let opened = row_ids(&work, NOW, unfolded());
+        let ids: Vec<&str> = opened.iter().map(String::as_str).collect();
+        assert_eq!(
+            &ids[ids.len() - 4..],
+            [
+                closed_header.as_str(),
+                "BAT03",
+                "BAT03/TSK26",
+                "BAT03/TSK99"
+            ],
+            "{ids:?}"
+        );
+
+        let text = draw(&work, 80, 20, None, Fold::default()).join("\n");
+        assert!(text.contains("▸ CLOSED  1"), "{text}");
+        assert!(
+            !text.contains("BAT03"),
+            "a closed batch is drawn folded: {text}"
+        );
+        assert!(
+            text.contains("BAT04-broken.json"),
+            "an unreadable file is not named folded: {text}"
+        );
+        let text = draw(&work, 80, 20, None, unfolded()).join("\n");
+        assert!(text.contains("▾ CLOSED  1"), "{text}");
+        assert!(
+            text.contains("BAT03") && text.contains("replanned as BAT01"),
+            "{text}"
+        );
+        assert!(text.contains("BAT04-broken.json"), "{text}");
+
+        // The header is a row: the cursor's bar is on it.
+        let text = draw(&work, 80, 20, Some(closed_header.as_str()), Fold::default()).join("\n");
+        assert!(
+            text.lines().any(|line| line.contains("│▌▸ CLOSED  1")),
+            "the cursor is not on the header: {text}"
+        );
+    }
+
+    #[test]
+    fn a_batch_whose_id_reads_closed_is_its_own_row_apart_from_the_header() {
+        // A batch whose record id is CLOSED is still a batch row: the header
+        // carries the fold's marker, so both rows have ids of their own.
+        let mut batch =
+            coding_crew_core::batch::Batch::new("CLOSED", "a batch named like the header");
+        batch.tasks = vec!["TSK01".to_string()];
+        batch.overlays.cancelled = Some(coding_crew_core::Overlay {
+            reason: "named for the header".into(),
+            by: "human".into(),
+            at: "2026-11-10T09:00Z".into(),
+            ..coding_crew_core::Overlay::default()
+        });
+        let work = Work {
+            batches: vec![batch],
+            ..Work::default()
+        };
+        let closed_header = fold::header_id("CLOSED");
+        let folded = row_ids(&work, NOW, Fold::default());
+        assert_eq!(folded, vec![closed_header.clone()]);
+        let opened = row_ids(&work, NOW, unfolded());
+        assert_eq!(
+            opened,
+            [
+                closed_header.clone(),
+                "CLOSED".to_string(),
+                "CLOSED/TSK01".to_string()
+            ]
+        );
+        assert_ne!(closed_header, "CLOSED");
+        assert_eq!(
+            cursor_of(&work, NOW, "CLOSED").map(|cursor| cursor.batch),
+            Some("CLOSED".to_string()),
+            "the batch's own row still answers its acts"
+        );
+        assert!(cursor_of(&work, NOW, &closed_header).is_none());
+    }
+
+    #[test]
+    fn a_project_with_no_closed_batch_has_no_header_to_fold() {
+        let work = Work::load(&mock_work());
+        assert_eq!(closed_count(&work, NOW), 0);
+        let folded = row_ids(&work, NOW, Fold::default());
+        assert_eq!(folded, row_ids(&work, NOW, unfolded()));
+        assert!(!folded.iter().any(|id| fold::is_header(id)));
+        let text = draw(&work, 80, 20, None, Fold::default()).join("\n");
+        assert!(!text.contains("CLOSED"), "{text}");
     }
 
     #[test]

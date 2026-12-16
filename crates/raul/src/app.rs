@@ -15,6 +15,7 @@ use crate::batches;
 use crate::data::Work;
 use crate::detail::{self, Detail};
 use crate::filter::Filter;
+use crate::fold::{self, Folds, Unsaid};
 use crate::keys::{self, Act, Scope};
 use crate::needs;
 use crate::overview;
@@ -93,6 +94,9 @@ pub struct App {
     pub filter: String,
     /// The filter line is open: the keys type into it.
     pub typing: bool,
+    /// The fold of each tab's closed work: the key that shows it and the
+    /// header that opens it are one state a tab. It lives for the session.
+    pub folds: Folds,
     /// A line the window shows under the rule, until the session ends: the
     /// configuration problem raul started past.
     pub notice: Option<String>,
@@ -122,6 +126,7 @@ impl App {
             pick_order: None,
             filter: String::new(),
             typing: false,
+            folds: Folds::default(),
             notice: None,
             settings: settings::Panel::open(None, settings::Overrides::default()),
             // The window loop looks talita up on PATH; a window made here
@@ -445,8 +450,11 @@ impl App {
             Some(Act::Open) => {
                 // Enter opens the row that is selected, or the tab's first
                 // row: the pane opens from every tab whose rows are tasks,
-                // and nowhere else.
-                if let Some(id) = self.open_target(work, now) {
+                // and nowhere else. On the header of a group the fold can
+                // fold, it opens or folds the group instead.
+                if self.fold_header(work, now) {
+                    self.folds.toggle(self.tab);
+                } else if let Some(id) = self.open_target(work, now) {
                     // A Batches member's row names its batch too: esc returns
                     // to that row, not to the task's id.
                     self.selection = self.cursor(work, now);
@@ -462,6 +470,14 @@ impl App {
             }
             Some(Act::ReverseSort) => {
                 self.order = self.order.reversed();
+                Action::Redraw
+            }
+            Some(Act::ToggleFold) => {
+                // The key and a folded header are one state: showing the
+                // closed rows opens the folded groups, and folding them hides
+                // the rows. A row the fold takes away is not the cursor: it
+                // falls to the first row the tab still shows.
+                self.folds.toggle(self.tab);
                 Action::Redraw
             }
             Some(Act::Filter) => {
@@ -790,7 +806,7 @@ impl App {
     fn ids(&self, work: &Work, now: &str) -> Option<Vec<String>> {
         match self.tab {
             Tab::Settings => Some(self.settings.ids()),
-            tab => rows_of(work, tab, now, self.order, &self.filter),
+            tab => rows_of(work, tab, now, self.order, &self.filter, &self.folds),
         }
     }
 
@@ -818,14 +834,38 @@ impl App {
             return None;
         }
         let cursor = self.cursor(work, now)?;
-        if self.tab == Tab::Batches {
-            // A member opens its task; a batch row, or a task the folder
-            // lacks, opens nothing.
-            return batches::task_of(&cursor)
-                .filter(|id| work.task(id).is_some())
-                .map(str::to_string);
+        // A header of a group the fold can fold opens nothing: enter opens
+        // the group. The row's id carries the fold's marker; no record does.
+        if fold::is_header(&cursor) {
+            return None;
         }
-        Some(cursor)
+        match self.tab {
+            // A member opens its task; a batch row, a task the folder lacks,
+            // and the closed batches' header open nothing.
+            Tab::Batches => batches::task_of(&cursor)
+                .filter(|id| work.task(id).is_some())
+                .map(str::to_string),
+            _ => Some(cursor),
+        }
+    }
+
+    /// Whether the cursor is on the header of a group the fold can fold: enter
+    /// opens or folds the group there, and opens no record.
+    fn fold_header(&self, work: &Work, now: &str) -> bool {
+        let Some(cursor) = self.cursor(work, now) else {
+            return false;
+        };
+        matches!(self.tab, Tab::Tasks | Tab::Batches) && fold::is_header(&cursor)
+    }
+
+    /// How many closed rows the tab's fold has to show: what the fold key
+    /// does something to.
+    fn closed_count(&self, work: &Work, now: &str) -> usize {
+        match self.tab {
+            Tab::Tasks => tasks::closed_count(work, &self.filter, now),
+            Tab::Batches => batches::closed_count(work, now),
+            _ => 0,
+        }
     }
 
     /// The row the cursor is on: the selection, or the tab's first row when
@@ -890,7 +930,9 @@ impl App {
         // or two when the keys do not fit on one. The body takes what the
         // rest leaves, so a short window keeps its footer before its rows.
         let note = self.note(area.width, work, now);
-        let footer_rows = self.footer(area.width, 2, work, now, None).len();
+        let footer_rows = self
+            .footer(area.width, 2, work, now, Unsaid::default())
+            .len();
         let rows = Layout::vertical([
             Constraint::Length(1),
             Constraint::Length(1),
@@ -945,12 +987,12 @@ impl App {
         // and the key agree, including before the first move.
         let selected = self.cursor(work, now);
         let selected = selected.as_deref();
-        let hidden = match self.tab {
+        let unsaid = match self.tab {
             Tab::Overview => {
                 overview::render(frame, body, work, &self.theme, self.icons, now);
-                None
+                Unsaid::default()
             }
-            Tab::NeedsYou => needs::render_view(
+            Tab::NeedsYou => Unsaid::rows(needs::render_view(
                 frame,
                 body,
                 work,
@@ -959,8 +1001,8 @@ impl App {
                 selected,
                 &mut self.view,
                 now,
-            ),
-            Tab::Path => path::render_view(
+            )),
+            Tab::Path => Unsaid::rows(path::render_view(
                 frame,
                 body,
                 work,
@@ -969,7 +1011,7 @@ impl App {
                 selected,
                 &mut self.view,
                 now,
-            ),
+            )),
             Tab::Tasks => tasks::render_view(
                 frame,
                 body,
@@ -981,8 +1023,9 @@ impl App {
                 self.order,
                 &self.filter,
                 now,
+                self.folds.of(Tab::Tasks),
             ),
-            Tab::Backlog => backlog::render_view(
+            Tab::Backlog => Unsaid::rows(backlog::render_view(
                 frame,
                 body,
                 work,
@@ -990,7 +1033,7 @@ impl App {
                 self.icons,
                 selected,
                 &mut self.view,
-            ),
+            )),
             Tab::Batches => batches::render_view(
                 frame,
                 body,
@@ -1001,8 +1044,9 @@ impl App {
                 &mut self.view,
                 now,
                 self.acts.talita.is_some(),
+                self.folds.of(Tab::Batches),
             ),
-            Tab::Settings => settings::render_view(
+            Tab::Settings => Unsaid::rows(settings::render_view(
                 frame,
                 body,
                 &self.theme,
@@ -1010,7 +1054,7 @@ impl App {
                 selected,
                 &mut self.view,
                 &self.settings,
-            ),
+            )),
         };
         if self.tab.lists() {
             // The lines the pane drew are the rows a click answers to: a line
@@ -1069,7 +1113,7 @@ impl App {
             }
             // A question about unsaved changes is asked over the pane's footer.
             if self.settings.asking() {
-                self.draw_footer(frame, &rows, work, now, None);
+                self.draw_footer(frame, &rows, work, now, Unsaid::default());
             }
             return;
         }
@@ -1086,7 +1130,7 @@ impl App {
                 frame.render_widget(line.clone(), row);
             }
         }
-        self.draw_footer(frame, &rows, work, now, hidden);
+        self.draw_footer(frame, &rows, work, now, unsaid);
 
         if self.settings.picking() {
             self.hits.pick =
@@ -1098,7 +1142,15 @@ impl App {
             let tasks = self.tab == Tab::Tasks;
             let settings = self.tab == Tab::Settings;
             let batch = (self.tab == Tab::Batches).then_some(self.acts.talita.is_some());
-            let lines = help_lines(&self.theme, has_rows, opens, tasks, settings, batch);
+            let lines = help_lines(
+                &self.theme,
+                has_rows,
+                opens,
+                tasks,
+                settings,
+                batch,
+                self.closed_count(work, now) > 0,
+            );
             render_help(frame, area, &self.theme, lines, &mut self.help_scroll);
         }
     }
@@ -1111,12 +1163,12 @@ impl App {
         rows: &[Rect],
         work: &Work,
         now: &str,
-        hidden: Option<usize>,
+        unsaid: Unsaid,
     ) {
         let footer = rows[rows.len() - 1];
         let rule = chrome::rule(footer.width, &self.theme);
         frame.render_widget(Line::from(rule), rows[rows.len() - 2]);
-        let lines = self.footer(footer.width, footer.height, work, now, hidden);
+        let lines = self.footer(footer.width, footer.height, work, now, unsaid);
         frame.render_widget(Paragraph::new(lines), footer);
     }
 
@@ -1310,7 +1362,9 @@ impl App {
     /// items that are settled: its badge counts what is still to shape.
     fn badge(&self, tab: Tab, work: &Work, now: &str) -> Option<usize> {
         match tab {
-            Tab::NeedsYou => rows_of(work, tab, now, self.order, &self.filter).map(|ids| ids.len()),
+            Tab::NeedsYou => {
+                rows_of(work, tab, now, self.order, &self.filter, &self.folds).map(|ids| ids.len())
+            }
             Tab::Backlog => Some(backlog_open(work)),
             Tab::Overview | Tab::Path | Tab::Tasks | Tab::Batches | Tab::Settings => None,
         }
@@ -1349,10 +1403,10 @@ impl App {
     /// screen, and the closing keys, `? help · q quit`, which answer wherever
     /// `?` opens the help. Navigation keys are not here: the help names them.
     ///
-    /// The hidden count of a pane that cannot say what it hides is the lead:
-    /// it is the last chip a narrow footer gives way. The content pane says
-    /// nothing about it: the same fact is never painted twice.
-    fn footer_chips(&self, work: &Work, now: &str, hidden: Option<usize>) -> (Chips, Chips, Chips) {
+    /// The counts a pane could not say are the lead: they are the last chips
+    /// a narrow footer gives way. The content pane says nothing about them:
+    /// the same fact is never painted twice.
+    fn footer_chips(&self, work: &Work, now: &str, unsaid: Unsaid) -> (Chips, Chips, Chips) {
         let chip = |key: &str, action: &str| chrome::key_chip(key, action, &self.theme);
         if let Some(asked) = self.settings.asked() {
             // The question is waiting for an answer: the footer is the question.
@@ -1407,10 +1461,13 @@ impl App {
         if self.help {
             return (Vec::new(), vec![chip("esc", "close help")], closing);
         }
-        // The hidden count leads: it is the last chip a narrow footer loses.
-        let lead: Vec<Vec<Span<'static>>> = hidden
+        // The counts the pane could not say lead: the hidden rows first, then
+        // the closed rows the fold hides.
+        let lead: Chips = unsaid
+            .rows
             .map(|hidden| hidden_chip(hidden, &self.theme))
             .into_iter()
+            .chain(unsaid.closed.map(|closed| closed_chip(closed, &self.theme)))
             .collect();
         let mut actions = Vec::new();
         if self.tab == Tab::Settings {
@@ -1430,11 +1487,19 @@ impl App {
             }
             return (lead, actions, closing);
         }
-        let has_rows = rows_of(work, self.tab, now, self.order, &self.filter)
+        let has_rows = rows_of(work, self.tab, now, self.order, &self.filter, &self.folds)
             .is_some_and(|ids| !ids.is_empty());
         // Enter is named only where it opens: the Settings tab is a list
-        // whose rows are facts, and the tab reads.
-        if has_rows && self.open_target(work, now).is_some() {
+        // whose rows are facts, and the tab reads. On the header of a group
+        // the fold can fold, enter opens or folds the group.
+        if self.fold_header(work, now) {
+            let says = if self.folds.of(self.tab).is_open() {
+                "fold"
+            } else {
+                "unfold"
+            };
+            actions.push(chip("enter", says));
+        } else if has_rows && self.open_target(work, now).is_some() {
             actions.push(chip("enter", "open"));
         }
         if self.tab == Tab::Tasks {
@@ -1442,6 +1507,16 @@ impl App {
                 actions.push(chip("o/O", "sort"));
             }
             actions.push(chip("/", "filter"));
+        }
+        if self.closed_count(work, now) > 0 {
+            // The fold key, named only where there is closed work to show or
+            // to fold.
+            let says = if self.folds.of(self.tab).is_open() {
+                "fold closed"
+            } else {
+                "show closed"
+            };
+            actions.push(chip("f", says));
         }
         let found = self.batch_acts(work, now);
         for (act, key, says) in [
@@ -1470,9 +1545,10 @@ impl App {
         rows: u16,
         work: &Work,
         now: &str,
-        hidden: Option<usize>,
+        unsaid: Unsaid,
     ) -> Vec<Line<'static>> {
-        let (lead, actions, closing) = self.footer_chips(work, now, hidden);
+        let (lead, actions, closing) = self.footer_chips(work, now, unsaid);
+        let lead = lead_that_fits(lead, usize::from(width));
         chrome::footer_led(&lead, &actions, &closing, width, rows, &self.theme)
     }
 
@@ -1574,7 +1650,7 @@ impl App {
         let theme = &self.theme;
         let count = if self.filter_in_force() {
             let total = work.tasks.len();
-            let shown = tasks::row_ids(work, self.order, &self.filter, now).len();
+            let shown = tasks::matching(work, &self.filter, now);
             vec![
                 Span::raw("  "),
                 Span::styled(format!("{shown} of {total}"), theme.text.strong),
@@ -1661,6 +1737,30 @@ fn hidden_chip(hidden: usize, theme: &Theme) -> Vec<Span<'static>> {
     ]
 }
 
+/// The chip of the closed rows a fold hides: the number in `text.strong`,
+/// then the words in `text.dim`.
+fn closed_chip(closed: usize, theme: &Theme) -> Vec<Span<'static>> {
+    vec![
+        Span::styled(closed.to_string(), theme.text.strong),
+        Span::styled(" closed hidden".to_string(), theme.text.dim),
+    ]
+}
+
+/// The lead chips a footer of `width` columns holds: all of them, or the
+/// first alone. A lead is never painted wider than the footer, and the
+/// hidden-rows count is the first chip: the closed count gives way to it.
+fn lead_that_fits(lead: Chips, width: usize) -> Chips {
+    let taken = |chips: &Chips| {
+        let spans: Vec<Span> = chips.iter().flatten().cloned().collect();
+        columns(&spans) + " · ".len() * chips.len().saturating_sub(1)
+    };
+    if taken(&lead) <= width {
+        lead
+    } else {
+        lead.into_iter().take(1).collect()
+    }
+}
+
 /// The columns the spans take in the footer.
 fn columns(spans: &[Span]) -> usize {
     spans.iter().map(|span| text_width(&span.content)).sum()
@@ -1670,13 +1770,26 @@ fn columns(spans: &[Span]) -> usize {
 ///
 /// The rows a tab holds, when it holds rows the cursor moves through. The
 /// Overview is a summary, not a list: it has no rows.
-fn rows_of(work: &Work, tab: Tab, now: &str, order: Order, filter: &str) -> Option<Vec<String>> {
+fn rows_of(
+    work: &Work,
+    tab: Tab,
+    now: &str,
+    order: Order,
+    filter: &str,
+    folds: &Folds,
+) -> Option<Vec<String>> {
     match tab {
         Tab::NeedsYou => Some(needs::row_ids(work, now)),
         Tab::Path => Some(path::row_ids(work, now)),
-        Tab::Tasks => Some(tasks::row_ids(work, order, filter, now)),
+        Tab::Tasks => Some(tasks::row_ids(
+            work,
+            order,
+            filter,
+            now,
+            folds.of(Tab::Tasks),
+        )),
         Tab::Backlog => Some(backlog::row_ids(work)),
-        Tab::Batches => Some(batches::row_ids(work, now)),
+        Tab::Batches => Some(batches::row_ids(work, now, folds.of(Tab::Batches))),
         // The Settings rows are the file's value lines: see `App::ids`.
         Tab::Settings | Tab::Overview => None,
     }
@@ -1776,6 +1889,7 @@ impl HelpScroll {
 
 /// The help lines of the window. Every line is kept: a help taller than the
 /// window scrolls rather than dropping any.
+#[allow(clippy::too_many_arguments)]
 fn help_lines(
     theme: &Theme,
     has_rows: bool,
@@ -1783,6 +1897,7 @@ fn help_lines(
     tasks: bool,
     settings: bool,
     batches: Option<bool>,
+    folds: bool,
 ) -> Vec<Line<'static>> {
     let line = |key: &str, says: &str| help_line(key, says, theme);
     let mut lines = vec![line("1-7", "jump to a tab")];
@@ -1811,6 +1926,10 @@ fn help_lines(
         lines.push(line("/", "filter"));
         lines.push(line("enter", "keep the filter"));
         lines.push(line("esc", "clear the filter"));
+    }
+    if folds {
+        // The fold key, on the tabs that have closed work to show or to fold.
+        lines.push(line("f", "show or fold closed work"));
     }
     match batches {
         // The acts, each where the cursor's row takes it; without talita,
@@ -2234,7 +2353,7 @@ mod tests {
             footer.contains("? help") && footer.contains("q quit"),
             "{footer}"
         );
-        let lines = app().footer(24, 2, &mock_work(), now(), None);
+        let lines = app().footer(24, 2, &mock_work(), now(), Unsaid::default());
         assert!(lines.iter().all(|line| line.width() <= 24), "{lines:?}");
     }
 
@@ -2253,8 +2372,15 @@ mod tests {
         // is the visible face of Tab::ALL. Each carries its icon, and the two
         // whose counts matter carry a count.
         let work = mock_work();
-        let needs =
-            rows_of(&work, Tab::NeedsYou, now(), Order::default(), "").map_or(0, |ids| ids.len());
+        let needs = rows_of(
+            &work,
+            Tab::NeedsYou,
+            now(),
+            Order::default(),
+            "",
+            &Folds::default(),
+        )
+        .map_or(0, |ids| ids.len());
         // The Backlog's badge is not its row count: it counts what is still
         // to shape — the open items and the drafts.
         let backlog = work
@@ -2513,7 +2639,7 @@ mod tests {
         assert_eq!(
             app.order,
             Order {
-                key: crate::tasks::Key::Created,
+                key: crate::tasks::Key::Priority,
                 reverse: false
             },
             "the Tasks order did not follow the draft"
@@ -2987,7 +3113,7 @@ mod tests {
                 } else {
                     mock_work()
                 };
-                let ids = rows_of(&work, tab, now(), Order::default(), "")
+                let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
                     .unwrap_or_else(|| app.ids(&work, now()).expect("a row tab"));
                 if tab == Tab::Batches {
                     app.selection = Some(
@@ -3076,6 +3202,13 @@ mod tests {
                     }
                     Act::ReverseSort => {
                         assert_eq!(app.order, Order::default().reversed(), "{}", named(binding));
+                    }
+                    Act::ToggleFold => {
+                        assert!(
+                            app.folds.of(tab).is_open(),
+                            "{} did not show the closed work",
+                            named(binding)
+                        );
                     }
                     Act::Open => {
                         assert!(app.detail.is_some(), "{} did not open", named(binding));
@@ -3277,6 +3410,22 @@ mod tests {
             .find(|task| task.id == "TSK11")
             .expect("TSK11");
         task.status = coding_crew_core::Status::Groomed;
+        work
+    }
+
+    /// The mock work with a cancelled batch of its own: the Batches tab has
+    /// closed work to fold.
+    fn closed_batch_work() -> Work {
+        let mut work = mock_work();
+        let mut batch = coding_crew_core::batch::Batch::new("BAT03", "The first plan");
+        batch.tasks = vec!["TSK26".to_string(), "TSK99".to_string()];
+        batch.overlays.cancelled = Some(coding_crew_core::Overlay {
+            reason: "replanned as BAT01".into(),
+            by: "human".into(),
+            at: "2026-11-10T09:00Z".into(),
+            ..coding_crew_core::Overlay::default()
+        });
+        work.batches.push(batch);
         work
     }
 
@@ -3837,7 +3986,8 @@ mod tests {
         Tab::ALL
             .into_iter()
             .filter(|tab| {
-                rows_of(&work, *tab, now(), Order::default(), "").is_some_and(|ids| !ids.is_empty())
+                rows_of(&work, *tab, now(), Order::default(), "", &Folds::default())
+                    .is_some_and(|ids| !ids.is_empty())
             })
             .collect()
     }
@@ -3870,7 +4020,8 @@ mod tests {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         for tab in list_tabs() {
-            let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a list tab");
+            let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
+                .expect("a list tab");
             assert!(ids.len() > 4, "{tab:?}: not enough rows to scroll");
             let mut app = window(&theme, tab, false);
             render(&mut app, 100, 10);
@@ -3942,12 +4093,28 @@ mod tests {
         let before = "2029-12-31T23:59:55Z";
         let after = "2030-01-01T00:00:05Z";
         assert_eq!(
-            rows_of(&work, Tab::NeedsYou, before, Order::default(), "").expect("rows"),
+            rows_of(
+                &work,
+                Tab::NeedsYou,
+                before,
+                Order::default(),
+                "",
+                &Folds::default()
+            )
+            .expect("rows"),
             ["TSK01", "TSK02"],
             "the boundary moved: before it the id breaks a zero tie"
         );
         assert_eq!(
-            rows_of(&work, Tab::NeedsYou, after, Order::default(), "").expect("rows"),
+            rows_of(
+                &work,
+                Tab::NeedsYou,
+                after,
+                Order::default(),
+                "",
+                &Folds::default()
+            )
+            .expect("rows"),
             ["TSK02", "TSK01"],
             "the boundary moved: after it TSK02 has waited"
         );
@@ -4027,7 +4194,7 @@ mod tests {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         let mut app = window(&theme, Tab::Tasks, true);
-        let lines = help_lines(&theme, true, true, true, false, None).len();
+        let lines = help_lines(&theme, true, true, true, false, None, true).len();
         let rows = render(&mut app, 100, 60).0;
         let popup = help_popup_rows(&rows);
         assert_eq!(popup.len(), lines + 2, "{}", popup.join("\n"));
@@ -4204,7 +4371,8 @@ mod tests {
         let theme = Theme::preset(Preset::Dark);
         let selection = paint_of(theme.text.selected_bg);
         for tab in row_tabs() {
-            let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a row tab");
+            let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
+                .expect("a row tab");
             let mut app = window(&theme, tab, false);
             render(&mut app, 100, 10);
             for _ in 0..ids.len() + 3 {
@@ -4236,6 +4404,8 @@ mod tests {
         id: &str,
         selection: Paint,
     ) -> bool {
+        // A header is drawn by its label, not by the marker of its row id.
+        let id = fold::header_label(id).unwrap_or(id);
         rows.iter().enumerate().any(|(y, row)| {
             row.match_indices(id).any(|(byte, _)| {
                 let x = row[..byte].chars().count();
@@ -4252,7 +4422,8 @@ mod tests {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         for tab in list_tabs() {
-            let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a list tab");
+            let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
+                .expect("a list tab");
             let mut app = window(&theme, tab, false);
             render(&mut app, 100, 20);
             let page = app.view.page();
@@ -4299,7 +4470,15 @@ mod tests {
         // The page is what the last draw held; a key pressed before any
         // draw moves one row rather than nothing.
         let work = mock_work();
-        let ids = rows_of(&work, Tab::NeedsYou, now(), Order::default(), "").expect("a row tab");
+        let ids = rows_of(
+            &work,
+            Tab::NeedsYou,
+            now(),
+            Order::default(),
+            "",
+            &Folds::default(),
+        )
+        .expect("a row tab");
         let mut app = window(&Theme::preset(Preset::Dark), Tab::NeedsYou, false);
         app.on_key(key(KeyCode::PageDown), &work, now());
         assert_eq!(
@@ -4421,13 +4600,13 @@ mod tests {
 
     #[test]
     fn a_narrow_footer_counts_the_keys_it_drops() {
-        // The Tasks footer has five chips: enter, o/O, /, ? and q. A narrow
+        // The Tasks footer has six chips: enter, o/O, /, f, ? and q. A narrow
         // footer shows fewer, and says how many it left out, never silently.
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         let app = window(&theme, Tab::Tasks, false);
         let text = |width: u16, rows: u16| -> String {
-            app.footer(width, rows, &work, now(), None)
+            app.footer(width, rows, &work, now(), Unsaid::default())
                 .iter()
                 .map(|line| {
                     line.spans
@@ -4438,12 +4617,19 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(" | ")
         };
-        let chips = ["enter open", "o/O sort", "/ filter", "? help", "q quit"];
-        assert!(!text(60, 1).contains("keys"), "{}", text(60, 1));
-        for (width, dropped) in [(44u16, 2usize), (30, 3), (20, 4)] {
+        let chips = [
+            "enter open",
+            "o/O sort",
+            "/ filter",
+            "f show closed",
+            "? help",
+            "q quit",
+        ];
+        assert!(!text(66, 1).contains("keys"), "{}", text(66, 1));
+        for (width, dropped) in [(60u16, 1usize), (44, 3), (30, 4), (20, 5)] {
             let line = text(width, 1);
             let shown = chips.iter().filter(|chip| line.contains(*chip)).count();
-            assert_eq!(5 - shown, dropped, "{width} columns: {line}");
+            assert_eq!(6 - shown, dropped, "{width} columns: {line}");
             assert!(
                 line.contains(&format!("+{dropped} keys")),
                 "{width} columns: the footer does not count {dropped} keys: {line}"
@@ -4453,7 +4639,7 @@ mod tests {
         // the context's.
         assert_eq!(
             text(24, 2),
-            "enter open · +2 keys | ? help · q quit",
+            "enter open · +3 keys | ? help · q quit",
             "two rows, 24 columns"
         );
     }
@@ -4465,7 +4651,7 @@ mod tests {
         let work = mock_work();
         let app = window(&Theme::preset(Preset::Dark), Tab::Path, false);
         let text = |width: u16| {
-            app.footer(width, 1, &work, now(), None)
+            app.footer(width, 1, &work, now(), Unsaid::default())
                 .iter()
                 .flat_map(|line| line.spans.iter())
                 .map(|span| span.content.as_ref())
@@ -4528,10 +4714,24 @@ mod tests {
                     )]
                 }
                 Tab::Tasks => {
-                    // The count is the rows the scrolled window does not draw,
-                    // read from the screen: a task row names its id.
-                    let shown = text.lines().filter(|line| line.contains("TSK")).count();
-                    vec![format!("{} hidden", work.tasks.len() - shown)]
+                    // The window's own announcement, group by group: the rows
+                    // of a group the window does not draw, read from the
+                    // screen. The folded groups are not named: their headers
+                    // count their rows.
+                    tasks::groups(&work, Order::default(), "", now())
+                        .iter()
+                        .filter(|group| !group.closed)
+                        .map(|group| {
+                            let hidden = group
+                                .rows
+                                .iter()
+                                .filter(|row| {
+                                    !text.lines().any(|line| line.contains(row.id.as_str()))
+                                })
+                                .count();
+                            format!("{} ({hidden} hidden)", group.value.to_uppercase())
+                        })
+                        .collect()
                 }
                 _ => unreachable!("a tab without rows"),
             };
@@ -4539,6 +4739,18 @@ mod tests {
                 assert!(
                     text.contains(line),
                     "{tab:?}: the scrolled count is not {line:?}: {text}"
+                );
+            }
+            if tab == Tab::Tasks {
+                // The folded groups are counted by their headers, and by
+                // nothing else: the same fact is never painted twice.
+                assert!(
+                    !text.contains("DONE ("),
+                    "the announcement names DONE: {text}"
+                );
+                assert!(
+                    !text.contains("CANCELLED ("),
+                    "the announcement names CANCELLED: {text}"
                 );
             }
         }
@@ -4553,7 +4765,8 @@ mod tests {
         let theme = Theme::preset(Preset::Dark);
         let selection = paint_of(theme.text.selected_bg);
         for tab in row_tabs() {
-            let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a row tab");
+            let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
+                .expect("a row tab");
             for height in [8u16, 9, 11] {
                 let mut app = window(&theme, tab, false);
                 render(&mut app, 100, height);
@@ -4604,7 +4817,8 @@ mod tests {
         for tab in row_tabs() {
             let mut app = window(&theme, tab, false);
             let (rows, paint) = render(&mut app, 100, 40);
-            let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a row tab");
+            let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
+                .expect("a row tab");
             let first = ids.first().expect("a row");
             let (y, x) = cell_of(&rows, first)
                 .unwrap_or_else(|| panic!("{tab:?}: {first} is not on screen"));
@@ -4632,7 +4846,8 @@ mod tests {
         let theme = Theme::preset(Preset::Dark);
         let selection = paint_of(theme.text.selected_bg);
         for tab in row_tabs() {
-            let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a row tab");
+            let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
+                .expect("a row tab");
             assert!(ids.len() >= 3, "{tab:?}: not enough rows to move through");
             let mut app = window(&theme, tab, false);
             // Down moves the paint to the second row.
@@ -4683,7 +4898,8 @@ mod tests {
         let theme = Theme::preset(Preset::Dark);
         let selection = paint_of(theme.text.selected_bg);
         for tab in row_tabs() {
-            let ids = rows_of(&work, tab, now(), Order::default(), "").expect("a row tab");
+            let ids = rows_of(&work, tab, now(), Order::default(), "", &Folds::default())
+                .expect("a row tab");
             let target = &ids[2];
             let mut app = window(&theme, tab, false);
             app.on_key(key(KeyCode::Down), &work, now());
@@ -4773,7 +4989,15 @@ mod tests {
         let work = mock_work();
         let mut app = app();
         app.tab = Tab::Backlog;
-        let ids = rows_of(&work, Tab::Backlog, now(), Order::default(), "").expect("rows");
+        let ids = rows_of(
+            &work,
+            Tab::Backlog,
+            now(),
+            Order::default(),
+            "",
+            &Folds::default(),
+        )
+        .expect("rows");
         assert!(ids.len() >= 2, "{ids:?}");
         app.selection = Some(ids[1].clone());
         app.on_key(key(KeyCode::Enter), &work, now());
@@ -4851,6 +5075,350 @@ mod tests {
     }
 
     #[test]
+    fn the_fold_key_shows_and_folds_closed_work_on_the_tasks_tab() {
+        // `f` is the fold's key on the Tasks tab. Sorted by status it opens
+        // DONE and CANCELLED, and folds them again; under another key it
+        // shows the closed rows the pane counts, and hides them again.
+        let work = mock_work();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Tasks, false);
+        // A window tall enough for the whole tab: every header is on screen.
+        let folded = render(&mut app, 100, 44).0.join("\n");
+        assert!(
+            folded.contains("▸ DONE  6") && folded.contains("▸ CANCELLED  1"),
+            "{folded}"
+        );
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        assert!(
+            app.folds.of(Tab::Tasks).is_open(),
+            "f did not open the fold"
+        );
+        let opened = render(&mut app, 100, 50).0.join("\n");
+        assert!(
+            opened.contains("▾ DONE  6") && opened.contains("▾ CANCELLED  1"),
+            "{opened}"
+        );
+        assert!(
+            opened.contains("TSK22") && opened.contains("TSK02"),
+            "{opened}"
+        );
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        let folded = render(&mut app, 100, 44).0.join("\n");
+        assert!(folded.contains("▸ DONE  6"), "{folded}");
+        assert!(!folded.contains("TSK22"), "{folded}");
+        // A flat sort: the closed rows are hidden and counted, and the key
+        // shows them.
+        app.on_key(key(KeyCode::Char('o')), &work, now());
+        assert_eq!(app.order.key, crate::tasks::Key::Priority);
+        let flat = render(&mut app, 100, 20).0.join("\n");
+        assert!(flat.contains("7 closed hidden"), "{flat}");
+        assert!(!flat.contains("TSK22"), "{flat}");
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        let shown = render(&mut app, 100, 50).0.join("\n");
+        assert!(!shown.contains("closed hidden"), "{shown}");
+        assert!(
+            shown.contains("TSK22") && shown.contains("TSK02"),
+            "{shown}"
+        );
+        // The key answers on no other tab: the Backlog keeps it for the fold
+        // it takes later (TSK168), and nothing else moves.
+        for tab in [
+            Tab::Overview,
+            Tab::NeedsYou,
+            Tab::Path,
+            Tab::Backlog,
+            Tab::Settings,
+        ] {
+            let mut other = window(&theme, tab, false);
+            other.on_key(key(KeyCode::Char('f')), &work, now());
+            assert!(
+                !other.folds.of(tab).is_open(),
+                "{tab:?} answered the fold key"
+            );
+        }
+    }
+
+    #[test]
+    fn enter_on_a_folded_header_opens_the_tasks_group_and_folds_it_again() {
+        // The header of a group the fold can fold is a row of the cursor:
+        // enter opens the group and opens no record, and on the open header it
+        // folds the group again.
+        let work = mock_work();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Tasks, false);
+        let done = fold::header_id("DONE");
+        let ids = app.ids(&work, now()).expect("rows");
+        let at = ids
+            .iter()
+            .position(|id| *id == done)
+            .expect("the DONE header is a row of the cursor");
+        app.selection = Some(ids[at - 1].clone());
+        app.on_key(key(KeyCode::Down), &work, now());
+        assert_eq!(app.selection.as_deref(), Some(done.as_str()));
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(app.detail.is_none(), "enter opened a record on a header");
+        assert!(
+            app.folds.of(Tab::Tasks).is_open(),
+            "enter did not open the group"
+        );
+        let opened = render(&mut app, 100, 40).0.join("\n");
+        assert!(
+            opened.contains("▾ DONE  6") && opened.contains("TSK22"),
+            "{opened}"
+        );
+        assert_eq!(
+            app.selection.as_deref(),
+            Some(done.as_str()),
+            "the cursor left the header"
+        );
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(
+            !app.folds.of(Tab::Tasks).is_open(),
+            "enter did not fold the group"
+        );
+        let folded = render(&mut app, 100, 40).0.join("\n");
+        assert!(
+            folded.contains("▸ DONE  6") && !folded.contains("TSK22"),
+            "{folded}"
+        );
+        // A task row opens its record, as it always did.
+        app.selection = Some("TSK13".to_string());
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert_eq!(
+            app.detail.as_ref().map(|detail| detail.id.as_str()),
+            Some("TSK13")
+        );
+    }
+
+    #[test]
+    fn enter_on_a_task_whose_id_reads_done_opens_the_task_not_the_fold() {
+        // A record's id is its own: a task whose id is DONE sits beside the
+        // DONE header as its own row, and enter on it opens the task rather
+        // than toggling the fold.
+        let mut work = mock_work();
+        let mut named = coding_crew_core::Task::new("DONE", "a task named like a header");
+        named.status = coding_crew_core::Status::Done;
+        work.tasks.push(named);
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Tasks, false);
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        assert!(
+            app.folds.of(Tab::Tasks).is_open(),
+            "f did not open the fold"
+        );
+        let done = fold::header_id("DONE");
+        let ids = app.ids(&work, now()).expect("rows");
+        let header_at = ids
+            .iter()
+            .position(|id| *id == done)
+            .expect("the DONE header row");
+        let row_at = ids
+            .iter()
+            .position(|id| id == "DONE")
+            .expect("the DONE task row");
+        assert_ne!(header_at, row_at);
+        assert_eq!(
+            row_at,
+            header_at + 1,
+            "the task follows the header: {ids:?}"
+        );
+        // The cursor moves from the header onto the task's own row.
+        app.selection = Some(done.clone());
+        app.on_key(key(KeyCode::Down), &work, now());
+        assert_eq!(app.selection.as_deref(), Some("DONE"));
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert_eq!(
+            app.detail.as_ref().map(|detail| detail.id.as_str()),
+            Some("DONE"),
+            "enter on the task did not open its record"
+        );
+        assert!(
+            app.folds.of(Tab::Tasks).is_open(),
+            "enter on the task toggled the fold"
+        );
+        app.on_key(key(KeyCode::Esc), &work, now());
+        // The header still folds the group and opens nothing.
+        app.selection = Some(done.clone());
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(app.detail.is_none(), "enter on the header opened a record");
+        assert!(
+            !app.folds.of(Tab::Tasks).is_open(),
+            "enter on the header did not fold the group"
+        );
+    }
+
+    #[test]
+    fn enter_on_a_batch_whose_id_reads_closed_does_not_fold_the_group() {
+        // A batch whose id is CLOSED is its own row beside the CLOSED header:
+        // enter on the batch row opens and folds nothing, while the header
+        // still folds the group.
+        let mut work = closed_batch_work();
+        let batch = work
+            .batches
+            .iter_mut()
+            .find(|batch| batch.id == "BAT03")
+            .expect("the closed batch");
+        batch.id = "CLOSED".to_string();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Batches, false);
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        assert!(
+            app.folds.of(Tab::Batches).is_open(),
+            "f did not open the fold"
+        );
+        let closed = fold::header_id("CLOSED");
+        let ids = app.ids(&work, now()).expect("rows");
+        let header_at = ids
+            .iter()
+            .position(|id| *id == closed)
+            .expect("the CLOSED header row");
+        assert_eq!(ids[header_at + 1], "CLOSED");
+        app.selection = Some("CLOSED".to_string());
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(app.detail.is_none(), "enter on a batch row opened a record");
+        assert!(
+            app.folds.of(Tab::Batches).is_open(),
+            "enter on the batch row folded the group"
+        );
+        app.selection = Some(closed.clone());
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(
+            !app.folds.of(Tab::Batches).is_open(),
+            "enter on the header did not fold the group"
+        );
+    }
+
+    #[test]
+    fn the_footer_and_help_name_the_fold_key_only_where_there_is_closed_work() {
+        let work = mock_work();
+        let theme = Theme::preset(Preset::Dark);
+        let footer = |app: &mut App| {
+            render(app, 120, 20)
+                .0
+                .last()
+                .expect("a footer row")
+                .trim_end()
+                .to_string()
+        };
+        let mut app = window(&theme, Tab::Tasks, false);
+        let folded = footer(&mut app);
+        assert!(folded.contains("f show closed"), "{folded}");
+        assert!(folded.contains("enter open"), "{folded}");
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        assert!(
+            footer(&mut app).contains("f fold closed"),
+            "{}",
+            footer(&mut app)
+        );
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        // On a header, enter opens or folds the group, and the footer says so.
+        app.selection = Some(fold::header_id("DONE"));
+        let on_header = footer(&mut app);
+        assert!(on_header.contains("enter unfold"), "{on_header}");
+        assert!(!on_header.contains("enter open"), "{on_header}");
+        app.on_key(key(KeyCode::Enter), &work, now());
+        let on_header = footer(&mut app);
+        assert!(on_header.contains("enter fold"), "{on_header}");
+        assert!(on_header.contains("f fold closed"), "{on_header}");
+        // The help names the key.
+        let help = render(&mut window(&theme, Tab::Tasks, true), 100, 30)
+            .0
+            .join("\n");
+        assert!(help.contains("f  show or fold closed work"), "{help}");
+        // A folder with no closed task: the key has nothing to show, and
+        // neither the footer nor the help names it.
+        let mut task = coding_crew_core::Task::new("TSK01", "the one task");
+        task.status = coding_crew_core::Status::Approved;
+        let open = Work {
+            tasks: vec![task],
+            ..Work::default()
+        };
+        for help_open in [false, true] {
+            let mut app = window(&theme, Tab::Tasks, help_open);
+            let text = render_work(&mut app, &open, 120, 30, now()).0.join("\n");
+            assert!(!text.contains("closed"), "help={help_open}: {text}");
+        }
+        // No other tab names it.
+        for tab in [
+            Tab::Overview,
+            Tab::NeedsYou,
+            Tab::Path,
+            Tab::Backlog,
+            Tab::Settings,
+        ] {
+            for help_open in [false, true] {
+                let text = render(&mut window(&theme, tab, help_open), 120, 30)
+                    .0
+                    .join("\n");
+                assert!(!text.contains("closed"), "{tab:?} help={help_open}: {text}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_fold_is_one_state_per_tab_and_lives_for_the_session() {
+        // Opening the Tasks tab's fold leaves the Batches tab's folded, and
+        // the other way round. A tab switch keeps both: the fold lives for
+        // the session, and a new window starts folded.
+        let work = closed_batch_work();
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Tasks, false);
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        app.on_key(key(KeyCode::Char('6')), &work, now());
+        assert_eq!(app.tab, Tab::Batches);
+        let text = render_work(&mut app, &work, 100, 20, now()).0.join("\n");
+        assert!(text.contains("▸ CLOSED  1"), "{text}");
+        assert!(text.contains("f show closed"), "{text}");
+        app.on_key(key(KeyCode::Char('f')), &work, now());
+        let text = render_work(&mut app, &work, 100, 20, now()).0.join("\n");
+        assert!(
+            text.contains("▾ CLOSED  1") && text.contains("BAT03"),
+            "{text}"
+        );
+        assert!(text.contains("f fold closed"), "{text}");
+        app.on_key(key(KeyCode::Char('4')), &work, now());
+        assert_eq!(app.tab, Tab::Tasks);
+        let text = render_work(&mut app, &work, 100, 50, now()).0.join("\n");
+        assert!(
+            text.contains("▾ DONE  6"),
+            "the Tasks fold did not live: {text}"
+        );
+        // A new window starts folded, on both tabs.
+        let fresh = window(&theme, Tab::Batches, false);
+        assert!(!fresh.folds.of(Tab::Batches).is_open());
+        assert!(!fresh.folds.of(Tab::Tasks).is_open());
+    }
+
+    #[test]
+    fn the_footer_carries_the_closed_count_when_the_pane_cannot_say_it() {
+        // A pane with no content row cannot draw the row that counts the
+        // closed rows: the footer carries the count, as it carries the count
+        // of the rows the window does not show. Where the pane says it, the
+        // footer does not; and a footer too narrow for both counts keeps the
+        // hidden-rows count, which gives way last.
+        let theme = Theme::preset(Preset::Dark);
+        let mut app = window(&theme, Tab::Tasks, false);
+        app.order = Order {
+            key: crate::tasks::Key::Id,
+            reverse: false,
+        };
+        let rows = render(&mut app, 100, 6).0;
+        let footer = rows.last().expect("a footer row");
+        assert!(footer.contains("25 hidden"), "{footer}");
+        assert!(footer.contains("7 closed hidden"), "{footer}");
+        let content = rows[2..rows.len() - 1].join("\n");
+        assert!(!content.contains("closed hidden"), "{content}");
+        let rows = render(&mut app, 100, 20).0;
+        let footer = rows.last().expect("a footer row");
+        assert!(!footer.contains("closed hidden"), "{footer}");
+        assert!(rows.join("\n").contains("7 closed hidden"), "{rows:?}");
+        let narrow = render(&mut app, 20, 6).0;
+        let footer = narrow[narrow.len() - 2..].join(" ");
+        assert!(footer.contains("25 hidden"), "{footer}");
+        assert!(!footer.contains("closed"), "{footer}");
+    }
+
+    #[test]
     fn enter_opens_nothing_without_rows() {
         // A folder with nothing in it: the row tabs have no rows either,
         // and enter does nothing anywhere.
@@ -4921,12 +5489,28 @@ mod tests {
     #[test]
     fn typing_narrows_the_rows_live_and_the_cursor_stays_on_a_visible_row() {
         let work = mock_work();
-        let total = rows_of(&work, Tab::Tasks, now(), Order::default(), "").expect("rows");
+        let total = rows_of(
+            &work,
+            Tab::Tasks,
+            now(),
+            Order::default(),
+            "",
+            &Folds::default(),
+        )
+        .expect("rows");
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Tasks, false);
         app.on_key(key(KeyCode::Char('/')), &work, now());
         type_text(&mut app, &work, "TSK13");
         assert_eq!(app.filter, "TSK13");
-        let shown = rows_of(&work, Tab::Tasks, now(), Order::default(), &app.filter).expect("rows");
+        let shown = rows_of(
+            &work,
+            Tab::Tasks,
+            now(),
+            Order::default(),
+            &app.filter,
+            &Folds::default(),
+        )
+        .expect("rows");
         assert_eq!(shown, ["TSK13"], "{shown:?} of {} rows", total.len());
         assert_eq!(app.cursor(&work, now()).as_deref(), Some("TSK13"));
         // A selection the narrowing hides is not the cursor: the cursor falls
@@ -5067,9 +5651,16 @@ mod tests {
         let total = work.tasks.len();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Tasks, false);
         app.filter = "TSK13".to_string();
-        let shown = rows_of(&work, Tab::Tasks, now(), Order::default(), &app.filter)
-            .expect("rows")
-            .len();
+        let shown = rows_of(
+            &work,
+            Tab::Tasks,
+            now(),
+            Order::default(),
+            &app.filter,
+            &Folds::default(),
+        )
+        .expect("rows")
+        .len();
         let footer = note_row(&render_work(&mut app, &work, 100, 20, now()).0);
         assert!(
             footer.contains(&format!(
@@ -5251,18 +5842,28 @@ mod tests {
     /// The cell where a row is drawn, as `(column, row)`: its id, or where the
     /// pane shows no ids (`by_title`), the start of its title. A needle drawn
     /// on more than one line names no row, so the row is not found rather
-    /// than guessed.
+    /// than guessed. A header the fold can fold is drawn with the fold's
+    /// glyph before its label: the pane's announcement of what it does not
+    /// show may name the label without the glyph, and that line is no row.
     fn row_cell(rows: &[String], work: &Work, id: &str, by_title: bool) -> Option<(u16, u16)> {
         // A Batches member's row draws its task's id, not its batch's.
         let id = batches::task_of(id).unwrap_or(id);
+        let header = fold::is_header(id);
+        let label = fold::header_label(id).unwrap_or(id);
         let needle = if by_title {
             work.record_title(id)?.chars().take(12).collect()
+        } else if header {
+            format!("{} {label}", fold::FOLDED)
         } else {
             id.to_string()
         };
-        match rows.iter().filter(|row| row.contains(&needle)).count() {
+        let drawn = |row: &String| {
+            row.contains(&needle) || (header && row.contains(&format!("{} {label}", fold::OPEN)))
+        };
+        match rows.iter().filter(|row| drawn(row)).count() {
             1 => {
-                let (row, column) = cell_of(rows, &needle)?;
+                let (row, column) = cell_of(rows, &needle)
+                    .or_else(|| cell_of(rows, &format!("{} {label}", fold::OPEN)))?;
                 Some((column as u16, row as u16))
             }
             _ => None,

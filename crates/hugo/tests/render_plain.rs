@@ -521,6 +521,11 @@ fn an_absent_configuration_is_written_with_the_defaults() {
         written.lines().any(|line| line.starts_with('#')),
         "the written defaults carry no comment: {written}"
     );
+    assert!(written.contains("[raul.tasks]"), "{written}");
+    assert!(
+        !written.contains("sort = "),
+        "the written defaults name a Tasks sort: {written}"
+    );
     assert_eq!(
         coding_crew_core::Config::read(&config).expect("the configuration parses"),
         coding_crew_core::Config::default()

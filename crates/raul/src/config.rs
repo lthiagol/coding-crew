@@ -14,7 +14,7 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Result, anyhow};
-use coding_crew_core::config::{ConfigFile, Raul, config_path, home_at};
+use coding_crew_core::config::{Config, ConfigFile, Raul, config_path, home_at};
 use coding_crew_theme::{IconSet, Preset, Theme, theme_of};
 
 use crate::tasks::{Key, Order};
@@ -37,6 +37,9 @@ pub struct Look {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
     pub raul: Raul,
+    /// Whether the file names `[raul.tasks] sort`. A file that names none
+    /// opens the Tasks tab in the default order.
+    pub names_sort: bool,
     /// The file could not be read, created or parsed: the table is the
     /// defaults, and this is the line that says why.
     pub problem: Option<String>,
@@ -50,31 +53,78 @@ pub fn load(home: Option<&Path>) -> Loaded {
     let Some(home) = home else {
         return Loaded {
             raul: Raul::default(),
+            names_sort: false,
             problem: None,
         };
     };
     match read(home) {
-        Ok(raul) => Loaded {
+        Ok((raul, names_sort)) => Loaded {
             raul,
+            names_sort,
             problem: None,
         },
         Err(error) => Loaded {
             raul: Raul::default(),
+            names_sort: false,
             problem: Some(format!("{error:#}")),
         },
     }
 }
 
 /// raul's table in the file under `home`, after the file is created when it
-/// is absent. The reason leads and the path follows it: the notice row cuts a
-/// line at the window's width, and a long home folder must not push the reason
-/// out.
-fn read(home: &Path) -> Result<Raul> {
-    let dir = home_at(home);
-    fs::create_dir_all(&dir).map_err(|error| anyhow!("{error} · creating {}", dir.display()))?;
+/// is absent, and whether the file names a sort. The reason leads and the path
+/// follows it: the notice row cuts a line at the window's width, and a long
+/// home folder must not push the reason out.
+fn read(home: &Path) -> Result<(Raul, bool)> {
     let path = config_path(home);
-    let file = ConfigFile::open(&path).map_err(|error| anyhow!("{error} · {}", path.display()))?;
-    Ok(file.config().raul.clone())
+    let file = open_file(home, &path).map_err(|error| anyhow!("{error}"))?;
+    Ok((
+        file.config().raul.clone(),
+        file.assigns("raul.tasks", "sort"),
+    ))
+}
+
+/// The defaults raul writes when the file is absent: the flow's defaults,
+/// with no `[raul.tasks] sort` key, so the Tasks tab opens in its default
+/// order. A file that names a key, the id among them, keeps its own.
+fn default_file() -> String {
+    without_tasks_sort(&Config::default().to_toml())
+}
+
+/// Remove the `sort` key of the `[raul.tasks]` table from `text`, and nothing
+/// else. Anchored on the table's header so a sort in another table is kept;
+/// exactly one key must be removed.
+fn without_tasks_sort(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_tasks = false;
+    let mut removed = 0;
+    for line in text.split_inclusive('\n') {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            in_tasks = trimmed == "[raul.tasks]";
+        }
+        let key = line.split_once('=').map(|(key, _)| key.trim());
+        if in_tasks && key == Some("sort") {
+            removed += 1;
+            continue;
+        }
+        out.push_str(line);
+    }
+    assert_eq!(removed, 1, "core's defaults name [raul.tasks] sort once");
+    out
+}
+
+/// The configuration file at `path` under `home`, open for reading and
+/// saving. The defaults are written when the file is absent. The reason leads
+/// and the path follows it, as `read` says.
+pub fn open_file(home: &Path, path: &Path) -> Result<ConfigFile, String> {
+    let dir = home_at(home);
+    fs::create_dir_all(&dir).map_err(|error| format!("{error} · creating {}", dir.display()))?;
+    if path.symlink_metadata().is_err() {
+        Config::write_text(path, &default_file())
+            .map_err(|error| format!("{error} · {}", path.display()))?;
+    }
+    ConfigFile::open(path).map_err(|error| format!("{error} · {}", path.display()))
 }
 
 /// The look and the Tasks order in force.
@@ -118,12 +168,18 @@ pub fn resolve(
             None
         }
     };
-    let key = match key_in_file(&raul.tasks.sort) {
-        Ok(key) => key,
-        Err(error) => {
-            problems.push(error.to_string());
-            Order::default().key
+    // A file that names no sort opens the Tasks tab in the default order; a
+    // key it names that raul cannot use is named, and the default is used.
+    let key = if loaded.names_sort {
+        match key_in_file(&raul.tasks.sort) {
+            Ok(key) => key,
+            Err(error) => {
+                problems.push(error.to_string());
+                Order::default().key
+            }
         }
+    } else {
+        Order::default().key
     };
     let icons = IconSet::choose(icons, env, file_icons).map_err(|error| anyhow!("{error}"))?;
     Ok(Look {
@@ -174,6 +230,7 @@ mod tests {
         (scratch, home)
     }
 
+    /// A table whose file names the sort given.
     fn with_raul(theme: &str, icons: &str, sort: &str, reverse: bool) -> Loaded {
         Loaded {
             raul: Raul {
@@ -184,20 +241,32 @@ mod tests {
                     reverse,
                 },
             },
+            names_sort: true,
+            problem: None,
+        }
+    }
+
+    /// A table whose file names no sort: the word in it is the one a file
+    /// that leaves the key out loads with.
+    fn without_sort(theme: &str, icons: &str, reverse: bool) -> Loaded {
+        Loaded {
+            raul: Raul {
+                theme: theme.to_string(),
+                icons: icons.to_string(),
+                tasks: RaulTasks {
+                    sort: "id".to_string(),
+                    reverse,
+                },
+            },
+            names_sort: false,
             problem: None,
         }
     }
 
     #[test]
     fn the_defaults_are_the_look_without_a_flag_or_a_file() {
-        let look = resolve(
-            None,
-            None,
-            None,
-            &with_raul("dark", "nerd", "id", false),
-            None,
-        )
-        .expect("the look");
+        let look = resolve(None, None, None, &without_sort("dark", "nerd", false), None)
+            .expect("the look");
         assert_eq!(
             look,
             Look {
@@ -246,6 +315,85 @@ mod tests {
     }
 
     #[test]
+    fn the_tasks_tab_starts_sorted_by_status_when_the_file_names_no_sort() {
+        // The default order is the status: a file that names no sort opens
+        // the Tasks tab on it, in whatever form the file leaves the key out.
+        // A file that names a sort opens in the order it names.
+        let (_scratch, home) = scratch_home("no-sort");
+        fs::create_dir_all(home_at(&home)).expect("the home");
+        let path = config_path(&home);
+        let text = Config::default().to_toml();
+        let named_and_ordered = |text: &str| {
+            fs::write(&path, text).expect("the file");
+            let loaded = load(Some(&home));
+            let look = resolve(None, None, None, &loaded, None).expect("the look");
+            assert_eq!(look.problem, None, "{text}");
+            (loaded.names_sort, look.order)
+        };
+        assert_eq!(Order::default().key, Key::Status);
+        // No `[raul]` table at all.
+        let old = &text[..text.find("# raul's own settings").expect("the table")];
+        assert_eq!(named_and_ordered(old), (false, Order::default()));
+        // The table, and no sort in it.
+        let table = text.replace("sort = \"id\"\n", "");
+        assert_eq!(named_and_ordered(&table), (false, Order::default()));
+        // The reverse is still the file's own.
+        let reversed = table.replace("reverse = false", "reverse = true");
+        assert_eq!(
+            named_and_ordered(&reversed),
+            (
+                false,
+                Order {
+                    key: Key::Status,
+                    reverse: true
+                }
+            )
+        );
+        // A file that names the sort opens in the order it names, the id
+        // among them.
+        assert_eq!(
+            named_and_ordered(&text),
+            (
+                true,
+                Order {
+                    key: Key::Id,
+                    reverse: false
+                }
+            )
+        );
+        // Written dotted or inline, the key is named all the same.
+        let without = text.replace("[raul.tasks]\nsort = \"id\"\nreverse = false\n", "");
+        let dotted = without.replace(
+            "icons = \"nerd\"\n",
+            "icons = \"nerd\"\ntasks.sort = \"created\"\ntasks.reverse = false\n",
+        );
+        assert_eq!(
+            named_and_ordered(&dotted),
+            (
+                true,
+                Order {
+                    key: Key::Created,
+                    reverse: false
+                }
+            )
+        );
+        let inline = without.replace(
+            "icons = \"nerd\"\n",
+            "icons = \"nerd\"\ntasks = { sort = \"effort\", reverse = true }\n",
+        );
+        assert_eq!(
+            named_and_ordered(&inline),
+            (
+                true,
+                Order {
+                    key: Key::Effort,
+                    reverse: true
+                }
+            )
+        );
+    }
+
+    #[test]
     fn a_value_raul_cannot_use_is_named_even_when_a_flag_beats_it() {
         // The flag still beats the file's theme, and the bad value is named
         // beside the look raul starts with.
@@ -288,7 +436,7 @@ mod tests {
             None,
         )
         .expect("the look");
-        assert_eq!(sort.order.key, Key::Id);
+        assert_eq!(sort.order.key, Order::default().key);
         let text = sort.problem.expect("the named value");
         assert!(
             text.contains("[raul.tasks] sort") && text.contains("colour"),
@@ -318,6 +466,7 @@ mod tests {
     fn a_problem_found_at_load_is_kept_on_the_look() {
         let loaded = Loaded {
             raul: Raul::default(),
+            names_sort: false,
             problem: Some("config.toml: syntax error".to_string()),
         };
         let look = resolve(None, None, None, &loaded, None).expect("the look");
@@ -418,6 +567,7 @@ mod tests {
             load(Some(&home)),
             Loaded {
                 raul: Raul::default(),
+                names_sort: false,
                 problem: None,
             }
         );
@@ -428,19 +578,40 @@ mod tests {
     }
 
     #[test]
-    fn an_absent_file_is_created_with_the_defaults() {
+    fn an_absent_file_is_created_without_a_sort_so_the_tasks_tab_opens_on_status() {
+        // The file raul writes has no `[raul.tasks] sort`, so the window opens
+        // in the default order; a file that names a key keeps its own.
         let (_scratch, home) = scratch_home("absent");
+        let loaded = load(Some(&home));
         assert_eq!(
-            load(Some(&home)),
+            loaded,
             Loaded {
                 raul: Raul::default(),
+                names_sort: false,
                 problem: None,
             }
         );
-        assert_eq!(
-            fs::read_to_string(config_path(&home)).expect("the file"),
-            Config::default().to_toml()
+        let look = resolve(None, None, None, &loaded, None).expect("the look");
+        assert_eq!(look.order.key, Key::Status);
+        let text = fs::read_to_string(config_path(&home)).expect("the file");
+        assert_eq!(text, default_file());
+        assert!(!text.contains("sort = "), "{text}");
+    }
+
+    #[test]
+    fn default_file_removes_only_the_tasks_sort_key() {
+        // Core's defaults with a sort in another table: only the
+        // `[raul.tasks] sort` line is removed.
+        let mut text = Config::default().to_toml();
+        text.push_str("\n[other]\nsort = \"id\"\n");
+        let without = without_tasks_sort(&text);
+        assert!(
+            without.contains("[raul.tasks]\nreverse = false"),
+            "{without}"
         );
+        assert!(!without.contains("[raul.tasks]\nsort"), "{without}");
+        assert!(without.contains("[other]\nsort = \"id\""), "{without}");
+        assert_eq!(text.lines().count() - without.lines().count(), 1);
     }
 
     #[test]
@@ -449,6 +620,7 @@ mod tests {
             load(None),
             Loaded {
                 raul: Raul::default(),
+                names_sort: false,
                 problem: None,
             }
         );

@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-14T18:13:12Z",
-  "updated": "2026-12-14T18:13:13Z",
-  "revision": 16,
-  "status": "approved",
-  "status_since": "2026-12-14T18:13:13Z",
+  "updated": "2026-12-16T06:23:19Z",
+  "revision": 59,
+  "status": "done",
+  "status_since": "2026-12-16T06:23:19Z",
   "overlays": {},
+  "claim": {
+    "by": "k2k4dk-b-tsk170-1",
+    "session": "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic",
+    "at": "2026-12-16T02:55:33Z",
+    "lease_expires_at": "2026-12-16T04:55:33Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -38,40 +44,216 @@
       "id": "ACCEPT-01",
       "description": "Tasks sorted by status draws DONE and CANCELLED folded with their counts, a cancelled task under CANCELLED, and enter on the header opens and folds it",
       "verification": "cargo test -p coding-crew-raul tasks",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul tasks",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T03:19:43Z",
+          "by": "k2k4dk-b-tsk170-1",
+          "session": "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul tasks",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T04:14:58Z",
+          "by": "k2k4dk-b-tsk170-2",
+          "session": "ses-builder-k2k4dk-b-tsk170-2-emzthbv2a4en",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul tasks",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T05:13:44Z",
+          "by": "k2k4dk-b-tsk170-3",
+          "session": "ses-builder-k2k4dk-b-tsk170-3-752trpbxz2ka",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul tasks",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T06:04:30Z",
+          "by": "k2k4dk-b-tsk170-4",
+          "session": "ses-builder-k2k4dk-b-tsk170-4-e5chwxno6qm4",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "in a flat sort closed tasks are hidden and counted, and the key shows them; the Batches CLOSED group starts folded and opens the same way",
       "verification": "cargo test -p coding-crew-raul",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-12-16T03:21:35Z",
+          "by": "k2k4dk-b-tsk170-1",
+          "session": "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "at": "2026-12-16T04:16:54Z",
+          "by": "k2k4dk-b-tsk170-2",
+          "session": "ses-builder-k2k4dk-b-tsk170-2-emzthbv2a4en",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "at": "2026-12-16T05:15:47Z",
+          "by": "k2k4dk-b-tsk170-3",
+          "session": "ses-builder-k2k4dk-b-tsk170-3-752trpbxz2ka",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul",
+          "exit_code": 0,
+          "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "at": "2026-12-16T06:06:27Z",
+          "by": "k2k4dk-b-tsk170-4",
+          "session": "ses-builder-k2k4dk-b-tsk170-4-e5chwxno6qm4",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "the Tasks tab starts sorted by status when the file names no sort",
       "verification": "cargo test -p coding-crew-raul config",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul config",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T03:21:36Z",
+          "by": "k2k4dk-b-tsk170-1",
+          "session": "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul config",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T04:16:55Z",
+          "by": "k2k4dk-b-tsk170-2",
+          "session": "ses-builder-k2k4dk-b-tsk170-2-emzthbv2a4en",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul config",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T05:15:53Z",
+          "by": "k2k4dk-b-tsk170-3",
+          "session": "ses-builder-k2k4dk-b-tsk170-3-752trpbxz2ka",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "docs/tui/screens.md's Tasks and Batches sections state the fold, the key and the default sort",
       "verification": "grep -n -i 'fold' docs/tui/screens.md",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "grep -n -i 'fold' docs/tui/screens.md",
+          "exit_code": 0,
+          "summary": "599:its width. Its default folder is kept after a failure and removed after a pass.",
+          "at": "2026-12-16T03:21:36Z",
+          "by": "k2k4dk-b-tsk170-1",
+          "session": "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic",
+          "manual": false
+        },
+        {
+          "command": "grep -n -i 'fold' docs/tui/screens.md",
+          "exit_code": 0,
+          "summary": "601:its width. Its default folder is kept after a failure and removed after a pass.",
+          "at": "2026-12-16T04:16:57Z",
+          "by": "k2k4dk-b-tsk170-2",
+          "session": "ses-builder-k2k4dk-b-tsk170-2-emzthbv2a4en",
+          "manual": false
+        },
+        {
+          "command": "grep -n -i 'fold' docs/tui/screens.md",
+          "exit_code": 0,
+          "summary": "601:its width. Its default folder is kept after a failure and removed after a pass.",
+          "at": "2026-12-16T05:16:00Z",
+          "by": "k2k4dk-b-tsk170-3",
+          "session": "ses-builder-k2k4dk-b-tsk170-3-752trpbxz2ka",
+          "manual": false
+        },
+        {
+          "command": "grep -n -i 'fold' docs/tui/screens.md",
+          "exit_code": 0,
+          "summary": "604:its width. Its default folder is kept after a failure and removed after a pass.",
+          "at": "2026-12-16T06:06:27Z",
+          "by": "k2k4dk-b-tsk170-4",
+          "session": "ses-builder-k2k4dk-b-tsk170-4-e5chwxno6qm4",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-05",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T03:26:08Z",
+          "by": "k2k4dk-b-tsk170-1",
+          "session": "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T04:21:29Z",
+          "by": "k2k4dk-b-tsk170-2",
+          "session": "ses-builder-k2k4dk-b-tsk170-2-emzthbv2a4en",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T05:20:43Z",
+          "by": "k2k4dk-b-tsk170-3",
+          "session": "ses-builder-k2k4dk-b-tsk170-3-752trpbxz2ka",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T06:11:04Z",
+          "by": "k2k4dk-b-tsk170-4",
+          "session": "ses-builder-k2k4dk-b-tsk170-4-e5chwxno6qm4",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -88,7 +270,7 @@
         "crates/raul/src/config.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "in-progress",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -102,20 +284,213 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-b-tsk170-1",
+        "session": "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T03:26:15Z",
+        "notes": "Fixed the missing fold import in app tests and Settings' effective sort default for a file that names no sort.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T03:52:20Z",
+        "notes": "Gate run once: make check exit 0. All five criteria read passed in task show; no failed criterion. The new integration tests fail at HEAD in a throwaway worktree holding only the two changed test files (cancelled_task_is_folded_and_counted_in_the_tasks_tab, the_tasks_tab_lists_every_open_task_in_id_order_and_counts_the_closed_ones, the_tasks_tab_opens_sorted_by_status_with_closed_work_folded_when_the_file_names_no_sort), so they test the change. The fold, the CANCELLED group after DONE, the one-key flat-sort hiding, the header as a cursor row, the per-tab session state, the footer and ? overlay, the docs and the Settings default all read as the scope asks. One spec gap: the status default is unreachable for a file raul writes itself.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T04:46:26Z",
+        "notes": "Gate run once: make check exit 0. All five criteria read passed in task show; no failed criterion; FIND-01 reads fixed and its fix holds for raul's own writer (a fresh HOME opens 'tasks · sorted by status ↓' and the file raul writes carries no sort key). Edges checked against the built binary and the code: an empty work folder (no rows, the fold key is not named, no panic on Tasks or Batches); enter and f on a row that is not a header; a file that names a sort, dotted or inline (keeps its own); a file that does not exist (created without sort); a filter that leaves only closed rows (folded headers, not 'no task matches'); a batch folder with no closed batch (no CLOSED header, no f chip); f on the Backlog and the other tabs (unbound); the fold state after a sort change (one state per tab, kept); narrow panes at 10x3 to 40x8 on both tabs (no panic, nothing wider than the pane). Two findings: the default still does not reach a file hugo wrote, and the created text is cut by a whole-document replace.",
+        "findings": [
+          "FIND-02",
+          "FIND-03"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T05:32:00Z",
+        "notes": "Gate run once: make check exit 0. All five criteria read passed in task show; no failed criterion; FIND-01 to FIND-03 read fixed and hold — a fresh home created by raul or by hugo writes a config.toml with [raul.tasks] and no sort key (the removal is now anchored on the table and asserts exactly one key), and raul opens on 'tasks · sorted by status ↓'. Authority and control checked over the whole change: the only file the change writes is the configuration file at config_path(home), through core's atomic writer, and only when it is absent (raul) or through Settings' save; hugo's absent-file path uses the same writer with the same scoped text and still never writes after the defaults; the fold state is in memory and nothing else is persisted; the new key f and enter on a header change session state only and start no talita call; with the cursor on the Batches CLOSED header the acts offered are NewBatch alone, since cursor_of finds no batch of that id; the created file parses to Config::default() and raises no hugo warning. One finding: a record's id can decide what enter does.",
+        "findings": [
+          "FIND-04"
+        ]
+      },
+      {
+        "n": 4,
+        "kind": "external",
+        "focus": "empirical",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "ok",
+        "at": "2026-12-16T06:23:15Z",
+        "notes": "Gate run once: make check exit 0. ACCEPT-01 to ACCEPT-05 all read passed in task show; no failed criterion. FIND-01 to FIND-04 read fixed and each holds against the built binary. Run and seen: a fresh HOME with raul writes a config.toml with [raul.tasks] and no sort key and the pane reads 'tasks · sorted by status ↓' with folded '▸ DONE  6' and '▸ CANCELLED  1'; a fresh HOME with hugo writes the same shape, so the flow's first run reaches the default. A file naming sort = \"id\" opens by id with '7 closed hidden' at the foot; one naming sort = \"priority\" opens by priority, the badges count what the fold leaves in (URGENT 8, HIGH 4, NORMAL 7) and the announcement names only what the window leaves out, the closed rows counted once by the foot row. A task record whose id reads DONE or CANCELLED draws as its own row under APPROVED beside the folded headers and the footer on it reads 'enter open'; a batch whose id reads CLOSED draws as its own row beside '▸ CLOSED  1'. A short pane under the status order names the folded groups only when their headers are out of view. Neither written config file holds a fold key. Edges re-run: an empty work folder, narrow panes at 10x3 to 40x8 on both tabs, and the Batches acts with the cursor on the folded header (n new alone). No finding.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/config.rs:82 (and resolve at crates/raul/src/config.rs:132); defect: the status default applies only to a file that names no [raul.tasks] sort, and the file raul creates on first run names sort = \"id\", so the done-when line's 'the Tasks tab starts sorted by status' never holds for a fresh or an existing install; scenario: HOME=<empty dir> raul --render --plain --tab tasks <work> writes ~/.config/coding-crew/config.toml with [raul.tasks] sort = \"id\" and the pane title reads 'tasks · sorted by id ↓', the closed rows hidden flat instead of under folded DONE/CANCELLED headers (verified with the built binary; the same holds for every file a previous raul run wrote); fix: make the default reach the file raul writes — create or keep the file without a [raul.tasks] sort key, or treat a file raul wrote with core's defaults as naming none — so a fresh install opens on status while a file that names a key, id included, keeps its own; if the default is meant to stay scoped to a file that names none, the task's outcome line should say so, since as built it is unreachable without hand-editing the file.",
+        "created": "2026-12-16T03:52:20Z",
+        "resolved": "2026-12-16T04:14:45Z",
+        "resolution": "raul now writes the config file on first run without a [raul.tasks] sort key (shared open_file for load and Settings), so a fresh install opens the Tasks tab sorted by status with DONE/CANCELLED folded. A file that names a key, id included, keeps its own; Settings writes sort only when picked. Tests cover the created file, fresh-home render, and docs updated.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: crates/raul/src/config.rs:100 (open_file, raul's own absent-file writer) against crates/hugo/src/config.rs:110 (load_at writes Config::default() when config.toml is absent, called at crates/hugo/src/app.rs:1540); defect: the fix makes only raul's absent-file writer leave [raul.tasks] sort out, while hugo's absent-file writer still writes core's defaults naming sort = \"id\", so on any machine where hugo has run before raul, or where a configuration file already exists, the Tasks tab opens sorted by id and the done-when line's 'the Tasks tab starts sorted by status' still fails; scenario: a fresh home, hugo started once (it writes config.toml from Config::default()), then raul --render --plain --tab tasks <work> shows 'tasks · sorted by id ↓' with the closed rows hidden flat instead of under folded DONE/CANCELLED headers — verified with the built binary over a file equal to core's default text, the text raul's own test the_tasks_tab_lists_every_open_task_in_id_order_and_counts_the_closed_ones writes and expects to open by id; fix: make the other writer agree — hugo's absent-file path should write the defaults without [raul.tasks] sort, or core's default file should leave the key out, so the file the flow creates names no sort; if the default is meant to apply only to a file raul itself wrote, the task's outcome line should say so, since as built the flow's first run still opens by id.",
+        "created": "2026-12-16T04:46:26Z",
+        "resolved": "2026-12-16T05:13:22Z",
+        "resolution": "hugo's absent-file writer now writes core's defaults without [raul.tasks] sort, scoped to the [raul.tasks] table, matching raul's writer: a fresh home created by either tool opens the Tasks tab sorted by status, while a file naming a key keeps its own. Tests cover the written file and the hugo binary's first run.",
+        "comments": []
+      },
+      {
+        "id": "FIND-03",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/config.rs:92; defect: default_file() removes every `sort = \"id\"` line in core's default text and the debug_assert_ne! only proves that something was removed, so a second table in core's defaults naming that key would lose it silently in the file raul writes; scenario: core's defaults grow a table of their own with sort = \"id\" — raul's first run then writes a config.toml with that key stripped and the flow reads a default the human never chose (today the text holds one such line, so nothing is wrong yet); fix: scope the removal to the table — anchor it on the [raul.tasks] header as core's own test does, or parse the text and remove only raul.tasks.sort — and assert that exactly one key was removed.",
+        "created": "2026-12-16T04:46:26Z",
+        "resolved": "2026-12-16T05:13:26Z",
+        "resolution": "default_file() now removes sort only inside the [raul.tasks] table, anchored on its header, and asserts exactly one key was removed; a sort in another table is kept. Both raul and hugo share the scoped helper and have tests for it.",
+        "comments": []
+      },
+      {
+        "id": "FIND-04",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/app.rs:845 and crates/raul/src/app.rs:852 (open_target and fold_header decide on tasks::is_header and batches::is_header), against crates/raul/src/tasks.rs:364 and crates/raul/src/tasks.rs:470 (a header is a row id like any other: the group's label in capitals); defect: the fold's header rows live in the same id space as the records' rows, and raul takes a task's id from the record (crates/raul/src/data.rs:126 parses the file whose name merely starts with TSK), so a record whose id is DONE, CANCELLED or CLOSED is read as a header — enter on it toggles the fold instead of opening the record, and under the status order with the fold open the header and the row share one id, so the cursor resolves to the header and the row is never reached; scenario: a work folder holding TSK01-a-task-named-done.json whose record says \"id\": \"DONE\" (verified with the built binary): the row draws as a task, but the footer on it reads 'enter unfold · o/O sort · / filter · ? help · q quit' — enter changes the session's fold state and opens nothing, so that task's detail can never be opened; the same holds for CANCELLED on Tasks and for a batch record with id CLOSED on Batches; fix: keep header rows out of the records' id space — a header id no record can hold (a marker prefix, or a typed row instead of a String), or decide by asking the work folder (work.task(id) / the batch's id) before treating a row as a header — so what a key press does follows the row's kind, not the text of an id.",
+        "created": "2026-12-16T05:32:00Z",
+        "resolved": "2026-12-16T06:04:17Z",
+        "resolution": "Fold header rows now carry a marked cursor row id built by fold::header_id (a marker prefix), apart from the records' id space, and app.rs decides header-ness and open targets through fold::is_header: a task whose id reads DONE or CANCELLED, or a batch whose id reads CLOSED, remains its own row and opens/acts as a record while the header still folds and opens nothing. The Backlog fold (TSK168) reuses the same fold::header_id/is_header helpers and the generic open_target header guard. Tests cover both rows, the header folding, the cursor reaching the task row, and docs/tui/screens.md states the rule.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T04:21:31Z",
+        "after_round": 1,
+        "by": "k2k4dk-b-tsk170-2",
+        "session": "ses-builder-k2k4dk-b-tsk170-2-emzthbv2a4en"
+      },
+      {
+        "at": "2026-12-16T05:20:50Z",
+        "after_round": 2,
+        "by": "k2k4dk-b-tsk170-3",
+        "session": "ses-builder-k2k4dk-b-tsk170-3-752trpbxz2ka"
+      },
+      {
+        "at": "2026-12-16T06:11:08Z",
+        "after_round": 3,
+        "by": "k2k4dk-b-tsk170-4",
+        "session": "ses-builder-k2k4dk-b-tsk170-4-e5chwxno6qm4"
+      }
+    ],
+    "entry_round": 3
   },
   "questions": [],
-  "notes": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "Who built it: job 0 (k2k4dk-b-tsk170-0) ran on MiniMax-M4, medium, not on the deepseek-v4.1-flash its records name: the orchestrator's start config had the model mistyped (deepseek-v4.1/flash) and opencode fell back to another model without an error. It stopped at about 21:51Z on MiniMax's usage limit with the step in progress. The human's word, 2026-12-15: keep its work in the tree; a new builder on deepseek-v4.1-flash, max, takes over, checks what is there and finishes it.",
+      "at": "2026-12-16T02:53:46Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "orchestrator",
+      "body": "k2k4dk-b-tsk170-0 dead, no REPORT: it ran on MiniMax-M4 (the orchestrator mistyped the builder's start config) and stopped on MiniMax's usage limit; its work stays in the tree and a new builder takes over",
+      "at": "2026-12-16T02:55:01Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "k2k4dk-b-tsk170-1",
+      "body": "Takeover checked the dead builder's fold work. Fixed the test module's missing fold import, and made Settings show, pick and save the status default for a file that names no sort (including writing id explicitly through the core writer).",
+      "at": "2026-12-16T03:26:15Z"
+    }
+  ],
   "depends_on": [],
   "sessions": {
+    "ses-builder-k2k4dk-b-tsk170-0-esjpjinpszcs": {
+      "actor": "k2k4dk-b-tsk170-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_a17a869a-665f-41a6-bf38-c55e21e62460"
+    },
+    "ses-builder-k2k4dk-b-tsk170-1-vb3tsdmfpuic": {
+      "actor": "k2k4dk-b-tsk170-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_a50273a2-9ffd-44ae-a242-b93de7931546"
+    },
+    "ses-builder-k2k4dk-b-tsk170-2-emzthbv2a4en": {
+      "actor": "k2k4dk-b-tsk170-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_eb17a7b0-ec8b-41aa-b558-91cb4f64804c"
+    },
+    "ses-builder-k2k4dk-b-tsk170-3-752trpbxz2ka": {
+      "actor": "k2k4dk-b-tsk170-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_b043e150-919c-4cc0-860f-1b21e2bbd297"
+    },
+    "ses-builder-k2k4dk-b-tsk170-4-e5chwxno6qm4": {
+      "actor": "k2k4dk-b-tsk170-4",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_7241d406-da1d-463d-a602-f9ae7d2dd2f1"
+    },
+    "ses-orchestrator-orchestrator-kymcjvk2k4dk": {
+      "actor": "orchestrator",
+      "role": "orchestrator",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/MiniMax-M3.1-Flash-tuned",
+      "native": "ses_9dc1b8e7-70a6-49ea-968f-a8f8b790e1d8"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "claude-code",
       "model": "claude-opus-5-5",
       "native": ""
+    },
+    "ses-reviewer-k2k4dk-r-ux4r74ph4vgf": {
+      "actor": "k2k4dk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_93a071e4-fead-4965-89ef-bbca97f3dc46"
     }
   }
 }

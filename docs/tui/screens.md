@@ -20,7 +20,7 @@ in [vocabulary.md](../vocabulary.md); the roles are in
 │  content pane — rows of the active tab                                      │
 │                                                                             │
 ├─────────────────────────────────────────────────────────────────────────────┤
-│              enter open · o/O sort · / filter · ? help · q quit             │
+│     enter open · o/O sort · / filter · f show closed · ? help · q quit      │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -30,7 +30,7 @@ in [vocabulary.md](../vocabulary.md); the roles are in
 | tab bar | the seven tabs, each its icon and name; `Needs you` and `Backlog` carry counts as badges — `Needs you` the count of its rows, `Backlog` the count of what is still to shape: the open items and the drafts, not the promoted or dismissed ones; the active tab is bold and underlined by a `▔` on the rule under the bar; `1`–`7`, `←`/`→`, `h`/`l`, `tab`/`shift+tab` on every tab, Settings included |
 | content pane | the active tab's rows; `↑`/`↓`, `j`/`k`, `pgup`/`pgdn`, `g`/`G` |
 | detail pane | `enter` on a row opens the task as a full-screen overlay; `esc` returns to the tab and the selection it came from, and `enter` again reopens |
-| footer | the active tab's own keys, centred under a thin rule, then `? help · q quit` — never a key that does nothing. Navigation keys are in the `?` overlay, not the footer. When the content pane has no room for the hidden-rows announcement, the footer carries that count first, and the content pane says nothing about it — the same fact is never painted twice. A narrow footer drops whole keys, the context's first, and says so: its line ends in `+N keys`, N the keys it leaves out. The count takes room of its own, so a key gives way to it; the hidden-rows count gives way last |
+| footer | the active tab's own keys, centred under a thin rule, then `? help · q quit` — never a key that does nothing. Navigation keys are in the `?` overlay, not the footer. When the content pane has no room for the hidden-rows announcement, the footer carries that count first, and the content pane says nothing about it — the same fact is never painted twice. The count of the closed rows a fold hides is carried the same way, after it. A narrow footer drops whole keys, the context's first, and says so: its line ends in `+N keys`, N the keys it leaves out. The count takes room of its own, so a key gives way to it; the hidden-rows count gives way last |
 | quit | `q` quits, and `esc` quits too — in the window. `esc` in the detail pane returns to the tab instead |
 
 The detail pane is not a tab: it is the same task seen close up, and it opens
@@ -198,12 +198,38 @@ overlay. A dependency wait is not an overlay and is never named here.
 
 **The order.** `o` cycles the sort key — `id`, `created`, `updated`,
 `status` (lifecycle order: draft → done), `priority`, `effort` — and `O`
-reverses it. Ties break by id, so the order is stable. The default is `id`
-ascending. Sorted by a category (`status`, `priority`, `effort`), the rows sit
-under group headers in the Backlog's style, the count a badge: `DONE  5`; a
-sort by id or a date is flat. The Settings tab's sort group names the order the
-window starts in: the file's `[raul.tasks] sort`. `o` and `O` change the
-session's order, not that row.
+reverses it. Ties break by id, so the order is stable. The default is `status`
+ascending: the window starts in the order the file's `[raul.tasks] sort` names,
+and in the status order when the file names none. Sorted by a category
+(`status`, `priority`, `effort`), the rows sit under group headers in the
+Backlog's style, the count a badge: `DONE  5`; a sort by id or a date is flat.
+The Settings tab's sort group names the order the window starts in: the file's
+`[raul.tasks] sort`. `o` and `O` change the session's order, not that row.
+
+**Closed work is folded.** A task is closed when it is `done` or carries the
+`cancelled` overlay. Closed work is folded by default, so live work is not
+buried under it:
+
+| order | what is folded |
+|---|---|
+| `status` | a task with the `cancelled` overlay leaves its status group for a **CANCELLED** group after **DONE**; DONE and CANCELLED start folded, each under its header: `▸ DONE  92` |
+| `id`, `created`, `updated`, `priority`, `effort` | the closed rows are hidden, and a row at the foot of the pane says how many: `92 closed hidden` |
+
+The header of a group the fold can fold is a row of the cursor: `enter` on a
+folded header opens it, and on an open one folds it. A header row has its own
+id, apart from the records': a task whose id reads `DONE`, or a batch whose id
+reads `CLOSED`, is still its own row beside the header, and `enter` on it
+opens the record rather than the group. One key — `f`, named in
+the footer and in the `?` overlay — shows or hides the closed rows under any
+order. The key and a folded header are **one state per tab**: opening either
+shows the other. The fold lives for the session, and is not saved between
+runs.
+
+The folded header counts its rows, so the window's announcement at the foot of
+a scrolled pane names a folded group only when its header is out of view too.
+Under a `priority` or `effort` order a group's badge counts the rows the fold
+leaves in it, and a group the fold leaves no row in draws no heading: the
+closed rows are counted once, by the row at the foot.
 
 **The pane names the sort in force.** The title carries the key and the
 direction beside the tab's name — `tasks · sorted by priority ↓` — so the
@@ -305,6 +331,12 @@ under a `CLOSED` group header, in the Backlog's style. A cancelled batch
 shows its reason on a dim second line. `enter` on a member opens it in the
 detail pane; on a batch row it does nothing.
 
+**The CLOSED group is folded** the way the Tasks tab folds its closed work: it
+starts folded, `▸ CLOSED  1`, and the header is a row of the cursor — `enter`
+on it opens the group, and on the open header folds it. `f`, the fold's key on
+the Tasks tab too, shows or hides the closed batches. A file that could not be
+read is named whether the group is folded or open.
+
 ```text
 BAT01  The Batches tab                       ready · 0 of 3 done
    1 ◇ TSK40  The batch record in core                  approved
@@ -313,7 +345,7 @@ BAT01  The Batches tab                       ready · 0 of 3 done
 BAT02  The batch queue row                   draft · 0 of 2 done
    1 ○ TSK44  hugo draws a batch as one row              groomed
    2 ○ TSK45  hugo starts a run with --batch               draft
-CLOSED  1
+▸ CLOSED  1
 BAT03  The first plan                    cancelled · 1 of 2 done
        replanned as BAT01
 ```
@@ -422,9 +454,11 @@ cannot push the reason out of the pane.
 **The order of precedence**: a flag (`--theme`, `--icons`), then the
 environment (`CODING_CREW_ICONS`), then the file, then the defaults. A value
 the flag overrides says so on its line: `theme = "nord"  (overridden by
---theme dark)`. raul writes the defaults — every value, with a comment above
-each part — when the file is absent, as hugo does; both tools write the same
-defaults from `crates/core`.
+--theme dark)`. raul and hugo write the defaults — with a comment above each
+part — when the file is absent: `crates/core`'s defaults with the
+`[raul.tasks] sort` key left out. A fresh install opens the Tasks tab in the
+status order, while a file that names a key, `id` included, keeps its own.
+Settings writes `sort` only when a key is picked.
 
 The `[raul]` table:
 
@@ -432,7 +466,7 @@ The `[raul]` table:
 |---|---|---|
 | `theme` | `Preset::ALL`'s names | `dark` |
 | `icons` | `nerd` · `unicode` | `nerd` |
-| `[raul.tasks] sort` | `id` · `created` · `updated` · `status` · `priority` · `effort` | `id` |
+| `[raul.tasks] sort` | `id` · `created` · `updated` · `status` · `priority` · `effort` | `status`, when the file names none |
 | `[raul.tasks] reverse` | `true` · `false` | `false` |
 
 A harness or an effort the file leaves out is an empty row, `harness = ` with the note `(not in the file yet)` beside it: a cursor stop like the others, set with `enter` and saved with `w`. A file with no harness reads, so the empty row can be filled in; the flow names the gap when it starts.

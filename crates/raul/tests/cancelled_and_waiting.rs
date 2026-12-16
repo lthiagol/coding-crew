@@ -1,9 +1,9 @@
 //! A cancelled task in the Tasks tab, and a dependency wait in Path.
 //!
 //! Both rules are read from the render itself, so they are pinned where the
-//! reader meets them: a cancelled task's status reads with its overlay, and a
-//! task that waits on a dependency that is not done is not filed under
-//! BLOCKED — the word of an overlay hold.
+//! reader meets them: a cancelled task is closed work, folded away and
+//! counted, and a task that waits on a dependency that is not done is not
+//! filed under BLOCKED — the word of an overlay hold.
 
 use std::fs;
 use std::path::Path;
@@ -79,9 +79,21 @@ fn project_of(name: &str, tasks: &[Fixture<'_>]) -> Scratch {
     project
 }
 
-/// A tab of the project, rendered as plain text at 100 by 40.
+/// A tab of the project, rendered as plain text at 100 by 40, over a
+/// configuration file the render writes itself.
 fn render(project: &Path, tab: &str) -> String {
+    render_with(project, tab, None)
+}
+
+/// A tab of the project, rendered as plain text at 100 by 40, over the
+/// configuration file given.
+fn render_with(project: &Path, tab: &str, config: Option<&str>) -> String {
     let home = scratch("home");
+    if let Some(config) = config {
+        let dir = home.join(".config/coding-crew");
+        fs::create_dir_all(&dir).expect("the configuration folder");
+        fs::write(dir.join("config.toml"), config).expect("the configuration file");
+    }
     let output = Command::new(env!("CARGO_BIN_EXE_raul"))
         .current_dir(project)
         .env_remove(ICONS_ENV)
@@ -95,6 +107,14 @@ fn render(project: &Path, tab: &str) -> String {
     String::from_utf8(output.stdout).expect("the plain render is UTF-8")
 }
 
+/// A configuration file that names no sort: the Tasks tab opens on the
+/// status order.
+fn status_config() -> String {
+    coding_crew_core::config::Config::default()
+        .to_toml()
+        .replace("[raul.tasks]\nsort = \"id\"\n", "[raul.tasks]\n")
+}
+
 /// The line of a render that names the id.
 fn row_of<'a>(render: &'a str, id: &str) -> &'a str {
     render
@@ -104,10 +124,13 @@ fn row_of<'a>(render: &'a str, id: &str) -> &'a str {
 }
 
 #[test]
-fn cancelled_task_reads_status_with_overlay() {
-    // A task cancelled before it started still says `approved`: its status
-    // reads with the overlay beside it, so the row cannot be taken for a task
-    // that is moving.
+fn cancelled_task_is_folded_and_counted_in_the_tasks_tab() {
+    // A task cancelled before it started is closed work: it is not drawn
+    // beside the task that is moving. Under the id order the pane says how
+    // many rows the fold hides; sorted by status the cancelled task sits
+    // under a folded CANCELLED header, not in the group its status names.
+    // Its row reads its status with the overlay beside it when the fold
+    // shows it: the tab's own unit test pins that.
     let project = project_of(
         "cancelled",
         &[
@@ -122,18 +145,26 @@ fn cancelled_task_reads_status_with_overlay() {
         ],
     );
 
-    let tasks = render(&project, "tasks");
-    let cancelled = row_of(&tasks, "TSK01");
-    assert!(
-        cancelled.contains("approved · cancelled"),
-        "TSK01 reads as plain approved: {cancelled}"
-    );
-    // A task with no overlay is the row it was.
+    let id_config = coding_crew_core::config::Config::default().to_toml();
+    let tasks = render_with(&project, "tasks", Some(&id_config));
     let plain = row_of(&tasks, "TSK02");
     assert!(plain.contains("approved"), "TSK02: {plain}");
     assert!(
         !plain.contains("cancelled"),
         "TSK02 carries an overlay it does not have: {plain}"
+    );
+    assert!(
+        !tasks.contains("TSK01"),
+        "the cancelled task is drawn beside the one that moves: {tasks}"
+    );
+    assert!(tasks.contains("1 closed hidden"), "{tasks}");
+
+    let by_status = render_with(&project, "tasks", Some(&status_config()));
+    assert!(by_status.contains("▸ CANCELLED  1"), "{by_status}");
+    assert!(by_status.contains("APPROVED  1"), "{by_status}");
+    assert!(
+        !by_status.contains("TSK01"),
+        "the cancelled task is drawn under its status: {by_status}"
     );
 }
 

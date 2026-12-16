@@ -12,6 +12,7 @@ mod config;
 mod data;
 mod detail;
 mod filter;
+mod fold;
 mod keys;
 mod needs;
 mod overview;

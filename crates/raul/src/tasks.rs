@@ -10,6 +10,13 @@
 //! The order belongs to the window, not to the tab: `o` cycles the key and
 //! `O` reverses it, and the pane's title names the key and the direction in
 //! force. A categorical key groups the rows under headings.
+//!
+//! Closed work — a task that is done, or that carries the cancelled overlay —
+//! is folded by default. Sorted by status, a cancelled task leaves its status
+//! group for a CANCELLED group after DONE, and DONE and CANCELLED start
+//! folded: their headers are rows of the cursor, which enter opens and folds.
+//! Under any other key the closed rows are hidden, and a row at the foot of
+//! the pane says how many. One [`Fold`] a window shows both.
 
 use std::cmp::Ordering;
 
@@ -26,6 +33,7 @@ use coding_crew_core::{Status, Task, parse_rfc3339};
 use crate::announce;
 use crate::data::{ReadError, STATUSES, Work};
 use crate::filter::Filter;
+use crate::fold::{self, Fold, Unsaid};
 use crate::view::{self, Lines, View};
 use coding_crew_theme::chrome;
 use coding_crew_theme::text::{cut_to, pad, text_width};
@@ -43,6 +51,8 @@ const ID_WIDTH: usize = 5;
 const MARGIN: usize = 1;
 /// The narrowest a title is shown in before a column gives way.
 const MIN_TITLE: usize = 8;
+/// The group a cancelled task leaves its status group for.
+const CANCELLED: &str = "cancelled";
 
 /// The priorities, most urgent first: the order `priority` sorts by.
 pub(crate) const PRIORITIES: [Priority; 4] = [
@@ -58,14 +68,15 @@ pub(crate) const EFFORTS: [Effort; 3] = [Effort::Small, Effort::Medium, Effort::
 /// The key the rows are ordered by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Key {
-    /// The id: the default, and the order the work folder is read in.
-    #[default]
+    /// The id, and the order the work folder is read in.
     Id,
     /// The creation stamp.
     Created,
     /// The last update stamp.
     Updated,
-    /// The lifecycle: draft first, done last.
+    /// The lifecycle: draft first, done last. The default: live work first,
+    /// closed work folded under its own headers.
+    #[default]
     Status,
     /// The priority: urgent first.
     Priority,
@@ -149,7 +160,7 @@ impl Order {
             Key::Id => by_number(&one.id, &other.id),
             Key::Created => by_stamp(&one.created, &other.created),
             Key::Updated => by_stamp(&one.updated, &other.updated),
-            Key::Status => rank(&STATUSES, one.status).cmp(&rank(&STATUSES, other.status)),
+            Key::Status => status_rank(one).cmp(&status_rank(other)),
             Key::Priority => {
                 rank(&PRIORITIES, one.meta.priority).cmp(&rank(&PRIORITIES, other.meta.priority))
             }
@@ -182,6 +193,31 @@ fn rank<T: PartialEq>(order: &[T], value: T) -> usize {
         .iter()
         .position(|other| *other == value)
         .unwrap_or(usize::MAX)
+}
+
+/// The place of a task in the status order: its lifecycle place, and a
+/// cancelled task's after `done`, in a group of its own.
+fn status_rank(task: &Task) -> usize {
+    if task.overlays.cancelled.is_some() {
+        STATUSES.len()
+    } else {
+        rank(&STATUSES, task.status)
+    }
+}
+
+/// The group a task sits in under a categorical order: the value of the key,
+/// and `cancelled` for a task the overlay takes out of its status group.
+fn group_of(order: Order, task: &Task) -> String {
+    if order.key == Key::Status && task.overlays.cancelled.is_some() {
+        return CANCELLED.to_string();
+    }
+    order.value(task)
+}
+
+/// Whether a task is closed work: done, or carrying the cancelled overlay.
+/// Closed work is folded by default.
+pub fn is_closed(task: &Task) -> bool {
+    task.status == Status::Done || task.overlays.cancelled.is_some()
 }
 
 /// The order of two stamps: by class — a stamp before one that is not a stamp
@@ -245,6 +281,8 @@ pub struct Row {
     /// The overlays the task carries, as words that follow the status word
     /// dimmed: ` · cancelled`. Empty unless the right column is the status.
     pub overlay: String,
+    /// Whether the task is closed work: the fold hides the row by default.
+    pub closed: bool,
 }
 
 /// The rows under one heading: a value of a categorical key.
@@ -252,8 +290,12 @@ pub struct Row {
 pub struct Group {
     /// The value the rows share. Empty when the order has no headings.
     pub value: String,
-    /// The status the heading names, when the order is by status.
+    /// The status the heading names, when the order is by status. A cancelled
+    /// task's group names none: the overlay took it out of its status group.
     pub status: Option<Status>,
+    /// Whether the group is closed work the fold can fold: under the status
+    /// order, DONE and CANCELLED.
+    pub closed: bool,
     /// The rows, in the order of the tab.
     pub rows: Vec<Row>,
 }
@@ -262,7 +304,8 @@ pub struct Group {
 ///
 /// A categorical order holds one group per value, the headings in the order
 /// the key runs. A flat order holds one group with no heading. Only the tasks
-/// the filter text lets through are rows.
+/// the filter text lets through are rows. The fold is not applied here: it
+/// leaves the closed rows out of the lines the tab draws, in [`cells`].
 pub fn groups(work: &Work, order: Order, filter: &str, now: &str) -> Vec<Group> {
     let filter = Filter::parse(filter);
     let mut tasks: Vec<&Task> = work
@@ -274,10 +317,11 @@ pub fn groups(work: &Work, order: Order, filter: &str, now: &str) -> Vec<Group> 
     let mut groups: Vec<Group> = Vec::new();
     for task in tasks {
         let value = if order.key.categorical() {
-            order.value(task)
+            group_of(order, task)
         } else {
             String::new()
         };
+        let closed = is_closed(task);
         let row = Row {
             id: task.id.clone(),
             title: task.title.clone(),
@@ -289,12 +333,15 @@ pub fn groups(work: &Work, order: Order, filter: &str, now: &str) -> Vec<Group> 
             } else {
                 String::new()
             },
+            closed,
         };
         match groups.last_mut() {
             Some(group) if group.value == value => group.rows.push(row),
             _ => groups.push(Group {
                 value,
-                status: (order.key == Key::Status).then_some(task.status),
+                status: (order.key == Key::Status && task.overlays.cancelled.is_none())
+                    .then_some(task.status),
+                closed: order.key == Key::Status && closed,
                 rows: vec![row],
             }),
         }
@@ -302,14 +349,33 @@ pub fn groups(work: &Work, order: Order, filter: &str, now: &str) -> Vec<Group> 
     groups
 }
 
-/// The ids of the tab's rows, in the order they are shown.
+/// The ids the cursor moves through, in the order they are drawn: the rows
+/// the fold leaves in, and the header of each group it can fold, which stands
+/// where that group's rows are.
 ///
-/// The detail pane opens from this tab: the rows are what it can open.
-pub fn row_ids(work: &Work, order: Order, filter: &str, now: &str) -> Vec<String> {
-    groups(work, order, filter, now)
-        .into_iter()
-        .flat_map(|group| group.rows.into_iter().map(|row| row.id))
-        .collect()
+/// The detail pane opens from this tab: the rows are what it can open, and a
+/// header, marked apart by [`fold::header_id`], opens nothing.
+pub fn row_ids(work: &Work, order: Order, filter: &str, now: &str, fold: Fold) -> Vec<String> {
+    cells(&groups(work, order, filter, now), fold).1
+}
+
+/// How many tasks the filter lets through: the tab's rows before the fold.
+pub fn matching(work: &Work, filter: &str, now: &str) -> usize {
+    let filter = Filter::parse(filter);
+    work.tasks
+        .iter()
+        .filter(|task| filter.matches(task, now))
+        .count()
+}
+
+/// How many of the tasks the filter lets through are closed work: what the
+/// fold key has to show.
+pub fn closed_count(work: &Work, filter: &str, now: &str) -> usize {
+    let filter = Filter::parse(filter);
+    work.tasks
+        .iter()
+        .filter(|task| filter.matches(task, now) && is_closed(task))
+        .count()
 }
 
 /// The widths the columns of every row share.
@@ -343,28 +409,93 @@ impl Columns {
     }
 }
 
-/// One line of the tab before the window: a heading, or the row at an index
-/// of the tab's rows.
+/// One line of the tab before the window: a heading, or a row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Cell {
-    Heading(usize),
-    Row(usize),
+    /// A group's heading: the group, and the cursor's row it is when the fold
+    /// can fold it.
+    Heading(usize, Option<usize>),
+    /// A row: its place among the cursor's rows, and its index in the tab's
+    /// rows.
+    Row(usize, usize),
 }
 
-/// The lines of the tab, one cell each, in the order they are drawn.
-fn cells(groups: &[Group]) -> Vec<Cell> {
-    let mut cells = Vec::new();
-    let mut index = 0;
-    for (group_index, group) in groups.iter().enumerate() {
-        if !group.value.is_empty() {
-            cells.push(Cell::Heading(group_index));
-        }
-        for _ in &group.rows {
-            cells.push(Cell::Row(index));
-            index += 1;
+impl Cell {
+    /// The cursor's row the cell is, when it is one.
+    fn item(self) -> Option<usize> {
+        match self {
+            Cell::Heading(_, item) => item,
+            Cell::Row(item, _) => Some(item),
         }
     }
-    cells
+}
+
+/// The rows of a group the fold leaves in: every row of a group it can fold,
+/// which its header counts whether they are drawn or not, and the open rows
+/// of any other group.
+fn rows_left(group: &Group, fold: Fold) -> usize {
+    if group.closed {
+        return group.rows.len();
+    }
+    group
+        .rows
+        .iter()
+        .filter(|row| fold.is_open() || !row.closed)
+        .count()
+}
+
+/// The lines of the tab, one cell each, in the order they are drawn, and the
+/// ids of the cursor's rows in that order.
+///
+/// A group the fold can fold keeps its header as a row of the cursor: folded,
+/// the header stands alone; open, its rows follow it. Under any other order a
+/// closed row is left out while the fold is closed, and a group the fold
+/// leaves no row in draws no heading at all: the row at the foot of the pane
+/// counts what is hidden.
+fn cells(groups: &[Group], fold: Fold) -> (Vec<Cell>, Vec<String>) {
+    let mut cells = Vec::new();
+    let mut ids = Vec::new();
+    let mut index = 0;
+    for (group_index, group) in groups.iter().enumerate() {
+        let left = rows_left(group, fold);
+        if !group.value.is_empty() && left > 0 {
+            if group.closed {
+                let item = ids.len();
+                ids.push(fold::header_id(&group.value.to_uppercase()));
+                cells.push(Cell::Heading(group_index, Some(item)));
+                if !fold.is_open() {
+                    index += group.rows.len();
+                    continue;
+                }
+            } else {
+                cells.push(Cell::Heading(group_index, None));
+            }
+        }
+        for row in &group.rows {
+            let row_index = index;
+            index += 1;
+            if row.closed && !fold.is_open() {
+                continue;
+            }
+            let item = ids.len();
+            ids.push(row.id.clone());
+            cells.push(Cell::Row(item, row_index));
+        }
+    }
+    (cells, ids)
+}
+
+/// The closed rows the fold hides with no header to count them: under the
+/// status order the folded headers carry the count, so there are none.
+fn closed_hidden(groups: &[Group], order: Order, fold: Fold) -> usize {
+    if order.key == Key::Status || fold.is_open() {
+        return 0;
+    }
+    groups
+        .iter()
+        .flat_map(|group| &group.rows)
+        .filter(|row| row.closed)
+        .count()
 }
 
 /// The files of the work folder that could not be read, in the order the load
@@ -540,8 +671,8 @@ fn caption(order: Order, width: usize, icons: IconSet) -> String {
 ///
 /// `selected` is the row the cursor is on: its cells take the selection's
 /// paint. The window is settled so the cursor is on a row the pane shows.
-/// Returns the hidden count when the pane has no room to announce it: the
-/// footer carries the count then.
+/// Returns what the pane had no room to say: the footer carries the counts
+/// then.
 #[allow(clippy::too_many_arguments)]
 pub fn render_view(
     frame: &mut Frame,
@@ -554,7 +685,8 @@ pub fn render_view(
     order: Order,
     filter: &str,
     now: &str,
-) -> Option<usize> {
+    fold: Fold,
+) -> Unsaid {
     let block = chrome::pane(
         &caption(order, usize::from(area.width), icons),
         Icon::TabTasks,
@@ -575,7 +707,7 @@ pub fn render_view(
             .block(block),
             area,
         );
-        return None;
+        return Unsaid::default();
     }
     let width = usize::from(area.width).saturating_sub(BORDER);
     let height = usize::from(area.height).saturating_sub(BORDER);
@@ -584,7 +716,7 @@ pub fn render_view(
             Paragraph::new(empty_lines(work, theme, width, height, "no tasks yet")).block(block),
             area,
         );
-        return None;
+        return Unsaid::default();
     }
     let groups = groups(work, order, filter, now);
     if groups.is_empty() {
@@ -608,30 +740,38 @@ pub fn render_view(
             ],
         );
         frame.render_widget(Paragraph::new(lines).block(block), area);
-        return None;
+        return Unsaid::default();
     }
     let columns = Columns::of(&groups);
     let rows: Vec<&Row> = groups.iter().flat_map(|group| group.rows.iter()).collect();
-    let line_cells = cells(&groups);
-    let ids: Vec<String> = rows.iter().map(|row| row.id.clone()).collect();
+    let (line_cells, ids) = cells(&groups, fold);
     // The unreadable files are drawn under the rows, and the rows give way to
-    // them: a file that could not be read is never silently left out.
+    // them: a file that could not be read is never silently left out. The row
+    // that counts the closed rows the fold hides is drawn under the rows too,
+    // and the rows give way to it; a pane with no line for it leaves the
+    // count to the footer.
     let unreadable = unreadable_lines(work, theme, width, height);
-    let rows_height = height.saturating_sub(unreadable.len());
+    let room = height.saturating_sub(unreadable.len());
+    let closed = closed_hidden(&groups, order, fold);
+    let closed_row = (closed > 0 && room > 0).then(|| fold::hidden(closed, width, theme));
+    let rows_height = room.saturating_sub(usize::from(closed_row.is_some()));
     let (mut rows_drawn, announced) = view.draw(&ids, selected, |first| {
         window(
             &groups,
             &rows,
             &line_cells,
+            &ids,
             columns,
             width,
             rows_height,
             theme,
             icons,
             selected,
+            fold,
             first,
         )
     });
+    rows_drawn.extend(closed_row);
     rows_drawn.extend(unreadable);
     frame.render_widget(
         Paragraph::new(rows_drawn)
@@ -640,12 +780,15 @@ pub fn render_view(
         area,
     );
     let hidden = ids.len().saturating_sub(view.page());
-    (hidden > 0 && !announced).then_some(hidden)
+    Unsaid {
+        rows: (hidden > 0 && !announced).then_some(hidden),
+        closed: (closed > 0 && room == 0).then_some(closed),
+    }
 }
 
-/// The lines of the tab from the row at `first`, each with the row it belongs
-/// to, whether the pane announced what it hides, the rows they show, and whether
-/// the window may stop there.
+/// The lines of the tab from the cursor's row at `first`, each with the row it
+/// belongs to, whether the pane announced what it hides, the rows they show,
+/// and whether the window may stop there.
 ///
 /// The announcement sits at the foot of the pane and names what the window
 /// leaves out, group by group under a categorical order and as one count
@@ -658,44 +801,80 @@ fn window(
     groups: &[Group],
     rows: &[&Row],
     lines: &[Cell],
+    ids: &[String],
     columns: Columns,
     width: usize,
     height: usize,
     theme: &Theme,
     icons: IconSet,
     selected: Option<&str>,
+    fold: Fold,
     first: usize,
 ) -> (Lines, bool, Vec<usize>, bool) {
     if height == 0 {
         return (Lines::default(), false, Vec::new(), false);
     }
-    let total = rows.len();
-    let start = lines
-        .iter()
-        .position(|cell| *cell == Cell::Row(first))
-        .map_or(0, |at| {
-            match at.checked_sub(1).map(|before| lines[before]) {
-                Some(Cell::Heading(_)) => at - 1,
-                _ => at,
-            }
-        });
+    let total = ids.len();
+    let at = lines.iter().position(|cell| cell.item() == Some(first));
+    // A group the fold has folded away: its header stands alone.
+    let folded = |group: usize| groups[group].closed && !fold.is_open();
     let draw = |capacity: usize| {
+        // The window starts with the heading of the first row's group when
+        // the row opens that group and the pane has a line for both: a
+        // one-line pane draws the row alone, so the cursor is on a row it
+        // shows.
+        let start = match at {
+            Some(at) if capacity > 1 && at > 0 && matches!(lines[at - 1], Cell::Heading(..)) => {
+                at - 1
+            }
+            Some(at) => at,
+            None => 0,
+        };
         let mut taken: Vec<Cell> = lines[start..].iter().take(capacity).copied().collect();
-        // A heading is drawn with a row under it, or not at all.
-        if matches!(taken.last(), Some(Cell::Heading(_))) {
+        // A heading is drawn with a row under it, or not at all — unless the
+        // fold folded its rows away.
+        if matches!(taken.last(), Some(Cell::Heading(group, _)) if !folded(*group)) {
             taken.pop();
+        }
+        // A window with no row of the cursor in it draws nothing: its
+        // headings would stand over nothing.
+        if taken.iter().all(|cell| cell.item().is_none()) {
+            taken.clear();
         }
         let mut out = Lines::default();
         let mut shown = Vec::new();
         for cell in taken {
             match cell {
-                Cell::Heading(group) => out.push(heading(&groups[group], width, theme), None),
-                Cell::Row(index) => {
+                Cell::Heading(index, item) => {
+                    let group = &groups[index];
+                    match item {
+                        // The header of a group the fold can fold is a row of
+                        // the cursor, barred and painted like one.
+                        Some(item) => {
+                            let line = fold::header(
+                                &group.value.to_uppercase(),
+                                group.rows.len(),
+                                fold.is_open(),
+                                width.saturating_sub(view::BAR),
+                                group_style(group, theme),
+                                theme,
+                            );
+                            let selected = selected == Some(ids[item].as_str());
+                            out.push(
+                                view::barred(line, width, selected, icons, theme),
+                                Some(item),
+                            );
+                            shown.push(item);
+                        }
+                        None => out.push(heading(group, fold, width, theme), None),
+                    }
+                }
+                Cell::Row(item, index) => {
                     out.push(
                         row_line(rows[index], width, columns, icons, theme, selected),
-                        Some(index),
+                        Some(item),
                     );
-                    shown.push(index);
+                    shown.push(item);
                 }
             }
         }
@@ -715,7 +894,15 @@ fn window(
     let announce_within = |capacity: usize| {
         let (mut out, shown) = draw(capacity);
         let room = height - out.len();
-        let (said, cut) = foot(groups, &shown, total - shown.len(), width, room, theme);
+        let (said, cut) = foot(
+            groups,
+            lines,
+            &shown,
+            total - shown.len(),
+            width,
+            room,
+            theme,
+        );
         let announced = !said.is_empty();
         out.extend(said, None);
         (out, announced, shown, cut)
@@ -731,8 +918,15 @@ fn window(
 /// The announcement at the foot of the window, in at most `room` lines: the
 /// groups the window leaves out with their counts, or under a flat order the
 /// count of hidden rows. Returns the lines and whether they are cut.
+///
+/// The count is of the rows the window leaves out, never of the rows the fold
+/// hides. A group the fold keeps out of the tab is left out of the
+/// announcement while its header is on screen — the header counts its rows —
+/// and named with all of them when the header is out of view too, since
+/// nothing else on screen says how many it has.
 fn foot(
     groups: &[Group],
+    lines: &[Cell],
     shown: &[usize],
     hidden: usize,
     width: usize,
@@ -742,44 +936,68 @@ fn foot(
     if groups.iter().all(|group| group.value.is_empty()) {
         return (vec![announcement(hidden, width, theme)], false);
     }
-    let mut start = 0;
+    // Each group's rows in the tab and in the window, and whether its header
+    // is drawn. The lines run group by group, so a row belongs to the heading
+    // before it.
+    let mut in_tab = vec![0usize; groups.len()];
+    let mut in_view = vec![0usize; groups.len()];
+    let mut header_shown = vec![false; groups.len()];
+    let mut current = 0;
+    for cell in lines {
+        match *cell {
+            Cell::Heading(group, item) => {
+                current = group;
+                header_shown[group] = item.is_some_and(|item| shown.contains(&item));
+            }
+            Cell::Row(item, _) => {
+                in_tab[current] += 1;
+                if shown.contains(&item) {
+                    in_view[current] += 1;
+                }
+            }
+        }
+    }
     let omitted: Vec<announce::Group> = groups
         .iter()
-        .map(|group| {
-            let end = start + group.rows.len();
-            let shown_here = shown
-                .iter()
-                .filter(|index| (start..end).contains(index))
-                .count();
-            start = end;
-            announce::Group {
+        .enumerate()
+        .filter_map(|(index, group)| {
+            let count = if in_tab[index] > 0 {
+                in_tab[index] - in_view[index]
+            } else if group.closed && !header_shown[index] {
+                group.rows.len()
+            } else {
+                return None;
+            };
+            Some(announce::Group {
                 label: group.value.to_uppercase(),
                 style: group_style(group, theme),
-                count: group.rows.len() - shown_here,
+                count,
                 dropped: false,
-            }
+            })
         })
         .collect();
     announce::lines(&omitted, width, room, theme)
 }
 
-/// The paint of a group's label: a status group takes its phase's colour, any
-/// other group the plain text.
+/// The paint of a group's label: a status group takes its phase's colour, the
+/// cancelled group the dim of an overlay's word, any other group the plain
+/// text.
 fn group_style(group: &Group, theme: &Theme) -> Style {
     match group.status {
         Some(status) => phase_style(theme, status),
+        None if group.closed => theme.text.dim,
         None => theme.text.normal,
     }
 }
 
-/// The heading of a group: its value in capitals, and the count of its rows
-/// as a badge.
+/// The heading of a group the fold cannot fold: its value in capitals, and the
+/// count of the rows it draws as a badge.
 ///
 /// The count is never cut. When the pane is too narrow for the whole heading
 /// the value gives way first, and a count never shows without its value.
-fn heading(group: &Group, width: usize, theme: &Theme) -> Line<'static> {
+fn heading(group: &Group, fold: Fold, width: usize, theme: &Theme) -> Line<'static> {
     let label = group.value.to_uppercase();
-    let count = group.rows.len();
+    let count = rows_left(group, fold);
     let digits = count.to_string();
     let style = group_style(group, theme);
     let separator = "  ";
@@ -967,8 +1185,16 @@ mod tests {
         }
     }
 
+    /// The fold that shows closed work: the tests that read every row draw
+    /// with it.
+    fn open() -> Fold {
+        let mut fold = Fold::default();
+        fold.toggle();
+        fold
+    }
+
     fn ids(work: &Work, order: Order) -> Vec<String> {
-        row_ids(work, order, "", NOW)
+        row_ids(work, order, "", NOW, open())
     }
 
     fn theme() -> Theme {
@@ -995,6 +1221,19 @@ mod tests {
         selected: Option<&str>,
         filter: &str,
     ) -> Vec<String> {
+        draw_with(work, order, width, height, selected, filter, open())
+    }
+
+    /// The tab drawn at a size through a filter and a fold, as plain text.
+    fn draw_with(
+        work: &Work,
+        order: Order,
+        width: u16,
+        height: u16,
+        selected: Option<&str>,
+        filter: &str,
+        fold: Fold,
+    ) -> Vec<String> {
         let backend = TestBackend::new(width, height);
         let mut terminal = Terminal::new(backend).expect("a terminal");
         let mut view = View::default();
@@ -1013,6 +1252,7 @@ mod tests {
                     order,
                     filter,
                     NOW,
+                    fold,
                 );
             })
             .expect("a frame");
@@ -1075,9 +1315,11 @@ mod tests {
     }
 
     #[test]
-    fn the_default_order_is_the_id_ascending() {
+    fn the_default_order_is_the_status_ascending() {
+        // A window that is given no order opens on the lifecycle, closed work
+        // folded under its headers: live work first.
         let order = Order::default();
-        assert_eq!(order.key, Key::Id);
+        assert_eq!(order.key, Key::Status);
         assert!(!order.reverse);
     }
 
@@ -1248,7 +1490,7 @@ mod tests {
 
     #[test]
     fn o_cycles_every_key_and_returns_to_the_first() {
-        let mut order = Order::default();
+        let mut order = by(Key::Id);
         let mut seen = Vec::new();
         for _ in 0..Key::ALL.len() {
             seen.push(order.key);
@@ -1256,6 +1498,12 @@ mod tests {
         }
         assert_eq!(seen, Key::ALL);
         assert_eq!(order.key, Key::Id, "six presses come back to the id");
+        // The window opens on the status: the cycle comes back to it too.
+        let mut back = Order::default();
+        for _ in 0..Key::ALL.len() {
+            back = back.cycled();
+        }
+        assert_eq!(back, Order::default());
     }
 
     #[test]
@@ -1267,7 +1515,7 @@ mod tests {
         assert_eq!(order.cycled().key, Key::Effort);
         assert!(order.cycled().reverse, "o changed the direction");
         let reversed = Order::default().reversed();
-        assert_eq!(reversed.key, Key::Id);
+        assert_eq!(reversed.key, Key::Status);
         assert!(reversed.reverse);
         assert!(!reversed.reversed().reverse, "O is its own undo");
     }
@@ -1304,7 +1552,10 @@ mod tests {
     #[test]
     fn status_runs_in_the_lifecycle_order() {
         let work = every_status();
-        let by_status = ids(&work, by(Key::Status));
+        let by_status: Vec<String> = ids(&work, by(Key::Status))
+            .into_iter()
+            .filter(|id| !fold::is_header(id))
+            .collect();
         assert_eq!(
             by_status,
             [
@@ -1356,8 +1607,12 @@ mod tests {
         let flat = groups(&work, by(Key::Id), "", NOW);
         assert_eq!(flat.len(), 1, "a flat order has one group");
         assert!(flat[0].value.is_empty(), "and no heading");
-        assert_eq!(cells(&flat).len(), 9, "nine rows, no headings");
-        assert_eq!(cells(&grouped).len(), 9 + 8, "nine rows and eight headings");
+        assert_eq!(cells(&flat, open()).0.len(), 9, "nine rows, no headings");
+        assert_eq!(
+            cells(&grouped, open()).0.len(),
+            9 + 8,
+            "nine rows and eight headings"
+        );
     }
 
     #[test]
@@ -1603,13 +1858,13 @@ mod tests {
             .iter()
             .find(|group| group.value == "done")
             .expect("done");
-        let text: String = heading(done, 40, &theme())
+        let text: String = heading(done, open(), 40, &theme())
             .spans
             .iter()
             .map(|span| span.content.to_string())
             .collect();
         assert_eq!(text, "DONE  1");
-        let narrow: String = heading(done, 4, &theme())
+        let narrow: String = heading(done, open(), 4, &theme())
             .spans
             .iter()
             .map(|span| span.content.to_string())
@@ -1668,19 +1923,28 @@ mod tests {
     #[test]
     fn a_filter_narrows_the_rows_and_its_words_and_tokens_combine() {
         let work = every_status();
-        assert_eq!(row_ids(&work, by(Key::Id), "status:done", NOW), ["TSK08"]);
         assert_eq!(
-            row_ids(&work, by(Key::Id), "status:draft status:done", NOW),
+            row_ids(&work, by(Key::Id), "status:done", NOW, open()),
+            ["TSK08"]
+        );
+        assert_eq!(
+            row_ids(&work, by(Key::Id), "status:draft status:done", NOW, open()),
             ["TSK01", "TSK08"],
             "the same key is OR'd"
         );
         assert_eq!(
-            row_ids(&work, by(Key::Id), "status:draft priority:high", NOW),
+            row_ids(
+                &work,
+                by(Key::Id),
+                "status:draft priority:high",
+                NOW,
+                open()
+            ),
             Vec::<String>::new(),
             "different keys are AND'd"
         );
         assert_eq!(
-            row_ids(&work, by(Key::Id), "TSK03 TSK04", NOW),
+            row_ids(&work, by(Key::Id), "TSK03 TSK04", NOW, open()),
             Vec::<String>::new()
         );
         // The groups of a categorical order hold the rows the filter lets
@@ -1710,8 +1974,14 @@ mod tests {
             ],
             ..Work::default()
         };
-        assert_eq!(row_ids(&work, by(Key::Id), "claimed:yes", NOW), ["TSK01"]);
-        assert_eq!(row_ids(&work, by(Key::Id), "claimed:no", NOW), ["TSK02"]);
+        assert_eq!(
+            row_ids(&work, by(Key::Id), "claimed:yes", NOW, open()),
+            ["TSK01"]
+        );
+        assert_eq!(
+            row_ids(&work, by(Key::Id), "claimed:no", NOW, open()),
+            ["TSK02"]
+        );
         for width in [40u16, 100] {
             let text = draw_filtered(&work, by(Key::Id), width, 8, None, "claimed:yes").join("\n");
             assert!(text.contains("TSK01"), "{width}: {text}");
@@ -1768,6 +2038,361 @@ mod tests {
             !text.contains("no task matches"),
             "the state's own line did not give way to the count: {text}"
         );
+    }
+
+    /// A task carrying the cancelled overlay.
+    fn cancelled(mut task: Task) -> Task {
+        task.overlays.cancelled = Some(coding_crew_core::Overlay {
+            reason: "obsolete".into(),
+            by: "human".into(),
+            at: "2026-11-30T15:40:25Z".into(),
+            ..coding_crew_core::Overlay::default()
+        });
+        task
+    }
+
+    /// Every status once, a task cancelled before it started, and a task
+    /// cancelled after it was done: TSK09 and TSK10 are closed with TSK08.
+    fn closed_work() -> Work {
+        let mut work = every_status();
+        work.tasks.push(cancelled(task(
+            "TSK09",
+            Status::Approved,
+            Priority::Normal,
+            Effort::Medium,
+        )));
+        work.tasks.push(cancelled(task(
+            "TSK10",
+            Status::Done,
+            Priority::Normal,
+            Effort::Medium,
+        )));
+        work
+    }
+
+    #[test]
+    fn a_cancelled_task_leaves_its_status_group_for_cancelled_after_done() {
+        // The overlay takes the task out of the group its status names: it
+        // was never finished, and it is not moving. Cancelled is the last
+        // group, after DONE, and it names no status of its own.
+        let work = closed_work();
+        let grouped = groups(&work, by(Key::Status), "", NOW);
+        let values: Vec<&str> = grouped.iter().map(|group| group.value.as_str()).collect();
+        assert_eq!(
+            values,
+            [
+                "draft",
+                "groomed",
+                "approved",
+                "executing",
+                "code-review",
+                "remediating",
+                "needs-human",
+                "done",
+                "cancelled"
+            ]
+        );
+        let cancelled = grouped.last().expect("the cancelled group");
+        let ids: Vec<&str> = cancelled.rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(ids, ["TSK09", "TSK10"]);
+        assert_eq!(cancelled.status, None, "the group names no status");
+        assert!(cancelled.closed, "the fold can fold the group");
+        assert_eq!(
+            group_style(cancelled, &theme()),
+            theme().text.dim,
+            "the group is painted as an overlay's word is"
+        );
+        // The approved group holds the task that is not cancelled, and only it.
+        let approved = &grouped[2];
+        let ids: Vec<&str> = approved.rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(ids, ["TSK03"]);
+        assert!(!approved.closed);
+        // The other way round, the groups run the other way: CANCELLED first.
+        let back = groups(
+            &work,
+            Order {
+                key: Key::Status,
+                reverse: true,
+            },
+            "",
+            NOW,
+        );
+        assert_eq!(back[0].value, "cancelled");
+        assert_eq!(back[1].value, "done");
+        // Under another key the task keeps its place among the rows: only the
+        // status order groups it apart.
+        let flat = groups(&work, by(Key::Priority), "", NOW);
+        assert!(flat.iter().all(|group| !group.closed));
+    }
+
+    #[test]
+    fn closed_groups_start_folded_and_the_fold_opens_them() {
+        // Sorted by status, DONE and CANCELLED start folded: the header is a
+        // row of the cursor that counts its rows, and no closed row is drawn
+        // or reached. The fold opens both.
+        let work = closed_work();
+        let done = fold::header_id("DONE");
+        let cancelled = fold::header_id("CANCELLED");
+        let folded = row_ids(&work, by(Key::Status), "", NOW, Fold::default());
+        let headers: Vec<&str> = folded.iter().map(String::as_str).collect();
+        assert_eq!(
+            &headers[headers.len() - 2..],
+            [done.as_str(), cancelled.as_str()],
+            "{headers:?}"
+        );
+        assert_eq!(
+            headers.len(),
+            9,
+            "seven open rows and two headers: {headers:?}"
+        );
+        assert!(fold::is_header(&done) && fold::is_header(&cancelled));
+        assert!(!fold::is_header("TSK08") && !fold::is_header("DRAFT"));
+        let text = draw_with(&work, by(Key::Status), 60, 20, None, "", Fold::default()).join("\n");
+        assert!(text.contains("▸ DONE  1"), "{text}");
+        assert!(text.contains("▸ CANCELLED  2"), "{text}");
+        for id in ["TSK08", "TSK09", "TSK10"] {
+            assert!(!text.contains(id), "{id} is drawn folded: {text}");
+        }
+        let opened = row_ids(&work, by(Key::Status), "", NOW, open());
+        let headers: Vec<&str> = opened.iter().map(String::as_str).collect();
+        assert_eq!(
+            &headers[headers.len() - 5..],
+            [done.as_str(), "TSK08", cancelled.as_str(), "TSK09", "TSK10"],
+            "{headers:?}"
+        );
+        let text = draw_with(&work, by(Key::Status), 60, 24, None, "", open()).join("\n");
+        assert!(text.contains("▾ DONE  1"), "{text}");
+        assert!(text.contains("▾ CANCELLED  2"), "{text}");
+        for id in ["TSK08", "TSK09", "TSK10"] {
+            assert!(text.contains(id), "{id} is not drawn open: {text}");
+        }
+    }
+
+    #[test]
+    fn a_folded_header_is_a_row_of_the_cursor_and_a_plain_heading_is_not() {
+        // The cursor reaches a header the fold can fold, and the bar and the
+        // tint are on it as on any row. A plain heading is not a row.
+        let work = closed_work();
+        let done = fold::header_id("DONE");
+        let text = draw_with(
+            &work,
+            by(Key::Status),
+            60,
+            20,
+            Some(done.as_str()),
+            "",
+            Fold::default(),
+        )
+        .join("\n");
+        assert!(
+            text.lines().any(|line| line.contains("│▌▸ DONE  1")),
+            "the cursor is not on the header: {text}"
+        );
+        // A task row under the cursor is the row it always was.
+        let text = draw_with(
+            &work,
+            by(Key::Status),
+            60,
+            20,
+            Some("TSK01"),
+            "",
+            Fold::default(),
+        )
+        .join("\n");
+        assert!(
+            text.lines().any(|line| line.contains("│▌ ○ TSK01")),
+            "the cursor is not on the row: {text}"
+        );
+    }
+
+    #[test]
+    fn a_task_whose_id_reads_done_is_its_own_row_apart_from_the_header() {
+        // A header row has an id no record holds: a task whose record id is
+        // DONE stays its own row under the DONE header rather than sharing
+        // the header's id.
+        let mut work = closed_work();
+        work.tasks
+            .push(task("DONE", Status::Done, Priority::Normal, Effort::Medium));
+        let done = fold::header_id("DONE");
+        assert!(fold::is_header(&done));
+        assert!(!fold::is_header("DONE"), "a record id is not a header");
+        let folded = row_ids(&work, by(Key::Status), "", NOW, Fold::default());
+        assert!(folded.contains(&done), "the header row: {folded:?}");
+        assert!(
+            !folded.iter().any(|id| id == "DONE"),
+            "the closed task is folded under its header: {folded:?}"
+        );
+        let opened = row_ids(&work, by(Key::Status), "", NOW, open());
+        let at = opened
+            .iter()
+            .position(|id| *id == done)
+            .expect("the DONE header");
+        assert_eq!(
+            opened[at + 1],
+            "DONE",
+            "the task follows the header as its own row: {opened:?}"
+        );
+    }
+
+    #[test]
+    fn a_flat_sort_hides_the_closed_rows_and_a_row_says_how_many() {
+        // Under every key but the status, the closed rows are hidden by
+        // default and the pane says how many: `3 closed hidden`. The fold
+        // shows them, and then nothing is hidden to count.
+        let work = closed_work();
+        for key in [
+            Key::Id,
+            Key::Created,
+            Key::Updated,
+            Key::Priority,
+            Key::Effort,
+        ] {
+            let order = by(key);
+            let shown = row_ids(&work, order, "", NOW, Fold::default());
+            assert_eq!(shown.len(), 7, "{key:?}: {shown:?}");
+            let text = draw_with(&work, order, 60, 14, None, "", Fold::default()).join("\n");
+            assert!(text.contains("3 closed hidden"), "{key:?}: {text}");
+            for id in ["TSK08", "TSK09", "TSK10"] {
+                assert!(!text.contains(id), "{key:?}: {id} is drawn folded: {text}");
+            }
+            let all = row_ids(&work, order, "", NOW, open());
+            assert_eq!(all.len(), 10, "{key:?}: {all:?}");
+            let text = draw_with(&work, order, 60, 16, None, "", open()).join("\n");
+            assert!(!text.contains("closed hidden"), "{key:?}: {text}");
+            for id in ["TSK08", "TSK09", "TSK10"] {
+                assert!(text.contains(id), "{key:?}: {id} is not drawn open: {text}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_categorical_order_counts_the_rows_the_fold_leaves_in_each_group() {
+        // Under a priority, a group's badge counts the rows it draws: the
+        // closed rows are counted once, by the row at the foot of the pane.
+        let work = closed_work();
+        let text =
+            draw_with(&work, by(Key::Priority), 60, 14, None, "", Fold::default()).join("\n");
+        assert!(text.contains("NORMAL  7"), "{text}");
+        assert!(text.contains("3 closed hidden"), "{text}");
+        let text = draw_with(&work, by(Key::Priority), 60, 16, None, "", open()).join("\n");
+        assert!(text.contains("NORMAL  10"), "{text}");
+        assert!(!text.contains("closed hidden"), "{text}");
+    }
+
+    #[test]
+    fn the_status_order_counts_its_closed_rows_on_the_headers_alone() {
+        // The folded headers count their rows, so the announcement at the
+        // foot of a scrolled pane names them only when the header is out of
+        // view too: the same fact is never painted twice.
+        let work = closed_work();
+        let announced = |text: &str| -> String {
+            text.lines()
+                .filter(|line| line.contains("not shown") || line.contains(" hidden"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        // A pane too short for the whole tab, the cursor at the top: both
+        // headers are out of view, and the announcement names them.
+        let text = draw_with(
+            &work,
+            by(Key::Status),
+            100,
+            10,
+            Some("TSK01"),
+            "",
+            Fold::default(),
+        )
+        .join("\n");
+        let said = announced(&text);
+        assert!(said.contains("DONE 1"), "{text}");
+        assert!(said.contains("CANCELLED 2"), "{text}");
+        // The cursor on the last header: the window shows both headers, and
+        // the announcement leaves them out.
+        let cancelled = fold::header_id("CANCELLED");
+        let text = draw_with(
+            &work,
+            by(Key::Status),
+            60,
+            14,
+            Some(cancelled.as_str()),
+            "",
+            Fold::default(),
+        )
+        .join("\n");
+        assert!(text.contains("▸ DONE  1"), "{text}");
+        let said = announced(&text);
+        assert!(!said.is_empty(), "{text}");
+        assert!(!said.contains("DONE"), "{text}");
+        assert!(!said.contains("CANCELLED"), "{text}");
+        // A pane that holds every row says nothing about what it hides.
+        let text = draw_with(&work, by(Key::Status), 60, 20, None, "", Fold::default()).join("\n");
+        assert!(announced(&text).is_empty(), "{text}");
+    }
+
+    #[test]
+    fn the_fold_counts_only_the_rows_the_filter_lets_through() {
+        // The filter narrows the rows first: what it lets through is what the
+        // fold counts, and the pane's own count of the filter is unchanged
+        // by the fold.
+        let work = closed_work();
+        assert_eq!(matching(&work, "", NOW), 10);
+        assert_eq!(closed_count(&work, "", NOW), 3);
+        assert_eq!(matching(&work, "status:done", NOW), 2);
+        assert_eq!(closed_count(&work, "status:done", NOW), 2);
+        assert_eq!(closed_count(&work, "status:draft", NOW), 0);
+        // A filter that lets through closed rows alone leaves the tab with
+        // nothing to draw but the count: it does not say nothing matches.
+        let text = draw_with(
+            &work,
+            by(Key::Id),
+            60,
+            8,
+            None,
+            "status:done",
+            Fold::default(),
+        )
+        .join("\n");
+        assert!(text.contains("2 closed hidden"), "{text}");
+        assert!(!text.contains("no task matches"), "{text}");
+        // Sorted by status the same filter leaves one folded header.
+        let text = draw_with(
+            &work,
+            by(Key::Status),
+            60,
+            8,
+            None,
+            "status:done",
+            Fold::default(),
+        )
+        .join("\n");
+        assert!(text.contains("▸ DONE  1"), "{text}");
+        assert!(text.contains("▸ CANCELLED  1"), "{text}");
+        assert!(!text.contains("closed hidden"), "{text}");
+    }
+
+    #[test]
+    fn every_line_of_the_folded_tab_fits_its_width() {
+        // The sweep's rule, for the lines the fold adds: no line of the tab
+        // is wider than the pane, at any width, folded or open.
+        let work = closed_work();
+        let done = fold::header_id("DONE");
+        for key in [Key::Id, Key::Status, Key::Priority] {
+            for fold in [Fold::default(), open()] {
+                for width in 1..=80u16 {
+                    for height in [4u16, 9, 20] {
+                        for selected in [None, Some(done.as_str()), Some("TSK08")] {
+                            for line in draw_with(&work, by(key), width, height, selected, "", fold)
+                            {
+                                assert!(
+                                    text_width(&line) <= usize::from(width),
+                                    "{key:?} {fold:?} at {width}x{height}: {line:?}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]

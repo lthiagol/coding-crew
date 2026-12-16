@@ -1146,6 +1146,34 @@ fn render_tab_at(preset: &str, tab: &str, width: u16, height: u16) -> String {
     String::from_utf8(output.stdout).expect("the plain render is UTF-8")
 }
 
+/// The Tasks tab at a width and height over the configuration under `home`.
+fn render_tab_over(home: &Path, tab: &str, width: u16, height: u16) -> String {
+    let width_arg = width.to_string();
+    let height_arg = height.to_string();
+    let output = Command::new(env!("CARGO_BIN_EXE_raul"))
+        .current_dir(repo_root())
+        .env_remove(ICONS_ENV)
+        .env("HOME", home.as_os_str())
+        .args([
+            "--render",
+            "--plain",
+            "--tab",
+            tab,
+            "--width",
+            &width_arg,
+            "--height",
+            &height_arg,
+            WORK,
+        ])
+        .output()
+        .expect("running raul");
+    assert!(
+        output.status.success(),
+        "raul failed for {tab} at width {width}: {output:?}"
+    );
+    String::from_utf8(output.stdout).expect("the plain render is UTF-8")
+}
+
 #[test]
 fn the_settings_tab_is_reachable_in_render_mode_at_every_canonical_width() {
     // The tab draws the configuration file: its first value is on screen at
@@ -1277,30 +1305,115 @@ fn first_task_id(line: &str) -> Option<String> {
     (!digits.is_empty()).then(|| format!("TSK{digits}"))
 }
 
+/// The ids of the mock folder's tasks that are closed work: done, or
+/// carrying the cancelled overlay.
+fn closed_task_ids() -> Vec<String> {
+    mock_task_ids()
+        .into_iter()
+        .filter(|id| {
+            let record: serde_json::Value =
+                serde_json::from_str(&fs::read_to_string(fixture_path(id)).expect("the fixture"))
+                    .expect("the fixture's json");
+            record["status"] == "done" || !record["overlays"]["cancelled"].is_null()
+        })
+        .collect()
+}
+
 #[test]
-fn the_tasks_tab_lists_every_task_in_id_order_at_forty_and_one_hundred_columns() {
-    // The index of the work: every task file is a row, drafts and finished
-    // tasks included, in the id order a fresh window opens in. The mock
-    // folder's thirty-two tasks fit the default height, so every one is shown.
-    let expected = mock_task_ids();
-    assert_eq!(expected.len(), 32, "the mock work folder changed");
+fn the_tasks_tab_lists_every_open_task_in_id_order_and_counts_the_closed_ones() {
+    // The index of the work, with closed work folded: every task file that is
+    // neither done nor cancelled is a row, in the id order the file names,
+    // and the pane says how many closed rows the fold hides. The mock folder's
+    // thirty-two tasks fit the default height, so every open one is shown.
+    let closed = closed_task_ids();
+    let expected: Vec<String> = mock_task_ids()
+        .into_iter()
+        .filter(|id| !closed.contains(id))
+        .collect();
+    assert_eq!(
+        expected.len() + closed.len(),
+        32,
+        "the mock work folder changed"
+    );
+    let home = scratch("id-order-home");
+    fs::create_dir_all(home_at(&home)).expect("the home");
+    fs::write(config_path(&home), Config::default().to_toml()).expect("the file");
     for width in [40u16, 100] {
-        let text = render_tab("tasks", width);
+        let text = render_tab_over(&home, "tasks", width, 40);
         let shown: Vec<String> = text.lines().filter_map(first_task_id).collect();
         assert_eq!(shown, expected, "the tasks tab at {width} columns: {text}");
+        assert!(
+            text.contains(&format!("{} closed hidden", closed.len())),
+            "the tasks tab at {width} columns does not count the closed rows: {text}"
+        );
     }
 }
 
 #[test]
+fn the_tasks_tab_opens_sorted_by_status_with_closed_work_folded_when_the_file_names_no_sort() {
+    // A configuration file that names no sort: the real binary opens on the
+    // status order, DONE and CANCELLED start folded under their headers, and
+    // a cancelled task sits under CANCELLED, not in the group its status
+    // names. The height holds the whole tab, so every header is on screen.
+    let home = scratch("no-sort-home");
+    fs::create_dir_all(home_at(&home)).expect("the home");
+    let text = Config::default()
+        .to_toml()
+        .replace("[raul.tasks]\nsort = \"id\"\n", "[raul.tasks]\n");
+    fs::write(config_path(&home), text).expect("the file");
+    let output = Command::new(env!("CARGO_BIN_EXE_raul"))
+        .current_dir(repo_root())
+        .env_remove(ICONS_ENV)
+        .env("HOME", home.as_os_str())
+        .args([
+            "--render", "--plain", "--tab", "tasks", "--width", "100", "--height", "44", WORK,
+        ])
+        .output()
+        .expect("running raul");
+    assert!(output.status.success(), "raul failed: {output:?}");
+    let text = String::from_utf8(output.stdout).expect("the plain render is UTF-8");
+    assert!(text.contains("tasks · sorted by status ↓"), "{text}");
+    assert!(text.contains("▸ DONE  6"), "{text}");
+    assert!(text.contains("▸ CANCELLED  1"), "{text}");
+    assert!(text.contains("DRAFT  5"), "{text}");
+    // TSK02 is a draft the cancelled overlay holds: it is under CANCELLED.
+    assert!(!text.contains("TSK02"), "{text}");
+    for id in ["TSK01", "TSK13", "TSK21"] {
+        assert!(text.contains(id), "{id} is not drawn: {text}");
+    }
+    for (number, line) in text.lines().enumerate() {
+        let measured = display_width(line);
+        assert!(
+            measured <= 100,
+            "row {number} is {measured} columns wide, not at most 100: {line:?}"
+        );
+    }
+}
+
+#[test]
+fn a_fresh_home_opens_the_tasks_tab_sorted_by_status_and_writes_no_sort() {
+    // The file raul writes on first run leaves the sort key out, so the status
+    // default reaches a fresh install: DONE and CANCELLED start folded.
+    let home = scratch("fresh-home");
+    let text = render_tab_over(&home, "tasks", 100, 44);
+    assert!(text.contains("tasks · sorted by status ↓"), "{text}");
+    assert!(text.contains("▸ DONE  6"), "{text}");
+    assert!(text.contains("▸ CANCELLED  1"), "{text}");
+    let config = fs::read_to_string(config_path(&home)).expect("the file");
+    assert!(config.contains("[raul.tasks]"), "{config}");
+    assert!(!config.contains("sort = "), "{config}");
+}
+
+#[test]
 fn the_tasks_tab_names_the_sort_in_force_at_every_canonical_width() {
-    // The real binary opens in the id order, and its pane says so: the sort
-    // is read from the title, not inferred from the right-hand column. Every
-    // key and both directions are pinned by the tab's own unit tests, which
-    // drive the order the plain render cannot.
+    // The real binary opens in the status order, and its pane says so: the
+    // sort is read from the title, not inferred from the right-hand column.
+    // Every key and both directions are pinned by the tab's own unit tests,
+    // which drive the order the plain render cannot.
     for width in [40u16, 60, 100] {
         let text = render_tab("tasks", width);
         assert!(
-            text.contains("tasks · sorted by id ↓"),
+            text.contains("tasks · sorted by status ↓"),
             "the tasks tab at {width} columns does not name its sort: {text}"
         );
     }

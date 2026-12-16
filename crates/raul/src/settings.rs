@@ -33,8 +33,7 @@ use coding_crew_core::catalog::{
     stored_effort, switch_harness,
 };
 use coding_crew_core::config::{
-    Agent, Config, ConfigError, ConfigFile, config_path, gates_from_text, gates_text, home_at,
-    quote,
+    Agent, Config, ConfigError, ConfigFile, config_path, gates_from_text, gates_text, quote,
 };
 use coding_crew_core::harness::{self, Harness};
 use coding_crew_engine::{TokenClass, toml_tokens};
@@ -58,6 +57,14 @@ const RAUL_VALUES: [Field; 4] = [Field::Theme, Field::Icons, Field::Sort, Field:
 const TOP: &str = "top";
 /// The group the lines of a read-only file are named by.
 const LINES: &str = "lines";
+
+/// The defaults in use for raul's table: the flow's defaults, with the Tasks
+/// sort in the order raul starts in when the file names none.
+fn raul_defaults() -> Config {
+    let mut config = Config::default();
+    config.raul.tasks.sort = Order::default().key.name().to_string();
+    config
+}
 
 /// The values the command line and the environment name. They win over the
 /// file, and the tab says so on the line they override.
@@ -406,15 +413,6 @@ fn agent_mut(config: &mut Config, role: Role) -> Option<&mut Agent> {
     config.agents.iter_mut().find(|agent| agent.role == role)
 }
 
-/// The Tasks order a configuration names. An unknown key is the default, as
-/// the window's own look names it.
-fn order_of(config: &Config) -> Order {
-    Order {
-        key: Key::from_name(&config.raul.tasks.sort).unwrap_or_default(),
-        reverse: config.raul.tasks.reverse,
-    }
-}
-
 /// A value being typed in: its field, and the text typed so far.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Edit {
@@ -493,7 +491,7 @@ impl Panel {
     /// the file is absent, as hugo writes them. With no home there is no file:
     /// the defaults are shown, read-only.
     pub fn open(home: Option<&Path>, overrides: Overrides) -> Self {
-        let defaults = Config::default();
+        let defaults = raul_defaults();
         let mut panel = Panel {
             home: home.map(Path::to_path_buf),
             path: None,
@@ -522,17 +520,24 @@ impl Panel {
         };
         let path = config_path(home);
         panel.label = label(home, &path);
-        match open_file(home, &path) {
+        match crate::config::open_file(home, &path) {
             Ok(file) => {
                 panel.saved = file.config().clone();
                 panel.draft = panel.saved.clone();
+                // A file that names no sort opens in the default order, so
+                // the draft holds that default until a key is picked.
+                if !file.assigns("raul.tasks", "sort") {
+                    let sort = Order::default().key.name().to_string();
+                    panel.saved.raul.tasks.sort = sort.clone();
+                    panel.draft.raul.tasks.sort = sort;
+                }
                 panel.file = Some(file);
             }
             Err(problem) => panel.problem = Some(problem),
         }
         panel.text = read_lines(&path);
         panel.path = Some(path);
-        panel.applied = order_of(&panel.draft);
+        panel.applied = panel.order();
         panel
     }
 
@@ -652,10 +657,20 @@ impl Panel {
             .unwrap_or(IconSet::Nerd)
     }
 
+    /// The Tasks order the draft holds. A file that names no sort holds the
+    /// default order, as `config::resolve` reads it, until a key is picked. A
+    /// key the file names that raul cannot use is the default too.
+    fn order(&self) -> Order {
+        Order {
+            key: Key::from_name(&self.draft.raul.tasks.sort).unwrap_or_default(),
+            reverse: self.draft.raul.tasks.reverse,
+        }
+    }
+
     /// The Tasks order the draft holds, when it is not the one the window last
     /// took. The window takes it, and the draft is then the window's.
     pub fn order_changed(&mut self) -> Option<Order> {
-        let order = order_of(&self.draft);
+        let order = self.order();
         (order != self.applied).then(|| {
             self.applied = order;
             order
@@ -821,7 +836,7 @@ impl Panel {
     pub fn drop_pick(&mut self) {
         if let Some(pick) = self.pick.take() {
             self.draft = pick.before;
-            self.applied = order_of(&self.draft);
+            self.applied = self.order();
         }
     }
 
@@ -864,11 +879,35 @@ impl Panel {
             self.notice = Some(format!("not saved: {reason}"));
             return false;
         }
+        // A file that names no sort holds raul's default order. It does not
+        // name `sort` until a key is picked: the default stands in for core's
+        // key default, and picking that key back needs the key written first.
+        let unnamed = self
+            .file
+            .as_ref()
+            .is_some_and(|file| !file.assigns("raul.tasks", "sort"));
+        let mut config = self.draft.clone();
+        let core_default = Config::default().raul.tasks.sort;
+        let raul_default = Order::default().key.name().to_string();
+        let mut first = None;
+        if unnamed {
+            if config.raul.tasks.sort == raul_default {
+                config.raul.tasks.sort = core_default.clone();
+            } else if config.raul.tasks.sort == core_default {
+                let mut bridge = self.saved.clone();
+                bridge.raul.tasks.sort = raul_default;
+                first = Some(bridge);
+            }
+        }
         let Some(file) = self.file.as_mut() else {
             self.notice = Some("not saved: the file cannot be read".to_string());
             return false;
         };
-        match file.save(&self.draft) {
+        let written = match first {
+            Some(bridge) => file.save(&bridge).and_then(|()| file.save(&config)),
+            None => file.save(&config),
+        };
+        match written {
             Ok(()) => {
                 self.saved = self.draft.clone();
                 self.notice = None;
@@ -980,7 +1019,7 @@ impl Panel {
             "the defaults in use:".to_string(),
             Paint::Strong,
         ));
-        let defaults = Config::default().to_toml();
+        let defaults = raul_defaults().to_toml();
         shapes.extend(
             defaults
                 .lines()
@@ -1112,7 +1151,7 @@ impl Panel {
         if absent.is_empty() {
             return Vec::new();
         }
-        let defaults = Config::default();
+        let defaults = raul_defaults();
         let mut parts = vec![
             Part {
                 shape: Shape::Text(String::new(), Paint::Dim),
@@ -1548,7 +1587,7 @@ impl Panel {
             tails.push(vec![Span::styled(format!("  {comment}"), style)]);
         }
         if absent {
-            let note = if current == field.text(&Config::default()) {
+            let note = if current == field.text(&raul_defaults()) {
                 "(default, not in the file)"
             } else {
                 "(not in the file yet)"
@@ -1804,16 +1843,6 @@ struct Window {
     shown: Vec<usize>,
     whole: bool,
     announced: bool,
-}
-
-/// The file the panel reads, open at `path` under `home`: the file is written
-/// when it is absent, and an error names the file. The reason leads and the
-/// path follows it: the pane cuts a line at its width, and a long home folder
-/// must not push the reason out.
-fn open_file(home: &Path, path: &Path) -> Result<ConfigFile, String> {
-    let dir = home_at(home);
-    fs::create_dir_all(&dir).map_err(|error| format!("{error} · creating {}", dir.display()))?;
-    ConfigFile::open(path).map_err(|error| format!("{error} · {}", path.display()))
 }
 
 /// The path as the pane names it: from the home folder, with `~` for it.
@@ -2669,6 +2698,7 @@ mod tests {
     use ratatui::style::Color;
 
     use super::*;
+    use coding_crew_core::config::home_at;
     use coding_crew_core::harness::CuratedModel;
     use coding_crew_theme::{DocSide, Preset};
 
@@ -2900,7 +2930,11 @@ mod tests {
         assert!(text.contains("[raul.tasks]"), "{text}");
         assert!(text.contains("round_limit = 5"), "{text}");
         assert!(text.contains("theme = \"dark\""), "{text}");
-        assert!(text.contains("sort = \"id\""), "{text}");
+        assert!(
+            text.contains("sort = \"status\"  (default, not in the file)"),
+            "{text}"
+        );
+        assert!(!text.contains("sort = \"id\""), "{text}");
         assert!(text.contains("reverse = false"), "{text}");
         // The title names the path, and the file is not modified.
         let title = rows[0].as_str();
@@ -3183,8 +3217,8 @@ mod tests {
                 "order.5.gates",
                 "raul.theme",
                 "raul.icons",
-                "raul.tasks.sort",
                 "raul.tasks.reverse",
+                "raul.tasks.sort",
             ]
         );
     }
@@ -4374,7 +4408,7 @@ tasks = { sort = \"created\", reverse = true }\n\
 
     #[test]
     fn the_preview_follows_the_draft_and_the_flag_wins_in_it() {
-        let (mut panel, _, _scratch) = panel("preview");
+        let (mut panel, _scratch) = panel_with("preview", &Config::default().to_toml());
         choose(&mut panel, "raul.icons", 1);
         assert_eq!(panel.icons(), IconSet::Unicode);
         choose(&mut panel, "raul.theme", 1);
@@ -4388,6 +4422,95 @@ tasks = { sort = \"created\", reverse = true }\n\
             })
         );
         assert_eq!(panel.order_changed(), None, "the order is taken once");
+    }
+
+    #[test]
+    fn a_file_that_names_no_sort_keeps_the_default_order_when_another_value_changes() {
+        // The file names `[raul.tasks] reverse` and no sort: the window opens
+        // in the default order, and changing the reverse does not move it to
+        // the key a file that leaves the key out loads with.
+        let text = Config::default()
+            .to_toml()
+            .replace("[raul.tasks]\nsort = \"id\"\n", "[raul.tasks]\n");
+        let (mut unnamed, _scratch) = panel_with("no-sort", &text);
+        assert_eq!(unnamed.order_changed(), None, "the draft names no sort");
+        choose(&mut unnamed, "raul.tasks.reverse", -1);
+        assert_eq!(
+            unnamed.order_changed(),
+            Some(Order {
+                key: Order::default().key,
+                reverse: true
+            }),
+            "the reverse took the order to a key the file does not name"
+        );
+        assert!(unnamed.save(), "{:?}", unnamed.notice());
+        let saved = fs::read_to_string(unnamed.path.clone().expect("the path")).expect("the file");
+        assert!(
+            saved.contains("reverse = true"),
+            "the reverse was not saved: {saved}"
+        );
+        assert!(
+            !saved.contains("sort ="),
+            "saving another value added a sort the file did not name: {saved}"
+        );
+        // A file that names the sort keeps its own key.
+        let (mut named, _scratch) = panel_with("named-sort", &Config::default().to_toml());
+        choose(&mut named, "raul.tasks.reverse", -1);
+        assert_eq!(
+            named.order_changed(),
+            Some(Order {
+                key: Key::Id,
+                reverse: true
+            })
+        );
+    }
+
+    #[test]
+    fn a_file_that_names_no_sort_shows_and_picks_the_status_default() {
+        // The default sort is status when the file names none: the absent row
+        // names it, the picker opens on it, and picking another key previews
+        // and saves that key; picking the core default back writes it out.
+        let text = Config::default()
+            .to_toml()
+            .replace("[raul.tasks]\nsort = \"id\"\n", "[raul.tasks]\n");
+        let (mut panel, _scratch) = panel_with("no-sort-shown", &text);
+        let rows = draw(&panel, 100, 200, None);
+        let shown = inner(&rows);
+        assert!(
+            shown.contains("sort = \"status\"  (default, not in the file)"),
+            "{shown}"
+        );
+        assert!(!shown.contains("sort = \"id\""), "{shown}");
+        panel.begin("raul.tasks.sort");
+        assert_eq!(
+            panel.pick_cursor(),
+            Key::ALL.iter().position(|key| *key == Order::default().key),
+            "the picker did not open on the order in force"
+        );
+        panel.drop_pick();
+        assert!(!panel.unsaved(), "the default is an unsaved change");
+
+        choose(&mut panel, "raul.tasks.sort", -3);
+        assert_eq!(
+            panel.order_changed(),
+            Some(Order {
+                key: Key::Id,
+                reverse: false
+            })
+        );
+        assert!(panel.unsaved(), "picking the id is not a change");
+        assert!(panel.save(), "{:?}", panel.notice());
+        let saved = fs::read_to_string(panel.path.clone().expect("the path")).expect("the file");
+        assert!(saved.contains("sort = \"id\""), "{saved}");
+        let config = Config::from_toml(&saved).expect("the saved file reads");
+        assert_eq!(config.raul.tasks.sort, "id");
+        assert!(!panel.unsaved());
+        let rows = draw(&panel, 100, 200, None);
+        assert!(
+            inner(&rows).contains("sort = \"id\"") && !inner(&rows).contains("(default"),
+            "{}",
+            rows.join("\n")
+        );
     }
 
     #[test]
@@ -4552,7 +4675,7 @@ tasks = { sort = \"created\", reverse = true }\n\
             "theme = \"dark\"  (default, not in the file)",
             "icons = \"nerd\"  (default, not in the file)",
             "[raul.tasks]",
-            "sort = \"id\"  (default, not in the file)",
+            "sort = \"status\"  (default, not in the file)",
             "reverse = false  (default, not in the file)",
         ] {
             assert!(text.contains(line), "{line} is missing: {text}");

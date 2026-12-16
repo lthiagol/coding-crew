@@ -15,7 +15,8 @@ pub enum Scope {
     Window,
     /// The rows of a tab that lists them.
     Rows,
-    /// The Tasks tab's rows: the order keys and the filter's opening key.
+    /// The Tasks tab's rows: the order keys, the filter's opening key and the
+    /// fold's key.
     Tasks,
     /// The detail pane, while it covers the window.
     Detail,
@@ -32,7 +33,7 @@ pub enum Scope {
     Value,
     /// The question about unsaved changes: save, then quit or reload, or stay.
     Asking,
-    /// The Batches tab: its keys are talita calls.
+    /// The Batches tab: its keys are talita calls, and the fold's key.
     Batches,
     /// The approval asked on the Batches tab: `y` approves, any other key
     /// stays.
@@ -66,6 +67,8 @@ pub enum Act {
     NextSort,
     /// The Tasks tab's order, the other way.
     ReverseSort,
+    /// Show the tab's closed work, or fold it away again.
+    ToggleFold,
     /// Return from the detail pane to the tab it came from.
     Back,
     /// Open the filter: the footer takes the keys as its text.
@@ -184,7 +187,7 @@ impl Binding {
 
 /// The keys of the window, in the order the groups read them: the window
 /// first, then the rows, then the filter line, then the detail pane.
-pub const BINDINGS: [Binding; 60] = [
+pub const BINDINGS: [Binding; 61] = [
     Binding {
         scopes: &[Scope::Window, Scope::Detail],
         chords: &[Chord::Key(KeyCode::Char('q'), false)],
@@ -300,6 +303,13 @@ pub const BINDINGS: [Binding; 60] = [
         scopes: &[Scope::Tasks],
         chords: &[Chord::Key(KeyCode::Esc, false)],
         act: Act::ClearFilter,
+    },
+    Binding {
+        // The fold's key. It is free on Tasks, Backlog and Batches: the
+        // Backlog takes it when it folds its settled rows (TSK168).
+        scopes: &[Scope::Tasks, Scope::Batches],
+        chords: &[Chord::Key(KeyCode::Char('f'), false)],
+        act: Act::ToggleFold,
     },
     Binding {
         scopes: &[Scope::Filter],

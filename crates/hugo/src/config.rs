@@ -108,7 +108,7 @@ pub fn load_at(home: &Path) -> ConfigRead {
         }
     } else {
         let config = Config::default();
-        match config.write(&path) {
+        match Config::write_text(&path, &default_file()) {
             Ok(()) => ConfigState::Config(config),
             Err(error) => {
                 ConfigState::Unreadable(unreadable(CONFIG_FILE.to_string(), error.to_string()))
@@ -153,6 +153,37 @@ fn legacy_at(dir: &Path) -> Option<String> {
 
 fn unreadable(file: String, error: String) -> ReadError {
     ReadError { file, error }
+}
+
+/// The defaults hugo writes when the file is absent: the flow's defaults,
+/// with no `[raul.tasks] sort` key, so a fresh home opens raul's Tasks tab in
+/// its default order. A file that names a key, the id among them, keeps its
+/// own.
+fn default_file() -> String {
+    without_tasks_sort(&Config::default().to_toml())
+}
+
+/// Remove the `sort` key of the `[raul.tasks]` table from `text`, and nothing
+/// else. Anchored on the table's header so a sort in another table is kept;
+/// exactly one key must be removed.
+fn without_tasks_sort(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_tasks = false;
+    let mut removed = 0;
+    for line in text.split_inclusive('\n') {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            in_tasks = trimmed == "[raul.tasks]";
+        }
+        let key = line.split_once('=').map(|(key, _)| key.trim());
+        if in_tasks && key == Some("sort") {
+            removed += 1;
+            continue;
+        }
+        out.push_str(line);
+    }
+    assert_eq!(removed, 1, "core's defaults name [raul.tasks] sort once");
+    out
 }
 
 #[cfg(test)]
@@ -240,6 +271,36 @@ mod tests {
             Config::read(&path).expect("the configuration"),
             Config::default()
         );
+    }
+
+    #[test]
+    fn a_configuration_that_is_absent_is_written_without_the_tasks_sort() {
+        let (_scratch, home) = scratch("no-sort");
+        match load_at(&home) {
+            ConfigRead {
+                state: ConfigState::Config(config),
+                ..
+            } => assert_eq!(config, Config::default()),
+            other => panic!("{other:?}"),
+        }
+        let text = fs::read_to_string(config_path(&home)).expect("the file");
+        assert_eq!(text, default_file());
+        assert!(text.contains("[raul.tasks]"), "{text}");
+        assert!(!text.contains("sort = "), "{text}");
+    }
+
+    #[test]
+    fn the_default_file_removes_only_the_tasks_sort_key() {
+        let mut text = Config::default().to_toml();
+        text.push_str("\n[other]\nsort = \"id\"\n");
+        let without = without_tasks_sort(&text);
+        assert!(
+            without.contains("[raul.tasks]\nreverse = false"),
+            "{without}"
+        );
+        assert!(!without.contains("[raul.tasks]\nsort"), "{without}");
+        assert!(without.contains("[other]\nsort = \"id\""), "{without}");
+        assert_eq!(text.lines().count() - without.lines().count(), 1);
     }
 
     #[test]
