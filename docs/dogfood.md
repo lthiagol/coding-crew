@@ -55,3 +55,5 @@ The sandbox runs before this are in `examples/DOGFOOD.md`.
 | 47 | BAT24–25 run | the orchestrator ran its wait script in the background and slept 10–30 min beside it: 24 waits lost 186 min. Told to wait in the foreground, it reacts in under a minute | ITM67 |
 | 48 | BAT24–25 run | BAT24's four docs tasks took 19 external rounds, 15 of them re-reading the whole change | the fixes-only brief from TSK168's round 2 on; TSK175, TSK176 (BAT26) |
 | 49 | BAT26 run, TSK176 | the planner read the fix and ran its new step as a resumed run would: the snapshot of the round before was missing and no fallback was named | TSK176's FIND-02, fixed in the same task |
+| 50 | BAT27 run | the orchestrator left the reviewer out of the crew after the first task's review, so the next task's `crew assign` was refused `crew.unknown` | the reviewer joins once per run and stays; only the build row is left |
+| 51 | BAT27 run | a planner session wrote tasks, batches and items into the shared clone while the run was going: a baseline taken before they appeared cannot name them, and the fixes diff carries them | ITM70, ITM64; the run left them uncommitted and named them |

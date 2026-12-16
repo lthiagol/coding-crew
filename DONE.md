@@ -2594,6 +2594,30 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-16 · BAT27, raul: a cancelled task is not live work, and a held row names its hold
+
+hugo on rex, run tag `cta3xf`: MiniMax M3.1 Flash (tuned, medium) orchestrating,
+DeepSeek V4.1 Flash 1214 builders (max), MiniMax M4 reviewer (medium), all on
+opencode. Two of BAT27's three tasks done, every task commit green in CI. The
+human paused the run after TSK179; TSK180 stays approved for a later run. Rounds
+are external rounds.
+- TSK178 (round 1, `5ddd9c7`): a cancelled task leaves Path's branches and the
+  Overview counts whatever status it was cancelled at; blocked and deferred
+  tasks stay; screens.md says so.
+- TSK179 (rounds 1–2, `64c8d0a`): Path's hold suffix names the hold — blocked,
+  deferred, or both. Round 1 raised one low finding on the rewritten assertion in
+  `crates/raul/tests/held_overlays.rs` — it checked a word the fixture's titles
+  already carry — and the fix job made it assert that the other hold word is
+  absent.
+
+Two things the run carried, neither in the code. A planner session wrote tasks,
+batches and items into the shared clone while the run was going: a baseline
+taken before they appeared cannot name them, the fixes diff carries them, and
+the run left them uncommitted and named them (ITM64, ITM70). And the
+orchestrator left the reviewer out of the crew after the first task's review, so
+the next task's `crew assign` was refused `crew.unknown`: the reviewer joins
+once per run and stays, and only the build row is left.
+
 ### 2026-12-16 · BAT26, the reviews converge: the fixes focus, and the skills that read only the fixes
 
 hugo on rex, run tag `d63fps`: MiniMax M3.1 Flash (tuned, medium) orchestrating,
