@@ -4,11 +4,12 @@
   "title": "ADR 0030 can pick a removed task, and five wordings are left from the 0029 and 0030 reviews",
   "slug": "adr-0030-can-pick-a-removed-task-and-five-wordings-are-left-from-the-0029-and-0030-reviews",
   "kind": "bug",
-  "status": "open",
+  "status": "promoted",
   "body": "From the fixes-only rounds of TSK171, TSK173 and TSK174, and the planner's check, 2026-12-16. (1) Decision table: a batch_left row that is approved, held by a crew row and has no live claim is not idle, so the batch_left row does not answer it and the pick row does: a member the human removed is run. For the human at ADR 0030's review. (2) The in-flight sentence does not route that same case. (3) The bullet title 'Two tasks are in flight, or a crew row holds a task outside the queue' is broader than its body. (4) ADR 0029 amends 0030, but 0030 has no 'Amended by' line. (5) docs/talita/commands.md (queue show) and ADR 0024's Follow-up still say a batch_left row is one whose batch 'names no batch', which is true of a loose row. (6) crates/talita/tests/skill.rs, the gate TMPDIR pin: two messages say a longer base turns raul's a_missing_path_is_refused_by_name red; TSK171's reviews showed it does not.",
   "scope": [],
   "tags": [],
   "created": "2026-12-16T14:51:07Z",
-  "updated": "2026-12-16T14:51:07Z",
+  "updated": "2026-12-16T19:19:15Z",
+  "promoted_to": "TSK181",
   "dismissed_reason": ""
 }

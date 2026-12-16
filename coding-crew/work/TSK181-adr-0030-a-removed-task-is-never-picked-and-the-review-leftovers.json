@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "id": "TSK181",
+  "title": "ADR 0030: a removed task is never picked, and the review leftovers",
+  "slug": "adr-0030-a-removed-task-is-never-picked-and-the-review-leftovers",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM68",
+  "created": "2026-12-16T19:19:15Z",
+  "updated": "2026-12-16T20:19:27Z",
+  "revision": 17,
+  "status": "approved",
+  "status_since": "2026-12-16T20:19:27Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "ADR 0030's table never picks a removed task, as the human ruled on 2026-12-16, and the five wordings are right.",
+    "problem": "A row computed batch_left that is approved and held by a crew row, with no live claim, reaches the pick row, so run next would run a task the human removed. The fixes-only rounds of TSK171, TSK173 and TSK174 also left five wordings (the note from ITM68 lists them)."
+  },
+  "scope": {
+    "in_scope": [
+      "the decision table: the pick and max-rounds rows leave out a row computed batch_left; a marked approved row that is held and not claimed is skipped batch-left, named and not dropped; the in-flight sentence routes it",
+      "ADR 0030: the 'Two tasks are in flight' bullet title says what its body says; an 'Amended by' line names ADR 0029; the follow-up's test list gains the removed-and-held case",
+      "docs/talita/commands.md (queue show) and ADR 0024's follow-up: a batch_left row is one whose batch is missing or no longer lists the task; a row with no batch is never one",
+      "crates/talita/tests/skill.rs: the gate TMPDIR pin's two messages stop saying raul's a_missing_path_is_refused_by_name goes red"
+    ],
+    "out_of_scope": [
+      "building run next (the next task); the pin's assertions, only their messages change; any other row of the table"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the table states the rule",
+      "verification": "tr -s '\\n ' ' ' < docs/decisions/0030-run-next-record-answers.md | grep -F 'a removed task is never picked, whoever holds it'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "no doc says a batch_left row names no batch",
+      "verification": "! grep -n 'names no batch' docs/talita/commands.md docs/decisions/0024-batches.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the pin's messages no longer name raul's test",
+      "verification": "! grep -n 'a_missing_path_is_refused_by_name red' crates/talita/tests/skill.rs",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Correct the table with the words 'a removed task is never picked, whoever holds it', and fix the five leftovers",
+      "done_when": "no path in the table picks a marked row, and the leftovers read right",
+      "files": [
+        "docs/decisions/0030-run-next-record-answers.md",
+        "docs/decisions/0024-batches.md",
+        "docs/talita/commands.md",
+        "crates/talita/tests/skill.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM68",
+      "at": "2026-12-16T19:19:15Z"
+    }
+  ],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

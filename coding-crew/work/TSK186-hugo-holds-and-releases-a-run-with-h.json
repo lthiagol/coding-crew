@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "TSK186",
+  "title": "hugo holds and releases a run with H",
+  "slug": "hugo-holds-and-releases-a-run-with-h",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-16T19:19:17Z",
+  "updated": "2026-12-16T20:19:28Z",
+  "revision": 14,
+  "status": "approved",
+  "status_since": "2026-12-16T20:19:28Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "H in hugo holds the run with a reason or releases it, and the screen says it is held, since when and why.",
+    "problem": "The human watches a run in hugo but cannot pause it there, and hugo would not show a hold."
+  },
+  "scope": {
+    "in_scope": [
+      "the H key, its inline reason input, the held title pill and the held-since stamp, as ADR 0031 decides them; hugo writes through talita",
+      "the held display wins over the stale stamp, and H release stays on a held stale record",
+      "tests and pinned screens in crates/hugo/tests; docs/hugo/screens.md documents the key and the display"
+    ],
+    "out_of_scope": [
+      "the verbs; raul; the wider hugo redesign (TSK172)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "holding, releasing and the held display are tested, stale included",
+      "verification": "cargo test -p coding-crew-hugo hold",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "screens.md documents the key",
+      "verification": "grep -n 'H hold' docs/hugo/screens.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the key, the input and the held display, with tests and docs",
+      "done_when": "a run can be held and released from hugo and the screen shows it",
+      "files": [
+        "crates/hugo/src/app.rs",
+        "crates/hugo/tests",
+        "docs/hugo/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK184"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

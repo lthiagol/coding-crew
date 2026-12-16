@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM70",
+  "title": "The fixes diff carries talita's records and other sessions' files",
+  "slug": "the-fixes-diff-carries-talita-s-records-and-other-sessions-files",
+  "kind": "bug",
+  "status": "open",
+  "body": "Seen 2026-12-16 on TSK179, the first run on TSK176's skill: the round's tree snapshot uses 'git add -A', so fixes2.diff was 440 lines for a fix in one test file. The rest was coding-crew/ records: the run's own writes, and the tasks the planner approved meanwhile. The orchestrator had to tell the reviewer which hunk was the fix. Lead: leave coding-crew/ out of the snapshot or of the diff.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-16T20:53:27Z",
+  "updated": "2026-12-16T20:53:27Z",
+  "dismissed_reason": ""
+}

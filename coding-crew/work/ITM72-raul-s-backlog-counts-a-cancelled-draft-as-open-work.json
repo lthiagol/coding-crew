@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM72",
+  "title": "raul's Backlog counts a cancelled draft as open work",
+  "slug": "raul-s-backlog-counts-a-cancelled-draft-as-open-work",
+  "kind": "bug",
+  "status": "open",
+  "body": "From TSK178's review, 2026-12-16: a cancelled draft task is still counted on the Backlog tab and in its badge (9 in the mock), against the rule TSK178 put in screens.md that a cancelled task is not live work, whatever its status.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-16T20:53:27Z",
+  "updated": "2026-12-16T20:53:27Z",
+  "dismissed_reason": ""
+}

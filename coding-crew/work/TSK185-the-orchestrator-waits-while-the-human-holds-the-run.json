@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "TSK185",
+  "title": "The orchestrator waits while the human holds the run",
+  "slug": "the-orchestrator-waits-while-the-human-holds-the-run",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-16T19:19:17Z",
+  "updated": "2026-12-16T20:19:28Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-16T20:19:28Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The orchestrator checks the hold before every pick and dispatch, waits while it stands, and never lifts it.",
+    "problem": "A hold in the record pauses nothing until the orchestrator checks it."
+  },
+  "scope": {
+    "in_scope": [
+      "the skill checks the hold at Pick and at every dispatch (Build, Fix, Review, takeovers), waits while held whatever stale reads, and takes run next's answer on release",
+      "the skill never calls run stop or run start to shed a hold",
+      "flow.md W6, W7, W11, W14, W21 and docs/hugo/orchestrator.md S2 and its dispatch steps match; the rules are pinned in crates/talita/tests/skill.rs"
+    ],
+    "out_of_scope": [
+      "the verbs and the field; hugo; the last-round settle and the early stops, which stay as they are"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the skill names the hold check and the rule against shedding it, pinned by tests",
+      "verification": "grep -n 'run hold' crates/talita/skills/orchestrator.md && cargo test -p coding-crew-talita --test skill",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the hold check to the skill and the two flow docs, and pin it",
+      "done_when": "every pick and dispatch in the skill checks the hold first",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs",
+        "docs/talita/flow.md",
+        "docs/hugo/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK183",
+    "TSK184"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

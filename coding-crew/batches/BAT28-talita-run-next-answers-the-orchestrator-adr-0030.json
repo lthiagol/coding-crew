@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "BAT28",
+  "title": "talita run next answers the orchestrator (ADR 0030)",
+  "slug": "talita-run-next-answers-the-orchestrator-adr-0030",
+  "tasks": [
+    "TSK181",
+    "TSK182",
+    "TSK183"
+  ],
+  "created": "2026-12-16T19:19:36Z",
+  "updated": "2026-12-16T19:19:36Z",
+  "overlays": {}
+}

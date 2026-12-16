@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "TSK183",
+  "title": "The orchestrator skill follows talita run next",
+  "slug": "the-orchestrator-skill-follows-talita-run-next",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-16T19:19:16Z",
+  "updated": "2026-12-16T20:19:28Z",
+  "revision": 15,
+  "status": "approved",
+  "status_since": "2026-12-16T20:19:28Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The orchestrator asks run next for each action and the skill says only how to carry the answer out.",
+    "problem": "The skill's Pick, Resume, Review, Fix and Stop sections restate the branches run next now answers, so the two can disagree."
+  },
+  "scope": {
+    "in_scope": [
+      "crates/talita/skills/orchestrator.md: Pick, Resume, Review, Fix and Stop are rewritten around the verb's answer as ADR 0030's section table says; what the record does not hold (the mux, the tree, baselines, the fixes diff) stays",
+      "the stale 'a stuck batch member stops the run' paragraph goes",
+      "docs/talita/flow.md W6, W7, W11, W13, W14, W16, W17, W18, W18a and docs/hugo/orchestrator.md's S-steps match the table",
+      "the new text is pinned in crates/talita/tests/skill.rs and docs.rs"
+    ],
+    "out_of_scope": [
+      "the verb itself; the hold (ADR 0031); the run's files and hand-offs (ADR 0029)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the skill calls run next before each action and its pins pass",
+      "verification": "grep -n 'talita run next' crates/talita/skills/orchestrator.md && cargo test -p coding-crew-talita --test skill --test docs",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "flow.md and orchestrator.md name run next",
+      "verification": "grep -l 'run next' docs/talita/flow.md && grep -l 'run next' docs/hugo/orchestrator.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Rewrite the skill's five sections around run next, align the two flow docs, pin the text",
+      "done_when": "no section restates a branch the verb answers",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/tests/skill.rs",
+        "crates/talita/tests/docs.rs",
+        "docs/talita/flow.md",
+        "docs/hugo/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK182"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM71",
+  "title": "A criterion passes when its test filter matches no test",
+  "slug": "a-criterion-passes-when-its-test-filter-matches-no-test",
+  "kind": "bug",
+  "status": "open",
+  "body": "Seen 2026-12-16. 'cargo test -p <crate> <filter>' exits 0 when nothing matches, so a criterion can read passed with no test behind it. TSK178's ACCEPT-01 recorded '0 passed, 1 filtered out', the doc-test line, and only the reviewer's own run showed the unit tests. TSK184's 'cargo test ... hold' and TSK186's checks would pass before any work. Lead: evidence run flags a test command that ran no test, or the planner skill asks for a check that fails before the work.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-16T20:53:27Z",
+  "updated": "2026-12-16T20:53:27Z",
+  "dismissed_reason": ""
+}

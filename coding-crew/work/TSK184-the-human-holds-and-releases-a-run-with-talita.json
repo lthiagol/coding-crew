@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "id": "TSK184",
+  "title": "The human holds and releases a run with talita",
+  "slug": "the-human-holds-and-releases-a-run-with-talita",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-16T19:19:16Z",
+  "updated": "2026-12-16T20:19:28Z",
+  "revision": 16,
+  "status": "approved",
+  "status_since": "2026-12-16T20:19:28Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "talita run hold --why and run release set and clear a hold in the run record, for the human alone.",
+    "problem": "The only way to pause a run is a chat message to the orchestrator, which can arrive after the next task has started (ITM25, ADR 0031)."
+  },
+  "scope": {
+    "in_scope": [
+      "core's runtime record gains the optional hold {why, by, at}, kept by run refresh",
+      "talita run hold --why and run release as ADR 0031 decides them, refusals and no-op included; run stop clears the hold and run start writes none",
+      "every test case ADR 0031's first two follow-ups name",
+      "commands.md's run section, task-model.md 11.2 and roles.md's direct acts document both verbs"
+    ],
+    "out_of_scope": [
+      "the orchestrator's check and hugo's key (the next two tasks); any lock on task verbs; run next's table"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "hold, release, the refusals, the no-op, stop, start and refresh behave as ADR 0031 says, with tests",
+      "verification": "cargo test -p coding-crew-talita hold",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "the hold round-trips in core",
+      "verification": "cargo test -p coding-crew-core hold",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "commands.md and roles.md name the verbs",
+      "verification": "grep -l 'run hold' docs/talita/commands.md && grep -l 'run hold' docs/roles/roles.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Add the field, the two verbs, their tests and docs",
+      "done_when": "the human can hold and release a run and no agent role can",
+      "files": [
+        "crates/core/src/runtime.rs",
+        "crates/talita/src/cli.rs",
+        "crates/talita/src/runtime.rs",
+        "docs/talita/commands.md",
+        "docs/tasks/task-model.md",
+        "docs/roles/roles.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK182"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

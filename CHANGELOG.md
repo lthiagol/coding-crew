@@ -18,6 +18,8 @@ it was built is in [`DONE.md`](DONE.md).
 
 ### Changed
 
+- raul leaves a cancelled task out of Path and the Overview counts, whatever its
+  status, and a held row on Path says `blocked` or `deferred`.
 - The skills review the whole change once; from round 2 a review reads only the
   fixes since the last round and what they broke (ADR 0025).
 - raul's Tasks tab opens sorted by status when the configuration names no

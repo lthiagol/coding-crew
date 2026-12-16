@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "TSK182",
+  "title": "talita run next answers the orchestrator's next action from the record",
+  "slug": "talita-run-next-answers-the-orchestrator-s-next-action-from-the-record",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-16T19:19:15Z",
+  "updated": "2026-12-16T20:19:27Z",
+  "revision": 14,
+  "status": "approved",
+  "status_since": "2026-12-16T20:19:27Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "talita run next reads one snapshot of the record and answers one action from ADR 0030's decision table, writing nothing.",
+    "problem": "The orchestrator works out its next action from about 1,100 lines of skill prose on every pass, and two runs went wrong on a branch it missed (ADR 0030)."
+  },
+  "scope": {
+    "in_scope": [
+      "the read verb as ADR 0030 decides it: its inputs, output fields, decision table, warnings and refusals, reusing core's claim, claimable, round and batch rules",
+      "a test for every row of the decision table and every case ADR 0030's first follow-up names, the removed-task rule included, in crates/talita/tests/next.rs",
+      "docs/talita/commands.md's run section and docs/tasks/task-model.md 11.2 document the verb"
+    ],
+    "out_of_scope": [
+      "the skills, flow.md and docs/hugo/orchestrator.md (the next task); the hold (ADR 0031); any new runtime field, journal kind or error code"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "every decision-table row and named case has a test, and the verb leaves runtime.json and the journal untouched",
+      "verification": "cargo test -p coding-crew-talita --test next",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "commands.md documents run next",
+      "verification": "grep -n 'run next' docs/talita/commands.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Build run next with its tests and its two docs",
+      "done_when": "each row of the table is answered as ADR 0030 says and nothing is written",
+      "files": [
+        "crates/talita/src/cli.rs",
+        "crates/talita/src/runtime.rs",
+        "crates/talita/tests/next.rs",
+        "docs/talita/commands.md",
+        "docs/tasks/task-model.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK181"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}
