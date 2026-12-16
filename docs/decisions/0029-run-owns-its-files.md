@@ -1,8 +1,8 @@
 # 0029. The run owns its files, talita carries the hand-offs, the project names its commands
 
-- **Status:** proposed
+- **Status:** ✅ accepted
 - **Date:** 2026-12-16
-- **Deciders:** coding-crew (proposed by TSK171; the human decides)
+- **Deciders:** coding-crew (proposed by TSK171; accepted by the human, 2026-12-16)
 - **Amends:** [0011](0011-flow-files.md) — `coding-crew/flow/project.toml` joins the project's flow files, written by talita; [0018](0018-runtime-and-journal-writers.md) — the run record gains the run's tab ids, the reviewer's session and native ids and the baseline's place, written by talita verbs; [0030](0030-run-next-record-answers.md) — its "stays in the skill" table and Context change where they keep native ids, briefs, reports, review files, the round folder or the baseline's place outside the record; the REPORT rules of `crates/talita/skills/orchestrator.md` and `crates/talita/skills/builder.md` — a report is the task's records plus one closing note per job, and no brief, report or review file exists
 
 ## Context

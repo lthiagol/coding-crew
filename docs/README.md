@@ -24,5 +24,5 @@ governs the automation (**H**uman-guided **U**nified **G**overnance &
 | [plan.md](plan.md) | archived 2026-12-03: the units built before the work moved into talita's tasks and batches |
 | [decisions/](decisions/) | decision records: what we chose, and why |
 
-Proposed: [ADR 0029](decisions/0029-run-owns-its-files.md) — the run owns its
+Accepted, not built yet: [ADR 0029](decisions/0029-run-owns-its-files.md) — the run owns its
 files, talita carries the hand-offs, the project names its commands.

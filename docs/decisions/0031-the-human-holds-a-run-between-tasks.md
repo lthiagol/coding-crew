@@ -1,8 +1,8 @@
 # 0031. The human holds a run between tasks
 
-- **Status:** proposed
+- **Status:** ✅ accepted
 - **Date:** 2026-12-15
-- **Deciders:** coding-crew (proposed by TSK157; the human decides)
+- **Deciders:** coding-crew (proposed by TSK157; accepted by the human, 2026-12-16)
 - **Amends:** [0015](0015-identity.md) — the human's direct acts gain `run hold` and `run release`; [0018](0018-runtime-and-journal-writers.md) — the named writers of `runtime.json` gain those two `run` verbs; talita remains its only writer
 
 ## Context

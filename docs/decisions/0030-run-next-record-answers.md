@@ -1,8 +1,9 @@
 # 0030. `talita run next` — the record answers the orchestrator's next action
 
-- **Status:** proposed
+- **Status:** ✅ accepted
 - **Date:** 2026-12-15
-- **Deciders:** coding-crew (proposed by TSK154; the human decides)
+- **Deciders:** coding-crew (proposed by TSK154; accepted by the human, 2026-12-16)
+- **Accepted with:** a task removed from its batch is never picked, a row an agent holds but has not claimed included (the human, 2026-12-16); the decision table is corrected under ITM68
 
 ## Context
 
