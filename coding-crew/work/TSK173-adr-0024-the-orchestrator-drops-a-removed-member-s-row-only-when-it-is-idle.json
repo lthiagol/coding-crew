@@ -1,0 +1,335 @@
+{
+  "schema_version": 1,
+  "id": "TSK173",
+  "title": "ADR 0024: the orchestrator drops a removed member's row only when it is idle",
+  "slug": "adr-0024-the-orchestrator-drops-a-removed-member-s-row-only-when-it-is-idle",
+  "children": [],
+  "kind": "bug",
+  "promoted_from": "ITM60",
+  "created": "2026-12-15T12:26:42Z",
+  "updated": "2026-12-16T13:50:33Z",
+  "revision": 53,
+  "status": "done",
+  "status_since": "2026-12-16T13:50:33Z",
+  "overlays": {},
+  "claim": {
+    "by": "clzvsh-b-tsk173-1",
+    "session": "ses-builder-clzvsh-b-tsk173-1-uruy7wcxushu",
+    "at": "2026-12-16T12:32:58Z",
+    "lease_expires_at": "2026-12-16T14:32:58Z"
+  },
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The docs say a queue row marked batch_left is dropped only when its task is idle, and one in flight keeps its row and is waited on.",
+    "problem": "ADR 0024 (TSK155) says a marked row is never in flight, but that is checked only at removal: a member resumed or claimed afterwards is in flight and marked, so the orchestrator would drop it and brief a second builder beside it (TSK155 FIND-10, ITM60)."
+  },
+  "scope": {
+    "in_scope": [
+      "the rule: the orchestrator drops a batch_left row only when no crew row holds the task, no live claim covers it, and its status is not executing, code-review or remediating; otherwise the row stays and W6 waits on it as any task in flight",
+      "stated in ADR 0024 (the header, the removal bullet, the Follow-up items), ADR 0018's exception, TM 10a.4 and 11.2, flow.md W4a and W6, and commands.md's batch remove and queue drop rows; each uses the sentence 'a marked row in flight stays'",
+      "ADR 0030 (talita run next) too, its decision table's batch_left row included: a marked row in flight is answered as any task in flight, an idle one is skipped for the drop and is never the pick; the same sentence, and 'never in flight' goes",
+      "the claim 'never in flight' goes from all six files; batch remove still refuses an in-flight member at removal time (the human's FIND-08 ruling stands)"
+    ],
+    "out_of_scope": [
+      "code, skills and their tests: they are ADR 0024's follow-up tasks, which depend on this one"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-02",
+      "description": "no file claims a marked row is never in flight",
+      "verification": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'never in flight' && { echo \"$f still says never in flight\"; exit 1; }; done; echo 'no file says never in flight'",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'never in flight' && { echo \"$f still says never in flight\"; exit 1; }; done; echo 'no file says never in flight'",
+          "exit_code": 0,
+          "summary": "no file says never in flight",
+          "at": "2026-12-16T12:46:41Z",
+          "by": "clzvsh-b-tsk173-1",
+          "session": "ses-builder-clzvsh-b-tsk173-1-uruy7wcxushu",
+          "manual": false
+        },
+        {
+          "command": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'never in flight' && { echo \"$f still says never in flight\"; exit 1; }; done; echo 'no file says never in flight'",
+          "exit_code": 0,
+          "summary": "no file says never in flight",
+          "at": "2026-12-16T13:13:44Z",
+          "by": "clzvsh-b-tsk173-2",
+          "session": "ses-builder-clzvsh-b-tsk173-2-lil2j2kmxbu6",
+          "manual": false
+        },
+        {
+          "command": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'never in flight' && { echo \"$f still says never in flight\"; exit 1; }; done; echo 'no file says never in flight'",
+          "exit_code": 0,
+          "summary": "no file says never in flight",
+          "at": "2026-12-16T13:35:42Z",
+          "by": "clzvsh-b-tsk173-3",
+          "session": "ses-builder-clzvsh-b-tsk173-3-qbwinanogcnu",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "all six files state the conditional drop",
+      "verification": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'a marked row in flight stays' || { echo \"$f lacks the rule\"; exit 1; }; done; echo 'all six state the conditional drop'",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'a marked row in flight stays' || { echo \"$f lacks the rule\"; exit 1; }; done; echo 'all six state the conditional drop'",
+          "exit_code": 0,
+          "summary": "all six state the conditional drop",
+          "at": "2026-12-16T12:46:41Z",
+          "by": "clzvsh-b-tsk173-1",
+          "session": "ses-builder-clzvsh-b-tsk173-1-uruy7wcxushu",
+          "manual": false
+        },
+        {
+          "command": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'a marked row in flight stays' || { echo \"$f lacks the rule\"; exit 1; }; done; echo 'all six state the conditional drop'",
+          "exit_code": 0,
+          "summary": "all six state the conditional drop",
+          "at": "2026-12-16T13:13:47Z",
+          "by": "clzvsh-b-tsk173-2",
+          "session": "ses-builder-clzvsh-b-tsk173-2-lil2j2kmxbu6",
+          "manual": false
+        },
+        {
+          "command": "for f in docs/decisions/0018-runtime-and-journal-writers.md docs/decisions/0024-batches.md docs/decisions/0030-run-next-record-answers.md docs/talita/flow.md docs/talita/commands.md docs/tasks/task-model.md; do tr -s '\\n ' ' ' < $f | grep -qi 'a marked row in flight stays' || { echo \"$f lacks the rule\"; exit 1; }; done; echo 'all six state the conditional drop'",
+          "exit_code": 0,
+          "summary": "all six state the conditional drop",
+          "at": "2026-12-16T13:35:42Z",
+          "by": "clzvsh-b-tsk173-3",
+          "session": "ses-builder-clzvsh-b-tsk173-3-qbwinanogcnu",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T12:51:31Z",
+          "by": "clzvsh-b-tsk173-1",
+          "session": "ses-builder-clzvsh-b-tsk173-1-uruy7wcxushu",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T13:19:56Z",
+          "by": "clzvsh-b-tsk173-2",
+          "session": "ses-builder-clzvsh-b-tsk173-2-lil2j2kmxbu6",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T13:43:06Z",
+          "by": "clzvsh-b-tsk173-3",
+          "session": "ses-builder-clzvsh-b-tsk173-3-qbwinanogcnu",
+          "manual": false
+        }
+      ],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "state the conditional drop in the six files and remove the never-in-flight claim",
+      "done_when": "every criterion passes",
+      "files": [
+        "docs/decisions/0018-runtime-and-journal-writers.md",
+        "docs/decisions/0024-batches.md",
+        "docs/decisions/0030-run-next-record-answers.md",
+        "docs/talita/flow.md",
+        "docs/talita/commands.md",
+        "docs/tasks/task-model.md"
+      ],
+      "status": "done",
+      "covers": [
+        "ACCEPT-02",
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "clzvsh-b-tsk173-1",
+        "session": "ses-builder-clzvsh-b-tsk173-1-uruy7wcxushu",
+        "verdict": "ok",
+        "at": "2026-12-16T12:51:49Z",
+        "notes": "",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "clzvsh-r",
+        "session": "ses-reviewer-clzvsh-r-hvyvjsbnrmi7",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T13:01:56Z",
+        "notes": "Full review of the docs-only change (six files; no code, skills or tests touched). The conditional drop is stated in all six files with the same sentence 'a marked row in flight stays' (2/6/3/2/2/3 occurrences), and no doc in the repo claims a marked row is never in flight (the phrase survives only in coding-crew records). batch remove's removal-time refusal is kept and commands.md's batch.member_status gate row is unchanged. ADR 0024, ADR 0018, flow.md W4a/W6, commands.md's batch remove and queue drop rows and task-model.md 10a.4/11.2 agree with each other; ADR 0030 stays proposed and is named in docs/decisions/README.md. Criteria ACCEPT-02, ACCEPT-03 and ACCEPT-04 read passed; make check exit 0. One finding: ADR 0030's batch_left row uses a broader idle test than the table's own in-flight definition, so a marked row that is neither idle nor in flight falls through to the pick row or to the not-approved catch-all.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "clzvsh-r",
+        "session": "ses-reviewer-clzvsh-r-hvyvjsbnrmi7",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T13:29:34Z",
+        "notes": "scope: fixes only. Read the diff since round 1 (fix-diff-r2.diff; only docs/decisions/0030-run-next-record-answers.md changed, confirmed against diff-before-fix-r1.diff) and the whole table after it. The fix does what the recorded decision says: an idle marked row is skipped batch-left and dropped, a marked row that is not idle is never dropped and stays in the queue answered by the row matching its status, and a finished done marked row is skipped batch-left and named, never not-approved (the done row and the catch-all both leave marked rows to the batch_left row). The widened in-flight sentence changes no other row's matching: each in-flight row names its own status and claim condition, and the conflict row's 'in-flight task carries a live claim' is the same set. Criteria ACCEPT-02, ACCEPT-03 and ACCEPT-04 read passed; make check exit 0. One finding: the catch-all's new exclusion plus the batch_left row's idle-or-done coverage leaves a marked row that is not idle and not done and not in an in-flight status with no row at all. observation (low): docs/decisions/0030-run-next-record-answers.md:119; defect: the skipped field now reads 'a row computed batch_left, skipped batch-left whether it is idle or not', which read literally promises every marked row in skipped, while a marked row in flight is answered by an in-flight row and a marked row with an overlay is skipped with the overlay's reason; scenario: an implementer following the field puts an executing marked row in skipped although the table answers resume wait; fix: say 'a marked row the table answers skipped batch-left — idle, or done and not idle — or carrying an overlay'.",
+        "findings": [
+          "FIND-02"
+        ]
+      },
+      {
+        "n": 3,
+        "kind": "external",
+        "focus": "security",
+        "reviewer": "clzvsh-r",
+        "session": "ses-reviewer-clzvsh-r-hvyvjsbnrmi7",
+        "verdict": "ok",
+        "at": "2026-12-16T13:50:29Z",
+        "notes": "scope: fixes only. Read fix-diff-r3.diff (docs/decisions/0030-run-next-record-answers.md only; the other five files are byte-identical to their round-1 state, checked per file against diff-before-fix-r1.diff) and walked the whole table after it. Note: diff-before-fix-r2.diff already holds the post-fix tree, so the round-2 state was taken from fix-diff-r3.diff's base side, which matches the text reviewed in round 2. The fix closes the gap: the catch-all no longer excludes computed batch_left rows, so a marked row that is not idle, not done and not named by an in-flight, needs-human, pick or dependency row (a draft or groomed marked row a crew row holds) is answered skipped batch-left, named, never not-approved, and not dropped. The catch-all is second-to-last and its state read is unchanged, so it takes nothing an earlier row used to catch, and a marked row reaching it cannot be idle (the batch_left row takes idle marked rows first), so 'not dropped' is right. Every class of marked row now lands on exactly one row: overlay -> the overlay row; idle -> batch_left, dropped; done idle or not -> batch_left, dropped only when idle; executing, code-review, remediating, approved with a live claim -> the in-flight rows; empty-lease claim -> record-stale; approved with a crew hold -> pick, max-rounds or a dependency row; needs-human -> its own row; draft/groomed not idle -> the catch-all. No marked row is picked or dropped unless it is idle, which is the six files' rule. The in-flight sentence and the skipped field follow the table. Criteria ACCEPT-02, ACCEPT-03 and ACCEPT-04 read passed; make check exit 0. observation (low): docs/decisions/0030-run-next-record-answers.md:129-134; defect: the in-flight sentence's two clauses leave a crew-hold-only approved task unrouted — the in-flight rows name approved but only with a live claim, so the first clause points at a row that does not hold and the fallback clause ('whose status no in-flight row names') does not apply; scenario: a marked approved row a crew row holds with no live claim is answered by the pick row, which the sentence does not name (the table still answers exactly one row, so no gap); fix: say the in-flight rows answer an in-flight task whose status and claim state they name, and any other in-flight task is answered by the row that names its status (pick, needs-human, done, batch_left or the catch-all).",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "medium",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:144 (with :119, :130, :161-162); defect: the row's idle test (no crew row holds the task, no live claim covers it, status not executing/code-review/remediating) is broader than the table's own in-flight definition at :130 (executing, code-review or remediating, or approved with a live claim), so its claim 'the in-flight rows below answer it' is false for a marked row that is neither idle nor in flight; scenario: (a) a removed member whose task is done keeps its claim (TM 3.6: a claim stays through done and is not renewed there) and the 2 h lease has not passed, so the row is not idle; the batch_left row does not answer it, :161 excludes a computed batch_left row, and the catch-all :162 answers it skipped not-approved — a finished task reported as not approved, and its row never dropped while the lease is live, although :144 and the skipped field at :119 promise the finished marked row is answered batch-left. (b) a marked approved row a crew row holds with no live claim (the hold the task file does not show in flight, :217) is not idle, so it is not dropped, and falls through to the pick row :154 — a second builder is briefed for a task a crew row already holds, while the other five files say W6 waits on such a row as any task in flight; fix: give the non-idle marked row an answer of its own — say in the row (or a row after it) that a marked row that is not idle is never dropped and is answered by the row matching its status, and either widen the in-flight definition at :130 to a crew hold or a live claim on any status or add a row for it; align :161 and the skipped field at :119 so a finished marked row that is not idle is not reported not-approved",
+        "created": "2026-12-16T13:01:56Z",
+        "resolved": "2026-12-16T13:13:41Z",
+        "resolution": "Fixed ADR 0030 per the recorded decision: the in-flight definition now matches the drop rule (crew row holds the task, or a live claim covers it, or status is executing/code-review/remediating); the batch_left row covers idle marked rows (skipped batch-left, dropped) and done marked rows whether idle or not (skipped batch-left, named, never not-approved, dropped only when idle), while a non-idle marked row is never dropped and the row matching its status answers it (a marked row in flight stays); done and catch-all rows leave marked rows to the batch_left row; skipped field says a marked row is skipped batch-left whether idle or not and a non-idle one is not dropped.",
+        "comments": []
+      },
+      {
+        "id": "FIND-02",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: docs/decisions/0030-run-next-record-answers.md:163 (the catch-all), with :129-132 (the in-flight sentence) and :145 (the batch_left row); defect: the catch-all now excludes every computed batch_left row, but the batch_left row answers only a marked row that is idle or done and the in-flight rows name only executing, approved with a live claim, code-review and remediating, so a marked row that is not idle and whose status is draft or groomed falls through every row and the table answers nothing, against :124's 'There is always exactly one action'; scenario: BAT01 holds TSK09 (groomed, no unmet depends_on); the human removes it (talita batch remove BAT01 --task TSK09, an unstarted member goes freely), so the row reads batch_left: true; before the next pass a crew row takes it (talita crew assign <builder> TSK09 — crew assign gates on no status, crates/talita/src/runtime.rs:520), so the row is not idle and is never dropped; run next then finds no row: not the batch_left row (not idle, not done), no in-flight row (status groomed), not the pick or dependency rows (not approved, no unmet depends_on), not the catch-all (now excluded), and neither stop row while it is the only row left; fix: give a marked row that reaches the end of the table an answer of its own — let the catch-all answer a computed batch_left row with batch-left instead of excluding it (never not-approved), or add a row for a marked row that is not idle and is not answered above (skipped batch-left, never dropped); and make :129-132 say the in-flight rows answer an in-flight task whose status they name, since needs-human, done and a crew-hold-only approved task are in flight by the new sentence and are answered elsewhere",
+        "created": "2026-12-16T13:29:34Z",
+        "resolved": "2026-12-16T13:35:49Z",
+        "resolution": "Fixed ADR 0030 per the recorded decision: the catch-all row now answers a computed batch_left row skipped batch-left (never not-approved) and no longer excludes marked rows, so a marked row no other row answered stays in the queue, is named and is not dropped (only an idle marked row is dropped, by the batch_left row above); the in-flight sentence says the in-flight rows answer an in-flight task whose status they name and a task in flight whose status no in-flight row names is answered by the row naming its status (needs-human, done, or the batch_left row / catch-all's batch-left answer); the skipped field includes a marked row only when the table answers it skipped batch-left (idle, done, or reaching the catch-all) and never a marked row answered otherwise or carrying an overlay (overlay reason); the batch_left row's skill cell now names the catch-all answer for a non-idle marked row.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T13:20:00Z",
+        "after_round": 1,
+        "by": "clzvsh-b-tsk173-2",
+        "session": "ses-builder-clzvsh-b-tsk173-2-lil2j2kmxbu6"
+      },
+      {
+        "at": "2026-12-16T13:43:09Z",
+        "after_round": 2,
+        "by": "clzvsh-b-tsk173-3",
+        "session": "ses-builder-clzvsh-b-tsk173-3-qbwinanogcnu"
+      }
+    ],
+    "entry_round": 2
+  },
+  "questions": [],
+  "notes": [
+    {
+      "id": "NOTE-01",
+      "author": "claude",
+      "body": "from ITM60",
+      "at": "2026-12-15T12:26:42Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "claude",
+      "body": "The human's ruling, 2026-12-15, on TSK155 FIND-10 (ITM60): drop only if idle, the reviewer's fix.",
+      "at": "2026-12-15T12:26:42Z"
+    },
+    {
+      "id": "NOTE-03",
+      "author": "clzvsh-b-tsk173-1",
+      "body": "Reviewed the six docs against the brief. All 'never in flight' claims removed; the conditional drop (no crew hold, no live claim, status not executing/code-review/remediating) and 'a marked row in flight stays' stated in ADR 0024 header/removal/Follow-up, ADR 0018 header/exception, ADR 0030 decision table and shrink table, TM 10a.4 and 11.2, flow W4a/W6, commands batch remove/queue drop. ACCEPT-02/03/04 pass; make check exit 0. Code and skills stay out of scope (follow-up tasks).",
+      "at": "2026-12-16T12:51:45Z"
+    }
+  ],
+  "depends_on": [
+    "TSK154"
+  ],
+  "sessions": {
+    "ses-builder-clzvsh-b-tsk173-0-22df27hjrivm": {
+      "actor": "clzvsh-b-tsk173-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_9ba79861-78a7-44a5-84c4-9d395b7a6204"
+    },
+    "ses-builder-clzvsh-b-tsk173-1-uruy7wcxushu": {
+      "actor": "clzvsh-b-tsk173-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_2ce38b8c-4bb2-4b70-906e-f2bc3717c436"
+    },
+    "ses-builder-clzvsh-b-tsk173-2-lil2j2kmxbu6": {
+      "actor": "clzvsh-b-tsk173-2",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_2e3d5b12-701c-4428-8a4a-35b55d6fe090"
+    },
+    "ses-builder-clzvsh-b-tsk173-3-qbwinanogcnu": {
+      "actor": "clzvsh-b-tsk173-3",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_bcd32fc8-cc68-4f11-9dce-419aff824270"
+    },
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    },
+    "ses-reviewer-clzvsh-r-hvyvjsbnrmi7": {
+      "actor": "clzvsh-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_da1d12b9-3707-4d36-9f6f-63e5468264ea"
+    }
+  }
+}

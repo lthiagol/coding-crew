@@ -120,11 +120,14 @@ Conventions in the step blocks:
 - **Files**: `coding-crew/batches/BAT01-<slug>.json`. Its status is derived
   from its members (TM § 10a). **Runtime**: none — `batch remove` writes the
   batch file and the journal, not `runtime.json` (ADR 0018); while a run is
-  open the orchestrator drops a removed member's queue row (`talita queue drop
-  <TSK>`), done and skipped rows included and never in flight, and `queue
-  show`/`run show` mark the row `batch_left: true` until it is dropped; a batch
-  file that does not parse makes both reads refuse `store.unreadable` (7),
-  remedy `git checkout -- <path>`, rows unmarked (ADR 0018 amended 2026-12-14).
+  open the orchestrator drops a removed member's marked queue row (`talita
+  queue drop <TSK>`) only when no crew row holds the task, no live claim covers
+  it, and its status is not `executing`, `code-review` or `remediating` — done
+  and skipped rows included; a marked row in flight stays, and W6 waits on it
+  as any task in flight. `queue show`/`run show` mark the row
+  `batch_left: true` until it is dropped; a batch file that does not parse
+  makes both reads refuse `store.unreadable` (7), remedy
+  `git checkout -- <path>`, rows unmarked (ADR 0018 amended 2026-12-14).
   **Hands to**: hugo, which queues it as one row.
 
 ### W5 Open the run — orchestrator
@@ -147,13 +150,14 @@ Conventions in the step blocks:
 
 ### W6 Pick and brief — orchestrator
 
-- **Calls**: `talita queue show` (a row marked `batch_left: true` is never in
-  flight: `batch remove` refuses an in-flight member — one a crew row holds or
-  a live claim covers — until it is stuck, done or released; drop the marked
-  row with `talita queue drop <TSK>` and read again; a batch file that does not
-  parse makes `queue show` and `run show` refuse `store.unreadable` (7) with
-  the `git checkout -- <path>` remedy, rows unmarked; then first `executing`,
-  `code-review` or `remediating` item, else first `claimable: true`);
+- **Calls**: `talita queue show` (drop a row marked `batch_left: true` with
+  `talita queue drop <TSK>` only when no crew row holds the task, no live claim
+  covers it, and its status is not `executing`, `code-review` or `remediating`
+  and read again; a marked row in flight stays and is waited on as any task in
+  flight; a batch file that does not parse makes `queue show` and `run show`
+  refuse `store.unreadable` (7) with the `git checkout -- <path>` remedy, rows
+  unmarked; then first `executing`, `code-review` or `remediating` item, else
+  first `claimable: true`);
   `talita task show TSK04`
   (criteria, steps, scope; on a first start `review.max_rounds` must equal the
   round limit — an in-flight task is not skipped for it, since a resume or a

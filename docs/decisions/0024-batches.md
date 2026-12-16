@@ -4,7 +4,7 @@
 - **Date:** 2026-12-02
 - **Deciders:** coding-crew (the human, 2026-12-02)
 - **Amended by:** [0026](0026-four-roles-and-talita-skills.md) — role words: `creator` → `planner`, `runner` → `builder`; the rule is unchanged
-- **Amended by:** TSK155 (2026-12-14, the human) — a stuck batch member is skipped and the batch's independent members run; a started member leaves its batch on the human's word (`batch remove --instructed-by`) once it is stuck, done or released, never in flight; see the amendment below
+- **Amended by:** TSK155 (2026-12-14, the human) — a stuck batch member is skipped and the batch's independent members run; a started member leaves its batch on the human's word (`batch remove --instructed-by`) once it is stuck, done or released (an in-flight member is refused at removal); the orchestrator drops a removed member's `batch_left` row only when no crew row holds the task, no live claim covers it, and its status is not `executing`, `code-review` or `remediating` — a marked row in flight stays; see the amendment below
 - **Amends:** [0007](0007-one-writer.md), [0015](0015-identity.md) — a human (`--role human`) runs `task approve` directly; `planned_by` names the human's actor id.
 
 ## Context
@@ -138,10 +138,13 @@ that a started member may leave its batch on the human's word (ITM14, TSK155).
   stays, only its membership goes. `batch remove` writes the batch file and
   its journal events alone, never the run's runtime record (ADR 0018). In an
   open run the orchestrator, who owns the run's record, drops the removed
-  member's queue row with `talita queue drop <TSK>` (ADR 0018) — done and
-  skipped rows included, never in flight because an in-flight member is
-  refused — so the queue keeps no row naming a batch the task has left and the
-  batch row no longer counts it or reads `stuck` from it (TM § 10a.4, § 11.2).
+  member's marked queue row with `talita queue drop <TSK>` (ADR 0018) only
+  when no crew row holds the task, no live claim covers it, and its status is
+  not `executing`, `code-review` or `remediating`; a marked row in flight
+  stays, and W6 waits on it as any task in flight — done and skipped rows
+  included when idle — so the queue keeps no row naming a batch the task has
+  left once the row is dropped and the batch row no longer counts it or reads
+  `stuck` from it (TM § 10a.4, § 11.2).
   The removed member's row is the exception to ADR 0018's rule that the queue
   keeps every task the run took, held and done included; ADR 0018 and TM § 11.2
   name it. `queue show` and `run show` mark a queued row whose `batch` no
@@ -151,10 +154,13 @@ that a started member may leave its batch on the human's word (ITM14, TSK155).
   reads the batch files, and a batch file that does not parse makes both reads
   refuse `store.unreadable` (7) with the `git checkout -- <path>` remedy, rows
   unmarked, as every other batch read. On each pass it drops a marked row with
-  `talita queue drop <TSK>` before it picks the next task, and names in the
-  run's report any removed member whose dropped row was done or skipped. In a
-  stopped run no orchestrator owns the record: the closed run's record is left
-  as the run stopped it, the reads still mark a `batch_left` row for the human
+  `talita queue drop <TSK>` only when no crew row holds the task, no live claim
+  covers it, and its status is not `executing`, `code-review` or
+  `remediating` — a marked row in flight stays and is waited on as any task in
+  flight — before it picks the next task, and names in the run's report any
+  removed member whose dropped row was done or skipped. In a stopped run no
+  orchestrator owns the record: the closed run's record is left as the run
+  stopped it, the reads still mark a `batch_left` row for the human
   (refusing `store.unreadable` if a batch file does not parse), and the next
   `run start` writes a fresh record without it.
   A `needs-human` member may instead be resumed from a planner
@@ -213,21 +219,26 @@ W24 state the same rule.
 - The orchestrator skill's rule (`crates/talita/skills/orchestrator.md`) takes
   the skip rule in place of "a batch member ... stops the run", drops a
   `batch_left` row from `queue show`/`run show` with `talita queue drop <TSK>`
-  on each pass (the row is not in flight: `batch remove` refuses an in-flight
-  member), and names a dropped removed member in the run's report when it was
-  done or skipped, with its pinning test in `crates/talita/tests/skill.rs`.
+  on each pass only when no crew row holds the task, no live claim covers it,
+  and its status is not `executing`, `code-review` or `remediating` — a marked
+  row in flight stays and W6 waits on it as any task in flight — and names a
+  dropped removed member in the run's report when it was done or skipped, with
+  its pinning test in `crates/talita/tests/skill.rs`.
 - The planner skill's `Batches` paragraph (`crates/talita/skills/planner.md`)
   takes `batch remove --instructed-by <human>` for a started member once it is
   stuck, done or released, refuses an in-flight member (a crew row holds it or
   a live claim covers it), and drops "a started member cannot leave" and the
   block-the-task workaround the amendment replaces.
 - `talita batch remove` writes the batch file and the journal only; while a run
-  is open the orchestrator drops a removed member's queue row with `talita queue
-  drop <TSK>` (TM § 10a.4, § 11.2) — done and skipped rows included, never in
-  flight because an in-flight member is refused (ADR 0018 amended 2026-12-14) —
-  so the record keeps no row naming a batch the task has left and the batch row
-  no longer reads it; a test proves `batch remove` leaves `runtime.json`
-  untouched and `queue drop` removes the row.
+  is open the orchestrator drops a removed member's marked queue row with
+  `talita queue drop <TSK>` (TM § 10a.4, § 11.2) only when no crew row holds
+  the task, no live claim covers it, and its status is not `executing`,
+  `code-review` or `remediating` — a marked row in flight stays and W6 waits on
+  it as any task in flight; done and skipped rows included when idle (ADR 0018
+  amended 2026-12-14) — so the record keeps no row naming a batch the task has
+  left once dropped and the batch row no longer reads it; a test proves
+  `batch remove` leaves `runtime.json` untouched and `queue drop` removes the
+  row.
 - `talita queue show` and `run show` mark a queue row `batch_left: true` when
   its `batch` id names no batch or a batch whose `tasks[]` no longer lists the
   task, computed on read and never stored; a batch file that does not parse
@@ -235,6 +246,7 @@ W24 state the same rule.
   <path>`, rows unmarked; a test proves a removed member's row is marked, a
   member still in its batch is not, and an unreadable batch file is refused.
 - `docs/hugo/orchestrator.md` and `docs/hugo/screens.md` show the run going on
-  past a stuck member and the `batch_left` row drop; raul's Batches tab
-  (`docs/tui/screens.md`) offers a started member's removal on the human's word
-  once it is not in flight, refusing an in-flight member.
+  past a stuck member and the idle `batch_left` row drop (a marked row in
+  flight stays); raul's Batches tab (`docs/tui/screens.md`) offers a started
+  member's removal on the human's word once it is not in flight, refusing an
+  in-flight member.

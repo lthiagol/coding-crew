@@ -717,7 +717,7 @@ cancelled task does.
 | member | the batch |
 |---|---|
 | starts | stays a member; it leaves only on the human's word (`batch remove --instructed-by`; ADR 0024 amended 2026-12-14) and once it is stuck, done or released. An in-flight member — one a crew row holds or a live claim covers — is refused (`batch.member_status`) even with the human's word; without `--instructed-by` it is refused too |
-| is removed | leaves the batch once it is stuck, done or released, never in flight (an in-flight member — one a crew row holds or a live claim covers — is refused); its task record stays. A started member leaves only on the human's word (`--instructed-by <human>`; ADR 0024 amended 2026-12-14). `batch remove` writes the batch file and the journal only (ADR 0018). In an open run the orchestrator drops its queue row (`talita queue drop <TSK>`), done and skipped rows included, never in flight, the exception to the queue's every-task rule (ADR 0018 amended 2026-12-14), so the queue keeps no row naming a batch the task has left and the batch row no longer counts it or reads `stuck` from it (§ 11.2). `queue show` and `run show` mark a row whose `batch` no longer holds the task `batch_left: true`, computed on read and never stored; a batch file that does not parse makes both reads refuse `store.unreadable` (7), remedy `git checkout -- <path>`, rows unmarked. The orchestrator drops it on its next pass, and names a removed member in the report when its row was done or skipped. A stopped run's record is left as the run stopped it, and the next `run start` writes a fresh record |
+| is removed | leaves the batch once it is stuck, done or released (an in-flight member — one a crew row holds or a live claim covers — is refused at removal); its task record stays. A started member leaves only on the human's word (`--instructed-by <human>`; ADR 0024 amended 2026-12-14). `batch remove` writes the batch file and the journal only (ADR 0018). In an open run the orchestrator drops its marked queue row (`talita queue drop <TSK>`) only when no crew row holds the task, no live claim covers it, and its status is not `executing`, `code-review` or `remediating` — done and skipped rows included; a marked row in flight stays, and W6 waits on it as any task in flight, the exception to the queue's every-task rule (ADR 0018 amended 2026-12-14) — so the queue keeps no row naming a batch the task has left once the row is dropped and the batch row no longer counts it or reads `stuck` from it (§ 11.2). `queue show` and `run show` mark a row whose `batch` no longer holds the task `batch_left: true`, computed on read and never stored; a batch file that does not parse makes both reads refuse `store.unreadable` (7), remedy `git checkout -- <path>`, rows unmarked. The orchestrator drops it on its next pass when idle, and names a removed member in the report when its row was done or skipped. A stopped run's record is left as the run stopped it, and the next `run start` writes a fresh record |
 | is done | counts toward `n of m done`; when every member is, the batch is `done` |
 | is cancelled, blocked or deferred, or in `needs-human` | stays a member; the batch reads `stuck` once no member is in flight (§ 10a.2), until the overlay clears (`unblock`, `undefer`), a `needs-human` member is resumed (`resume`: `needs-human` → `executing`), or the member is removed. A cancelled member leaves only by removal: `resume` and `reopen` refuse it (`task.cancelled`). An unstarted member is removed freely; a started one needs the human's word (`--instructed-by`) and must not be in flight (a crew row holds it or a live claim covers it) |
 | is stuck in a run | the orchestrator skips it like a skipped dependent, names it in the report, and runs the batch's independent members in order; a member that waits on it is skipped in the chain. The batch still reads `stuck`, and the run goes on (ADR 0024 amended 2026-12-14) |
@@ -848,7 +848,7 @@ The file is one object.
 | `started_at` | when this run began, RFC 3339 |
 | `updated_at` | the record's last write, RFC 3339; absent on a record written before the field |
 | `crew` | one entry per agent of the flow |
-| `queue` | the run's tasks in queue order: an `id`, a `status`, a `claimable` and `overlays` each, and the `batch` id when the row came from a batch (`run start --batch`), never a task's title, note or intent. A held task and a done one are in it, except the row of a batch member the human removed from its batch once it was stuck, done or released (never in flight: `batch remove` refuses an in-flight member), which the orchestrator drops (`queue drop`; § 10a.4; ADR 0018 amended 2026-12-14); the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
+| `queue` | the run's tasks in queue order: an `id`, a `status`, a `claimable` and `overlays` each, and the `batch` id when the row came from a batch (`run start --batch`), never a task's title, note or intent. A held task and a done one are in it, except the marked row of a batch member the human removed from its batch, which the orchestrator drops (`queue drop`; § 10a.4; ADR 0018 amended 2026-12-14) only when no crew row holds the task, no live claim covers it, and its status is not `executing`, `code-review` or `remediating`; a marked row in flight stays and W6 waits on it as any task in flight; the pane draws the waiting ones, and offers the waiting ones that are `claimable` |
 | `round` | the task in flight: the `task`, the `stage` (`self` or `external`), the round's `number`, and `earlier`, the rounds before it on the same task, oldest first |
 | `earlier` | each finished round: its `number` and the `raised` findings its review raised, open or since resolved |
 | `budget` | the rounds the task in flight has used, as `spent` (the round in flight counts), of its round limit `total` |
@@ -902,11 +902,15 @@ a task verb's included, so no `claimable` is older than the last write:
   each member's row, and no verb changes it on a surviving row. A row without
   it is a loose task. `batch remove` writes the batch file and the journal only
   (ADR 0018), and refuses an in-flight member — one a crew row holds or a live
-  claim covers — until it is stuck, done or released; while a run is open the
-  orchestrator then drops the removed member's queue row (`talita queue drop
-  <TSK>`), so the queue keeps no row naming a batch the task has left (§ 10a.4;
-  ADR 0024 amended 2026-12-14). `queue show` and `run show` mark a row whose
-  `batch` no longer lists its task `batch_left: true`, computed on read from
+  claim covers — at removal time, until it is stuck, done or released; while a
+  run is open the orchestrator drops the removed member's marked queue row
+  (`talita queue drop <TSK>`) only when no crew row holds the task, no live
+  claim covers it, and its status is not `executing`, `code-review` or
+  `remediating`; a marked row in flight stays and W6 waits on it as any task
+  in flight, so the queue keeps no row naming a batch the task has left once
+  the row is dropped (§ 10a.4; ADR 0024 amended 2026-12-14). `queue show` and
+  `run show` mark a row whose `batch` no longer lists its task
+  `batch_left: true`, computed on read from
   the batch files and never stored; a batch file that does not parse makes
   both reads refuse `store.unreadable` (7), remedy `git checkout -- <path>`,
   rows unmarked. A stopped run's record keeps the row as the run stopped it,

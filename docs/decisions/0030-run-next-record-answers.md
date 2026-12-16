@@ -116,7 +116,7 @@ The envelope is ADR 0014's, machine first:
 | `claim` | the claim block `{by, session, at, lease_expires_at, live}` when `wait` or `release-claim` rests on it; otherwise `null` |
 | `round` | `{external, max_rounds, current, verdict, open_findings: {high, medium, low}, last_round}` for `review`, `verdict` and `settle`; otherwise `null` |
 | `stop_reason` | for `stop`: `empty-queue`, `queue-done`, `nothing-runnable`, `record-stale`, `run-stopped`, `agent-blocked` or `in-flight-conflict`; otherwise `null` |
-| `skipped` | every queue row the decision table answers skipped for, whatever its status — a finished `done` row computed `batch_left` or carrying an overlay included — with `reason` (a stable word: an overlay name, `needs-human`, `not-approved`, `waiting`, `dependency-stuck`, `dependency-skipped`, `depends-on`, `max-rounds`, `batch-left`), optional `waited_on[]` and `status`; `[]` when none |
+| `skipped` | every queue row the decision table answers skipped for, whatever its status — a row computed `batch_left` that the table answers skipped `batch-left` (an idle one, a `done` one, and one that reaches the catch-all), or a row carrying an overlay, included; never a marked row the table answers otherwise (a marked row in flight is answered by its in-flight row; a marked row with an overlay is skipped with the overlay's reason) — with `reason` (a stable word: an overlay name, `needs-human`, `not-approved`, `waiting`, `dependency-stuck`, `dependency-skipped`, `depends-on`, `max-rounds`, `batch-left`), optional `waited_on[]` and `status`; `[]` when none |
 
 `warnings` is the top-level list ADR 0014 defines (`{code, message}`), never a
 refusal; this verb uses it for a stale mirror (`record.stale_derived`) and a
@@ -126,10 +126,14 @@ never an empty `data` or a `null` action.
 
 ### The decision table
 
-The table is read in this order; the first row that holds answers. An
-in-flight task is in `executing`, `code-review` or `remediating`, or `approved`
-with a live claim; the in-flight rows below answer it. A *held task* in the §
-Pick sense is the `done` task whose last note starts `held:`.
+The table is read in this order; the first row that holds answers. A task is
+in flight when a crew row holds it, or a live claim covers it, or its status
+is `executing`, `code-review` or `remediating`; the in-flight rows below
+answer an in-flight task whose status they name, and a task in flight whose
+status no in-flight row names is answered by the row that names its status
+(`needs-human` by its own row, a `done` one by the `done` row, a marked one
+by the `batch_left` row or the catch-all's `batch-left` answer). A *held
+task* in the § Pick sense is the `done` task whose last note starts `held:`.
 
 | State read | Answer | What the skill does |
 |---|---|---|
@@ -141,7 +145,7 @@ Pick sense is the `done` task whose last note starts `held:`.
 | a `done` task whose last note starts `held:` (first in task-id order if more than one) | `resume` `held` | a § A gate red on HEAD hold: re-run the gate, then § Pass and commit, which settles and deletes the baseline; a red gate is attributed again. The baseline file and git stay in the skill |
 | the queue is empty | `stop` `empty-queue` | nothing to answer |
 | a row has the `blocked`, `deferred` or `cancelled` overlay, whatever its status | skipped (`reason` is the overlay, `status` included); continue | the human set it aside: neither resumed nor taken; name it in the report. An in-flight row's status lets the skill run § Every other exit's clean-up |
-| a row computed `batch_left` (its `batch` names no batch, or a batch whose `tasks[]` no longer lists the task) | not a candidate; skipped (`batch-left`) with its `status`, a finished `done` row included | the skill drops the marked row with `talita queue drop <TSK>` before acting on the answer (ADR 0018, ADR 0024 amended), and names it in the report when it was `done` or skipped; this row is never in flight and is skipped whatever its status |
+| a row computed `batch_left` (its `batch` names no batch, or a batch whose `tasks[]` no longer lists the task) that is idle (no crew row holds the task, no live claim covers it, and its status is not `executing`, `code-review` or `remediating`) or is `done` | not a candidate; skipped (`batch-left`) with its `status`; continue | the skill drops the marked row with `talita queue drop <TSK>` before acting on the answer (ADR 0018, ADR 0024 amended) only when it is idle, and names it in the report when it was `done` or skipped; a marked row that is not idle is never dropped and stays in the queue, answered by the row that names its status (an in-flight row, the `needs-human` row, or the catch-all's `batch-left`), and a finished `done` marked row is skipped `batch-left` and named, never `not-approved`, dropped only when it becomes idle; the idle marked row is skipped whatever its status and is never the pick |
 | an `executing` or `approved` task's claim has an empty `lease_expires_at` | `stop` `record-stale`, naming the task and holder in `why` | stop the run and ask the human: the claim rule treats an empty lease as never expiring, no held lease gives the stale check a length, and no record shows the holder is gone. The human has the holder run `claim release` (or ends the run); the verb neither waits on a lease that never passes nor releases or takes over a claim it cannot show is dead |
 | in flight: `executing` with no claim | `resume` `takeover` | new builder under the next job number `k`, `claim take` (a takeover, so no `task start`), continue at the first step not done; the saved patch and baseline stay § Resume |
 | in flight: `executing`, claim live | `resume` `wait`, with `claim` | a builder may still run: do not disturb it; the skill's wait, mux check and § When it goes wrong's live-claim cases stay |
@@ -158,8 +162,8 @@ Pick sense is the `done` task whose last note starts `held:`.
 | a dependency is stuck (blocked, deferred, cancelled or `needs-human`) or was itself skipped this run | skipped (`dependency-stuck` or `dependency-skipped`, `waited_on` naming it), continue | the skip carries down the chain, so a task waiting on a skipped task is skipped too; name the chain in the report |
 | its unmet `depends_on` include a task not `done` and not in this run | skipped (`depends-on`, `waited_on`), continue | not claimable; name it in the report |
 | `needs-human` | skipped (`needs-human`), continue; dependents skip by the chain | the human decides; the run goes on with what it can run; name the reason and the saved patch in the report |
-| `done`, overlay-free and not computed `batch_left` | not acted on and not skipped; it counts as done | the queue keeps it |
-| `draft` or `groomed`, or another row not claimable and not already named above | skipped (`not-approved` or its reason), continue | name it in the report |
+| `done`, overlay-free and not computed `batch_left` | not acted on and not skipped; it counts as done | the queue keeps it; a computed `batch_left` row is left to the `batch_left` row above |
+| `draft` or `groomed`, or another row not claimable and not already named above | skipped (`batch-left` when it is computed `batch_left`, otherwise `not-approved` or its reason), continue | name it in the report; a marked row that reaches this row is answered `batch-left`, named, never `not-approved`, and is not dropped — it stays in the queue (only an idle marked row is dropped, by the `batch_left` row above) |
 | nothing else runnable, no in-flight, held, settle or dead-claim action, and every row is `done` | `stop` `queue-done` with `skipped` | `talita run stop --why "queue done"`, commit the records, close tabs, report |
 | nothing else runnable, but skipped or waiting rows remain | `stop` `nothing-runnable` with `skipped` | `talita run stop --why "…"`, commit the records, close tabs, and name every skipped task and what it waited on in the report |
 
@@ -244,7 +248,7 @@ of the run's procedures.
 | **Names** | stays: mux names, job number `k`, round number `r`, files |
 | **Native ids** | stays: harness session ids are minted and checked outside the record |
 | **Open the run** | stays (`run start`, `crew join`). Its paragraph that a stuck batch member stops the run is superseded by ADR 0024 amended; `run next` encodes the skip rule and the skill's paragraph goes when the verb lands |
-| **Pick** | replaced by `run next` and acting on its answer: the held task, overlays, in-flight vs claimable order, dependency and batch waits/skips, the `review.max_rounds` check, the skipped report list and the stop trigger all come from the verb. The skill keeps dropping `batch_left` rows with `queue drop`, reading `talita task show` for the brief and criteria, and writing the brief |
+| **Pick** | replaced by `run next` and acting on its answer: the held task, overlays, in-flight vs claimable order, dependency and batch waits/skips, the `review.max_rounds` check, the skipped report list and the stop trigger all come from the verb. The skill keeps dropping idle `batch_left` rows with `queue drop` (a marked row in flight stays, answered as any task in flight), reading `talita task show` for the brief and criteria, and writing the brief |
 | **Resume** | the record branches (`release-claim`, `wait`, `takeover`, `review`, `verdict`, `fix`) come from `run next`; the mux `agent get` branches, saved-patch and baseline handling, takeover job `k`, session identities and the first step not done stay |
 | **Brief** | stays: briefs, the two counters, takeover reason and focus |
 | **Build** | stays as procedure: the entry is `pick` (fresh, with `task start`) or `resume`/`takeover` (claim take, no `task start`); baseline, tab, dispatch, wait, REPORT grace and dead-agent branches stay |
@@ -262,8 +266,9 @@ The flow's steps in `docs/talita/flow.md`:
 
 - **W5 Open the run** is unchanged.
 - **W6 Pick and brief** splits: `run next` answers the pick, resume, skip,
-  waiting, batch and stop branches; the skill writes the brief. The
-  `batch_left` row drop stays a skill step before acting.
+  waiting, batch and stop branches; the skill writes the brief. The idle
+  `batch_left` row drop stays a skill step before acting; a marked row in
+  flight stays and is answered as any task in flight.
 - **W7 Start the builder** is unchanged as a procedure; it runs on `pick`
   (claim and start) or `resume`/`takeover` (claim take, no `task start`), with
   `release-claim` and its mux check before a takeover of a dead claim.
