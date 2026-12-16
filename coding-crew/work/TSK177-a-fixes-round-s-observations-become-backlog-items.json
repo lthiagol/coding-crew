@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "id": "TSK177",
+  "title": "A fixes round's observations become backlog items",
+  "slug": "a-fixes-round-s-observations-become-backlog-items",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-15T20:58:28Z",
+  "updated": "2026-12-15T20:58:29Z",
+  "revision": 6,
+  "status": "draft",
+  "status_since": "2026-12-15T20:58:28Z",
+  "overlays": {},
+  "meta": {
+    "priority": "normal",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "Each low or medium observation in a fixes round's notes becomes one backlog item that names its task and round, and the run's report names it.",
+    "problem": "ADR 0025's amendment sends defects outside the fixes diff to items, but no talita write raises them, so they stay in the round's notes where nobody looks."
+  },
+  "scope": {
+    "in_scope": [
+      "the orchestrator's item write beside settle (crates/talita/src/review.rs), in settle's item shape, with item_raised journaled on the task; the orchestrator skill calls it after a fixes round is filed"
+    ],
+    "out_of_scope": [
+      "promoting or grooming those items: the planner's"
+    ]
+  },
+  "acceptance_criteria": [],
+  "steps": [],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [
+    {
+      "id": "QST-01",
+      "question": "How does the orchestrator raise the items? Recommended: one new orchestrator verb that takes the observations as JSON, so talita never parses prose. The alternative: round file takes an observations list and raises the items itself, in the reviewer's call.",
+      "status": "open",
+      "answer": "",
+      "raised_by": "claude",
+      "raised_at": "2026-12-15T20:58:29Z",
+      "resolved_by": "",
+      "resolved_at": ""
+    }
+  ],
+  "notes": [],
+  "depends_on": [
+    "TSK176"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

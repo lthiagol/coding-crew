@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM65",
+  "title": "A run whose orchestrator died cannot be restarted from hugo",
+  "slug": "a-run-whose-orchestrator-died-cannot-be-restarted-from-hugo",
+  "kind": "bug",
+  "status": "open",
+  "body": "Seen 2026-12-15 after a power cut: runtime.json kept runs: true and stale: false for hours, so hugo drew a live run and offered no start; talita run stop needs the orchestrator role (role.wrong), and the dead rex tabs still named an agent 'orchestrator', which hugo also refuses. Recovery took a run stop under a fresh orchestrator session and closing three dead tabs by hand. Lead: hugo asks the mux; with no live orchestrator it offers to close the dead run and start again, and run stop takes the human's word. Touches ADR 0018 and ADR 0031 (a hold must survive it).",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-15T20:58:10Z",
+  "updated": "2026-12-15T20:58:10Z",
+  "dismissed_reason": ""
+}

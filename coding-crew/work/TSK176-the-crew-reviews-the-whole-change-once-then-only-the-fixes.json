@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "id": "TSK176",
+  "title": "The crew reviews the whole change once, then only the fixes",
+  "slug": "the-crew-reviews-the-whole-change-once-then-only-the-fixes",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-15T20:58:28Z",
+  "updated": "2026-12-15T21:04:12Z",
+  "revision": 16,
+  "status": "approved",
+  "status_since": "2026-12-15T21:04:12Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "high",
+    "effort": "M",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "The skills send round 1 over the whole change and every later round over the fixes and their regressions only.",
+    "problem": "The skills still rotate edge-cases, security, empirical and design, so each later round re-reads the whole change: BAT24's four docs tasks took 19 external rounds and 30 findings (2026-12-15). ADR 0025's amendment retired that rotation."
+  },
+  "scope": {
+    "in_scope": [
+      "orchestrator skill: from round 2 the review brief names FOCUS=fixes and the diff since the last external round; the rotation goes",
+      "reviewer skill: round 1 is the full review; from round 2 read the fixes diff and its regressions, the verdict rests on them alone; a new low or medium defect outside that diff goes in the round's notes with its severity and four-line shape, not as a finding; a high one is filed as a finding and escalated as before",
+      "the builder skill's focus list, docs/skills/task-review.md (focus table, rounds) and docs/hugo/orchestrator.md (S3, Review, the rotation note) say the same"
+    ],
+    "out_of_scope": [
+      "raising backlog items from the notes: the next task. Until then they stay in the round's notes, as the ADR allows",
+      "the round limit, and any lighter review for docs-only tasks"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "the printed orchestrator and reviewer skills carry the fixes rule and no rotation, pinned by a test",
+      "verification": "cargo test -p coding-crew-talita --test skill later_rounds_review_the_fixes -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'later_rounds_review_the_fixes passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "no skill or doc tells a later round to rotate",
+      "verification": "! grep -rn -i 'first unused\\|rotates through the five\\|Pick the focus the previous round did not' crates/talita/skills docs/skills docs/hugo/orchestrator.md && echo 'no rotation left'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "state the fixes rule in the skills and docs, with the pinning test",
+      "done_when": "every criterion passes",
+      "files": [
+        "crates/talita/skills/orchestrator.md",
+        "crates/talita/skills/reviewer.md",
+        "crates/talita/skills/builder.md",
+        "crates/talita/tests/skill.rs",
+        "docs/skills/task-review.md",
+        "docs/hugo/orchestrator.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK175"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

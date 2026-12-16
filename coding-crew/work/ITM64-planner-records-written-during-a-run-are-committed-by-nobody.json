@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM64",
+  "title": "Planner records written during a run are committed by nobody",
+  "slug": "planner-records-written-during-a-run-are-committed-by-nobody",
+  "kind": "bug",
+  "status": "open",
+  "body": "Seen 2026-12-15: TSK173, TSK174 and the edits to ITM60-63 stayed uncommitted through TSK156's and TSK154's commits. The planner skill (Hand off, 3) says the orchestrator commits the records while a run is live; the orchestrator skill (Pass and commit) commits by name only the passed task's paths, its task file and the two records. Lead: the planner commits its own record files by name during a run, without activity.json and runtime.json, or the orchestrator's commit takes the planner's new records too. One skill must change.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-15T20:58:10Z",
+  "updated": "2026-12-15T20:58:10Z",
+  "dismissed_reason": ""
+}

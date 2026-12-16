@@ -10,9 +10,15 @@ it was built is in [`DONE.md`](DONE.md).
 - hugo learns an opencode model's effort levels and flags a configured level
   the model does not take, before the run.
 - raul's Settings edits a dotted TOML key and the values of an inline table.
+- raul folds closed work on the Tasks, Batches and Backlog tabs; `f` shows or
+  hides it under a sort without groups.
+- raul's Backlog sorts with `o` and `O`, filters with `/`, and reads
+  `[raul.backlog] sort` and `reverse`, each with a Settings row.
 
 ### Changed
 
+- raul's Tasks tab opens sorted by status when the configuration names no
+  `[raul.tasks] sort`; a new configuration file names none.
 - hugo draws an open run's batch as running between its members.
 - raul's tests run under `make test-ceiling`.
 

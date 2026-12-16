@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM69",
+  "title": "raul's Backlog and Tasks tabs draw from two copies of the same code",
+  "slug": "raul-s-backlog-and-tasks-tabs-draw-from-two-copies-of-the-same-code",
+  "kind": "idea",
+  "status": "open",
+  "body": "Seen 2026-12-16 after BAT25. crates/raul/src/backlog.rs render_with and tasks.rs render_view are 103 lines each and about 83% the same; closed_hidden, rows_left, caption and the group header are near copies too. sort.rs, filter.rs and fold.rs are already shared. A fix to one tab's window, caption or fold row has to be made twice.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-16T14:51:07Z",
+  "updated": "2026-12-16T14:51:07Z",
+  "dismissed_reason": ""
+}

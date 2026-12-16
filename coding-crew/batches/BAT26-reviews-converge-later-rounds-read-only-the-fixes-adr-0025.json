@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "BAT26",
+  "title": "Reviews converge: later rounds read only the fixes (ADR 0025)",
+  "slug": "reviews-converge-later-rounds-read-only-the-fixes-adr-0025",
+  "tasks": [
+    "TSK175",
+    "TSK176"
+  ],
+  "created": "2026-12-15T20:58:29Z",
+  "updated": "2026-12-15T21:04:12Z",
+  "overlays": {}
+}

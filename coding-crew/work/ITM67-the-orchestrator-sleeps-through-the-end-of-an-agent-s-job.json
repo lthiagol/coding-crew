@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM67",
+  "title": "The orchestrator sleeps through the end of an agent's job",
+  "slug": "the-orchestrator-sleeps-through-the-end-of-an-agent-s-job",
+  "kind": "bug",
+  "status": "open",
+  "body": "Measured 2026-12-16 from opencode's session log, run of 2026-12-15T17:44Z: the wait script sees an agent finish within 20 s, but runs in the background while the orchestrator blocks on a foreground 'sleep 600..1800', so the result is read only when the sleep ends. 24 waits lost 186 minutes in all, the worst 26 (TSK168's build to its review). The orchestrator skill gives no rule for waiting. Lead: the skill says to run the wait in the foreground, with a timeout longer than its loop, and never to sleep beside it; or hugo gets a mux verb that blocks until the agent or the task's status moves.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-16T08:26:08Z",
+  "updated": "2026-12-16T08:26:08Z",
+  "dismissed_reason": ""
+}

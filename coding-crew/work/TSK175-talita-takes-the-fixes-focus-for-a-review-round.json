@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "id": "TSK175",
+  "title": "talita takes the fixes focus for a review round",
+  "slug": "talita-takes-the-fixes-focus-for-a-review-round",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-15T20:58:10Z",
+  "updated": "2026-12-15T21:04:12Z",
+  "revision": 16,
+  "status": "approved",
+  "status_since": "2026-12-15T21:04:12Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "high",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "talita round file accepts the focus fixes, by flag and by JSON input, and stores and prints it.",
+    "problem": "ADR 0025's amendment (TSK156) has every external round from the second on use the focus fixes, but core's Focus and talita's parse_focus hold only the five old values, so such a round is refused."
+  },
+  "scope": {
+    "in_scope": [
+      "core's Focus gains fixes (crates/core/src/task.rs, and focus_str in markdown.rs); parse_focus takes it (crates/talita/src/review.rs); the old values stay readable, since filed rounds hold them",
+      "review.focus_repeated stays a warning on a second fixes round and refuses nothing (ADR 0017 decision 20)",
+      "the external round examples in docs/talita/README.md and docs/decisions/0017-review-record.md name a focus the amendment allows"
+    ],
+    "out_of_scope": [
+      "the skills that tell agents which focus to use: the next task"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a fixes round is filed by flag and by input, and shown",
+      "verification": "cargo test -p coding-crew-talita --test review a_fixes_round_is_filed_and_shown -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_fixes_round_is_filed_and_shown passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "a second fixes round warns and is not refused",
+      "verification": "cargo test -p coding-crew-talita --test review a_second_fixes_round_warns_and_is_filed -- --exact 2>&1 | grep -q 'ok. 1 passed' && echo 'a_second_fixes_round_warns_and_is_filed passed'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "no external example names the retired edge-cases focus",
+      "verification": "! grep -n 'kind external --focus edge-cases' docs/talita/README.md docs/decisions/0017-review-record.md && echo 'no external example names edge-cases'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-04",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "add fixes to Focus and parse_focus with the two named tests",
+      "done_when": "both tests pass",
+      "files": [
+        "crates/core/src/task.rs",
+        "crates/core/src/markdown.rs",
+        "crates/talita/src/review.rs",
+        "crates/talita/tests/review.rs",
+        "crates/core/tests/task_model.rs",
+        "crates/talita/tests/flow.rs"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    },
+    {
+      "id": "STP-02",
+      "order": 2,
+      "action": "correct the two doc examples and run the gate",
+      "done_when": "the grep finds none and make check exits 0",
+      "files": [
+        "docs/talita/README.md",
+        "docs/decisions/0017-review-record.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-03",
+        "ACCEPT-04"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

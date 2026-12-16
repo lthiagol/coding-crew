@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "ITM66",
+  "title": "An agent started on the wrong model goes unnoticed",
+  "slug": "an-agent-started-on-the-wrong-model-goes-unnoticed",
+  "kind": "bug",
+  "status": "open",
+  "body": "Seen 2026-12-15 on TSK170: the orchestrator typed the builder's OPENCODE_CONFIG_CONTENT by hand as deepseek-v4.1/flash; opencode fell back to MiniMax-M4 at medium with no error, while TALITA_MODEL, the crew row and hugo all said deepseek-v4.1-flash, max. The build and the review then shared one model and one usage limit. Lead: hugo mux agent start takes the model from the crew instead of hand-typed JSON, checks it against the harness's catalogue, and refuses a mismatch.",
+  "scope": [],
+  "tags": [],
+  "created": "2026-12-16T02:53:46Z",
+  "updated": "2026-12-16T02:53:46Z",
+  "dismissed_reason": ""
+}

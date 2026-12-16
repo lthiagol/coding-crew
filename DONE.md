@@ -2594,6 +2594,32 @@ HAPPENED
   round. From now on a reviewer runs the gate and reads the code. A harness
   worth keeping becomes a unit of its own.
 
+### 2026-12-16 · BAT24, BAT25, TSK171, TSK173, TSK174 on hugo: flow ADRs, raul folds, sorts and filters its Backlog
+
+hugo on rex, run tags `faaqgm` (stopped by a power cut), `k2k4dk` (stopped when
+the builder's provider went down) and `clzvsh`: MiniMax M3.1 Flash (tuned,
+medium) orchestrating, DeepSeek V4.1 Flash 1214 builders (max), MiniMax M4
+reviewer (medium), all on opencode. Ten tasks done, every task commit green in CI.
+Rounds are external rounds.
+- BAT24, four ADRs: TSK155 (rounds 1–6, `0a91f01`) amends 0024, a run goes on
+  past a stuck member and refuses removing one in flight; TSK156 (rounds 1–3,
+  `6c748f4`) amends 0025, later rounds review the fixes; TSK154 (rounds 1–5,
+  `0a88f1a`) proposes 0030, `talita run next`; TSK157 (rounds 1–5, `971ff51`)
+  proposes 0031, the human holds a run between tasks.
+- BAT25, raul: TSK170 (rounds 1–4, `e677e40`) folds closed work on Tasks and
+  Batches, and Tasks opens sorted by status; TSK168 (rounds 1–2, `ad151b0`)
+  sorts and folds the Backlog; TSK169 (rounds 1–2, `f6b11c5`) filters it.
+- TSK171 (rounds 1–3, `fe35078`) proposes ADR 0029: the run owns its files,
+  talita carries the hand-offs, the project names its commands.
+- TSK173 (rounds 1–3, `6fdd975`), the human's ruling on ITM60: a removed member's
+  row is dropped only when it is idle. TSK174 (rounds 1–2, `50df853`), from
+  ITM61–63: ADR 0030 answers loose rows, shared holds and kept claims.
+
+From TSK168's round 2 the rounds after the first read only the fixes, by the
+review brief, on the human's word: five tasks closed in 2–3 rounds, where the
+five before them took 3–6. TSK170's first build ran on MiniMax M4 by mistake;
+its fixes ran on DeepSeek.
+
 ### 2026-12-15 · TSK148 and BAT21–23 on hugo: journal repair, batch guards, hugo docs and effort levels, raul's TOML stops
 
 hugo on rex, run tag `vqro5u`: MiniMax M3.1 Flash (tuned, medium) orchestrating,

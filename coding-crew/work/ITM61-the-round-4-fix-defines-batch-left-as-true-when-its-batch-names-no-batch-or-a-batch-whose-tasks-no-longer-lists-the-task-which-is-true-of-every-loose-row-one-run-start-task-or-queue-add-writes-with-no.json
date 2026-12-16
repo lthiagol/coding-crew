@@ -4,13 +4,14 @@
   "title": "the round-4 fix defines `batch_left` as true \"when its `batch` names no batch, or a batch whose `tasks[]` no longer lists the task\", which is true of every loose row — one `run start --task` or `queue add` writes with no `batch` at all (TM § 11.2: \"A row without it is a loose task\") — and the table has no row for a loose task, so the batch-left row skips it whatever its status and the skill drops it with `queue drop`",
   "slug": "the-round-4-fix-defines-batch-left-as-true-when-its-batch-names-no-batch-or-a-batch-whose-tasks-no-longer-lists-the-task-which-is-true-of-every-loose-row-one-run-start-task-or-queue-add-writes-with-no",
   "kind": "bug",
-  "status": "open",
+  "status": "promoted",
   "body": "From TSK154, finding FIND-08 (medium), at the last review round.\n\nwhere: docs/decisions/0030-run-next-record-answers.md:69 and :144, against :161\ndefect: the round-4 fix defines `batch_left` as true \"when its `batch` names no batch, or a batch whose `tasks[]` no longer lists the task\", which is true of every loose row — one `run start --task` or `queue add` writes with no `batch` at all (TM § 11.2: \"A row without it is a loose task\") — and the table has no row for a loose task, so the batch-left row skips it whatever its status and the skill drops it with `queue drop`.\nscenario: this run's own queue holds two loose rows, TSK171 and TSK173, neither carrying a `batch` (`talita queue show`), TSK171 `approved` and claimable; `run next` computes `batch_left` for both, answers skipped `batch-left`, and the skill runs `talita queue drop TSK171 TSK173` before acting, so a run started with `--task` drops every task it queued and builds nothing.\nfix: say a row with no `batch` is a loose task and is never `batch_left` — only a row whose `batch` id names a batch that is missing or no longer lists the task — and add the loose-row case to the Follow-up tests.",
   "scope": [
     "docs/decisions/0030-run-next-record-answers.md:69 and :144, against :161"
   ],
   "tags": [],
   "created": "2026-12-15T18:28:08Z",
-  "updated": "2026-12-15T18:28:08Z",
+  "updated": "2026-12-15T18:33:28Z",
+  "promoted_to": "TSK174",
   "dismissed_reason": ""
 }
