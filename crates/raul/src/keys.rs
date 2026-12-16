@@ -18,7 +18,8 @@ pub enum Scope {
     /// The Tasks tab's rows: the order keys, the filter's opening key and the
     /// fold's key.
     Tasks,
-    /// The Backlog tab's rows: the order keys and the fold's key.
+    /// The Backlog tab's rows: the order keys, the filter's opening key and
+    /// the fold's key.
     Backlog,
     /// The detail pane, while it covers the window.
     Detail,
@@ -296,13 +297,13 @@ pub const BINDINGS: [Binding; 61] = [
         act: Act::ReverseSort,
     },
     Binding {
-        scopes: &[Scope::Tasks],
+        scopes: &[Scope::Tasks, Scope::Backlog],
         chords: &[Chord::Key(KeyCode::Char('/'), false)],
         act: Act::Filter,
     },
     Binding {
         // With a filter in force, esc clears it before it quits the window.
-        scopes: &[Scope::Tasks],
+        scopes: &[Scope::Tasks, Scope::Backlog],
         chords: &[Chord::Key(KeyCode::Esc, false)],
         act: Act::ClearFilter,
     },

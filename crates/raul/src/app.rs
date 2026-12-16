@@ -15,7 +15,7 @@ use crate::backlog::Order as BacklogOrder;
 use crate::batches;
 use crate::data::Work;
 use crate::detail::{self, Detail};
-use crate::filter::Filter;
+use crate::filter::{BacklogFilter, Filter};
 use crate::fold::{self, Folds, Unsaid};
 use crate::keys::{self, Act, Scope};
 use crate::needs;
@@ -98,6 +98,9 @@ pub struct App {
     /// The filter text the Tasks tab narrows its rows by. It lives for the
     /// session.
     pub filter: String,
+    /// The filter text the Backlog tab narrows its rows by. It lives for the
+    /// session.
+    pub backlog_filter: String,
     /// The filter line is open: the keys type into it.
     pub typing: bool,
     /// The fold of each tab's closed work: the key that shows it and the
@@ -133,6 +136,7 @@ impl App {
             pick_order: None,
             pick_backlog_order: None,
             filter: String::new(),
+            backlog_filter: String::new(),
             typing: false,
             folds: Folds::default(),
             notice: None,
@@ -288,7 +292,8 @@ impl App {
         }
         if self.typing {
             // The filter line takes the keys as its text: no other key of the
-            // window answers while it is open.
+            // window answers while it is open. Tasks and Backlog each type
+            // into their own filter.
             return match keys::binding(Scope::Filter, &key).map(|binding| binding.act) {
                 Some(Act::Exit) => Action::Quit,
                 Some(Act::KeepFilter) => {
@@ -297,16 +302,22 @@ impl App {
                 }
                 Some(Act::ClearFilter) => {
                     self.typing = false;
-                    self.filter.clear();
+                    if let Some(text) = self.filter_text_mut() {
+                        text.clear();
+                    }
                     Action::Redraw
                 }
                 Some(Act::EraseFilter) => {
-                    erase_grapheme(&mut self.filter);
+                    if let Some(text) = self.filter_text_mut() {
+                        erase_grapheme(text);
+                    }
                     Action::Redraw
                 }
                 Some(Act::TypeFilter) => {
-                    if let Some(letter) = keys::typed(&key) {
-                        self.filter.push(letter);
+                    if let Some(letter) = keys::typed(&key)
+                        && let Some(text) = self.filter_text_mut()
+                    {
+                        text.push(letter);
                     }
                     Action::Redraw
                 }
@@ -406,11 +417,16 @@ impl App {
         // everywhere. The Settings tab is a list too, though enter opens
         // nothing there: enter edits, and the keys that change a choice
         // answer before the window's tab keys do.
-        // The Tasks tab's order and filter keys are its own scope: no other
-        // tab answers them, so the footer and the help name them there alone.
-        // With a filter in force, esc clears it before it quits the window.
-        let clearing = (self.tab == Tab::Tasks && self.filter_in_force())
-            .then(|| keys::binding(Scope::Tasks, &key))
+        // The Tasks and Backlog tabs' order and filter keys are their own
+        // scopes: no other tab answers them, so the footer and the help name
+        // them there alone. With a filter in force, esc clears it before it
+        // quits the window.
+        let clearing = (matches!(self.tab, Tab::Tasks | Tab::Backlog) && self.filter_in_force())
+            .then(|| match self.tab {
+                Tab::Tasks => keys::binding(Scope::Tasks, &key),
+                Tab::Backlog => keys::binding(Scope::Backlog, &key),
+                _ => None,
+            })
             .flatten()
             .filter(|binding| binding.act == Act::ClearFilter);
         let act = clearing
@@ -501,8 +517,13 @@ impl App {
                 // The key and a folded header are one state: showing the
                 // closed rows opens the folded groups, and folding them hides
                 // the rows. A row the fold takes away is not the cursor: it
-                // falls to the first row the tab still shows.
-                self.folds.toggle(self.tab);
+                // falls to the first row the tab still shows. A filter that
+                // names a closed state shows those rows itself, overriding
+                // the fold: the key does not move a fold the pane does not
+                // show, so the state shown stays the state the tab keeps.
+                if !self.fold_overridden() {
+                    self.folds.toggle(self.tab);
+                }
                 Action::Redraw
             }
             Some(Act::Filter) => {
@@ -510,7 +531,9 @@ impl App {
                 Action::Redraw
             }
             Some(Act::ClearFilter) => {
-                self.filter.clear();
+                if let Some(text) = self.filter_text_mut() {
+                    text.clear();
+                }
                 Action::Redraw
             }
             Some(Act::Begin) => {
@@ -843,15 +866,47 @@ impl App {
                 self.order,
                 self.backlog_order,
                 &self.filter,
+                &self.backlog_filter,
                 &self.folds,
             ),
         }
     }
 
-    /// Whether a filter narrows the Tasks rows: its text reads as words or
-    /// tokens. Blank text is no filter.
+    /// The filter text of the tab in force: Tasks and Backlog each keep
+    /// their own. Other tabs have none.
+    fn filter_text(&self) -> &str {
+        match self.tab {
+            Tab::Tasks => &self.filter,
+            Tab::Backlog => &self.backlog_filter,
+            _ => "",
+        }
+    }
+
+    /// The filter text of the tab in force, to edit.
+    fn filter_text_mut(&mut self) -> Option<&mut String> {
+        match self.tab {
+            Tab::Tasks => Some(&mut self.filter),
+            Tab::Backlog => Some(&mut self.backlog_filter),
+            _ => None,
+        }
+    }
+
+    /// Whether a filter narrows the active tab's rows: its text reads as
+    /// words or tokens. Blank text is no filter, and only Tasks and Backlog
+    /// have a filter.
     fn filter_in_force(&self) -> bool {
-        !Filter::parse(&self.filter).is_empty()
+        match self.tab {
+            Tab::Tasks => !Filter::parse(&self.filter).is_empty(),
+            Tab::Backlog => !BacklogFilter::parse(&self.backlog_filter).is_empty(),
+            _ => false,
+        }
+    }
+
+    /// Whether a filter overrides the active tab's fold: a Backlog filter
+    /// that names a closed state shows those rows whether the fold is open
+    /// or folded. The fold key has nothing to toggle while one is in force.
+    fn fold_overridden(&self) -> bool {
+        self.tab == Tab::Backlog && BacklogFilter::parse(&self.backlog_filter).names_closed_state()
     }
 
     /// Switch to a tab. The selection starts over: the first row of the
@@ -901,7 +956,7 @@ impl App {
     fn closed_count(&self, work: &Work, now: &str) -> usize {
         match self.tab {
             Tab::Tasks => tasks::closed_count(work, &self.filter, now),
-            Tab::Backlog => backlog::closed_count(work),
+            Tab::Backlog => backlog::closed_count(work, &self.backlog_filter),
             Tab::Batches => batches::closed_count(work, now),
             _ => 0,
         }
@@ -1073,6 +1128,7 @@ impl App {
                 selected,
                 &mut self.view,
                 self.backlog_order,
+                &self.backlog_filter,
                 self.folds.of(Tab::Backlog),
             ),
             Tab::Batches => batches::render_view(
@@ -1181,7 +1237,7 @@ impl App {
             let has_rows = self.ids(work, now).is_some_and(|ids| !ids.is_empty());
             let opens = self.tab.opens();
             let sort = matches!(self.tab, Tab::Tasks | Tab::Backlog);
-            let tasks = self.tab == Tab::Tasks;
+            let filters = matches!(self.tab, Tab::Tasks | Tab::Backlog);
             let settings = self.tab == Tab::Settings;
             let batch = (self.tab == Tab::Batches).then_some(self.acts.talita.is_some());
             let lines = help_lines(
@@ -1189,7 +1245,7 @@ impl App {
                 has_rows,
                 opens,
                 sort,
-                tasks,
+                filters,
                 settings,
                 batch,
                 self.closed_count(work, now) > 0,
@@ -1412,6 +1468,7 @@ impl App {
                 self.order,
                 self.backlog_order,
                 &self.filter,
+                &self.backlog_filter,
                 &self.folds,
             )
             .map(|ids| ids.len()),
@@ -1544,6 +1601,7 @@ impl App {
             self.order,
             self.backlog_order,
             &self.filter,
+            &self.backlog_filter,
             &self.folds,
         )
         .is_some_and(|ids| !ids.is_empty());
@@ -1563,7 +1621,7 @@ impl App {
         if matches!(self.tab, Tab::Tasks | Tab::Backlog) && has_rows {
             actions.push(chip("o/O", "sort"));
         }
-        if self.tab == Tab::Tasks {
+        if matches!(self.tab, Tab::Tasks | Tab::Backlog) {
             actions.push(chip("/", "filter"));
         }
         if self.closed_count(work, now) > 0 {
@@ -1626,7 +1684,7 @@ impl App {
         {
             return Some(vec![line]);
         }
-        if self.typing || (self.tab == Tab::Tasks && self.filter_in_force()) {
+        if self.typing || self.filter_in_force() {
             let spans = self
                 .filter_parts(work, now, usize::from(width))
                 .into_iter()
@@ -1702,13 +1760,18 @@ impl App {
         room: usize,
     ) -> Vec<(usize, Vec<Span<'static>>, bool)> {
         let open = self.typing;
-        if !open && !self.filter_in_force() {
+        let in_force = self.filter_in_force();
+        if !open && !in_force {
             return Vec::new();
         }
         let theme = &self.theme;
-        let count = if self.filter_in_force() {
-            let total = work.tasks.len();
-            let shown = tasks::matching(work, &self.filter, now);
+        let text = self.filter_text();
+        let count = if in_force {
+            let (total, shown) = if self.tab == Tab::Backlog {
+                (backlog::total(work), backlog::matching(work, text))
+            } else {
+                (work.tasks.len(), tasks::matching(work, text, now))
+            };
             vec![
                 Span::raw("  "),
                 Span::styled(format!("{shown} of {total}"), theme.text.strong),
@@ -1720,11 +1783,15 @@ impl App {
         } else {
             Vec::new()
         };
-        let error = match Filter::parse(&self.filter).unknown() {
-            Some(error) => vec![
-                Span::raw("  "),
-                Span::styled(error.to_string(), theme.semantic.error),
-            ],
+        let error = if self.tab == Tab::Backlog {
+            BacklogFilter::parse(text)
+                .unknown()
+                .map(|error| error.to_string())
+        } else {
+            Filter::parse(text).unknown().map(|error| error.to_string())
+        };
+        let error = match error {
+            Some(error) => vec![Span::raw("  "), Span::styled(error, theme.semantic.error)],
             None => Vec::new(),
         };
         // The line's own columns: "/ " and, while open, the cursor.
@@ -1740,7 +1807,7 @@ impl App {
         let text_room = room.saturating_sub(fixed + columns(&count));
         let mut line = vec![
             Span::styled("/ ", theme.text.dim),
-            Span::styled(tail_to(&self.filter, text_room), theme.text.strong),
+            Span::styled(tail_to(text, text_room), theme.text.strong),
         ];
         if open {
             line.push(Span::styled(
@@ -1844,11 +1911,12 @@ fn rows_of(
         order,
         BacklogOrder::default(),
         filter,
+        "",
         folds,
     )
 }
 
-/// The rows a tab holds, with the Backlog's order named too.
+/// The rows a tab holds, with the Backlog's order and filter named too.
 #[allow(clippy::too_many_arguments)]
 fn rows_at(
     work: &Work,
@@ -1857,6 +1925,7 @@ fn rows_at(
     order: Order,
     backlog_order: BacklogOrder,
     filter: &str,
+    backlog_filter: &str,
     folds: &Folds,
 ) -> Option<Vec<String>> {
     match tab {
@@ -1872,6 +1941,7 @@ fn rows_at(
         Tab::Backlog => Some(backlog::row_ids_for(
             work,
             backlog_order,
+            backlog_filter,
             folds.of(Tab::Backlog),
         )),
         Tab::Batches => Some(batches::row_ids(work, now, folds.of(Tab::Batches))),
@@ -1980,7 +2050,7 @@ fn help_lines(
     has_rows: bool,
     opens: bool,
     sort: bool,
-    tasks: bool,
+    filters: bool,
     settings: bool,
     batches: Option<bool>,
     folds: bool,
@@ -2010,7 +2080,7 @@ fn help_lines(
     if sort {
         lines.push(line("o O", "sort"));
     }
-    if tasks {
+    if filters {
         lines.push(line("/", "filter"));
         lines.push(line("enter", "keep the filter"));
         lines.push(line("esc", "clear the filter"));
@@ -3458,7 +3528,13 @@ mod tests {
                     }
                 } else {
                     match binding.act {
-                        Act::ClearFilter => app.filter = "x".to_string(),
+                        Act::ClearFilter => {
+                            if app.tab == Tab::Backlog {
+                                app.backlog_filter = "x".to_string();
+                            } else {
+                                app.filter = "x".to_string();
+                            }
+                        }
                         Act::Move(-1) => app.selection = Some(ids[1].clone()),
                         Act::Move(1) => app.selection = Some(ids[0].clone()),
                         Act::Page(pages) => {
@@ -3534,7 +3610,15 @@ mod tests {
                     }
                     Act::ClearFilter => {
                         assert!(!app.typing, "{} kept the line open", named(binding));
-                        assert!(app.filter.is_empty(), "{} kept the text", named(binding));
+                        if app.tab == Tab::Backlog {
+                            assert!(
+                                app.backlog_filter.is_empty(),
+                                "{} kept the text",
+                                named(binding)
+                            );
+                        } else {
+                            assert!(app.filter.is_empty(), "{} kept the text", named(binding));
+                        }
                     }
                     Act::EraseFilter => {
                         assert_eq!(app.filter, "a", "{}", named(binding));
@@ -5006,7 +5090,7 @@ mod tests {
                     // The window's own announcement, group by group: the rows
                     // of a group the window does not draw. The folded headers
                     // count their rows, so they are not named when on screen.
-                    let groups = backlog::groups_for(&work, BacklogOrder::default());
+                    let groups = backlog::groups_for(&work, BacklogOrder::default(), "");
                     groups
                         .iter()
                         .filter(|group| !group.closed)
@@ -5809,15 +5893,26 @@ mod tests {
     }
 
     #[test]
-    fn slash_opens_the_filter_on_the_tasks_tab_alone() {
+    fn slash_opens_the_filter_on_the_tasks_and_backlog_tabs_alone() {
         let work = mock_work();
         let theme = Theme::preset(Preset::Dark);
         let mut tasks = window(&theme, Tab::Tasks, false);
         tasks.on_key(key(KeyCode::Char('/')), &work, now());
         assert!(tasks.typing, "/ did not open the filter on Tasks");
-        let mut path = window(&theme, Tab::Path, false);
-        path.on_key(key(KeyCode::Char('/')), &work, now());
-        assert!(!path.typing, "/ opened a filter on Path");
+        let mut backlog = window(&theme, Tab::Backlog, false);
+        backlog.on_key(key(KeyCode::Char('/')), &work, now());
+        assert!(backlog.typing, "/ did not open the filter on Backlog");
+        for tab in [
+            Tab::Overview,
+            Tab::NeedsYou,
+            Tab::Path,
+            Tab::Batches,
+            Tab::Settings,
+        ] {
+            let mut other = window(&theme, tab, false);
+            other.on_key(key(KeyCode::Char('/')), &work, now());
+            assert!(!other.typing, "/ opened a filter on {tab:?}");
+        }
     }
 
     #[test]
@@ -5962,9 +6057,9 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_line_is_drawn_on_the_tasks_tab_alone() {
-        // The filter narrows the Tasks tab only: its line is not drawn on the
-        // others, where it would take a row and say what the tab does not do.
+    fn the_filter_line_is_drawn_on_the_tab_whose_filter_is_in_force_alone() {
+        // Tasks and Backlog each keep their own filter: the line is drawn
+        // only on the tab whose filter is in force, and never on the others.
         let work = mock_work();
         let mut app = window(&Theme::preset(Preset::Dark), Tab::Tasks, false);
         app.filter = "TSK13".to_string();
@@ -5972,6 +6067,23 @@ mod tests {
             note_of(&mut app).starts_with("/ TSK13"),
             "Tasks shows the line"
         );
+        // The Backlog has no filter of its own yet: the Tasks line is not
+        // drawn there, and says nothing the tab does not do.
+        app.on_key(key(KeyCode::Char('5')), &work, now());
+        assert_eq!(app.tab, Tab::Backlog);
+        let note = note_of(&mut app);
+        assert!(!note.contains("TSK13"), "{note}");
+        assert!(!note.contains("filtered out"), "{note}");
+        assert!(!note.starts_with("/ "), "{note}");
+        // Its own filter draws its line on Backlog, and not on Tasks.
+        app.backlog_filter = "kind:idea".to_string();
+        assert!(
+            note_of(&mut app).starts_with("/ kind:idea"),
+            "Backlog shows the line"
+        );
+        app.on_key(key(KeyCode::Char('4')), &work, now());
+        assert_eq!(app.tab, Tab::Tasks);
+        assert!(note_of(&mut app).starts_with("/ TSK13"));
         app.on_key(key(KeyCode::Char('2')), &work, now());
         assert_eq!(app.tab, Tab::NeedsYou);
         let note = note_of(&mut app);
@@ -6119,21 +6231,247 @@ mod tests {
     }
 
     #[test]
-    fn the_help_names_the_filter_keys_on_the_tasks_tab_and_no_other() {
+    fn the_help_names_the_filter_keys_on_the_tasks_and_backlog_tabs_and_no_other() {
         let theme = Theme::preset(Preset::Dark);
-        let help = render(&mut window(&theme, Tab::Tasks, true), 100, 20)
-            .0
-            .join("\n");
-        for words in ["filter", "keep the filter", "clear the filter"] {
-            assert!(help.contains(words), "{words} is missing: {help}");
+        for tab in [Tab::Tasks, Tab::Backlog] {
+            let help = render(&mut window(&theme, tab, true), 100, 20).0.join("\n");
+            for words in [
+                "/  filter",
+                "enter  keep the filter",
+                "esc  clear the filter",
+            ] {
+                assert!(help.contains(words), "{tab:?}: {words} is missing: {help}");
+            }
         }
-        let path = render(&mut window(&theme, Tab::Path, true), 100, 20)
-            .0
-            .join("\n");
-        assert!(
-            !path.contains("keep the filter"),
-            "Path names the filter: {path}"
+        for tab in [
+            Tab::Overview,
+            Tab::NeedsYou,
+            Tab::Path,
+            Tab::Batches,
+            Tab::Settings,
+        ] {
+            let help = render(&mut window(&theme, tab, true), 100, 20).0.join("\n");
+            assert!(
+                !help.contains("keep the filter"),
+                "{tab:?} names the filter: {help}"
+            );
+        }
+    }
+
+    #[test]
+    fn backlog_filter_slash_opens_its_own_line_and_typing_narrows_the_rows_live() {
+        let work = mock_work();
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Backlog, false);
+        app.filter = "TSK01".to_string();
+        app.on_key(key(KeyCode::Char('/')), &work, now());
+        assert!(app.typing, "/ did not open the filter on Backlog");
+        assert_eq!(
+            app.backlog_filter, "",
+            "opening the line changed the Backlog filter"
         );
+        type_text(&mut app, &work, "ITM01");
+        assert_eq!(app.backlog_filter, "ITM01");
+        assert_eq!(
+            app.filter, "TSK01",
+            "typing on Backlog changed the Tasks filter"
+        );
+        let ids = app.ids(&work, now()).expect("the Backlog rows");
+        assert_eq!(ids, ["ITM01"], "{ids:?}");
+        assert_eq!(app.cursor(&work, now()).as_deref(), Some("ITM01"));
+        // A selection the narrowing hides is not the cursor: the cursor
+        // falls to the first visible row.
+        app.selection = Some("TSK01".to_string());
+        assert_eq!(app.cursor(&work, now()).as_deref(), Some("ITM01"));
+        // Nothing matches: no row, and no cursor.
+        type_text(&mut app, &work, "zzzz");
+        assert_eq!(app.cursor(&work, now()), None);
+        assert!(app.ids(&work, now()).expect("rows").is_empty());
+        // Backspace edits the Backlog's line, not the Tasks filter.
+        for _ in 0..4 {
+            app.on_key(key(KeyCode::Backspace), &work, now());
+        }
+        assert_eq!(app.backlog_filter, "ITM01");
+        assert_eq!(app.filter, "TSK01");
+    }
+
+    #[test]
+    fn backlog_filter_enter_keeps_it_and_esc_clears_it_before_quitting() {
+        let work = mock_work();
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Backlog, false);
+        app.on_key(key(KeyCode::Char('/')), &work, now());
+        type_text(&mut app, &work, "kind:idea");
+        app.on_key(key(KeyCode::Enter), &work, now());
+        assert!(!app.typing, "enter did not return to the rows");
+        assert_eq!(app.backlog_filter, "kind:idea", "enter cleared the filter");
+        // The rows answer again, and a kept filter clears on esc before quit.
+        assert_eq!(app.on_key(key(KeyCode::Esc), &work, now()), Action::Redraw);
+        assert!(
+            app.backlog_filter.is_empty(),
+            "esc did not clear the kept Backlog filter"
+        );
+        // A line cleared while typing keeps the window open too.
+        app.on_key(key(KeyCode::Char('/')), &work, now());
+        type_text(&mut app, &work, "kind:bug");
+        app.on_key(key(KeyCode::Esc), &work, now());
+        assert!(
+            !app.typing && app.backlog_filter.is_empty(),
+            "esc while typing kept the text"
+        );
+        // With no filter in force, esc quits as it always did.
+        assert_eq!(app.on_key(key(KeyCode::Esc), &work, now()), Action::Quit);
+    }
+
+    #[test]
+    fn backlog_filter_footer_counts_and_named_empty_state_are_drawn() {
+        let work = mock_work();
+        let total = backlog::total(&work);
+        let drafts = work
+            .tasks
+            .iter()
+            .filter(|task| task.status == coding_crew_core::Status::Draft)
+            .count();
+        assert_eq!(total, work.items.len() + drafts);
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Backlog, false);
+        app.backlog_filter = "kind:idea".to_string();
+        let shown = backlog::matching(&work, &app.backlog_filter);
+        assert_eq!(shown, 1);
+        let rows = render_work(&mut app, &work, 100, 20, now()).0;
+        let note = note_row(&rows);
+        assert!(
+            note.contains(&format!(
+                "{shown} of {total} · {} filtered out",
+                total - shown
+            )),
+            "{note}"
+        );
+        assert!(note.contains("/ kind:idea"), "{note}");
+        // The badge still counts the open work alone, not the filter's rows.
+        let open = work
+            .items
+            .iter()
+            .filter(|item| item.status == coding_crew_core::ItemStatus::Open)
+            .count()
+            + drafts;
+        let bar = rows.get(1).expect("the tab bar");
+        assert!(bar.contains(&format!("Backlog {open}")), "{bar}");
+        assert!(!bar.contains(&format!("Backlog {shown}")), "{bar}");
+        // An unknown key or value is named and matches nothing: the pane
+        // names the empty state with the filter, never blank.
+        for (filter, error) in [
+            ("colour:red", "unknown key: colour"),
+            ("state:done", "unknown state: done"),
+            ("kind:task", "unknown kind: task"),
+        ] {
+            app.backlog_filter = filter.to_string();
+            for width in [40u16, 100] {
+                let rows = render_work(&mut app, &work, width, 20, now()).0;
+                let text = rows.join("\n");
+                assert!(text.contains("no item matches"), "{width} {filter}: {text}");
+                assert!(
+                    text.contains(&format!("/ {filter}")),
+                    "{width} {filter}: {text}"
+                );
+                assert!(!text.contains("no backlog yet"), "{width} {filter}: {text}");
+                let note = note_row(&rows);
+                assert!(note.contains(error), "{width} {filter}: {note}");
+                if width == 100 {
+                    assert!(
+                        note.contains(&format!("0 of {total} · {total} filtered out")),
+                        "{filter}: {note}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn backlog_filter_naming_a_closed_state_shows_those_items_while_the_fold_hides_them() {
+        let work = mock_work();
+        for (filter, id, other) in [
+            ("state:promoted", "ITM05", "ITM04"),
+            ("state:dismissed", "ITM04", "ITM05"),
+        ] {
+            for key in [backlog::Key::State, backlog::Key::Id] {
+                let mut app = window(&Theme::preset(Preset::Dark), Tab::Backlog, false);
+                app.backlog_order = BacklogOrder {
+                    key,
+                    reverse: false,
+                };
+                app.backlog_filter = filter.to_string();
+                let text = render_work(&mut app, &work, 100, 40, now()).0.join("\n");
+                assert!(text.contains(id), "{filter} {key:?}: {text}");
+                assert!(!text.contains(other), "{filter} {key:?}: {text}");
+                assert!(
+                    !text.contains("closed hidden"),
+                    "{filter} {key:?}: the filter's rows are counted hidden: {text}"
+                );
+                assert!(
+                    !text.contains("unfold") && !text.contains("show closed"),
+                    "{filter} {key:?}: the fold key is named for rows the filter shows: {text}"
+                );
+            }
+        }
+        // A filter that matches closed work but names no closed state leaves
+        // it folded: the state order keeps the header, a flat order counts it.
+        let mut app = window(&Theme::preset(Preset::Dark), Tab::Backlog, false);
+        app.backlog_filter = "kind:bug".to_string();
+        let text = render_work(&mut app, &work, 100, 40, now()).0.join("\n");
+        assert!(text.contains("ITM03"), "the open bug is shown: {text}");
+        assert!(text.contains("▸ PROMOTED  1"), "{text}");
+        assert!(!text.contains("ITM05"), "a promoted bug is folded: {text}");
+        app.on_key(key(KeyCode::Char('o')), &work, now());
+        assert_eq!(app.backlog_order.key, backlog::Key::Id);
+        let text = render_work(&mut app, &work, 100, 40, now()).0.join("\n");
+        assert!(text.contains("ITM03"), "{text}");
+        assert!(!text.contains("ITM05"), "{text}");
+        assert!(text.contains("1 closed hidden"), "{text}");
+    }
+
+    #[test]
+    fn the_fold_key_leaves_the_fold_a_closed_state_filter_overrides_alone() {
+        // The filter names a closed state, so it shows those rows itself
+        // whether the fold is open or folded. `f` is not named there, and it
+        // must not move the hidden fold: clearing the filter returns to the
+        // folded groups, not to an unfolded fold the user never saw open.
+        let work = mock_work();
+        for filter in ["state:promoted", "state:dismissed"] {
+            for order in [
+                BacklogOrder::default(),
+                BacklogOrder {
+                    key: backlog::Key::Id,
+                    reverse: false,
+                },
+            ] {
+                let mut app = window(&Theme::preset(Preset::Dark), Tab::Backlog, false);
+                app.backlog_order = order;
+                app.backlog_filter = filter.to_string();
+                let shown = render_work(&mut app, &work, 100, 40, now()).0.join("\n");
+                assert!(
+                    !shown.contains("f fold closed") && !shown.contains("f show closed"),
+                    "{filter} {order:?}: the fold key is named while the filter overrides it: {shown}"
+                );
+                app.on_key(key(KeyCode::Char('f')), &work, now());
+                assert!(
+                    !app.folds.of(Tab::Backlog).is_open(),
+                    "{filter} {order:?}: f moved the fold the filter overrides"
+                );
+                app.on_key(key(KeyCode::Esc), &work, now());
+                assert!(
+                    app.backlog_filter.is_empty(),
+                    "{filter} {order:?}: esc did not clear the filter"
+                );
+                let folded = render_work(&mut app, &work, 100, 40, now()).0.join("\n");
+                assert!(
+                    !folded.contains("ITM05") && !folded.contains("ITM04"),
+                    "{filter} {order:?}: clearing the filter left the closed rows shown: {folded}"
+                );
+                assert!(
+                    folded.contains("closed hidden")
+                        || (folded.contains("▸ PROMOTED  1") && folded.contains("▸ DISMISSED  1")),
+                    "{filter} {order:?}: clearing the filter did not return to the folded state: {folded}"
+                );
+            }
+        }
     }
 
     /// A mouse event at a cell.

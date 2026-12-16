@@ -6,11 +6,17 @@
   "children": [],
   "kind": "feature",
   "created": "2026-12-14T18:06:05Z",
-  "updated": "2026-12-14T18:13:40Z",
-  "revision": 24,
-  "status": "approved",
-  "status_since": "2026-12-14T18:13:40Z",
+  "updated": "2026-12-16T10:21:34Z",
+  "revision": 43,
+  "status": "done",
+  "status_since": "2026-12-16T10:21:34Z",
   "overlays": {},
+  "claim": {
+    "by": "k2k4dk-b-tsk169-0",
+    "session": "ses-builder-k2k4dk-b-tsk169-0-jr2zq4zseghx",
+    "at": "2026-12-16T09:18:57Z",
+    "lease_expires_at": "2026-12-16T11:18:57Z"
+  },
   "planned_by": "ses-planner-claude-zjth6atpdv5h",
   "meta": {
     "priority": "normal",
@@ -37,32 +43,90 @@
       "id": "ACCEPT-01",
       "description": "a filter narrows the shown rows; a filter that names a closed state (state:promoted) shows closed items even while they are folded",
       "verification": "cargo test -p coding-crew-raul backlog",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul backlog",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T09:48:28Z",
+          "by": "k2k4dk-b-tsk169-0",
+          "session": "ses-builder-k2k4dk-b-tsk169-0-jr2zq4zseghx",
+          "manual": false
+        },
+        {
+          "command": "cargo test -p coding-crew-raul backlog",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T10:09:56Z",
+          "by": "k2k4dk-b-tsk169-1",
+          "session": "ses-builder-k2k4dk-b-tsk169-1-3pknqhe6oncw",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-02",
       "description": "every token named narrows the rows, an unknown one is named, and the filtered count and empty state are drawn",
       "verification": "cargo test -p coding-crew-raul backlog",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "cargo test -p coding-crew-raul backlog",
+          "exit_code": 0,
+          "summary": "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+          "at": "2026-12-16T09:48:47Z",
+          "by": "k2k4dk-b-tsk169-0",
+          "session": "ses-builder-k2k4dk-b-tsk169-0-jr2zq4zseghx",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-03",
       "description": "docs/tui/screens.md's Backlog section names the tokens",
       "verification": "awk '/^### Backlog/,/^### Batches/' docs/tui/screens.md | grep -n 'promoted:'",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "awk '/^### Backlog/,/^### Batches/' docs/tui/screens.md | grep -n 'promoted:'",
+          "exit_code": 0,
+          "summary": "65:| `promoted:<TSK>` | the task an item was promoted to |",
+          "at": "2026-12-16T09:48:53Z",
+          "by": "k2k4dk-b-tsk169-0",
+          "session": "ses-builder-k2k4dk-b-tsk169-0-jr2zq4zseghx",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     },
     {
       "id": "ACCEPT-04",
       "description": "the gate passes",
       "verification": "make check",
-      "status": "pending",
-      "evidence": [],
+      "status": "passed",
+      "evidence": [
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T09:53:42Z",
+          "by": "k2k4dk-b-tsk169-0",
+          "session": "ses-builder-k2k4dk-b-tsk169-0-jr2zq4zseghx",
+          "manual": false
+        },
+        {
+          "command": "make check",
+          "exit_code": 0,
+          "summary": "/home/agent/.cargo/bin/cargo build -p coding-crew-talita",
+          "at": "2026-12-16T10:14:46Z",
+          "by": "k2k4dk-b-tsk169-1",
+          "session": "ses-builder-k2k4dk-b-tsk169-1-3pknqhe6oncw",
+          "manual": false
+        }
+      ],
       "failure_reason": ""
     }
   ],
@@ -77,7 +141,7 @@
         "crates/raul/src/app.rs",
         "docs/tui/screens.md"
       ],
-      "status": "pending",
+      "status": "done",
       "covers": [
         "ACCEPT-01",
         "ACCEPT-02",
@@ -90,9 +154,65 @@
   ],
   "review": {
     "max_rounds": 5,
-    "rounds": [],
-    "findings": [],
-    "re_reviews": []
+    "rounds": [
+      {
+        "n": 0,
+        "kind": "self",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-b-tsk169-0",
+        "session": "ses-builder-k2k4dk-b-tsk169-0-jr2zq4zseghx",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T09:53:54Z",
+        "notes": "Fixed a filtered closed-state group drawing an open-glyph fold header whose enter/fold key did nothing; it now draws a plain group heading with the rows, and the footer names no dead fold key.",
+        "findings": []
+      },
+      {
+        "n": 1,
+        "kind": "external",
+        "focus": "spec-compliance",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "changes-needed",
+        "at": "2026-12-16T10:00:58Z",
+        "notes": "Full review of the change: filter.rs (BacklogFilter, parts, tokens_match), backlog.rs (total, matching, closed_count, groups_for, cells_for, render_with), app.rs (per-tab filter text, keys, footer, help), keys.rs, docs/tui/screens.md. Every scope item is implemented: the four tokens and the plain word over id/title/body, same-key OR and different-key AND, unknown key or value named and matching nothing, the `N of M · K filtered out` row, the `no item matches` state, the badge untouched, the docs naming the tokens and no default filter, and a filter naming a closed state showing those rows under a plain heading while the fold hides closed work. `cargo test -p coding-crew-raul backlog` passes (86 lib + 4 + 1 tests), `make check` passes (exit 0), ACCEPT-01..04 are passed and I re-ran their commands. The new tests exercise symbols that do not exist at HEAD (BacklogFilter, backlog::total/matching, groups_for's filter), so they cannot pass without the change. One low finding: the fold key answers unseen while a closed-state filter is in force.",
+        "findings": [
+          "FIND-01"
+        ]
+      },
+      {
+        "n": 2,
+        "kind": "external",
+        "focus": "edge-cases",
+        "reviewer": "k2k4dk-r",
+        "session": "ses-reviewer-k2k4dk-r-ux4r74ph4vgf",
+        "verdict": "ok",
+        "at": "2026-12-16T10:21:34Z",
+        "notes": "scope: fixes only. Read the diff since round 1: crates/raul/src/app.rs (Act::ToggleFold guarded by the new App::fold_overridden; fold_overridden = Backlog tab and a filter whose names_closed_state() is true) and docs/tui/screens.md (one sentence: `f` does not move the overridden fold, clearing the filter returns to the fold the tab had). FIND-01 is answered: the fold key no longer moves the session fold while the filter overrides it, so the state the pane shows is the state the tab keeps. No regression: fold_overridden uses the same names_closed_state() predicate as shown_fold and closed_count, so the key's behaviour and the footer chip (closed_count 0, no `f` chip) cannot diverge; the only other path that toggles the fold, enter on a fold header, is unreachable while the filter overrides it, because a forced closed group draws a plain heading with no cursor item and no header id reaches the cursor; Tasks and Batches are untouched (the guard is Backlog-only), and the mouse goes through the same key path. The new test app::tests::the_fold_key_leaves_the_fold_a_closed_state_filter_overrides_alone was proved against the fix: in a throwaway worktree at HEAD carrying the task's diff it passes, and with the guard removed it fails at `state:promoted Order { key: State, reverse: false }: f moved the fold the filter overrides`. `make check` passes (exit 0) on the tree; ACCEPT-01..04 are passed. No finding.",
+        "findings": []
+      }
+    ],
+    "verdict": "ok",
+    "findings": [
+      {
+        "id": "FIND-01",
+        "severity": "low",
+        "status": "fixed",
+        "description": "where: crates/raul/src/backlog.rs:361 (shown_fold) and crates/raul/src/app.rs:516 (Act::ToggleFold)\ndefect: `f` still toggles the tab's session fold while a filter that names a closed state forces the fold open, so the key answers with nothing on screen and leaves a fold state the user never saw change.\nscenario: Backlog, fold closed, filter `state:promoted` -> press `f` -> nothing moves (shown_fold overrides the fold, and the footer does not name the key because closed_count is 0) -> `esc` clears the filter -> the closed groups are now unfolded, though no key was ever seen to open them.\nfix: while the filter names a closed state, do not toggle the session fold (or restore the fold the filter overrode when it is cleared), so the state the pane shows is the state the tab keeps.",
+        "created": "2026-12-16T10:00:58Z",
+        "resolved": "2026-12-16T10:09:38Z",
+        "resolution": "While a Backlog filter names a closed state and forces the fold open, f no longer toggles the session fold; clearing the filter returns to the fold the tab had. Added an app test covering state:promoted and state:dismissed under the state and flat orders, and stated it in docs/tui/screens.md.",
+        "comments": []
+      }
+    ],
+    "re_reviews": [
+      {
+        "at": "2026-12-16T10:14:50Z",
+        "after_round": 1,
+        "by": "k2k4dk-b-tsk169-1",
+        "session": "ses-builder-k2k4dk-b-tsk169-1-3pknqhe6oncw"
+      }
+    ],
+    "entry_round": 1
   },
   "questions": [],
   "notes": [
@@ -101,18 +221,45 @@
       "author": "claude",
       "body": "Revised on the human's word, 2026-12-14: no default filter; TSK170's fold hides closed items instead.",
       "at": "2026-12-14T18:13:22Z"
+    },
+    {
+      "id": "NOTE-02",
+      "author": "k2k4dk-b-tsk169-0",
+      "body": "Backlog filter reuses filter.rs parsing, same-key OR/different-key AND and unknown token naming, with its own session state in App. A filter naming a closed state shows its rows under a plain group heading (not a fold header) while the fold hides closed work; footer counts filter matches before the fold and badge stays open work.",
+      "at": "2026-12-16T09:53:50Z"
     }
   ],
   "depends_on": [
     "TSK168"
   ],
   "sessions": {
+    "ses-builder-k2k4dk-b-tsk169-0-jr2zq4zseghx": {
+      "actor": "k2k4dk-b-tsk169-0",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_00d79e6c-98f1-4f1f-a999-5828a659a02d"
+    },
+    "ses-builder-k2k4dk-b-tsk169-1-3pknqhe6oncw": {
+      "actor": "k2k4dk-b-tsk169-1",
+      "role": "builder",
+      "harness": "opencode",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "native": "ses_ebce25a7-1e1f-4ce5-afdd-8319627dd891"
+    },
     "ses-planner-claude-zjth6atpdv5h": {
       "actor": "claude",
       "role": "planner",
       "harness": "claude-code",
       "model": "claude-opus-5-5",
       "native": ""
+    },
+    "ses-reviewer-k2k4dk-r-ux4r74ph4vgf": {
+      "actor": "k2k4dk-r",
+      "role": "reviewer",
+      "harness": "opencode",
+      "model": "minimax-coding-plan/m4-builder",
+      "native": "ses_93a071e4-fead-4965-89ef-bbca97f3dc46"
     }
   }
 }

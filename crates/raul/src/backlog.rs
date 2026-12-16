@@ -7,6 +7,9 @@
 //! a promoted or dismissed item — is folded by default: under the state order
 //! its groups start folded, and under any other order its rows are hidden and
 //! counted on a row at the foot of the pane. One [`Fold`] a window shows both.
+//!
+//! A filter narrows the rows: `/` opens its line, and a filter that names a
+//! closed state shows those rows even while the fold hides closed work.
 
 use std::cmp::Ordering;
 
@@ -21,8 +24,9 @@ use coding_crew_core::{Item, ItemStatus, Status, Task};
 
 use crate::announce;
 use crate::data::Work;
+use crate::filter::BacklogFilter;
 use crate::fold::{self, Fold, Unsaid};
-use crate::tasks::{by_stamp, date, empty_lines, unreadable_lines};
+use crate::tasks::{by_stamp, date, empty_lines, state_lines, unreadable_lines};
 use crate::view::{self, Lines, View};
 use coding_crew_theme::chrome;
 use coding_crew_theme::text::{cut_to, pad, text_width};
@@ -250,6 +254,8 @@ pub struct Row {
     pub updated: String,
     /// The task a promoted item became.
     pub promoted_to: Option<String>,
+    /// The tags the row carries: an item's own, or a draft task's.
+    pub tags: Vec<String>,
 }
 
 /// A group of rows.
@@ -290,6 +296,7 @@ fn item_row(item: &Item) -> Row {
         created: item.created.clone(),
         updated: item.updated.clone(),
         promoted_to: item.promoted_to.clone(),
+        tags: item.tags.clone(),
     };
     row.value = state_value(&row);
     row
@@ -310,6 +317,7 @@ fn task_row(task: &Task) -> Row {
         created: task.created.clone(),
         updated: task.updated.clone(),
         promoted_to: None,
+        tags: task.meta.tags.clone(),
     };
     row.value = state_value(&row);
     row
@@ -334,11 +342,43 @@ fn scope_text(scope: &[String]) -> Option<String> {
     (!known.is_empty()).then(|| known.join(", "))
 }
 
-/// The groups of the backlog, under the order in force.
-pub fn groups_for(work: &Work, order: Order) -> Vec<Group> {
+/// How many rows the backlog holds before any filter: every item and draft.
+pub fn total(work: &Work) -> usize {
+    base_rows(work).len()
+}
+
+/// How many rows the filter lets through: the tab's rows before the fold.
+pub fn matching(work: &Work, filter: &str) -> usize {
+    let filter = BacklogFilter::parse(filter);
+    base_rows(work)
+        .iter()
+        .filter(|row| filter.matches(row))
+        .count()
+}
+
+/// The fold in force for the rows the filter leaves: a filter that names a
+/// closed state shows those rows even while the fold hides closed work.
+fn shown_fold(fold: Fold, filter: &BacklogFilter) -> Fold {
+    if filter.names_closed_state() {
+        let mut open = Fold::default();
+        open.toggle();
+        open
+    } else {
+        fold
+    }
+}
+
+/// The groups of the backlog, under the order and filter in force.
+pub fn groups_for(work: &Work, order: Order, filter: &str) -> Vec<Group> {
+    let filter = BacklogFilter::parse(filter);
+    let filtered = !filter.is_empty();
     let mut rows = base_rows(work);
+    rows.retain(|row| filter.matches(row));
     for row in &mut rows {
         row.value = order.value(row);
+    }
+    if filtered && rows.is_empty() {
+        return Vec::new();
     }
     match order.key {
         Key::Id | Key::Created | Key::Updated => {
@@ -370,6 +410,7 @@ pub fn groups_for(work: &Work, order: Order) -> Vec<Group> {
                         rows: group_rows,
                     }
                 })
+                .filter(|group| !filtered || !group.rows.is_empty())
                 .collect()
         }
         Key::State => {
@@ -393,6 +434,7 @@ pub fn groups_for(work: &Work, order: Order) -> Vec<Group> {
                         rows: group_rows,
                     }
                 })
+                .filter(|group| !filtered || !group.rows.is_empty())
                 .collect()
         }
     }
@@ -426,6 +468,7 @@ pub fn groups(work: &Work) -> Vec<Group> {
             key: Key::Kind,
             reverse: false,
         },
+        "",
     );
     for group in &mut groups {
         group
@@ -438,9 +481,17 @@ pub fn groups(work: &Work) -> Vec<Group> {
     groups
 }
 
-/// How many closed rows the fold hides under an order without closed groups.
-pub fn closed_count(work: &Work) -> usize {
-    base_rows(work).iter().filter(|row| row.closed).count()
+/// How many closed rows the fold has to show under a filter: the matching
+/// closed rows, unless the filter names a closed state and shows them itself.
+pub fn closed_count(work: &Work, filter: &str) -> usize {
+    let filter = BacklogFilter::parse(filter);
+    if filter.names_closed_state() {
+        return 0;
+    }
+    base_rows(work)
+        .iter()
+        .filter(|row| row.closed && filter.matches(row))
+        .count()
 }
 
 /// The cell of a group the window draws: a heading or a row.
@@ -482,9 +533,16 @@ fn is_empty(groups: &[Group]) -> bool {
 /// A closed group under the state order always has its header as a cursor row;
 /// its rows follow when the fold is open. Under the other orders closed rows
 /// are left out while the fold is closed, and a group the fold leaves no row
-/// in draws no heading. An empty backlog draws its named empty state, not the
-/// empty group headings: it has no cursor rows.
-fn cells_for(groups: &[Group], order: Order, fold: Fold) -> (Vec<Cell>, Vec<String>, Vec<Row>) {
+/// in draws no heading. When `force_closed` says the filter names a closed
+/// state, that group's rows are shown under a plain heading: the fold cannot
+/// fold them while the filter shows them. An empty backlog draws its named
+/// empty state, not the empty group headings: it has no cursor rows.
+fn cells_for(
+    groups: &[Group],
+    order: Order,
+    fold: Fold,
+    force_closed: bool,
+) -> (Vec<Cell>, Vec<String>, Vec<Row>) {
     if is_empty(groups) {
         return (Vec::new(), Vec::new(), Vec::new());
     }
@@ -530,13 +588,11 @@ fn cells_for(groups: &[Group], order: Order, fold: Fold) -> (Vec<Cell>, Vec<Stri
                 }
             }
             GroupKind::Promoted | GroupKind::Dismissed if order.key == Key::State => {
-                let item = ids.len();
-                ids.push(fold::header_id(group.kind.label()));
-                cells.push(Cell::Heading {
-                    group: group_index,
-                    item: Some(item),
-                });
-                if fold.is_open() {
+                if force_closed {
+                    cells.push(Cell::Heading {
+                        group: group_index,
+                        item: None,
+                    });
                     for row_index in row_indices {
                         let item = ids.len();
                         ids.push(rows[row_index].id.clone());
@@ -545,6 +601,24 @@ fn cells_for(groups: &[Group], order: Order, fold: Fold) -> (Vec<Cell>, Vec<Stri
                             row: row_index,
                             item,
                         });
+                    }
+                } else {
+                    let item = ids.len();
+                    ids.push(fold::header_id(group.kind.label()));
+                    cells.push(Cell::Heading {
+                        group: group_index,
+                        item: Some(item),
+                    });
+                    if fold.is_open() {
+                        for row_index in row_indices {
+                            let item = ids.len();
+                            ids.push(rows[row_index].id.clone());
+                            cells.push(Cell::Row {
+                                group: group_index,
+                                row: row_index,
+                                item,
+                            });
+                        }
                     }
                 }
             }
@@ -576,9 +650,12 @@ fn cells_for(groups: &[Group], order: Order, fold: Fold) -> (Vec<Cell>, Vec<Stri
 }
 
 /// The ids the cursor moves through, in the order they are drawn.
-pub fn row_ids_for(work: &Work, order: Order, fold: Fold) -> Vec<String> {
-    let groups = groups_for(work, order);
-    cells_for(&groups, order, fold).1
+pub fn row_ids_for(work: &Work, order: Order, filter: &str, fold: Fold) -> Vec<String> {
+    let parsed = BacklogFilter::parse(filter);
+    let groups = groups_for(work, order, filter);
+    let force_closed = parsed.names_closed_state();
+    let fold = shown_fold(fold, &parsed);
+    cells_for(&groups, order, fold, force_closed).1
 }
 
 /// The old row ids, for tests that read the tab's model.
@@ -614,6 +691,7 @@ pub fn render(frame: &mut Frame, area: Rect, work: &Work, theme: &Theme, selecte
         selected,
         &mut View::default(),
         Order::default(),
+        "",
         Fold::default(),
     );
 }
@@ -634,9 +712,12 @@ pub fn render_view(
     selected: Option<&str>,
     view: &mut View,
     order: Order,
+    filter: &str,
     fold: Fold,
 ) -> Unsaid {
-    render_with(frame, area, work, theme, icons, selected, view, order, fold)
+    render_with(
+        frame, area, work, theme, icons, selected, view, order, filter, fold,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -649,6 +730,7 @@ fn render_with(
     selected: Option<&str>,
     view: &mut View,
     order: Order,
+    filter: &str,
     fold: Fold,
 ) -> Unsaid {
     let block = chrome::pane(
@@ -673,17 +755,42 @@ fn render_with(
         );
         return Unsaid::default();
     }
-    let groups = groups_for(work, order);
     let width = usize::from(area.width).saturating_sub(BORDER);
     let height = usize::from(area.height).saturating_sub(BORDER);
-    if is_empty(&groups) {
+    if total(work) == 0 {
         frame.render_widget(
             Paragraph::new(empty_lines(work, theme, width, height, "no backlog yet")).block(block),
             area,
         );
         return Unsaid::default();
     }
-    let (cells, ids, rows) = cells_for(&groups, order, fold);
+    let parsed = BacklogFilter::parse(filter);
+    let groups = groups_for(work, order, filter);
+    if is_empty(&groups) {
+        // Only the filter empties the tab: a folder with no item and no draft
+        // was named above.
+        let lines = state_lines(
+            work,
+            theme,
+            width,
+            height,
+            vec![
+                Line::from(Span::styled(
+                    cut_to("no item matches", width),
+                    theme.text.dim,
+                )),
+                Line::from(Span::styled(
+                    cut_to(&format!("/ {filter}"), width),
+                    theme.text.normal,
+                )),
+            ],
+        );
+        frame.render_widget(Paragraph::new(lines).block(block), area);
+        return Unsaid::default();
+    }
+    let force_closed = parsed.names_closed_state();
+    let fold = shown_fold(fold, &parsed);
+    let (cells, ids, rows) = cells_for(&groups, order, fold, force_closed);
     // The unreadable files are drawn under the rows, and the rows give way to
     // them: a file that could not be read is never silently left out. The row
     // that counts closed rows the fold hides is drawn under the rows too.
@@ -840,7 +947,7 @@ fn lines(
     let fold = Fold::default();
     let mut open = fold;
     open.toggle();
-    let (cells, ids, rows) = cells_for(groups, order, open);
+    let (cells, ids, rows) = cells_for(groups, order, open, false);
     window(
         groups, &rows, &cells, &ids, width, height, theme, icons, selected, order, open, 0,
     )
@@ -866,7 +973,7 @@ fn old_window(
     };
     let mut open = Fold::default();
     open.toggle();
-    let (cells, ids, rows) = cells_for(groups, order, open);
+    let (cells, ids, rows) = cells_for(groups, order, open, false);
     window(
         groups, &rows, &cells, &ids, width, height, theme, icons, selected, order, open, first,
     )
@@ -1740,6 +1847,18 @@ mod tests {
         order: Order,
         fold: Fold,
     ) -> Vec<String> {
+        render_filtered(work, width, height, order, fold, "")
+    }
+
+    /// Draw the tab under an order, fold and filter of the test's choosing.
+    fn render_filtered(
+        work: &Work,
+        width: u16,
+        height: u16,
+        order: Order,
+        fold: Fold,
+        filter: &str,
+    ) -> Vec<String> {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("a test terminal");
         terminal
             .draw(|frame| {
@@ -1752,6 +1871,7 @@ mod tests {
                     None,
                     &mut View::default(),
                     order,
+                    filter,
                     fold,
                 );
             })
@@ -1908,6 +2028,7 @@ mod tests {
             created: String::new(),
             updated: String::new(),
             promoted_to: None,
+            tags: Vec::new(),
         }
     }
 
@@ -3377,7 +3498,7 @@ mod tests {
     }
 
     fn flat_ids(work: &Work, order: Order) -> Vec<String> {
-        groups_for(work, order)
+        groups_for(work, order, "")
             .into_iter()
             .flat_map(|group| group.rows.into_iter().map(|row| row.id))
             .collect()
@@ -3410,7 +3531,7 @@ mod tests {
     #[test]
     fn the_backlog_groups_kind_and_state_and_is_flat_for_id_and_dates() {
         let work = sort_work();
-        let state = groups_for(&work, Order::default());
+        let state = groups_for(&work, Order::default(), "");
         assert_eq!(
             state.iter().map(|group| group.kind).collect::<Vec<_>>(),
             [
@@ -3428,6 +3549,7 @@ mod tests {
                 key: Key::State,
                 reverse: true,
             },
+            "",
         );
         assert_eq!(
             reversed.iter().map(|group| group.kind).collect::<Vec<_>>(),
@@ -3444,6 +3566,7 @@ mod tests {
                 key: Key::Kind,
                 reverse: false,
             },
+            "",
         );
         assert_eq!(
             kind.iter().map(|group| group.kind).collect::<Vec<_>>(),
@@ -3456,6 +3579,7 @@ mod tests {
                     key,
                     reverse: false,
                 },
+                "",
             );
             assert_eq!(groups.len(), 1);
             assert_eq!(groups[0].kind, GroupKind::Flat);
@@ -3473,6 +3597,7 @@ mod tests {
                     key,
                     reverse: false,
                 },
+                "",
             )
             .into_iter()
             .flat_map(|group| group.rows)
@@ -3630,13 +3755,13 @@ mod tests {
     #[test]
     fn closed_work_is_hidden_in_other_sorts_and_folded_in_state() {
         let work = sort_work();
-        let state = groups_for(&work, Order::default());
-        let (_, ids, _) = cells_for(&state, Order::default(), Fold::default());
+        let state = groups_for(&work, Order::default(), "");
+        let (_, ids, _) = cells_for(&state, Order::default(), Fold::default(), false);
         assert!(ids.contains(&fold::header_id("PROMOTED")));
         assert!(ids.contains(&fold::header_id("DISMISSED")));
         assert!(!ids.iter().any(|id| id == "ITM01" || id == "ITM03"));
         let open = open_fold();
-        let (_, open_ids, _) = cells_for(&state, Order::default(), open);
+        let (_, open_ids, _) = cells_for(&state, Order::default(), open, false);
         assert!(open_ids.iter().any(|id| id == "ITM01"));
         assert!(open_ids.iter().any(|id| id == "ITM03"));
         let flat = groups_for(
@@ -3645,6 +3770,7 @@ mod tests {
                 key: Key::Id,
                 reverse: false,
             },
+            "",
         );
         let (_, hidden, _) = cells_for(
             &flat,
@@ -3653,6 +3779,7 @@ mod tests {
                 reverse: false,
             },
             Fold::default(),
+            false,
         );
         assert!(!hidden.iter().any(|id| id == "ITM01" || id == "ITM03"));
         assert_eq!(
@@ -3673,6 +3800,7 @@ mod tests {
                 reverse: false,
             },
             open,
+            false,
         );
         assert!(shown.iter().any(|id| id == "ITM01"));
         assert!(shown.iter().any(|id| id == "ITM03"));
@@ -3700,11 +3828,11 @@ mod tests {
             for reverse in [false, true] {
                 let order = Order { key, reverse };
                 assert!(
-                    row_ids_for(&work, order, Fold::default()).is_empty(),
+                    row_ids_for(&work, order, "", Fold::default()).is_empty(),
                     "{key:?} reversed={reverse}"
                 );
-                let groups = groups_for(&work, order);
-                let (cells, ids, rows) = cells_for(&groups, order, Fold::default());
+                let groups = groups_for(&work, order, "");
+                let (cells, ids, rows) = cells_for(&groups, order, Fold::default(), false);
                 assert!(ids.is_empty(), "{key:?} reversed={reverse}");
                 assert!(cells.is_empty(), "{key:?} reversed={reverse}");
                 assert!(rows.is_empty(), "{key:?} reversed={reverse}");
@@ -3738,6 +3866,172 @@ mod tests {
                 assert_eq!(text, short, "{width}");
             } else if room > 0 {
                 assert!(text.ends_with('…'), "{width}: {text:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_filter_narrows_the_rows_and_counts_only_what_it_lets_through() {
+        let work = mock_work();
+        assert_eq!(total(&work), 11);
+        assert_eq!(matching(&work, ""), total(&work));
+        assert_eq!(matching(&work, "kind:idea"), 1);
+        assert_eq!(matching(&work, "state:draft"), 6);
+        assert_eq!(matching(&work, "state:promoted"), 1);
+        assert_eq!(matching(&work, "state:dismissed"), 1);
+        assert_eq!(matching(&work, "alucard"), 1, "a plain word matches a body");
+        assert_eq!(
+            matching(&work, "colour:red"),
+            0,
+            "an unknown key matches none"
+        );
+
+        let ideas = groups_for(&work, Order::default(), "kind:idea");
+        assert_eq!(ideas.len(), 1, "a filtered group with no row is not drawn");
+        assert_eq!(ideas[0].kind, GroupKind::Open);
+        assert_eq!(ideas[0].rows.len(), 1);
+        assert_eq!(ideas[0].rows[0].id, "ITM01");
+        assert_eq!(ideas[0].rows[0].tags, ["mock"]);
+
+        let promoted = groups_for(&work, Order::default(), "state:promoted");
+        assert_eq!(promoted.len(), 1);
+        assert_eq!(promoted[0].kind, GroupKind::Promoted);
+        assert_eq!(promoted[0].rows[0].id, "ITM05");
+        assert_eq!(promoted[0].rows[0].promoted_to.as_deref(), Some("TSK27"));
+
+        let drafts = groups_for(&work, Order::default(), "state:draft");
+        assert_eq!(drafts.len(), 1);
+        assert_eq!(drafts[0].kind, GroupKind::Draft);
+        assert_eq!(drafts[0].rows.len(), 6);
+
+        // A body word narrows to the one item that says it.
+        let body = groups_for(&work, Order::default(), "alucard");
+        assert_eq!(body.len(), 1);
+        assert_eq!(body[0].rows[0].id, "ITM04");
+
+        // The closed rows the fold has to show are the matching ones, unless
+        // the filter names a closed state and shows them itself.
+        assert_eq!(closed_count(&work, ""), 2);
+        assert_eq!(closed_count(&work, "kind:bug"), 1);
+        assert_eq!(closed_count(&work, "kind:idea"), 0);
+        assert_eq!(closed_count(&work, "state:promoted"), 0);
+    }
+
+    #[test]
+    fn a_filter_that_names_a_closed_state_shows_its_rows_while_folded() {
+        let work = mock_work();
+        for (filter, id, other) in [
+            ("state:promoted", "ITM05", "ITM04"),
+            ("state:dismissed", "ITM04", "ITM05"),
+        ] {
+            let state_order =
+                render_filtered(&work, 100, 40, Order::default(), Fold::default(), filter)
+                    .join("\n");
+            assert!(state_order.contains(id), "{filter}: {state_order}");
+            assert!(!state_order.contains(other), "{filter}: {state_order}");
+            assert!(
+                !state_order.contains("closed hidden"),
+                "{filter}: {state_order}"
+            );
+            assert!(
+                state_order.contains("PROMOTED  1") || state_order.contains("DISMISSED  1"),
+                "{filter}: {state_order}"
+            );
+            assert!(
+                !state_order.contains("▸ ") && !state_order.contains("▾ "),
+                "the filter shows the group outright, not a fold header: {state_order}"
+            );
+            let flat = Order {
+                key: Key::Id,
+                reverse: false,
+            };
+            let flat_order =
+                render_filtered(&work, 100, 40, flat, Fold::default(), filter).join("\n");
+            assert!(flat_order.contains(id), "{filter} flat: {flat_order}");
+            assert!(!flat_order.contains(other), "{filter} flat: {flat_order}");
+            assert!(
+                !flat_order.contains("closed hidden"),
+                "{filter} flat: {flat_order}"
+            );
+            // The cursor moves through the row the filter named, even while
+            // the fold is closed.
+            let ids = row_ids_for(&work, Order::default(), filter, Fold::default());
+            assert!(ids.iter().any(|row| row == id), "{filter}: {ids:?}");
+            assert!(
+                !ids.iter().any(|row| fold::is_header(row)),
+                "{filter}: the filter's group is not a fold header: {ids:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_filter_that_does_not_name_a_closed_state_keeps_closed_rows_folded() {
+        let work = mock_work();
+        // kind:bug matches ITM03, an open bug, and ITM05, a promoted one.
+        let state_order = render_filtered(
+            &work,
+            100,
+            40,
+            Order::default(),
+            Fold::default(),
+            "kind:bug",
+        )
+        .join("\n");
+        assert!(state_order.contains("ITM03"), "{state_order}");
+        assert!(!state_order.contains("ITM05"), "{state_order}");
+        assert!(state_order.contains("▸ PROMOTED  1"), "{state_order}");
+        let flat = Order {
+            key: Key::Id,
+            reverse: false,
+        };
+        let folded = render_filtered(&work, 100, 40, flat, Fold::default(), "kind:bug").join("\n");
+        assert!(folded.contains("ITM03"), "{folded}");
+        assert!(!folded.contains("ITM05"), "{folded}");
+        assert!(folded.contains("1 closed hidden"), "{folded}");
+        let open = render_filtered(&work, 100, 40, flat, open_fold(), "kind:bug").join("\n");
+        assert!(open.contains("ITM03") && open.contains("ITM05"), "{open}");
+        assert!(!open.contains("closed hidden"), "{open}");
+        // A promoted-only filter stays folded until it names the closed state.
+        let promoted = render_filtered(
+            &work,
+            100,
+            40,
+            Order::default(),
+            Fold::default(),
+            "promoted:TSK27",
+        )
+        .join("\n");
+        assert!(!promoted.contains("ITM05"), "{promoted}");
+        assert!(promoted.contains("▸ PROMOTED  1"), "{promoted}");
+        let shown = render_filtered(
+            &work,
+            100,
+            40,
+            Order::default(),
+            open_fold(),
+            "promoted:TSK27",
+        )
+        .join("\n");
+        assert!(shown.contains("ITM05"), "{shown}");
+    }
+
+    #[test]
+    fn a_filter_that_matches_nothing_names_no_item_matches_and_the_filter() {
+        let work = mock_work();
+        for filter in ["zzzz", "colour:red", "kind:task", "state:done"] {
+            for width in [40u16, 100] {
+                let text =
+                    render_filtered(&work, width, 40, Order::default(), Fold::default(), filter)
+                        .join("\n");
+                assert!(text.contains("no item matches"), "{width} {filter}: {text}");
+                assert!(
+                    text.contains(&format!("/ {filter}")),
+                    "{width} {filter}: {text}"
+                );
+                assert!(
+                    !text.contains("no backlog yet"),
+                    "{width} {filter}: the folder is not empty: {text}"
+                );
             }
         }
     }

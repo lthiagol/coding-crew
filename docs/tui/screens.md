@@ -327,6 +327,35 @@ how many: `2 closed hidden`. One key — `f`, named in the footer and in the `?`
 overlay — shows or hides the closed rows under any order; the key and a folded
 header are one state per tab, and what it shows or folds lives for the session.
 
+**The filter** is the Tasks tab's line, on the Backlog's own rows. There is no
+default filter: the tab starts with no filter and the closed work folded. `/`
+opens the line on the row above the footer and every key narrows the rows as it
+is typed; `enter` keeps it and returns to the rows, `esc` clears it. The text
+is words and `key:value` tokens:
+
+| token | matches |
+|---|---|
+| a plain word | the id, the title or the body, case-insensitive, as a substring |
+| `kind:<k>` | the kind: `idea`, `bug`, `feature` or `draft` |
+| `state:<s>` | the state: `open`, `promoted`, `dismissed` or `draft` |
+| `tag:<t>` | a tag, exactly |
+| `promoted:<TSK>` | the task an item was promoted to |
+
+Different keys combine with AND; the same key repeated combines with OR. Plain
+words are AND'd too: each must match. A token with an unknown key or value is
+named on that row (`unknown key: colour`) and matches nothing, rather than
+being ignored silently. A filter that names a closed state (`state:promoted` or
+`state:dismissed`) shows those items even when the fold hides closed work; they
+sit under their plain group heading, which the fold cannot fold while the
+filter is in force. `f` does not move that overridden fold: clearing the
+filter returns to the fold the tab had.
+
+**A filtered list says so.** The row above the footer reads `12 of 59 · 47
+filtered out` while a filter is in force, and the filter text stays visible. A
+filter that matches nothing is a named empty state — `no item matches` and the
+filter — never a blank pane. The filter lives for the session and is not saved
+between runs; the Backlog badge still counts the open items and drafts alone.
+
 **The pane names the sort in force.** The title carries the key and the
 direction beside the tab's name — `backlog · sorted by state ↓` — narrowing as
 the Tasks title does: `sorted by` gives way first and the key and its arrow

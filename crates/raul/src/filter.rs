@@ -1,8 +1,9 @@
-//! The Tasks tab's filter: one line of text, read as words and `key:value`
-//! tokens.
+//! The Tasks and Backlog tabs' filters: each one line of text, read as words
+//! and `key:value` tokens.
 //!
-//! A plain word matches the id, the title or a tag, as a substring, ignoring
-//! case; every word must match. A token matches one field of a task. Different
+//! A plain word matches the id, the title or a tag on the Tasks tab, and the
+//! id, the title or the body on the Backlog tab, as a substring, ignoring
+//! case; every word must match. A token matches one field of a row. Different
 //! keys combine with AND, the same key repeated with OR. A token with an
 //! unknown key or value matches nothing, and says so: the footer names it.
 
@@ -11,11 +12,18 @@ use std::fmt;
 use coding_crew_core::task::{Effort, Priority, TaskKind};
 use coding_crew_core::{Status, Task};
 
+use crate::backlog::Row as BacklogRow;
 use crate::data::STATUSES;
 use crate::tasks::{EFFORTS, PRIORITIES};
 
 /// The kinds a task may be: the values `kind:` takes.
 const KINDS: [TaskKind; 3] = [TaskKind::Task, TaskKind::Bug, TaskKind::Feature];
+
+/// The kinds a backlog row may be: the values `kind:` takes on the Backlog.
+const BACKLOG_KINDS: [&str; 4] = ["idea", "bug", "feature", "draft"];
+
+/// The states a backlog row may be in: the values `state:` takes there.
+const BACKLOG_STATES: [&str; 4] = ["open", "promoted", "dismissed", "draft"];
 
 /// The text of a filter, read into its words and its tokens.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -66,15 +74,154 @@ impl fmt::Display for Error {
     }
 }
 
+/// A piece of a filter line: a plain word, or the key and value of a
+/// `key:value` token. A word with nothing before its colon is a plain word.
+enum Part<'a> {
+    Word(&'a str),
+    Token { key: &'a str, value: &'a str },
+}
+
+/// Split a filter line into its words and its tokens. Text is separated by
+/// whitespace; the first colon of a word splits key from value, unless the
+/// key would be empty.
+fn parts(text: &str) -> impl Iterator<Item = Part<'_>> {
+    text.split_whitespace()
+        .map(|word| match word.split_once(':') {
+            Some((key, value)) if !key.is_empty() => Part::Token { key, value },
+            _ => Part::Word(word),
+        })
+}
+
+/// Whether every token passes: the tokens of one key combine with OR, and
+/// different keys with AND. A token that passes for no member of its key
+/// leaves the whole filter with nothing to pass.
+fn tokens_match<T>(
+    tokens: &[T],
+    key: impl Fn(&T) -> &'static str,
+    passes: impl Fn(&T) -> bool,
+) -> bool {
+    tokens.iter().all(|token| {
+        tokens
+            .iter()
+            .filter(|other| key(*other) == key(token))
+            .any(&passes)
+    })
+}
+
+/// Whether a plain word, in lower case, is part of the text, ignoring case.
+fn contains_word(text: &str, word: &str) -> bool {
+    text.to_lowercase().contains(word)
+}
+
+/// The text of the Backlog's filter, read into its words and its tokens.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BacklogFilter {
+    /// The plain words, in lower case: each must match a row.
+    pub words: Vec<String>,
+    /// The `key:value` tokens, in the order they were typed.
+    pub tokens: Vec<BacklogToken>,
+}
+
+/// A `key:value` token of the Backlog's filter, read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BacklogToken {
+    /// The row's kind: `idea`, `bug`, `feature` or `draft`.
+    Kind(String),
+    /// The row's state: `open`, `promoted`, `dismissed` or `draft`.
+    State(String),
+    /// A tag, exactly.
+    Tag(String),
+    /// The task an item was promoted to.
+    Promoted(String),
+    /// A token that is not one the filter knows: it matches nothing.
+    Unknown(Error),
+}
+
+impl BacklogFilter {
+    /// The filter the text makes. Text with no words and no tokens matches
+    /// every row.
+    pub fn parse(text: &str) -> BacklogFilter {
+        let mut filter = BacklogFilter::default();
+        for part in parts(text) {
+            match part {
+                Part::Word(word) => filter.words.push(word.to_lowercase()),
+                Part::Token { key, value } => filter.tokens.push(backlog_token(key, value)),
+            }
+        }
+        filter
+    }
+
+    /// Whether the filter has no words and no tokens: it is not in force.
+    pub fn is_empty(&self) -> bool {
+        self.words.is_empty() && self.tokens.is_empty()
+    }
+
+    /// The first token that is not read, as the error that names it.
+    pub fn unknown(&self) -> Option<&Error> {
+        self.tokens.iter().find_map(|token| match token {
+            BacklogToken::Unknown(error) => Some(error),
+            _ => None,
+        })
+    }
+
+    /// Whether the filter names a closed state: matching closed rows are
+    /// shown even when the fold hides closed work.
+    pub fn names_closed_state(&self) -> bool {
+        self.tokens.iter().any(|token| {
+            matches!(
+                token,
+                BacklogToken::State(state) if state == "promoted" || state == "dismissed"
+            )
+        })
+    }
+
+    /// Whether the row passes the filter.
+    pub fn matches(&self, row: &BacklogRow) -> bool {
+        self.words
+            .iter()
+            .all(|word| backlog_word_matches(row, word))
+            && tokens_match(
+                &self.tokens,
+                |token| token.key(),
+                |token| token.matches(row),
+            )
+    }
+}
+
+impl BacklogToken {
+    /// The key the token names. An unknown token has none of its own, so it
+    /// shares no key with a token that could pass.
+    fn key(&self) -> &'static str {
+        match self {
+            BacklogToken::Kind(_) => "kind",
+            BacklogToken::State(_) => "state",
+            BacklogToken::Tag(_) => "tag",
+            BacklogToken::Promoted(_) => "promoted",
+            BacklogToken::Unknown(_) => "",
+        }
+    }
+
+    /// Whether the row has the field the token names.
+    fn matches(&self, row: &BacklogRow) -> bool {
+        match self {
+            BacklogToken::Kind(kind) => row.kind == kind.as_str(),
+            BacklogToken::State(state) => row.state == state.as_str(),
+            BacklogToken::Tag(tag) => row.tags.iter().any(|other| other == tag),
+            BacklogToken::Promoted(task) => row.promoted_to.as_deref() == Some(task.as_str()),
+            BacklogToken::Unknown(_) => false,
+        }
+    }
+}
+
 impl Filter {
     /// The filter the text makes. Text with no words and no tokens matches
     /// every task.
     pub fn parse(text: &str) -> Filter {
         let mut filter = Filter::default();
-        for word in text.split_whitespace() {
-            match word.split_once(':') {
-                Some((key, value)) if !key.is_empty() => filter.tokens.push(token(key, value)),
-                _ => filter.words.push(word.to_lowercase()),
+        for part in parts(text) {
+            match part {
+                Part::Word(word) => filter.words.push(word.to_lowercase()),
+                Part::Token { key, value } => filter.tokens.push(token(key, value)),
             }
         }
         filter
@@ -97,14 +244,11 @@ impl Filter {
     /// clock a claim's lease is read at.
     pub fn matches(&self, task: &Task, now: &str) -> bool {
         self.words.iter().all(|word| word_matches(task, word))
-            && self.tokens.iter().all(|token| {
-                // The tokens of one key are OR'd: this token passes when
-                // any token of its key does.
-                self.tokens
-                    .iter()
-                    .filter(|other| other.key() == token.key())
-                    .any(|other| other.matches(task, now))
-            })
+            && tokens_match(
+                &self.tokens,
+                |token| token.key(),
+                |token| token.matches(task, now),
+            )
     }
 }
 
@@ -150,13 +294,20 @@ impl Token {
 /// Whether a plain word, in lower case, is part of the task's id, title or a
 /// tag.
 fn word_matches(task: &Task, word: &str) -> bool {
-    task.id.to_lowercase().contains(word)
-        || task.title.to_lowercase().contains(word)
-        || task
-            .meta
-            .tags
-            .iter()
-            .any(|tag| tag.to_lowercase().contains(word))
+    contains_word(&task.id, word)
+        || contains_word(&task.title, word)
+        || task.meta.tags.iter().any(|tag| contains_word(tag, word))
+}
+
+/// Whether a plain word, in lower case, is part of the row's id, title or
+/// body.
+fn backlog_word_matches(row: &BacklogRow, word: &str) -> bool {
+    contains_word(&row.id, word)
+        || contains_word(&row.title, word)
+        || row
+            .body
+            .as_deref()
+            .is_some_and(|body| contains_word(body, word))
 }
 
 /// The token a `key:value` word is. The key is read without case; a value
@@ -206,6 +357,40 @@ fn token(key: &str, value: &str) -> Token {
             _ => value_error("claimed"),
         },
         _ => Token::Unknown(Error::Key(key)),
+    }
+}
+
+/// The token a Backlog `key:value` word is. The key is read without case; a
+/// value the key does not take is an unknown value.
+fn backlog_token(key: &str, value: &str) -> BacklogToken {
+    let key = key.to_lowercase();
+    let value_error = |key: &'static str| {
+        BacklogToken::Unknown(Error::Value {
+            key,
+            value: value.to_string(),
+        })
+    };
+    let lower = value.to_lowercase();
+    match key.as_str() {
+        "kind" => {
+            if BACKLOG_KINDS.contains(&lower.as_str()) {
+                BacklogToken::Kind(lower)
+            } else {
+                value_error("kind")
+            }
+        }
+        "state" => {
+            if BACKLOG_STATES.contains(&lower.as_str()) {
+                BacklogToken::State(lower)
+            } else {
+                value_error("state")
+            }
+        }
+        "tag" if !value.is_empty() => BacklogToken::Tag(value.to_string()),
+        "promoted" if !value.is_empty() => BacklogToken::Promoted(value.to_string()),
+        "tag" => value_error("tag"),
+        "promoted" => value_error("promoted"),
+        _ => BacklogToken::Unknown(Error::Key(key)),
     }
 }
 
@@ -497,6 +682,207 @@ mod tests {
         assert_eq!(
             parsed("Status:Done").tokens,
             vec![Token::Status(vec![Status::Done])]
+        );
+    }
+
+    fn backlog_row(
+        id: &str,
+        kind: &str,
+        state: &str,
+        title: &str,
+        body: Option<&str>,
+        tags: &[&str],
+        promoted_to: Option<&str>,
+    ) -> BacklogRow {
+        BacklogRow {
+            id: id.to_string(),
+            kind: kind.to_string(),
+            title: title.to_string(),
+            scope: None,
+            state: state.to_string(),
+            value: String::new(),
+            body: body.map(str::to_string),
+            settled: matches!(state, "draft" | "promoted" | "dismissed"),
+            closed: matches!(state, "promoted" | "dismissed"),
+            created: String::new(),
+            updated: String::new(),
+            promoted_to: promoted_to.map(str::to_string),
+            tags: tags.iter().map(|tag| tag.to_string()).collect(),
+        }
+    }
+
+    fn backlog_fixture() -> [BacklogRow; 4] {
+        [
+            backlog_row(
+                "ITM01",
+                "idea",
+                "open",
+                "An idea about parsing",
+                Some("Something about a parser."),
+                &["mock"],
+                None,
+            ),
+            backlog_row(
+                "ITM02",
+                "bug",
+                "promoted",
+                "A promoted bug",
+                None,
+                &["raul"],
+                Some("TSK09"),
+            ),
+            backlog_row(
+                "ITM03",
+                "feature",
+                "dismissed",
+                "A dismissed feature",
+                None,
+                &[],
+                None,
+            ),
+            backlog_row(
+                "TSK01",
+                "draft",
+                "draft",
+                "A draft task",
+                None,
+                &["mock", "raul"],
+                None,
+            ),
+        ]
+    }
+
+    fn backlog_matches(text: &str, row: &BacklogRow) -> bool {
+        BacklogFilter::parse(text).matches(row)
+    }
+
+    #[test]
+    fn backlog_filter_narrows_by_kind_state_tag_and_promoted() {
+        let rows = backlog_fixture();
+        for (token, wanted) in [
+            ("kind:idea", vec!["ITM01"]),
+            ("kind:bug", vec!["ITM02"]),
+            ("kind:feature", vec!["ITM03"]),
+            ("kind:draft", vec!["TSK01"]),
+            ("state:open", vec!["ITM01"]),
+            ("state:promoted", vec!["ITM02"]),
+            ("state:dismissed", vec!["ITM03"]),
+            ("state:draft", vec!["TSK01"]),
+            ("tag:mock", vec!["ITM01", "TSK01"]),
+            ("tag:raul", vec!["ITM02", "TSK01"]),
+            ("promoted:TSK09", vec!["ITM02"]),
+        ] {
+            let got: Vec<&str> = rows
+                .iter()
+                .filter(|row| backlog_matches(token, row))
+                .map(|row| row.id.as_str())
+                .collect();
+            assert_eq!(got, wanted, "{token}");
+        }
+        // A tag is exact and a promoted task is named whole.
+        assert!(!backlog_matches("tag:moc", &rows[0]));
+        assert!(!backlog_matches("promoted:TSK0", &rows[1]));
+        assert!(!backlog_matches("promoted:TSK09", &rows[0]));
+    }
+
+    #[test]
+    fn backlog_filter_plain_word_matches_id_title_or_body_in_any_case() {
+        let rows = backlog_fixture();
+        let idea = &rows[0];
+        assert!(backlog_matches("itm01", idea), "the id, in lower case");
+        assert!(backlog_matches("PARSING", idea), "the title, in capitals");
+        assert!(backlog_matches("someth", idea), "the body, as a substring");
+        assert!(!backlog_matches("mock", idea), "a tag is not a plain word");
+        assert!(backlog_matches("idea parsing parser", idea));
+        assert!(
+            !backlog_matches("idea parser parserx", idea),
+            "one word missed"
+        );
+    }
+
+    #[test]
+    fn backlog_filter_combines_the_same_key_with_or_and_different_keys_with_and() {
+        let rows = backlog_fixture();
+        let ids = |text: &str| -> Vec<&str> {
+            rows.iter()
+                .filter(|row| backlog_matches(text, row))
+                .map(|row| row.id.as_str())
+                .collect()
+        };
+        assert_eq!(ids("kind:idea kind:bug"), ["ITM01", "ITM02"]);
+        assert_eq!(ids("state:open state:promoted"), ["ITM01", "ITM02"]);
+        assert_eq!(ids("kind:bug state:promoted"), ["ITM02"]);
+        assert_eq!(ids("tag:raul state:draft"), ["TSK01"]);
+        assert!(ids("kind:bug state:open").is_empty());
+        assert_eq!(ids("TSK01 draft"), ["TSK01"], "words combine with tokens");
+    }
+
+    #[test]
+    fn backlog_filter_names_an_unknown_key_or_value_and_matches_nothing() {
+        let rows = backlog_fixture();
+        for (text, named) in [
+            ("colour:red", "unknown key: colour"),
+            ("kind:task", "unknown kind: task"),
+            ("state:done", "unknown state: done"),
+            ("tag:", "unknown tag: "),
+            ("promoted:", "unknown promoted: "),
+        ] {
+            let filter = BacklogFilter::parse(text);
+            assert_eq!(
+                filter.unknown().map(ToString::to_string).as_deref(),
+                Some(named),
+                "{text}"
+            );
+            assert!(
+                rows.iter().all(|row| !filter.matches(row)),
+                "{text} matched a row"
+            );
+            // An unknown token takes the whole filter down.
+            let with_valid = format!("kind:idea {text}");
+            assert!(
+                rows.iter()
+                    .all(|row| !BacklogFilter::parse(&with_valid).matches(row)),
+                "{with_valid}"
+            );
+        }
+    }
+
+    #[test]
+    fn backlog_filter_knows_when_it_names_a_closed_state() {
+        for text in [
+            "state:promoted",
+            "state:dismissed",
+            "state:open state:promoted",
+        ] {
+            assert!(BacklogFilter::parse(text).names_closed_state(), "{text}");
+        }
+        for text in [
+            "",
+            "kind:promoted",
+            "state:open",
+            "state:draft",
+            "colour:red",
+        ] {
+            assert!(!BacklogFilter::parse(text).names_closed_state(), "{text}");
+        }
+        assert!(BacklogFilter::parse("State:PROMOTED").names_closed_state());
+    }
+
+    #[test]
+    fn backlog_filter_reads_keys_without_case_and_keeps_values_whole() {
+        assert_eq!(
+            BacklogFilter::parse("Kind:IDEA State:PROMOTED").tokens,
+            vec![
+                BacklogToken::Kind("idea".to_string()),
+                BacklogToken::State("promoted".to_string()),
+            ]
+        );
+        assert_eq!(
+            BacklogFilter::parse("TAG:a:b PROMOTED:TSK09").tokens,
+            vec![
+                BacklogToken::Tag("a:b".to_string()),
+                BacklogToken::Promoted("TSK09".to_string()),
+            ]
         );
     }
 }
