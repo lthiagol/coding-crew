@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "TSK179",
+  "title": "raul's Path names the hold: blocked or deferred, not overlay",
+  "slug": "raul-s-path-names-the-hold-blocked-or-deferred-not-overlay",
+  "children": [],
+  "kind": "feature",
+  "created": "2026-12-16T15:25:01Z",
+  "updated": "2026-12-16T15:28:31Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-16T15:28:31Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A held row on Path names its hold: blocked, deferred, or both.",
+    "problem": "A held task's row on Path ends in the word 'overlay', the model's own term. It does not tell the human whether the task is blocked or deferred."
+  },
+  "scope": {
+    "in_scope": [
+      "Path: the hold suffix reads 'blocked' or 'deferred', the overlay's own name, and both when both are set; the dependency wait beside it stays",
+      "docs/tui/screens.md: Path's rules state the words"
+    ],
+    "out_of_scope": [
+      "the claim hold's wording, the overlay's reason, the Tasks tab, cancelled tasks (they leave Path in the task before this one)"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "a blocked row says blocked, a deferred row says deferred, a row with both says both, and no Path row says overlay",
+      "verification": "cargo test -p coding-crew-raul path",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "screens.md's Path section names the hold words",
+      "verification": "awk '/^### Path/,/^### Tasks/' docs/tui/screens.md | tr -s '\\n ' ' ' | grep -F 'names its hold'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Name the overlay in Path's hold suffix, with tests, and state it in screens.md with the words 'names its hold'",
+      "done_when": "no Path row says overlay and screens.md names the words",
+      "files": [
+        "crates/raul/src/path.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [
+    "TSK178"
+  ],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "BAT27",
+  "title": "raul: live work only on Path, named holds, steady Backlog columns",
+  "slug": "raul-live-work-only-on-path-named-holds-steady-backlog-columns",
+  "tasks": [
+    "TSK178",
+    "TSK179",
+    "TSK180"
+  ],
+  "created": "2026-12-16T15:25:03Z",
+  "updated": "2026-12-16T15:25:03Z",
+  "overlays": {}
+}

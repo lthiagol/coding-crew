@@ -54,3 +54,4 @@ The sandbox runs before this are in `examples/DOGFOOD.md`.
 | 46 | TSK170 | orchestrator, builder and reviewer shared one MiniMax plan; its usage limit stopped them and about 5 h passed before a new builder took over | the builder stays on another provider; the planner's watcher reports a usage limit |
 | 47 | BAT24–25 run | the orchestrator ran its wait script in the background and slept 10–30 min beside it: 24 waits lost 186 min. Told to wait in the foreground, it reacts in under a minute | ITM67 |
 | 48 | BAT24–25 run | BAT24's four docs tasks took 19 external rounds, 15 of them re-reading the whole change | the fixes-only brief from TSK168's round 2 on; TSK175, TSK176 (BAT26) |
+| 49 | BAT26 run, TSK176 | the planner read the fix and ran its new step as a resumed run would: the snapshot of the round before was missing and no fallback was named | TSK176's FIND-02, fixed in the same task |

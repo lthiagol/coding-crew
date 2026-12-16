@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "TSK178",
+  "title": "raul counts and lists no cancelled task as live work",
+  "slug": "raul-counts-and-lists-no-cancelled-task-as-live-work",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-16T15:25:00Z",
+  "updated": "2026-12-16T15:28:31Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-16T15:28:31Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A cancelled task, whatever its status, is in no Path branch and no Overview status count.",
+    "problem": "A task cancelled before it started (groomed or approved) stays live in raul. On this repo, 2026-12-16, Path's AWAITING APPROVAL lists 8 tasks, 6 of them cancelled, and BLOCKED lists 5, all cancelled; at 80 columns they push RUNNING off the pane. The Overview counts them under groomed and approved. screens.md and data.rs drop only a task cancelled in flight."
+  },
+  "scope": {
+    "in_scope": [
+      "Path: a cancelled task is in no branch and no branch count, whatever status it was cancelled at",
+      "Overview: the counts block, its total, and the next block's sentence on held tasks leave cancelled tasks out",
+      "docs/tui/screens.md: the Overview counts row and Path's live-work rule say a cancelled task is not live work, whatever its status"
+    ],
+    "out_of_scope": [
+      "the Tasks tab's CANCELLED group, the detail pane, talita and the model; blocked and deferred tasks, which stay where they are"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "Path and the Overview leave out tasks cancelled at groomed and at approved, with a test for each, and keep blocked and deferred ones",
+      "verification": "cargo test -p coding-crew-raul cancelled",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "screens.md says a cancelled task is not live work whatever its status, and no longer limits it to one cancelled in flight",
+      "verification": "! grep -niE 'cancelled( \\*\\*)? in flight|cancelled in flight' docs/tui/screens.md",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Leave cancelled tasks out of Path and the Overview counts, with tests, and state it in screens.md",
+      "done_when": "Path and the counts show no cancelled task and screens.md says so",
+      "files": [
+        "crates/raul/src/data.rs",
+        "crates/raul/src/path.rs",
+        "crates/raul/src/overview.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

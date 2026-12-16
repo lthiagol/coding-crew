@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "id": "TSK180",
+  "title": "raul's Backlog rows keep their icon, id and kind at every width",
+  "slug": "raul-s-backlog-rows-keep-their-icon-id-and-kind-at-every-width",
+  "children": [],
+  "kind": "bug",
+  "created": "2026-12-16T15:25:02Z",
+  "updated": "2026-12-16T15:28:31Z",
+  "revision": 13,
+  "status": "approved",
+  "status_since": "2026-12-16T15:28:31Z",
+  "overlays": {},
+  "planned_by": "ses-planner-claude-zjth6atpdv5h",
+  "meta": {
+    "priority": "normal",
+    "effort": "S",
+    "tags": []
+  },
+  "intent": {
+    "outcome": "A Backlog row always shows its icon, id and kind; the scope gives way first, and the title gets the room.",
+    "problem": "backlog.rs gives up a group's icon, id, kind and state columns before it cuts a long scope. On this repo, 2026-12-16, the draft TSK177 is drawn with no icon, id or kind at 60 to 200 columns because its scope is long, and at 120 columns the OPEN group loses its icon, kind and state. At 50 columns a title keeps about 7 characters."
+  },
+  "scope": {
+    "in_scope": [
+      "the order a row gives way: the scope is cut, then dropped; then the state column goes, and a title is cut only after that; the icon, the id and the kind are never dropped for a long scope or title",
+      "the choice is still made per group, so a group's columns line up",
+      "docs/tui/screens.md: the Backlog section states the order"
+    ],
+    "out_of_scope": [
+      "where the state column sits (it stays after the title), the body line, sorting, folding, the filter, the Tasks tab"
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "ACCEPT-01",
+      "description": "at 50, 80, 120, 140 and 200 columns a draft with a long scope and an item with a long title both show their icon, id and kind, with a test",
+      "verification": "cargo test -p coding-crew-raul backlog",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-02",
+      "description": "screens.md's Backlog section states what gives way first",
+      "verification": "awk '/^### Backlog/,/^### Batches/' docs/tui/screens.md | tr -s '\\n ' ' ' | grep -F 'the scope gives way first'",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    },
+    {
+      "id": "ACCEPT-03",
+      "description": "the gate passes",
+      "verification": "make check",
+      "status": "pending",
+      "evidence": [],
+      "failure_reason": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": "STP-01",
+      "order": 1,
+      "action": "Change the order the Backlog's columns give way, with tests at each width, and state it in screens.md with the words 'the scope gives way first'",
+      "done_when": "every Backlog row shows its icon, id and kind at the widths named, and screens.md states the order",
+      "files": [
+        "crates/raul/src/backlog.rs",
+        "docs/tui/screens.md"
+      ],
+      "status": "pending",
+      "covers": [
+        "ACCEPT-01",
+        "ACCEPT-02",
+        "ACCEPT-03"
+      ],
+      "depends_on": [],
+      "deviation": ""
+    }
+  ],
+  "review": {
+    "max_rounds": 5,
+    "rounds": [],
+    "findings": [],
+    "re_reviews": []
+  },
+  "questions": [],
+  "notes": [],
+  "depends_on": [],
+  "sessions": {
+    "ses-planner-claude-zjth6atpdv5h": {
+      "actor": "claude",
+      "role": "planner",
+      "harness": "",
+      "model": "",
+      "native": ""
+    }
+  }
+}

@@ -7,6 +7,7 @@ it was built is in [`DONE.md`](DONE.md).
 
 ### Added
 
+- talita: `round file --focus fixes`, for a round that reviews only the fixes.
 - hugo learns an opencode model's effort levels and flags a configured level
   the model does not take, before the run.
 - raul's Settings edits a dotted TOML key and the values of an inline table.
@@ -17,6 +18,8 @@ it was built is in [`DONE.md`](DONE.md).
 
 ### Changed
 
+- The skills review the whole change once; from round 2 a review reads only the
+  fixes since the last round and what they broke (ADR 0025).
 - raul's Tasks tab opens sorted by status when the configuration names no
   `[raul.tasks] sort`; a new configuration file names none.
 - hugo draws an open run's batch as running between its members.
